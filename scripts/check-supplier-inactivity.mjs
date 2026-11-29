@@ -69,21 +69,21 @@ const mod = load('../lib/supplier-portal/inactivity.ts', {
 
 const supplier = { id: 's1', name: 'CÔNG TY TNHH HẠT ĐIỀU BÌNH PHƯỚC', display_name: 'Hạt điều Bình Phước', trade_name: null, contact_name: 'Lan', onboarding_status: 'approved', status: 'published' };
 const first = mod.buildInactivityEmail({ supplier, origin: 'https://www.veximtrade.com',
-  facts: { days: 6, step: 0, unreadChats: 2, views7d: 14, published: true, publicLabel: 'Active this week' } });
+  facts: { days: 6, step: 0, unreadChats: 2, views7d: 14, published: true, publicLabel: 'Active 6 days ago' } });
 assert.equal(first.subject, '2 người mua đang chờ bạn trả lời trên Vexim Trade');
 assert.match(first.text, /^Chào Lan,/);
 assert.match(first.text, /Đã 6 ngày bạn chưa vào cổng nhà cung cấp của Hạt điều Bình Phước/);
 assert.match(first.text, /Có 2 người mua đã nhắn tin và đang chờ bạn trả lời/);
 assert.match(first.text, /14 lượt xem trong 7 ngày qua/);
-assert.match(first.text, /Hiện hồ sơ đang ghi "Active this week"\. Chỉ cần mở cổng là nhãn đổi lại thành "Active today"/);
+assert.match(first.text, /Hiện hồ sơ đang ghi "Active 6 days ago"\. Chỉ cần mở cổng là nhãn đổi lại thành "Active today"/);
 assert.match(first.text, /Đọc tin nhắn: https:\/\/www\.veximtrade\.com\/supplier\/portal\/messages/);
 assert.match(first.text, /Vexim Trade$/);
 const quiet = mod.buildInactivityEmail({ supplier: { ...supplier, contact_name: null }, origin: 'https://x',
-  facts: { days: 5, step: 0, unreadChats: 0, views7d: 0, published: true, publicLabel: 'Active this week' } });
+  facts: { days: 5, step: 0, unreadChats: 0, views7d: 0, published: true, publicLabel: 'Active 5 days ago' } });
 assert.equal(quiet.subject, 'Đã 5 ngày bạn chưa vào Vexim Trade');
 assert.match(quiet.text, /^Chào bạn,/);
 assert.doesNotMatch(quiet.text, /lượt xem|người mua đã nhắn/, 'Không có số liệu thì không nói');
-const viewed = mod.buildInactivityEmail({ supplier, origin: 'https://x', facts: { days: 5, step: 0, unreadChats: 0, views7d: 9, published: true, publicLabel: 'Active this week' } });
+const viewed = mod.buildInactivityEmail({ supplier, origin: 'https://x', facts: { days: 5, step: 0, unreadChats: 0, views7d: 9, published: true, publicLabel: 'Active 5 days ago' } });
 assert.equal(viewed.subject, 'Hồ sơ Hạt điều Bình Phước có 9 lượt xem trong 7 ngày qua');
 const last = mod.buildInactivityEmail({ supplier, origin: 'https://x', facts: { days: 31, step: 1, unreadChats: 0, views7d: null, published: true, publicLabel: null } });
 assert.equal(last.subject, 'Hạt điều Bình Phước đã 31 ngày chưa cập nhật trên Vexim Trade');
@@ -153,6 +153,6 @@ assert.match(portal, /data-testid="portal-activity-label"/);
 assert.match(portal, /\{publishedProfile && <section/, 'Khối nhãn chỉ hiện khi hồ sơ đã công khai');
 const overview = read('../lib/i18n/portal/overview.ts');
 for (const t of ['Nhãn hoạt động của bạn', 'Your activity label', 'Mỗi ngày mở cổng một lần']) assert.ok(overview.includes(t), t);
-assert.deepEqual(Object.keys(activity.SUPPLIER_ACTIVITY_LABELS).join(), 'online,day,week,month', 'Trang công khai giữ 4 mốc');
+assert.equal(activity.supplierActivityLabel(6), 'Active 6 days ago', 'Trang công khai ghi số ngày');
 
 console.log('✅ Supplier inactivity: CRM days since last visit, portal activity panel, reminders at 5 and 14 days then stop until they return, natural copy, no duplicates.');

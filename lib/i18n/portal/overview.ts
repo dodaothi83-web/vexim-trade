@@ -86,7 +86,7 @@ const en = {
   },
   activity: {
     title: "Your activity label",
-    body: "Buyers see when you were last active next to your company name: \"Online now\" while you have the portal open, \"Active today\" within 24 hours, \"Active this week\" within 7 days and \"Active this month\" within 30 days. After 30 days without a visit the label is hidden.",
+    body: "Buyers see when you were last active next to your company name: \"Online now\" while you have the portal open, \"Active today\" within 24 hours, then the number of days since your last visit, for example \"Active 3 days ago\". After 30 days without a visit the label is hidden.",
     tip: "Opening the portal once a day keeps the \"Active today\" label. A quick check of messages and new RFQs is enough.",
     views: "Your profile and products had {count} views in the last 7 days.",
     viewsLink: "See traffic",
@@ -198,7 +198,7 @@ const vi: OverviewMessages = {
   },
   activity: {
     title: "Nhãn hoạt động của bạn",
-    body: "Người mua thấy lần cuối bạn hoạt động ngay cạnh tên doanh nghiệp: \"Online now\" khi bạn đang mở cổng, \"Active today\" nếu vào trong 24 giờ, \"Active this week\" trong 7 ngày và \"Active this month\" trong 30 ngày. Quá 30 ngày không vào thì nhãn ẩn.",
+    body: "Người mua thấy lần cuối bạn hoạt động ngay cạnh tên doanh nghiệp: \"Online now\" khi bạn đang mở cổng, \"Active today\" nếu vào trong 24 giờ, sau đó ghi số ngày từ lần cuối bạn vào, ví dụ \"Active 3 days ago\". Quá 30 ngày không vào thì nhãn ẩn.",
     tip: "Mỗi ngày mở cổng một lần là giữ được nhãn \"Active today\". Chỉ cần xem tin nhắn và RFQ mới là đủ.",
     views: "Hồ sơ và sản phẩm của bạn có {count} lượt xem trong 7 ngày qua.",
     viewsLink: "Xem lượt truy cập",

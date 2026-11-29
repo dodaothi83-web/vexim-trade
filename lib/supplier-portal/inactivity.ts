@@ -7,7 +7,7 @@ import { getStore } from "@/lib/db";
 import type { DataStore } from "@/lib/db/types";
 import { transport } from "@/lib/email/send";
 import { escapeHtml, wrapPlainEmail } from "@/lib/email/templates";
-import { supplierActivity, SUPPLIER_ACTIVITY_LABELS } from "@/lib/public/supplier-activity";
+import { ACTIVE_TODAY_LABEL, supplierActivity, supplierActivityLabel } from "@/lib/public/supplier-activity";
 import { isSyntheticSupplier } from "@/lib/public/supplier-seo";
 import type { EmailMessage, Supplier } from "@/lib/types";
 
@@ -67,7 +67,7 @@ export function buildInactivityEmail(input: {
   if (views > 0) paragraphs.push(`Hồ sơ và sản phẩm của bạn có ${views} lượt xem trong 7 ngày qua.`);
   if (facts.published) {
     paragraphs.push(facts.publicLabel
-      ? `Trên hồ sơ công khai, người mua thấy lần cuối bạn hoạt động. Hiện hồ sơ đang ghi "${facts.publicLabel}". Chỉ cần mở cổng là nhãn đổi lại thành "${SUPPLIER_ACTIVITY_LABELS.day}".`
+      ? `Trên hồ sơ công khai, người mua thấy lần cuối bạn hoạt động. Hiện hồ sơ đang ghi "${facts.publicLabel}". Chỉ cần mở cổng là nhãn đổi lại thành "${ACTIVE_TODAY_LABEL}".`
       : `Trên hồ sơ công khai, nhãn hoạt động đã ẩn vì quá 30 ngày không có lần truy cập nào. Mở cổng là nhãn hiện lại.`);
   }
   paragraphs.push(facts.step === 0
@@ -187,7 +187,7 @@ export async function sendSupplierInactivityReminders(opts: {
     const activity = published ? supplierActivity(lastSeenAt, now.getTime()) : null;
     const email = buildInactivityEmail({
       supplier,
-      facts: { days, step, unreadChats, views7d, published, publicLabel: activity ? SUPPLIER_ACTIVITY_LABELS[activity] : null },
+      facts: { days, step, unreadChats, views7d, published, publicLabel: activity !== null ? supplierActivityLabel(activity) : null },
       origin,
     });
 
