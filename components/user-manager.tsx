@@ -331,11 +331,13 @@ function UserRow({
             {!user.is_active && <Badge className="bg-red-50 text-red-700">đã khoá</Badge>}
           </p>
           <p className="mt-0.5 text-[12px] text-ink-500">{user.email}</p>
-          <p className="mt-0.5 text-[12px] text-ink-500">
-            Gửi từ{" "}
-            <span className="font-semibold text-ink-700">{senderAddress ?? "địa chỉ chung của công ty"}</span>
-            {senderAddress && senderAuto && <span className="text-ink-400"> · tự sinh theo họ tên</span>}
-          </p>
+          {user.role !== "supplier" && (
+            <p className="mt-0.5 text-[12px] text-ink-500">
+              Gửi từ{" "}
+              <span className="font-semibold text-ink-700">{senderAddress ?? "địa chỉ chung của công ty"}</span>
+              {senderAddress && senderAuto && <span className="text-ink-400"> · tự sinh theo họ tên</span>}
+            </p>
+          )}
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
             <Badge className={meta.badge}>{meta.label}</Badge>
             {user.auth_provider === "supabase" ? (
