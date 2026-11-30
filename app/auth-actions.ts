@@ -477,6 +477,9 @@ export async function saveMySenderEmailAction(address: string | null): Promise<A
   const store = getStore();
   const me = await store.getUserByEmail(session.email);
   if (!me) return { ok: false, message: "Không tìm thấy tài khoản của bạn." };
+  if (me.role === "supplier") {
+    return { ok: false, message: "Tài khoản doanh nghiệp không dùng địa chỉ gửi riêng — thư được gửi qua hệ thống." };
+  }
 
   if (!requested) {
     try {

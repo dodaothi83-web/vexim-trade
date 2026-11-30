@@ -17,6 +17,8 @@ import { COMPANY, MAIL_DOMAIN, ROLE_ADDRESS } from "@/lib/config";
  *  - tên không dùng được (quá ngắn/toàn ký tự đặc biệt) thì rơi về local-part của
  *    email đăng nhập, rồi đến họ tên liền không dấu
  *  - địa chỉ đã lưu trong DB (app_users.sender_email) luôn thắng và không bị đổi.
+ *  - tài khoản nhà cung cấp (role "supplier") KHÔNG có địa chỉ gửi riêng: mọi thư
+ *    liên quan tới nhà cung cấp đều do hệ thống gửi từ địa chỉ chung.
  */
 
 /** Bản ghi người dùng tối thiểu cần cho việc đặt tên (AppUser thoả mãn) */
@@ -25,8 +27,14 @@ export interface SenderUserLike {
   email: string;
   name: string | null;
   sender_email?: string | null;
+  role?: string | null;
   is_active?: boolean;
   created_at?: string;
+}
+
+/** Tài khoản nhà cung cấp không gửi thư bằng địa chỉ riêng */
+export function isSupplierAccount(user: Pick<SenderUserLike, "role"> | null | undefined): boolean {
+  return user?.role === "supplier";
 }
 
 /** Bỏ dấu tiếng Việt (NFD không tách được "đ" nên xử lý riêng) */
@@ -208,6 +216,13 @@ export function assignSenderEmails(users: SenderUserLike[]): Map<string, string>
     if (!done) assigned.set(u.id, withDomain(`seller${u.id.replace(/[^a-z0-9]/gi, "").slice(0, 6)}`));
   }
 
+  // 3. Nhà cung cấp không có địa chỉ gửi riêng. Họ vẫn được xếp chỗ ở bước 2 để
+  //    địa chỉ của nhân viên giữ nguyên như trước (bỏ hẳn sẽ làm dung2@ thành dung@,
+  //    thư trả lời của buyer về địa chỉ cũ sẽ không còn tìm ra người nhận).
+  for (const u of ordered) {
+    if (isSupplierAccount(u)) assigned.delete(u.id);
+  }
+
   return assigned;
 }
 
@@ -216,7 +231,7 @@ export function senderAddressFor(
   user: SenderUserLike | null | undefined,
   users: SenderUserLike[],
 ): string | null {
-  if (!user) return null;
+  if (!user || isSupplierAccount(user)) return null;
   const stored = (user.sender_email ?? "").trim();
   if (stored && stored.includes("@")) return stored.toLowerCase();
   return assignSenderEmails(users).get(user.id) ?? null;
@@ -248,7 +263,9 @@ export function findUserByAddress(
   const assigned = assignSenderEmails(users);
   return (
     users.find(
-      (u) => localPartOf(u.sender_email ?? null) === needle || localPartOf(assigned.get(u.id) ?? "") === needle,
+      (u) =>
+        !isSupplierAccount(u) &&
+        (localPartOf(u.sender_email ?? null) === needle || localPartOf(assigned.get(u.id) ?? "") === needle),
     ) ?? null
   );
 }
