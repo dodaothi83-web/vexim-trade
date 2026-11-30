@@ -27,6 +27,18 @@ export interface SenderUserLike {
   sender_email?: string | null;
   is_active?: boolean;
   created_at?: string;
+  /** Vai trò tài khoản: chỉ nhân viên Vexim có địa chỉ gửi riêng. */
+  role?: string | null;
+}
+
+/**
+ * Chỉ nhân viên Vexim có địa chỉ @veximtrade.com riêng (chủ dự án chốt 30/11/2026). Tài khoản nhà cung
+ * cấp không gửi thư từ địa chỉ riêng (mọi thư cho họ đi từ địa chỉ hệ thống), nên không được cấp địa chỉ:
+ * tránh chiếm tên của nhân viên tuyển sau, tránh số thứ tự dung2@/dung3@ của nhân viên bị dồn lại khi
+ * xoá tài khoản nhà cung cấp, và thư gửi tới @veximtrade.com không bao giờ gắn cho nhà cung cấp.
+ */
+export function hasPersonalSender(user: Pick<SenderUserLike, "role">): boolean {
+  return user.role !== "supplier";
 }
 
 /** Bỏ dấu tiếng Việt (NFD không tách được "đ" nên xử lý riêng) */
@@ -168,7 +180,7 @@ export function withDomain(localPart: string): string {
 export function assignSenderEmails(users: SenderUserLike[]): Map<string, string> {
   // Thứ tự ổn định: ngày tạo -> email -> id. Cùng đội ngũ thì lần tính sau cho ra
   // đúng bảng địa chỉ như lần tính trước (không đổi chỗ dung@/dung2@ lung tung).
-  const ordered = [...users].sort(
+  const ordered = users.filter(hasPersonalSender).sort(
     (a, b) =>
       (a.created_at ?? "").localeCompare(b.created_at ?? "") ||
       a.email.localeCompare(b.email) ||
@@ -216,7 +228,7 @@ export function senderAddressFor(
   user: SenderUserLike | null | undefined,
   users: SenderUserLike[],
 ): string | null {
-  if (!user) return null;
+  if (!user || !hasPersonalSender(user)) return null;
   const stored = (user.sender_email ?? "").trim();
   if (stored && stored.includes("@")) return stored.toLowerCase();
   return assignSenderEmails(users).get(user.id) ?? null;
@@ -247,7 +259,7 @@ export function findUserByAddress(
   if (!needle) return null;
   const assigned = assignSenderEmails(users);
   return (
-    users.find(
+    users.filter(hasPersonalSender).find(
       (u) => localPartOf(u.sender_email ?? null) === needle || localPartOf(assigned.get(u.id) ?? "") === needle,
     ) ?? null
   );
