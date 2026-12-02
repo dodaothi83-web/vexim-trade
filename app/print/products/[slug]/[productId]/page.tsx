@@ -1,3 +1,4 @@
+import { ProductDescription } from "@/components/public/product-description";
 import { notFound } from "next/navigation";
 
 import { PrintAplus, PrintKv, PrintQr, PrintTop, PrintVerified } from "@/components/print/print-parts";
@@ -59,6 +60,6 @@ export default async function ProductSheetPrint({ params }: { params: Promise<{ 
     {/* Có A+ (Premium/Pro): trang riêng cho phần A+. Không có: thông số và mô tả chảy tiếp, không để trống trang. */}
     {d.aplus.length > 0 && <div className="pr-page"><PrintAplus modules={d.aplus} title="Product story · provided by the supplier" /></div>}
     {d.specs.length > 0 && <section className="pr-section pr-flow"><h2>Specifications</h2><div className="pr-box"><PrintKv rows={d.specs} /></div></section>}
-    {d.detail && <section className="pr-section pr-flow"><h2>Product description</h2><p className="pr-text">{d.detail}</p></section>}
+    {d.detail && <section className="pr-section pr-flow"><h2>Product description</h2><ProductDescription value={d.detail} className="pr-rich" /></section>}
   </>;
 }

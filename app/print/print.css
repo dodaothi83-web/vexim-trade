@@ -102,3 +102,13 @@ section[aria-labelledby="cookie-consent-title"] { display: none !important; }
 .pr-cert { display:flex; gap: 4mm; align-items:center; margin-bottom: 2mm } .pr-cert img { width: 18mm; height: 25mm; object-fit: cover; border:1px solid var(--line); border-radius: 2mm }
 .pr-cert b { font-size: 10pt } .pr-cert div div { font-size: 8pt; color: var(--muted) }
 .pr-col-cta { flex-direction: row; padding: 4mm 4.5mm; gap: 4mm; margin-top: 4mm } .pr-col-cta h4 { font-size: 11.5pt } .pr-col-cta p { font-size: 7.8pt }
+
+/* Mô tả sản phẩm dạng rich text (p, h2, h3, ul, ol, strong, em) như trang web. */
+.pr-rich { color: #2b3447; font-size: 9.2pt; line-height: 1.6 }
+.pr-rich > * { margin: 0 0 2mm }
+.pr-rich > :last-child { margin-bottom: 0 }
+.pr-rich h2, .pr-rich h3 { font-size: 10pt; font-weight: 600; color: var(--navy9); margin: 3mm 0 1.5mm; break-after: avoid }
+.pr-rich ul, .pr-rich ol { padding-left: 5mm }
+.pr-rich li { margin: 0 0 1mm }
+.pr-rich li > p { margin: 0 }
+.pr-rich strong { font-weight: 600; color: #1d2638 }

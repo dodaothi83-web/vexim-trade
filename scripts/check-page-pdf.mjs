@@ -56,7 +56,15 @@ const pkg = JSON.parse(read('package.json'));
 for (const dep of ['@sparticuz/chromium', 'puppeteer-core', 'qrcode']) assert.ok(pkg.dependencies[dep], dep);
 
 /* ---------- 5. Nút tải ---------- */
-assert.match(read('app/(public)/products/[slug]/[productId]/page.tsx'), /\{!preview && !card\.isDemo && <div className="mt-3"><DownloadPagePdf/);
+assert.match(read('app/(public)/products/[slug]/[productId]/page.tsx'), /\{!preview && !card\.isDemo && <div className="mt-2"><DownloadPagePdf/);
+// Nút tải là nút phụ: chữ nhỏ, không viền, không chiếm cả chiều ngang.
+const pdfButton = read('components/download-page-pdf.tsx');
+assert.match(pdfButton, /text-xs font-medium text-ink-500/);
+assert.doesNotMatch(pdfButton, /border border-ink-300/);
+// Mô tả dạng rich text in ra bằng cùng component với trang web, không in nguyên mã HTML.
+const printProduct = read('app/print/products/[slug]/[productId]/page.tsx');
+assert.match(printProduct, /<ProductDescription value=\{d\.detail\} className="pr-rich" \/>/);
+assert.doesNotMatch(printProduct, /<p className="pr-text">\{d\.detail\}<\/p>/);
 assert.match(read('app/(public)/suppliers/[slug]/page.tsx'), /pdfAction=\{synthetic \? undefined : <DownloadPagePdf/);
 assert.match(read('components/public/supplier-storefront.tsx'), /\{!synthetic && pdfAction &&/);
 const button = read('components/download-page-pdf.tsx');
