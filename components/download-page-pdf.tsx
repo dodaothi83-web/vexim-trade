@@ -20,7 +20,8 @@ export function DownloadPagePdf({ href, nextPath, label = "Download PDF", classN
   const { email, requireBuyer } = useBuyerEnquiryAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const classes = "inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-ink-300 bg-white px-3.5 py-2 text-sm font-semibold text-ink-800 hover:bg-ink-50 disabled:cursor-wait disabled:opacity-60 " + className;
+  // Nút phụ: chỉ là một dòng chữ nhỏ, không tranh chỗ với Request a quote / Chat.
+  const classes = "inline-flex cursor-pointer items-center gap-1.5 py-1 text-xs font-medium text-ink-500 underline-offset-2 hover:text-brand-700 hover:underline disabled:cursor-wait disabled:opacity-60 " + className;
 
   async function download() {
     if (busy) return;
@@ -43,22 +44,23 @@ export function DownloadPagePdf({ href, nextPath, label = "Download PDF", classN
     } finally { setBusy(false); }
   }
 
+  const icon = busy ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : <FileDown className="size-3.5" aria-hidden="true" />;
+  const alert = error && <span role="alert" className="text-xs text-red-700">{error}</span>;
   if (!email) {
-    return <a href={`/buyer/sign-in?next=${encodeURIComponent(nextPath)}`} className={classes} data-testid="download-page-pdf"
+    return <span className="inline-flex flex-col gap-1"><a href={`/buyer/sign-in?next=${encodeURIComponent(nextPath)}`} className={classes} data-testid="download-page-pdf"
       onClick={(event) => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
         event.preventDefault();
         // Nhân viên hoặc nhà cung cấp đang đăng nhập tài khoản riêng: thử tải luôn, máy chủ tự kiểm tra.
         void download();
       }}>
-      {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <FileDown className="size-4" aria-hidden="true" />}{busy ? "Preparing PDF…" : label}
-    </a>;
+      {icon}{busy ? "Preparing PDF…" : label}
+    </a>{alert}</span>;
   }
   return <span className="inline-flex flex-col gap-1">
     <button type="button" onClick={() => void download()} disabled={busy} aria-busy={busy} className={classes} data-testid="download-page-pdf">
-      {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <FileDown className="size-4" aria-hidden="true" />}
-      {busy ? "Preparing PDF…" : label}
+      {icon}{busy ? "Preparing PDF…" : label}
     </button>
-    {error && <span role="alert" className="text-xs text-red-700">{error}</span>}
+    {alert}
   </span>;
 }

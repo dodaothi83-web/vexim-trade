@@ -529,9 +529,9 @@ export default async function PublicProductDetail({ params }: Props) {
         </div>
         <p className="mt-2 text-xs leading-5 text-ink-600">Your request goes to this supplier first. If they can’t meet it, we’ll ask you before suggesting anyone else.</p>
         {/* Bản A4 để người mua lưu, in hoặc gửi đồng nghiệp (cần đăng nhập). */}
-        {!preview && !card.isDemo && <div className="mt-3"><DownloadPagePdf className="w-full"
+        {!preview && !card.isDemo && <div className="mt-2"><DownloadPagePdf
           href={`/api/public/pdf/product/${encodeURIComponent(card.id)}?category=${encodeURIComponent(slug)}`}
-          nextPath={`/products/${encodeURIComponent(slug)}/${encodeURIComponent(card.id)}`} label="Download product sheet (PDF)" /></div>}
+          nextPath={`/products/${encodeURIComponent(slug)}/${encodeURIComponent(card.id)}`} label="Product sheet (PDF)" /></div>}
       </div>
     </div>
     <Suspense fallback={null}>

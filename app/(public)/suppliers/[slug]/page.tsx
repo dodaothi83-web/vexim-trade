@@ -169,7 +169,7 @@ export default async function SupplierProfile({ params }: PageProps) {
       synthetic={synthetic}
       reportAction={synthetic ? undefined : (code) => <DownloadFactoryReport code={code} nextPath={`/suppliers/${encodeURIComponent(slug)}#factory-visit`} />}
       pdfAction={synthetic ? undefined : <DownloadPagePdf href={`/api/public/pdf/supplier/${encodeURIComponent(s.slug || s.id)}`}
-        nextPath={`/suppliers/${encodeURIComponent(slug)}`} label="Download company profile (PDF)" />}
+        nextPath={`/suppliers/${encodeURIComponent(slug)}`} label="Company profile (PDF)" />}
       chatAction={canChat ? <Suspense fallback={null}><SupplierChatButton supplierId={s.id} supplierName={name} /></Suspense> : undefined}
     />
 
