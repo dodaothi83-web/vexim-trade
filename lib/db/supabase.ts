@@ -544,22 +544,19 @@ export const supabaseStore: DataStore = {
   },
   async countSupplierAccountsPending(supplierIds) {
     if (supplierIds && supplierIds.length === 0) return 0;
-    if (supplierIds) {
-      // Kinh doanh: chỉ hồ sơ mình phụ trách; tài khoản chưa nộp hồ sơ chưa có chủ nên không tính.
-      const { count, error } = await must().from("suppliers").select("id", { count: "exact", head: true })
-        .eq("onboarding_status", "pending").or("is_demo.is.null,is_demo.eq.false").in("id", [...supplierIds]);
-      if (error) fail("countSupplierAccountsPending", error);
-      return count ?? 0;
-    }
-    const [profiles, logins] = await Promise.all([
-      must().from("suppliers").select("id", { count: "exact", head: true })
-        .eq("onboarding_status", "pending").or("is_demo.is.null,is_demo.eq.false"),
-      must().from("app_users").select("id", { count: "exact", head: true })
-        .eq("role", "supplier").eq("is_active", true).is("supplier_id", null),
-    ]);
-    if (profiles.error) fail("countSupplierAccountsPending", profiles.error);
-    if (logins.error) fail("countSupplierAccountsPending", logins.error);
-    return (profiles.count ?? 0) + (logins.count ?? 0);
+    // Kinh doanh: chỉ hồ sơ mình phụ trách.
+    let query = must().from("suppliers").select("id", { count: "exact", head: true })
+      .eq("onboarding_status", "pending").or("is_demo.is.null,is_demo.eq.false");
+    if (supplierIds) query = query.in("id", [...supplierIds]);
+    const { count, error } = await query;
+    if (error) fail("countSupplierAccountsPending", error);
+    return count ?? 0;
+  },
+  async countSupplierLoginsWithoutProfile() {
+    const { count, error } = await must().from("app_users").select("id", { count: "exact", head: true })
+      .eq("role", "supplier").eq("is_active", true).is("supplier_id", null);
+    if (error) fail("countSupplierLoginsWithoutProfile", error);
+    return count ?? 0;
   },
   async countProductsPendingReview(supplierIds) {
     if (supplierIds && supplierIds.length === 0) return 0;

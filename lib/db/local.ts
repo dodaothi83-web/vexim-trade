@@ -1643,11 +1643,11 @@ export const localStore: DataStore = {
   },
   async countSupplierAccountsPending(supplierIds) {
     const inScope = scopeTest(supplierIds);
-    const profiles = load().suppliers.filter((s) => s.onboarding_status === "pending" && !s.is_demo && inScope(s.id)).length;
-    if (supplierIds) return profiles;
-    // Tài khoản đã đăng ký nhưng chưa nộp hồ sơ: chưa có hàng suppliers để đếm.
-    const logins = load().users.filter((u) => u.role === "supplier" && u.is_active && !u.supplier_id).length;
-    return profiles + logins;
+    return load().suppliers.filter((s) => s.onboarding_status === "pending" && !s.is_demo && inScope(s.id)).length;
+  },
+  async countSupplierLoginsWithoutProfile() {
+    // Tài khoản đã đăng ký nhưng chưa nộp hồ sơ: chưa có hàng suppliers.
+    return load().users.filter((u) => u.role === "supplier" && u.is_active && !u.supplier_id).length;
   },
   async countProductsPendingReview(supplierIds) {
     const inScope = scopeTest(supplierIds);
