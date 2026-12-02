@@ -50,6 +50,7 @@ import { SupplierWebsiteLink } from "@/components/public/supplier-website-link";
 import { categoryTieWindow } from "@/lib/public/ranking";
 import { absolutePublicMediaUrl, cdnVariant, publicMediaUrl, publicMediaUrlAt } from "@/lib/media/public-url";
 import { SupplierActivityBadge } from "@/components/public/supplier-activity";
+import { DownloadPagePdf } from "@/components/download-page-pdf";
 
 /**
  * Trang dựng sẵn (ISR) phục vụ từ CDN thay vì render lại mỗi lượt xem (từng là force-dynamic).
@@ -527,6 +528,10 @@ export default async function PublicProductDetail({ params }: Props) {
           </Suspense>}
         </div>
         <p className="mt-2 text-xs leading-5 text-ink-600">Your request goes to this supplier first. If they can’t meet it, we’ll ask you before suggesting anyone else.</p>
+        {/* Bản A4 để người mua lưu, in hoặc gửi đồng nghiệp (cần đăng nhập). */}
+        {!preview && !card.isDemo && <div className="mt-3"><DownloadPagePdf className="w-full"
+          href={`/api/public/pdf/product/${encodeURIComponent(card.id)}?category=${encodeURIComponent(slug)}`}
+          nextPath={`/products/${encodeURIComponent(slug)}/${encodeURIComponent(card.id)}`} label="Download product sheet (PDF)" /></div>}
       </div>
     </div>
     <Suspense fallback={null}>

@@ -35,6 +35,7 @@ export default function robots(): MetadataRoute.Robots {
     "/rfq",
     "/rfq/",
     "/compare",
+    "/print/",
     "/crm",
     "/crm/",
     "/auth",
