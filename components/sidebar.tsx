@@ -88,6 +88,7 @@ export function Sidebar({
   unreadMail = 0,
   newBuyers = 0,
   pendingSuppliers = 0,
+  waitingSupplierSignups = 0,
   pendingProducts = 0,
   pendingReviews = 0,
   pendingSubmissions = 0,
@@ -107,6 +108,8 @@ export function Sidebar({
   newBuyers?: number;
   /** Tài khoản nhà cung cấp chờ Vexim xác nhận quyền cổng — badge ở menu Nhà cung cấp */
   pendingSuppliers?: number;
+  /** Tài khoản nhà cung cấp đã đăng ký, chưa nộp hồ sơ: đang chờ phía họ, hiện badge xám bên cạnh. */
+  waitingSupplierSignups?: number;
   /** Sản phẩm nhà cung cấp đã gửi, chờ kiểm nội dung — badge ở menu Sản phẩm */
   pendingProducts?: number;
   /** Đợt kiểm đã nộp, chờ người duyệt — badge ở menu Xác minh */
@@ -166,7 +169,7 @@ export function Sidebar({
                     : item.href === "/crm/sourcing" ? (pendingSourcing === null ? { text: "!", title: "Chưa tải được yêu cầu tìm nguồn" } : pendingSourcing > 0 ? { text: String(pendingSourcing), title: "Yêu cầu tìm nguồn mới" } : null)
                     : item.href === "/crm/support" ? (pendingSupport > 0 ? { text: String(pendingSupport), title: "Người mua đang chờ trả lời" } : null)
                     : item.href === "/crm/buyers" ? (newBuyers > 0 ? { text: String(newBuyers), title: "Người mua mới chưa xử lý" } : null)
-                    : item.href === "/crm/suppliers" ? (pendingSuppliers > 0 ? { text: String(pendingSuppliers), title: "Tài khoản nhà cung cấp chưa nộp hồ sơ hoặc chờ xác nhận" } : null)
+                    : item.href === "/crm/suppliers" ? (pendingSuppliers > 0 ? { text: String(pendingSuppliers), title: "Hồ sơ nhà cung cấp chờ xác nhận quyền cổng" } : null)
                     : item.href === "/crm/plans" ? (pendingPlanUpgrades > 0 ? { text: String(pendingPlanUpgrades), title: "Nhà cung cấp xin nâng gói, chưa nhận xử lý" } : null)
                     : item.href === "/crm/service-requests" ? (pendingServiceRequests > 0 ? { text: String(pendingServiceRequests), title: "Yêu cầu dịch vụ mới chưa nhận xử lý" } : null)
                     : item.href === "/crm/products" ? (pendingProducts > 0 ? { text: String(pendingProducts), title: "Sản phẩm chờ duyệt" } : null)
@@ -189,6 +192,13 @@ export function Sidebar({
                     >
                       <Icon className="h-4 w-4 shrink-0" />
                       <span className="flex-1 truncate">{item.label}</span>
+                      {item.href === "/crm/suppliers" && waitingSupplierSignups > 0 && (
+                        <span className="rounded-full border border-brand-200/40 px-1.5 py-0.5 text-[10px] font-semibold text-brand-100/80"
+                          title="Tài khoản đã đăng ký, đang chờ nhà cung cấp nộp hồ sơ (hệ thống tự gửi email nhắc)"
+                          aria-label={`Tài khoản đã đăng ký, chờ nhà cung cấp nộp hồ sơ: ${waitingSupplierSignups}`}>
+                          {waitingSupplierSignups}
+                        </span>
+                      )}
                       {badge && (
                         <span className="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-ink-900" title={badge.title} aria-label={badge.text === "!" ? badge.title : `${badge.title}: ${badge.text}`}>
                           {badge.text}

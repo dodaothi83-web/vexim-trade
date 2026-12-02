@@ -102,6 +102,7 @@ const store = {
   listStaffDigestSends: async (since) => audit.filter((a) => a.created_at >= since),
   addAuditLog: async (e) => { audit.push({ ...e, created_at: new Date(WED_830).toISOString() }); return e; },
   countSupplierAccountsPending: async (scope) => (scope ? 0 : counts.suppliers),
+  countSupplierLoginsWithoutProfile: async () => 0,
   countProductsPendingReview: async (scope) => (scope ? (scope.includes('s1') ? 1 : 0) : counts.products),
   countReviewsAwaitingApproval: async () => counts.reviews,
   countSubmissionsPendingReview: async () => counts.submissions,

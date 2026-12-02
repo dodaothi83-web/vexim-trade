@@ -58,6 +58,7 @@ const { GET } = load('../app/api/cron/rfq-sla/route.ts', {
   '@/lib/supplier-portal/reminders': { sendSupplierProgressReminders: async () => ({ checked: 0, reminded: 0, skipped: 0 }) },
   '@/lib/crm/staff-digest': { runStaffDigest: async () => ({ sent: 0, skipped: 0, failed: 0, error: null }) },
   '@/lib/supplier-portal/lifecycle-mail': { sendFirstProductReminders: async () => ({ checked: 0, sent: 0, failed: 0, error: null }) },
+  '@/lib/supplier-portal/signup-mail': { sendSignupReminders: async () => ({ checked: 0, sent: 0, failed: 0, error: null }) },
   '@/lib/supplier-portal/inactivity': { sendSupplierInactivityReminders: async () => ({ checked: 0, sent: 0, failed: 0, details: [], error: null }) },
   '@/lib/supplier-portal/pending-media': { cleanupPendingUploads: async () => ({ images: 0, videos: 0, errors: 0 }) },
   '@/lib/buyer/introductions-server': { runIntroductionMail: async () => ({ welcome: 0, reminders: 0, failed: 0 }) },

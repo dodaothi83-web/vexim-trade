@@ -95,6 +95,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     countSponsoredRequests(),
   ]);
   const pendingProducts = pendingProductContent;
+  // Tài khoản đăng ký mà chưa nộp hồ sơ là việc đang chờ phía nhà cung cấp, đếm riêng, chỉ người
+  // xem được mọi nhà cung cấp mới thấy (chưa có người phụ trách).
+  const waitingSupplierSignups = canSuppliers && !badgeScope
+    ? await countOrZero("tài khoản chưa nộp hồ sơ", () => store.countSupplierLoginsWithoutProfile()) : 0;
 
   // RFQ chung (không chọn nhà cung cấp) cần Vexim ghép nên đếm ở Tìm nguồn, không ở RFQ.
   const pendingRouting = hasPermission(session.role, "rfq.view")
@@ -134,6 +138,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     { href: "/crm/sourcing", label: "Yêu cầu tìm nguồn chờ tiếp nhận", count: pendingSourcing ?? 0 },
     { href: "/crm/support", label: "Người mua đang chờ trả lời chat", count: pendingSupport },
     { href: "/crm/suppliers", label: "Nhà cung cấp chờ xác nhận quyền cổng", count: pendingSuppliers },
+    { href: "/crm/settings/users", label: "Tài khoản nhà cung cấp đã đăng ký, chờ họ nộp hồ sơ", count: waitingSupplierSignups },
     { href: "/crm/products?view=pending", label: "Sản phẩm nhà cung cấp chờ kiểm nội dung", count: pendingProductContent },
     { href: "/crm/verifications", label: "Đợt kiểm chờ duyệt", count: pendingReviews },
     { href: "/crm/verifications/submissions", label: "Hồ sơ nhà cung cấp tự gửi chờ đối chiếu", count: pendingSubmissions },
@@ -168,6 +173,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         unreadMail={unreadMail}
         newBuyers={newBuyers}
         pendingSuppliers={pendingSuppliers}
+        waitingSupplierSignups={waitingSupplierSignups}
         pendingProducts={pendingProducts}
         pendingReviews={pendingReviews}
         pendingSubmissions={pendingSubmissions}

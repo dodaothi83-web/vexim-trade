@@ -175,14 +175,17 @@ export interface DataStore {
   }): Promise<SupplierCategoryRequest | null>;
 
   /**
-   * Việc phía NCC đang chờ Vexim: tài khoản đã tạo mà chưa nộp hồ sơ, cộng hồ sơ đã nộp
-   * nhưng chưa được xác nhận quyền cổng. Badge menu Nhà cung cấp.
+   * Việc Vexim phải làm: hồ sơ đã nộp nhưng chưa được xác nhận quyền cổng. Badge chính
+   * (màu vàng) ở menu Nhà cung cấp. Tài khoản chưa nộp hồ sơ đếm riêng ở
+   * countSupplierLoginsWithoutProfile vì đó là việc đang chờ phía nhà cung cấp.
    */
   /**
    * Các phép đếm huy hiệu nhận `supplierIds` để kinh doanh chỉ đếm NCC mình phụ trách;
    * null/undefined = đếm tất cả. Có danh sách thì không đếm tài khoản chưa nộp hồ sơ (chưa có chủ).
    */
   countSupplierAccountsPending(supplierIds?: readonly string[] | null): Promise<number>;
+  /** Tài khoản nhà cung cấp đã đăng ký, còn hoạt động, chưa nộp hồ sơ doanh nghiệp (chưa có chủ phụ trách). */
+  countSupplierLoginsWithoutProfile(): Promise<number>;
   /** Sản phẩm NCC đã gửi, chờ Vexim kiểm nội dung — badge menu Sản phẩm. */
   countProductsPendingReview(supplierIds?: readonly string[] | null): Promise<number>;
   /** Đợt kiểm đã nộp, chờ người có quyền duyệt — badge menu Xác minh. */

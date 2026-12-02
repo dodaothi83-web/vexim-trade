@@ -103,6 +103,9 @@ async function adminContent(store: DataStore, shared: Shared, now: number): Prom
   const failed = await safe("failed emails", 0, async () =>
     (await store.listMessages(500)).filter((m) => m.status === "failed" && Date.parse(m.created_at) >= now - DAY).length);
   if (failed) watch.push({ label: "Email gửi lỗi trong 24 giờ qua", count: failed, href: "/crm/mail" });
+  // Đang chờ phía nhà cung cấp (hệ thống tự gửi email nhắc), nên nằm ở mục theo dõi, không phải việc cần làm.
+  const signups = await safe("supplier logins without profile", 0, () => store.countSupplierLoginsWithoutProfile());
+  if (signups) watch.push({ label: "Tài khoản nhà cung cấp đã đăng ký, chưa nộp hồ sơ", count: signups, href: "/crm/settings/users" });
 
   const y = vnYesterdayRange(now);
   const inY = (iso: string | null | undefined) => !!iso && iso >= y.from && iso < y.to;

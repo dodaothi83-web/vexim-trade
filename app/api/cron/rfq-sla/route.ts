@@ -24,6 +24,7 @@ import { sendCertificateExpiryReminders } from "@/lib/certificate-service";
 import { sendSupplierProgressReminders } from "@/lib/supplier-portal/reminders";
 import { sendSupplierInactivityReminders } from "@/lib/supplier-portal/inactivity";
 import { sendFirstProductReminders } from "@/lib/supplier-portal/lifecycle-mail";
+import { sendSignupReminders } from "@/lib/supplier-portal/signup-mail";
 import { runStaffDigest } from "@/lib/crm/staff-digest";
 import { cleanupPendingUploads } from "@/lib/supplier-portal/pending-media";
 import { runIntroductionMail } from "@/lib/buyer/introductions-server";
@@ -147,6 +148,16 @@ export async function GET(req: Request) {
     console.error("[cron] supplier reminders failed", err);
   }
 
+  // Tài khoản đã đăng ký mà chưa nộp hồ sơ doanh nghiệp: nhắc sau 1 và 4 ngày.
+  let supplierSignup: { sent: number; failed: number; error: string | null } | { error: string };
+  try {
+    const signup = await sendSignupReminders({ store });
+    supplierSignup = { sent: signup.sent, failed: signup.failed, error: signup.error };
+  } catch (err) {
+    supplierSignup = { error: err instanceof Error ? err.message : String(err) };
+    console.error("[cron] supplier signup reminders failed", err);
+  }
+
   // Cổng đã mở mà chưa có sản phẩm: nhắc sau 3 và 10 ngày. Chạy trước thư vắng mặt để không dồn hai thư.
   let supplierFirstProduct: { sent: number; failed: number; error: string | null } | { error: string };
   try {
@@ -242,6 +253,7 @@ export async function GET(req: Request) {
     supplierReminders,
     supplierReminderError: supplierReminderError ?? undefined,
     supplierFirstProduct,
+    supplierSignup,
     supplierInactivity,
     buyerIntroductions,
     buyerDigest,

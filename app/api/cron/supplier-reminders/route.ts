@@ -17,6 +17,7 @@ import { NextResponse } from "next/server";
 
 import { sendSupplierInactivityReminders } from "@/lib/supplier-portal/inactivity";
 import { sendFirstProductReminders } from "@/lib/supplier-portal/lifecycle-mail";
+import { sendSignupReminders } from "@/lib/supplier-portal/signup-mail";
 import { sendSupplierProgressReminders } from "@/lib/supplier-portal/reminders";
 
 export const dynamic = "force-dynamic";
@@ -37,14 +38,17 @@ export async function GET(req: Request) {
 
   const report = await sendSupplierProgressReminders();
   // Thư nhắc đăng sản phẩm và thư lâu không vào chạy sau, để biết thư vừa gửi và không dồn hai thư một ngày.
+  const signup = await sendSignupReminders();
   const firstProduct = await sendFirstProductReminders();
   const inactivity = await sendSupplierInactivityReminders();
-  const ok = report.failed === 0 && !report.error && inactivity.failed === 0 && !inactivity.error && firstProduct.failed === 0 && !firstProduct.error;
+  const ok = report.failed === 0 && !report.error && inactivity.failed === 0 && !inactivity.error && firstProduct.failed === 0 && !firstProduct.error
+    && signup.failed === 0 && !signup.error;
   return NextResponse.json({
     ok,
     provider: "cron-job.org (external)",
     ...report,
     firstProduct,
+    signup,
     inactivity,
   }, { status: ok ? 200 : 503 });
 }
