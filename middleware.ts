@@ -62,6 +62,8 @@ const LEGAL_CRAWLABLE = !NON_PRODUCTION;
 
 // Các prefix LUÔN noindex dù site-wide cờ đang bật.
 const ALWAYS_NOINDEX_PREFIXES = [
+  // Bản in A4 để máy chủ xuất PDF (app/print): không phải trang cho Google.
+  "/print",
   "/rfq",
   "/compare",
   "/login",

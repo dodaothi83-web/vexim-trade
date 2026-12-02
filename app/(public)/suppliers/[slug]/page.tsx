@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 
 import { Breadcrumbs } from "@/components/ui";
 import { SupplierStorefront } from "@/components/public/supplier-storefront";
+import { DownloadPagePdf } from "@/components/download-page-pdf";
 import { DownloadFactoryReport } from "@/components/download-factory-report";
 import { VerificationPips, VerificationTierBadge } from "@/components/verification-tier";
 import { getPublicSupplierBySlug, supplierTypeLabel } from "@/lib/public/catalog";
@@ -167,6 +168,8 @@ export default async function SupplierProfile({ params }: PageProps) {
       avatarUrl={avatarUrl}
       synthetic={synthetic}
       reportAction={synthetic ? undefined : (code) => <DownloadFactoryReport code={code} nextPath={`/suppliers/${encodeURIComponent(slug)}#factory-visit`} />}
+      pdfAction={synthetic ? undefined : <DownloadPagePdf href={`/api/public/pdf/supplier/${encodeURIComponent(s.slug || s.id)}`}
+        nextPath={`/suppliers/${encodeURIComponent(slug)}`} label="Download company profile (PDF)" />}
       chatAction={canChat ? <Suspense fallback={null}><SupplierChatButton supplierId={s.id} supplierName={name} /></Suspense> : undefined}
     />
 

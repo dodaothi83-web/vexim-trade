@@ -38,6 +38,11 @@ const nextConfig: NextConfig = {
     // ảnh bị gỡ phải hết hiện trong khoảng 1 giờ. Ảnh tĩnh immutable vẫn theo Cache-Control gốc (7 ngày).
     minimumCacheTTL: 3600,
   },
+  // Chromium rút gọn để máy chủ in PDF trang sản phẩm / hồ sơ (lib/pdf/render.ts): gói nhị phân
+  // nằm ngoài mã JS nên phải khai báo để Vercel đưa vào hàm tải PDF.
+  outputFileTracingIncludes: {
+    "/api/public/pdf/**": ["./node_modules/@sparticuz/chromium/bin/**"],
+  },
   experimental: {
     serverActions: {
       bodySizeLimit: "4mb",
