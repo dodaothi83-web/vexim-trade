@@ -53,14 +53,19 @@ const service = load('../lib/chat/service.ts', {
   './attachments': { attachmentsByMessage: async () => new Map(), readyAttachmentsFor: async () => [] }, './attachments-core': fileCore,
   'server-only': {}, '@/lib/public/product-catalog': { getPublicProductRecordsByIds: async () => [] },
   '@/lib/public/supplier-name': { supplierShortName: (s) => s.name }, '@/lib/supplier-portal/onboarding': { portalApproved: () => true },
-  './core': core, './translate': { translateChatMessage: async () => null }, './translate-core': translateCore, './presence': load('../lib/chat/presence.ts', {}),
+  './core': core, './translate': { translateChatMessage: async () => null }, './translate-core': translateCore, '@/lib/public/supplier-activity': { SHOW_SUPPLIER_ACTIVITY_TO_BUYERS: false }, './presence': load('../lib/chat/presence.ts', {}),
 });
 const status = await service.conversationStatus(store, { id: 'c1', supplier_id: 's1', buyer_email: 'b@x.com', product_name: 'Cashew', last_message_preview: 'Hi',
   last_message_at: '2026-11-21T09:00:00Z', created_at: '2026-11-20T00:00:00Z', last_sender: 'supplier', supplier_last_read_at: '2026-11-21T09:30:00Z', buyer_last_read_at: null }, 'buyer');
-assert.deepEqual([...calls], ['presence'], 'Bản gọn chỉ đọc trạng thái online');
+// Người mua tạm không thấy online / lần cuối hoạt động của nhà cung cấp (02/12/2026): không đọc trạng thái.
+assert.deepEqual([...calls], [], 'Bản gọn phía người mua không đọc gì thêm');
 assert.equal(status.counterpartReadAt, '2026-11-21T09:30:00Z');
-assert.equal(status.counterpartLastSeen, '2026-11-21T09:59:00Z');
+assert.equal(status.counterpartLastSeen, null, 'Người mua không nhận trạng thái online của nhà cung cấp');
 assert.equal('counterpart' in status, false, 'Không gửi lại tên bên kia');
+const supplierStatus = await service.conversationStatus(store, { id: 'c1', supplier_id: 's1', buyer_email: 'b@x.com', product_name: 'Cashew', last_message_preview: 'Hi',
+  last_message_at: '2026-11-21T09:00:00Z', created_at: '2026-11-20T00:00:00Z', last_sender: 'buyer', supplier_last_read_at: null, buyer_last_read_at: null }, 'supplier');
+assert.deepEqual([...calls], ['presence'], 'Phía nhà cung cấp chỉ đọc trạng thái online của người mua');
+assert.equal(supplierStatus.counterpartLastSeen, '2026-11-21T09:59:00Z');
 
 /* ---------- 3. Khung chat trong trình duyệt giả ---------- */
 const dom = new JSDOM('<div id="root"></div>', { url: 'https://www.veximtrade.com/buyer/account/messages', pretendToBeVisual: true });
@@ -97,7 +102,7 @@ const { ChatWorkspace } = load('../components/chat/chat-workspace.tsx', {
   '@/components/chat/presence': { PRESENCE_LABELS: { en: {}, vi: {} }, PresenceDot: icon, PresenceLine: icon, DeliveryTicks: icon, deliveryStatus: () => 'sent' },
   '@/components/chat/chat-attachments': { ComposerFiles: icon, MessageFiles: icon, chatFileLabels: () => ({ hint: '', attach: '', waitUploads: '', attachmentGone: '', drop: '' }),
     useChatUploads: () => ({ drafts: [], notice: null, addFiles() {}, retry() {}, remove() {}, take: () => [], restore() {}, busy: false, readyCount: 0 }) },
-  '@/lib/chat/attachments-core': fileCore,
+  '@/lib/chat/attachments-core': fileCore, '@/lib/public/supplier-activity': { SHOW_SUPPLIER_ACTIVITY_TO_BUYERS: false },
 }, { window, document, CustomEvent: dom.window.CustomEvent, fetch: fetchMock, Set, Number });
 const unreadEvents = [];
 window.addEventListener('vexim:chat-unread', (e) => unreadEvents.push(e.detail));

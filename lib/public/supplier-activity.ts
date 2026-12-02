@@ -7,6 +7,14 @@
  */
 export type SupplierActivity = "online" | "today" | number;
 
+/**
+ * Tạm ẩn với người mua (chủ dự án chốt 02/12/2026): sàn còn ít nhà cung cấp vào thường xuyên,
+ * "Active 3 days ago" làm họ mất điểm. Tắt ở mọi chỗ người mua thấy: hồ sơ công khai, trang sản phẩm,
+ * khung chat (online / lần cuối hoạt động của nhà cung cấp). CRM vẫn thấy đủ "Truy cập gần nhất".
+ * Bật lại: đổi thành true, mọi chỗ tự hiện lại.
+ */
+export const SHOW_SUPPLIER_ACTIVITY_TO_BUYERS = false;
+
 const DAY = 24 * 60 * 60_000;
 /** Bằng PRESENCE_ONLINE_MS của chat (lib/chat/presence.ts): còn thấy trong 2 phút là online. */
 const ONLINE_MS = 2 * 60_000;

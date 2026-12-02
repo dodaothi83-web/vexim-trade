@@ -173,7 +173,7 @@ const chatStore = { ...store, listChatMessages: async () => messages, addChatMes
 const service = load('lib/chat/service.ts', {
   'server-only': {}, '@/lib/public/product-catalog': { getPublicProductRecordsByIds: async () => [] },
   '@/lib/public/supplier-name': { supplierShortName: (s) => s.name }, '@/lib/supplier-portal/onboarding': { portalApproved: () => true },
-  './core': chatCore, './translate': { translateChatMessage: async () => null }, './translate-core': translateCore, './presence': { presenceKey: {}, readPresence: async () => ({}) }, './attachments': files, './attachments-core': core,
+  './core': chatCore, './translate': { translateChatMessage: async () => null }, './translate-core': translateCore, '@/lib/public/supplier-activity': { SHOW_SUPPLIER_ACTIVITY_TO_BUYERS: false }, './presence': { presenceKey: {}, readPresence: async () => ({}) }, './attachments': files, './attachments-core': core,
 });
 await assert.rejects(service.postMessage({ store: chatStore, conversation: conv, sender: 'supplier', senderEmail: 'a@b.c', body: '  ', uploaderKey: 'supplier:s1', attachmentIds: [] }), { code: 'empty' });
 const fileOnly = await service.postMessage({ store: chatStore, conversation: conv, sender: 'supplier', senderEmail: 'a@b.c', body: '', uploaderKey: 'supplier:s1', attachmentIds: [row1.id] });

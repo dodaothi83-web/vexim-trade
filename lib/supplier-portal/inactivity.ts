@@ -7,7 +7,7 @@ import { getStore } from "@/lib/db";
 import type { DataStore } from "@/lib/db/types";
 import { transport } from "@/lib/email/send";
 import { escapeHtml, wrapPlainEmail } from "@/lib/email/templates";
-import { ACTIVE_TODAY_LABEL, supplierActivity, supplierActivityLabel } from "@/lib/public/supplier-activity";
+import { ACTIVE_TODAY_LABEL, SHOW_SUPPLIER_ACTIVITY_TO_BUYERS, supplierActivity, supplierActivityLabel } from "@/lib/public/supplier-activity";
 import { isSyntheticSupplier } from "@/lib/public/supplier-seo";
 import type { EmailMessage, Supplier } from "@/lib/types";
 
@@ -183,7 +183,8 @@ export async function sendSupplierInactivityReminders(opts: {
         .then((rows) => rows.filter((c) => hasUnread(c, "supplier")).length).catch(() => 0),
       readViews(supplier.id).catch(() => null),
     ]);
-    const published = supplier.status === "published";
+    // Nhãn hoạt động đang tạm ẩn với người mua thì thư không nhắc tới nhãn.
+    const published = supplier.status === "published" && SHOW_SUPPLIER_ACTIVITY_TO_BUYERS;
     const activity = published ? supplierActivity(lastSeenAt, now.getTime()) : null;
     const email = buildInactivityEmail({
       supplier,

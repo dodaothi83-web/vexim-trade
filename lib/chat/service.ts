@@ -13,6 +13,7 @@ import type { ChatConversation, ChatMessage, ChatSender, Supplier } from "@/lib/
 import { chatPreview, chatRateLimited, cleanChatBody, hasUnread, tooManyNewConversations, unansweredEscalated } from "./core";
 import { attachmentsByMessage, readyAttachmentsFor, type ChatAttachmentView } from "./attachments";
 import { attachmentsPreview, chatFileExpiresAt } from "./attachments-core";
+import { SHOW_SUPPLIER_ACTIVITY_TO_BUYERS } from "@/lib/public/supplier-activity";
 
 /**
  * Chat người mua ↔ nhà cung cấp. Thay luồng email trực tiếp của "Ask supplier": cuộc trò
@@ -118,6 +119,14 @@ async function counterpartOf(store: DataStore, c: ChatConversation, side: ChatSe
 
 const otherKeyOf = (c: ChatConversation, side: ChatSender) => side === "buyer" ? presenceKey.supplier(c.supplier_id) : presenceKey.buyer(c.buyer_email);
 
+/**
+ * Người mua có được thấy online / lần cuối hoạt động của nhà cung cấp không (tạm ẩn 02/12/2026,
+ * xem SHOW_SUPPLIER_ACTIVITY_TO_BUYERS). Nhà cung cấp vẫn thấy trạng thái của người mua.
+ */
+const presenceVisible = (side: ChatSender) => side === "supplier" || SHOW_SUPPLIER_ACTIVITY_TO_BUYERS;
+const readCounterparts = (store: DataStore, rows: ChatConversation[], side: ChatSender) =>
+  presenceVisible(side) ? readPresence(store, rows.map((c) => otherKeyOf(c, side))) : Promise.resolve({} as Record<string, string>);
+
 /** Phần của một dòng danh sách đổi theo thời gian mà không cần có tin mới: chưa đọc, đã xem, online. */
 export type ChatConversationListStatus = Pick<ChatConversationView, "id" | "lastMessageAt" | "unread" | "counterpartReadAt" | "counterpartLastSeen" | "veximFollowingUp">;
 
@@ -135,7 +144,7 @@ async function fullView(store: DataStore, c: ChatConversation, side: ChatSender,
 }
 
 export async function conversationViews(store: DataStore, rows: ChatConversation[], side: ChatSender): Promise<ChatConversationView[]> {
-  const seen = await readPresence(store, rows.map((c) => otherKeyOf(c, side)));
+  const seen = await readCounterparts(store, rows, side);
   return Promise.all(rows.map((c) => fullView(store, c, side, seen)));
 }
 
@@ -145,7 +154,7 @@ export async function conversationViews(store: DataStore, rows: ChatConversation
  * Thứ tự vẫn là thứ tự của máy chủ, cuộc không còn trong danh sách thì trình duyệt bỏ đi.
  */
 export async function conversationListUpdate(store: DataStore, rows: ChatConversation[], side: ChatSender, since: string): Promise<Array<ChatConversationView | ChatConversationListStatus>> {
-  const seen = await readPresence(store, rows.map((c) => otherKeyOf(c, side)));
+  const seen = await readCounterparts(store, rows, side);
   const sinceMs = Date.parse(since);
   return Promise.all(rows.map((c) => {
     const changed = !(Date.parse(c.last_message_at ?? c.created_at) <= sinceMs);
@@ -161,11 +170,10 @@ export type ChatConversationStatus = Pick<ChatConversationView, "id" | "productN
  * tra lại tên nhà cung cấp / công ty người mua mỗi 6 giây (khung chat giữ tên từ lần tải đầu).
  */
 export async function conversationStatus(store: DataStore, c: ChatConversation, side: ChatSender): Promise<ChatConversationStatus> {
-  const key = side === "buyer" ? presenceKey.supplier(c.supplier_id) : presenceKey.buyer(c.buyer_email);
-  const seen = await readPresence(store, [key]);
+  const seen = await readCounterparts(store, [c], side);
   return { id: c.id, productName: c.product_name, preview: c.last_message_preview, lastMessageAt: c.last_message_at ?? c.created_at,
     counterpartReadAt: side === "buyer" ? c.supplier_last_read_at : c.buyer_last_read_at,
-    counterpartLastSeen: seen[key] ?? null, veximFollowingUp: side === "buyer" && unansweredEscalated(c) };
+    counterpartLastSeen: seen[otherKeyOf(c, side)] ?? null, veximFollowingUp: side === "buyer" && unansweredEscalated(c) };
 }
 
 /** Ảnh, giá và đường dẫn của các sản phẩm còn công khai, qua đúng cổng công bố của trang danh mục. */

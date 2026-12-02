@@ -155,7 +155,7 @@ export function buildPublishedEmail(input: { supplier: Named & Pick<Supplier, "i
   const list = [
     "Gửi đường dẫn hồ sơ cho khách hàng quen, hoặc gắn vào chữ ký email và website của công ty.",
     ...(input.liveProducts === 0 ? ["Đăng sản phẩm để người mua tìm thấy bạn theo mặt hàng. Hồ sơ chưa có sản phẩm sẽ rất khó được tìm thấy."] : []),
-    "Vào cổng mỗi ngày một lần để trả lời tin nhắn và yêu cầu báo giá sớm. Người mua thấy nhãn hoạt động ngay cạnh tên doanh nghiệp.",
+    "Vào cổng mỗi ngày một lần để trả lời tin nhắn và yêu cầu báo giá sớm. Người mua thường làm việc với bên trả lời trước.",
   ];
   return compose({
     subject: `Hồ sơ ${company} đã lên Vexim Trade`,

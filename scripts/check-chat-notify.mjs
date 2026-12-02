@@ -60,7 +60,7 @@ const notify = load('../lib/chat/notify.ts', {
   '@/lib/supplier-portal/notify': { notificationOrigin: () => 'https://www.veximtrade.com' },
   '@/lib/site': { SITE_URL: 'https://www.veximtrade.com' },
   './core': core,
-  './translate': { translateChatMessage: async () => null }, './translate-core': translateCore, 
+  './translate': { translateChatMessage: async () => null }, './translate-core': translateCore, '@/lib/public/supplier-activity': { SHOW_SUPPLIER_ACTIVITY_TO_BUYERS: false }, 
   './presence': load('../lib/chat/presence.ts', {}),
   './service': { buyerLabel: async () => 'Acme GmbH', supplierName: (s) => s.display_name },
   './support': { deskInbox: () => 'hello@veximtrade.com' },

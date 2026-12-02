@@ -25,6 +25,7 @@ import { Kpi, LevelChip, Panel, PortalSteps, date } from "./portal-ui";
 import { VerificationProgressPanel } from "./verification-progress";
 import { PendingProfileRefresh } from "./pending-profile-refresh";
 import { readSupplierTraffic } from "@/lib/traffic/server";
+import { SHOW_SUPPLIER_ACTIVITY_TO_BUYERS } from "@/lib/public/supplier-activity";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -194,7 +195,7 @@ export default async function SupplierPortal() {
   });
   const board = buildSupplierRfqBoard({ supplierId: supplier.id, invites, products, days: 30 });
   // Lượt xem 7 ngày cho khối nhãn hoạt động; lỗi hay chưa có số liệu thì chỉ bỏ câu này.
-  const views7d = supplier.status === "published"
+  const views7d = supplier.status === "published" && SHOW_SUPPLIER_ACTIVITY_TO_BUYERS
     ? await readSupplierTraffic(supplier.id, 7)
       .then((rows) => rows ? rows.reduce((sum, row) => sum + (Number(row.views) || 0), 0) : 0)
       .catch(() => 0)
@@ -301,7 +302,7 @@ export default async function SupplierPortal() {
     </div>
 
     {/* Hồ sơ đã công khai: cho nhà cung cấp biết người mua thấy nhãn hoạt động và cách giữ nhãn tốt. */}
-    {publishedProfile && <section aria-label={copy.activity.title} data-testid="portal-activity-label"
+    {publishedProfile && SHOW_SUPPLIER_ACTIVITY_TO_BUYERS && <section aria-label={copy.activity.title} data-testid="portal-activity-label"
       className="mt-5 rounded-xl border border-ink-200 bg-white p-5">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-[14px] font-bold text-ink-900">{copy.activity.title}</h2>

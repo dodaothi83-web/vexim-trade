@@ -62,7 +62,7 @@ const chat = load('../lib/chat/service.ts', {
   '@/lib/site': { SITE_URL: 'https://www.veximtrade.com' },
   '@/lib/public/supplier-name': { supplierShortName: (s) => s.display_name || s.trade_name || s.name },
   './core': core,
-  './translate': { translateChatMessage: async () => null }, './translate-core': translateCore, 
+  './translate': { translateChatMessage: async () => null }, './translate-core': translateCore, '@/lib/public/supplier-activity': { SHOW_SUPPLIER_ACTIVITY_TO_BUYERS: false }, 
   './presence': load('../lib/chat/presence.ts', {}),
   '@/lib/supplier-portal/onboarding': { portalApproved: (s) => s.onboarding_status === 'approved' },
 });
