@@ -150,7 +150,7 @@ assert.match(read('../app/crm/suppliers/page.tsx'), /presenceKey\.supplier\(s\.i
 assert.match(read('../app/crm/suppliers/[slug]/page.tsx'), /Truy cập gần nhất: \$\{lastSeenAgo\(daysSinceSeen\(seenAt\)\)\}/);
 const portal = read('../app/supplier/portal/page.tsx');
 assert.match(portal, /data-testid="portal-activity-label"/);
-assert.match(portal, /\{publishedProfile && <section/, 'Khối nhãn chỉ hiện khi hồ sơ đã công khai');
+assert.match(portal, /\{publishedProfile && SHOW_SUPPLIER_ACTIVITY_TO_BUYERS && <section/, 'Khối nhãn chỉ hiện khi hồ sơ đã công khai và nhãn đang bật với người mua');
 const overview = read('../lib/i18n/portal/overview.ts');
 for (const t of ['Nhãn hoạt động của bạn', 'Your activity label', 'Mỗi ngày mở cổng một lần']) assert.ok(overview.includes(t), t);
 assert.equal(activity.supplierActivityLabel(6), 'Active 6 days ago', 'Trang công khai ghi số ngày');

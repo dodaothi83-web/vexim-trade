@@ -8,6 +8,7 @@ import { cx } from "@/components/ui";
 import { DeliveryTicks, PRESENCE_LABELS, PresenceDot, PresenceLine, deliveryStatus } from "@/components/chat/presence";
 import { ComposerFiles, MessageFiles, chatFileLabels, useChatUploads, type ChatFileView } from "@/components/chat/chat-attachments";
 import { CHAT_FILE_ACCEPT } from "@/lib/chat/attachments-core";
+import { SHOW_SUPPLIER_ACTIVITY_TO_BUYERS } from "@/lib/public/supplier-activity";
 
 export interface ChatLabels {
   title: string;
@@ -461,7 +462,8 @@ export function ChatWorkspace({ side, labels, locale, initialId = null, product 
               ? <Link href={thread.conversation.counterpartHref} className="block truncate text-[14.5px] font-bold text-ink-900 hover:underline">{thread.conversation.counterpart}</Link>
               : <p className="truncate text-[14.5px] font-bold text-ink-900">{thread.conversation.counterpart}</p>}
             <p className="flex min-w-0 items-center gap-2 text-[12px] text-ink-500">
-              {thread.conversation.id !== NEW_ID && <PresenceLine lastSeen={thread.conversation.counterpartLastSeen} labels={presence} locale={locale} />}
+              {/* Người mua tạm không thấy online / lần cuối hoạt động của nhà cung cấp (02/12/2026). */}
+              {thread.conversation.id !== NEW_ID && (side === "supplier" || SHOW_SUPPLIER_ACTIVITY_TO_BUYERS) && <PresenceLine lastSeen={thread.conversation.counterpartLastSeen} labels={presence} locale={locale} />}
               {headerProduct && <span className="flex min-w-0 items-center gap-1 truncate"><Package className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /><span className="truncate">{headerProduct}</span></span>}
             </p>
           </div>

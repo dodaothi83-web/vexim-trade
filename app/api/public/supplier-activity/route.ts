@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { presenceKey, readPresence } from "@/lib/chat/presence";
 import { getStore } from "@/lib/db";
 import { listCachedPublicSuppliers } from "@/lib/public/product-catalog";
-import { supplierActivity } from "@/lib/public/supplier-activity";
+import { SHOW_SUPPLIER_ACTIVITY_TO_BUYERS, supplierActivity } from "@/lib/public/supplier-activity";
 import { isSyntheticSupplier } from "@/lib/public/supplier-seo";
 
 export const runtime = "nodejs";
@@ -16,7 +16,8 @@ export const runtime = "nodejs";
 export async function GET(request: NextRequest) {
   const id = request.nextUrl.searchParams.get("id") ?? "";
   const none = () => NextResponse.json({ activity: null }, { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" } });
-  if (!/^[A-Za-z0-9-]{1,64}$/.test(id)) return none();
+  // Tạm ẩn với người mua: không đọc, không trả mốc nào.
+  if (!SHOW_SUPPLIER_ACTIVITY_TO_BUYERS || !/^[A-Za-z0-9-]{1,64}$/.test(id)) return none();
   try {
     const supplier = (await listCachedPublicSuppliers()).find((s) => s.id === id);
     if (!supplier || isSyntheticSupplier(supplier)) return none();

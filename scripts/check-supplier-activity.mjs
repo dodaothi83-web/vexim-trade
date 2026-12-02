@@ -41,3 +41,13 @@ assert.match(read('../components/public/supplier-storefront.tsx'), /\{!synthetic
 assert.match(read('../app/(public)/products/[slug]/[productId]/page.tsx'), /Supplied by<\/h2>\s*\{!card\.isDemo && <SupplierActivityBadge supplierId=\{card\.supplierId\} className=\"shrink-0 whitespace-nowrap/);
 
 console.log('✅ Supplier activity: Online now / Active today / Active N days ago, hidden from 30 days, public non-test suppliers only, no exact timestamps.');
+
+// Tạm ẩn với người mua (02/12/2026): công tắc chung tắt ở mọi chỗ người mua thấy.
+import { SHOW_SUPPLIER_ACTIVITY_TO_BUYERS } from '../lib/public/supplier-activity.ts';
+assert.equal(SHOW_SUPPLIER_ACTIVITY_TO_BUYERS, false, 'Nhãn hoạt động đang tạm ẩn với người mua');
+assert.match(read('../app/api/public/supplier-activity/route.ts'), /if \(!SHOW_SUPPLIER_ACTIVITY_TO_BUYERS \|\|/, 'API không trả mốc khi đang ẩn');
+assert.match(read('../components/public/supplier-activity.tsx'), /if \(!SHOW_SUPPLIER_ACTIVITY_TO_BUYERS\) return null;/, 'Nhãn không hiện, không gọi API');
+assert.match(read('../lib/chat/service.ts'), /const presenceVisible = \(side: ChatSender\) => side === "supplier" \|\| SHOW_SUPPLIER_ACTIVITY_TO_BUYERS;/, 'Chat: người mua không nhận online của nhà cung cấp');
+assert.match(read('../components/chat/chat-workspace.tsx'), /\(side === "supplier" \|\| SHOW_SUPPLIER_ACTIVITY_TO_BUYERS\) && <PresenceLine/, 'Khung chat người mua không hiện dòng trạng thái');
+assert.doesNotMatch(read('../lib/supplier-portal/lifecycle-mail.ts'), /Người mua thấy nhãn hoạt động/, 'Thư không nhắc tới nhãn đang ẩn');
+console.log('✅ Supplier activity hidden from buyers (profile, product page, chat), CRM keeps last access.');

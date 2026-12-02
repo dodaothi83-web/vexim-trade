@@ -2,13 +2,19 @@
 
 import { useEffect, useState } from "react";
 import { cx } from "@/components/ui";
-import { isSupplierActivity, supplierActivityLabel, type SupplierActivity } from "@/lib/public/supplier-activity";
+import { isSupplierActivity, SHOW_SUPPLIER_ACTIVITY_TO_BUYERS, supplierActivityLabel, type SupplierActivity } from "@/lib/public/supplier-activity";
 
 /**
  * Nhãn "Online now / Active today / Active 3 days ago" cạnh tên nhà cung cấp. Hỏi ở trình duyệt vì
  * trang dựng sẵn; chưa có dữ liệu, lỗi mạng hoặc quá 30 ngày thì không hiện gì (không để chỗ trống).
  */
-export function SupplierActivityBadge({ supplierId, className }: { supplierId: string; className?: string }) {
+export function SupplierActivityBadge(props: { supplierId: string; className?: string }) {
+  // Tạm ẩn với người mua: không hiện, không gọi API.
+  if (!SHOW_SUPPLIER_ACTIVITY_TO_BUYERS) return null;
+  return <ActivityBadge {...props} />;
+}
+
+function ActivityBadge({ supplierId, className }: { supplierId: string; className?: string }) {
   const [activity, setActivity] = useState<SupplierActivity | null>(null);
   useEffect(() => {
     const controller = new AbortController();
