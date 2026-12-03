@@ -120,7 +120,7 @@ assert.match(action, /isSupplierPlan\(plan\)/);
   assert.equal(mails.length, 1, "Lên Premium phải gửi thư");
   assert.equal(JSON.stringify(mails[0].to), JSON.stringify(["owner@supplier.vn"]), "Chỉ gửi tài khoản đang hoạt động của đúng nhà cung cấp");
   assert.equal(mails[0].subject, "Gói Premium đã được kích hoạt");
-  assert.match(mails[0].text, /tối đa 20 sản phẩm/);
+  assert.match(mails[0].text, /tối đa 50 sản phẩm/);
   assert.equal(activations.length, 1, "Bật gói trả phí ghi một dòng cho báo cáo doanh thu");
   assert.equal(activations[0].months, 3); assert.equal(activations[0].amountVnd, 1399000); assert.equal(activations[0].plan, "premium");
   assert.match(mails[0].text, new RegExp(future.split("-").reverse().join("/")));
