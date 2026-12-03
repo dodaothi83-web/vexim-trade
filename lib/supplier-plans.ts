@@ -27,10 +27,10 @@ export interface SupplierPlanRules {
   richContent: boolean;
 }
 
-/** Giá trị mặc định khi chưa đọc được bảng gói trong CSDL; khớp nội dung khởi tạo của migration 20261129. */
+/** Giá trị mặc định khi chưa đọc được bảng gói trong CSDL; khớp migration 20270102 (Basic 10, Premium 50, Pro không giới hạn). */
 export const SUPPLIER_PLAN_RULES: Record<SupplierPlan, SupplierPlanRules> = {
-  basic: { maxProducts: 5, video: false, premiumStorefront: false, richContent: false },
-  premium: { maxProducts: 20, video: true, premiumStorefront: true, richContent: true },
+  basic: { maxProducts: 10, video: false, premiumStorefront: false, richContent: false },
+  premium: { maxProducts: 50, video: true, premiumStorefront: true, richContent: true },
   pro: { maxProducts: null, video: true, premiumStorefront: true, richContent: true },
 };
 
@@ -62,12 +62,12 @@ const ARTICLE_TERMS = "Bài viết dựa trên nội dung mới có thật (sả
   + "không cộng dồn sang kỳ sau; Vexim biên tập và có thể từ chối nội dung trùng lặp hoặc chưa kiểm chứng";
 
 export const DEFAULT_PLAN_CATALOG: SupplierPlanCatalog = {
-  basic: { plan: "basic", name: "Basic", summary: "Miễn phí", maxProducts: 5, richContent: false, videoMinutes: 0, prices: [],
-    features: ["Đăng tối đa 5 sản phẩm", "Ảnh sản phẩm và mô tả bằng chữ; không có video và nội dung A+", "Hồ sơ nhà cung cấp cơ bản trên nền tảng",
+  basic: { plan: "basic", name: "Basic", summary: "Miễn phí", maxProducts: 10, richContent: false, videoMinutes: 0, prices: [],
+    features: ["Đăng tối đa 10 sản phẩm", "Ảnh sản phẩm và mô tả bằng chữ; không có video và nội dung A+", "Hồ sơ nhà cung cấp cơ bản trên nền tảng",
       "Sản phẩm mới hoặc vừa cập nhật có thể xuất hiện trong thư tuần gửi người mua cùng ngành hàng"] },
-  premium: { plan: "premium", name: "Premium", summary: "", maxProducts: 20, richContent: true, videoMinutes: 60,
+  premium: { plan: "premium", name: "Premium", summary: "", maxProducts: 50, richContent: true, videoMinutes: 60,
     prices: [{ months: 3, price_vnd: 1_399_000 }, { months: 6, price_vnd: 2_499_000 }],
-    features: ["Đăng tối đa 20 sản phẩm, có video sản phẩm và nội dung A+ (ảnh, video)",
+    features: ["Đăng tối đa 50 sản phẩm, có video sản phẩm và nội dung A+ (ảnh, video)",
       "Tối đa 1 bài giới thiệu doanh nghiệp bằng tiếng Anh trên website Vexim Trade trong mỗi kỳ 6 tháng, viết từ tư liệu doanh nghiệp cung cấp",
       "Được nêu tên trong các bài hướng dẫn theo ngành hàng do Vexim Trade biên soạn, khi doanh nghiệp có sản phẩm phù hợp",
       "Sản phẩm mới hoặc vừa cập nhật được ưu tiên trong thư tuần gửi người mua (sau gói Pro)",

@@ -323,7 +323,7 @@ console.log('✅ Supplier dashboard: recipient-scoped contact consent, no intern
   assert.equal(planNotice.key, `plan:premium-${Date.parse('2026-11-20T03:00:00Z')}`);
   assert.match(planNotice.key, /^plan:[a-z0-9-]+$/i, 'Khoá thông báo khớp mẫu của nút đánh dấu đã đọc');
   assert.equal(planNotice.title, 'Gói Premium đã được kích hoạt');
-  assert.match(planNotice.detail, /tối đa 20 sản phẩm/);
+  assert.match(planNotice.detail, /tối đa 50 sản phẩm/);
   assert.match(planNotice.detail, /Hiệu lực đến 31\/12\/2026/, 'Hạn gói theo giờ Việt Nam');
   assert.equal(planNotice.href, '/supplier/portal/storefront');
   const enNotice = dashboard.buildSupplierNotices({ ...base, supplier: premium, language: 'en' }).find((n) => n.key.startsWith('plan:'));
