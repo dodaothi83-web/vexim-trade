@@ -21,7 +21,7 @@ import {
 
 import { Breadcrumbs } from "@/components/ui";
 import { CategoryProductGrid } from "@/components/category-product-grid";
-import { CertificateFacetChips } from "@/components/certificate-facet-chips";
+import { CertificateFacetChips, MOBILE_CHIP_ROW } from "@/components/certificate-facet-chips";
 import { readCategoryCertificateData } from "@/lib/public/category-certificate-data";
 import { HarvestCalendarSection } from "@/components/harvest-calendar";
 import { categoryFaqs } from "@/lib/public/category-faq";
@@ -708,7 +708,8 @@ function StateA({
             </h1>
             <p className="mt-2 max-w-2xl text-[14.5px] leading-relaxed text-ink-600">{intro}</p>
           </div>
-          <div className="flex items-center gap-3">
+          {/* Điện thoại đã có "45 of 45 products" ngay trên lưới: ẩn chip đếm cho gọn. */}
+          <div className="hidden items-center gap-3 sm:flex">
             <span className="rounded-full bg-brand-50 px-3 py-1 text-[12.5px] font-semibold text-brand-800 ring-1 ring-brand-200">
               {products.length} product{products.length > 1 ? "s" : ""}
             </span>
@@ -719,11 +720,12 @@ function StateA({
         <PriceRangeStrip outcome={priceRange} categoryName={categoryName} rfqHref={rfqHref} />
 
         {relatedSearches.length > 0 && (
-          <nav aria-label="Related searches" className="mt-4 flex flex-wrap items-center gap-2 text-[12.5px]">
-            <span className="font-semibold text-ink-500">Related searches:</span>
+          // Điện thoại: một hàng vuốt ngang thay vì xuống 3 dòng (chủ dự án yêu cầu 04/12/2026); máy tính giữ xuống dòng.
+          <nav aria-label="Related searches" className={`mt-4 text-[12.5px] ${MOBILE_CHIP_ROW}`}>
+            <span className="shrink-0 font-semibold text-ink-500">Related searches:</span>
             {relatedSearches.map((keyword) => (
               <Link key={keyword} href={`/search?q=${encodeURIComponent(keyword)}&cat=${encodeURIComponent(cat.slug)}`}
-                className="rounded-full border border-ink-200 bg-white px-3 py-1 font-medium text-ink-700 transition hover:border-brand-400 hover:text-brand-800">
+                className="shrink-0 rounded-full border border-ink-200 bg-white px-3 py-1 font-medium text-ink-700 transition hover:border-brand-400 hover:text-brand-800">
                 {keyword}
               </Link>
             ))}
