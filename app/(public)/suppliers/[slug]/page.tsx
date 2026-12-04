@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { categoryPathOf, certificateLabelsForProducts } from "@/lib/public/certificate-badges";
 import { readCategoryCertificateData } from "@/lib/public/category-certificate-data";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -12,6 +13,7 @@ import { VerificationPips, VerificationTierBadge } from "@/components/verificati
 import { getPublicSupplierBySlug, supplierTypeLabel } from "@/lib/public/catalog";
 import { supplierChatAvailable } from "@/lib/chat/service";
 import { SupplierChatButton } from "@/components/public/supplier-chat-button";
+import { MobileActionBar } from "@/components/public/mobile-action-bar";
 import { cache, Suspense } from "react";
 import { getStore } from "@/lib/db";
 import { publicSupplierCertificates } from "@/lib/public/certificates";
@@ -172,6 +174,11 @@ export default async function SupplierProfile({ params }: PageProps) {
         nextPath={`/suppliers/${encodeURIComponent(slug)}`} label="Company profile (PDF)" />}
       chatAction={canChat ? <Suspense fallback={null}><SupplierChatButton supplierId={s.id} supplierName={name} /></Suspense> : undefined}
     />
+
+    {/* Điện thoại: hai nút bám đáy màn hình thay cho thanh menu. Hồ sơ thử không có nút liên hệ. */}
+    {!synthetic && <MobileActionBar
+      chat={canChat ? <Suspense fallback={null}><SupplierChatButton autoOpen={false} label="Chat" supplierId={s.id} supplierName={name} /></Suspense> : undefined}
+      quote={<Link href={`/rfq?suppliers=${encodeURIComponent(s.id)}`} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-brand-700 px-3 text-sm font-bold text-white hover:bg-brand-800">Request a quote <ArrowRight className="h-4 w-4" /></Link>} />}
 
     {related.length > 0 && <section className="mt-12" aria-labelledby="related-title">
       <h2 id="related-title" className="text-left text-base font-semibold text-ink-900">Explore other suppliers</h2>

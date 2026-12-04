@@ -22,9 +22,11 @@ const QUICK_QUESTIONS = [
  * trên ô nhập, gửi xong tin hiện luôn trong khung và người mua chat tiếp mà không rời trang.
  * Đã từng hỏi nhà cung cấp này thì cửa sổ mở lại đúng cuộc cũ; cột trái là các cuộc khác.
  */
-export function AskSupplierDialog({ productId, productName, supplierName, grade, imageUrl }: {
+export function AskSupplierDialog({ productId, productName, supplierName, grade, imageUrl, autoOpen = true }: {
   category: string; productId: string; productName: string; supplierId: string;
   supplierName: string; grade: string; imageUrl: string | null; quoteHref: string;
+  /** Mở sẵn khi quay lại với ?ask=1. Bản thứ hai (thanh nút trên điện thoại) tắt để không mở hai khung. */
+  autoOpen?: boolean;
 }) {
   const { email, requireBuyer } = useBuyerEnquiryAuth();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -44,7 +46,7 @@ export function AskSupplierDialog({ productId, productName, supplierName, grade,
     requireBuyer(destination.pathname + destination.search, showChat);
   }
   useEffect(() => {
-    if (params.get("ask") === "1") open();
+    if (autoOpen && params.get("ask") === "1") open();
   }, [params, email]); // eslint-disable-line react-hooks/exhaustive-deps
   return <>
     <button type="button" onClick={open} aria-label={`Chat with supplier about ${productName}`} className="btn btn-soft min-h-12 w-full justify-center px-2 text-sm font-bold sm:px-4 sm:text-base">

@@ -12,6 +12,7 @@ import { SupportChat } from "@/components/chat/support-chat";
 import { BUYER_CHAT_LABELS } from "@/lib/chat/buyer-labels";
 import { CHAT_DOCK_CLASS, useChatDock } from "@/components/chat/dock";
 import { cx } from "@/components/ui";
+import { MobileTabBar, hasContextualActionBar } from "@/components/public/mobile-tab-bar";
 
 const UNREAD_POLL_MS = 30_000;
 
@@ -29,6 +30,9 @@ const COPY = {
  * Màn hình hẹp hơn 1440px (điện thoại, laptop nhỏ): thanh dọc ở mép phải đè lên nội dung (khung
  * trang rộng 1280px), nên thu thành MỘT nút tròn ở góc dưới bên phải; bấm mới mở danh sách (có
  * chữ, vì màn hình cảm ứng không di chuột được). Từ 1440px trở lên giữ thanh dọc như cũ.
+ *
+ * Điện thoại (dưới 768px): không hiện nút tròn, thay bằng thanh menu dưới đáy (MobileTabBar) dùng
+ * chung trạng thái tin nhắn ở đây. Trang sản phẩm/nhà cung cấp dùng thanh hai nút riêng.
  */
 export function MarketplaceRail() {
   const pathname = usePublicPathname();
@@ -123,7 +127,7 @@ export function MarketplaceRail() {
 
   return <>
     <nav ref={railRef} aria-label={t.rail} lang={isVi ? "vi" : "en"} data-open={railOpen ? "true" : "false"}
-      className="group/rail fixed right-4 z-40 flex flex-col items-end gap-2 bottom-[max(1rem,calc(env(safe-area-inset-bottom,0px)+1rem))] min-[1440px]:right-0 min-[1440px]:bottom-auto min-[1440px]:top-1/2 min-[1440px]:-translate-y-1/2">
+      className="group/rail fixed right-4 z-40 max-md:hidden flex flex-col items-end gap-2 bottom-[max(1rem,calc(env(safe-area-inset-bottom,0px)+1rem))] min-[1440px]:right-0 min-[1440px]:bottom-auto min-[1440px]:top-1/2 min-[1440px]:-translate-y-1/2">
       <ul id="marketplace-rail-list" className={cx(railOpen ? "flex" : "hidden",
         "order-1 flex-col overflow-hidden rounded-2xl border border-ink-200 bg-white/95 shadow-lg shadow-brand-900/10 backdrop-blur supports-[backdrop-filter]:bg-white/85",
         "min-[1440px]:order-none min-[1440px]:flex min-[1440px]:rounded-none min-[1440px]:rounded-l-2xl min-[1440px]:border-r-0")}>
@@ -147,6 +151,9 @@ export function MarketplaceRail() {
         {!railOpen && totalUnread > 0 && <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-rose-600 px-1 text-center text-[10.5px] font-semibold leading-[18px] text-white ring-2 ring-white">{totalUnread > 99 ? "99+" : totalUnread}</span>}
       </button>
     </nav>
+
+    {!hasContextualActionBar(pathname ?? "") && <MobileTabBar pathname={pathname ?? ""} isVi={isVi} signedIn={!!email}
+      unread={unread} supportUnread={supportUnread} onMessages={openMessages} onSupport={openSupport} />}
 
     {supportOpen && <SupportChat isVi={isVi} onClose={closeSupport} />}
 

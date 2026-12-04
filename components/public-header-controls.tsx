@@ -272,7 +272,8 @@ function HeaderControlsInner() {
 
           <span className="mx-0.5 hidden h-6 w-px bg-ink-200 md:block" aria-hidden="true" />
           <div className="hidden md:block"><PublicSignInLink lang={lang} buyerEmail={buyerEmail} buyerCompanyName={buyerCompanyName} /></div>
-          <SourcingComposerTrigger isVi={isVi} />
+          {/* Điện thoại: nút Sourcing nằm ở thanh menu dưới đáy, bỏ ở đây để ô tìm kiếm rộng hơn. */}
+          <span className="hidden md:contents"><SourcingComposerTrigger isVi={isVi} /></span>
           <MobileMenu pathname={pathname} isVi={isVi} buyerEmail={buyerEmail ?? null} langHref={buildLangHref} />
         </div>
       </div>
@@ -309,7 +310,7 @@ function HeaderControlsFallback() {
 
           <span className="mx-0.5 hidden h-6 w-px bg-ink-200 md:block" aria-hidden="true" />
           <div className="hidden md:block"><PublicSignInLink buyerEmail={buyerEmail} buyerCompanyName={buyerCompanyName} /></div>
-          <SourcingComposerTrigger />
+          <span className="hidden md:contents"><SourcingComposerTrigger /></span>
           <span className="inline-flex h-10 w-10 items-center justify-center text-ink-800 md:hidden" aria-hidden="true"><Menu className="h-5 w-5" /></span>
         </div>
       </div>
