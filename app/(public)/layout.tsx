@@ -41,7 +41,8 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
     <BuyerSavedProductsProvider>
     <BuyerEnquiryAuthProvider>
     <ProductComparisonProvider>
-    <div lang="en" className="min-h-screen bg-white text-ink-900">
+    {/* Điện thoại: chừa chỗ cho thanh menu (hoặc thanh hai nút) cố định dưới đáy. */}
+    <div lang="en" className="min-h-screen bg-white pb-[calc(4.25rem+env(safe-area-inset-bottom,0px))] text-ink-900 md:pb-0">
       <SiteTrafficBeacon />
       <BuyerGoogleOneTapGate />
       <PublicHeaderShell>

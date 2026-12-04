@@ -606,10 +606,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
           />
         )}
 
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ink-200 bg-white/95 p-3 shadow-lg backdrop-blur sm:hidden">
-          <Link href={rfqHref} className="flex w-full items-center justify-center gap-2 rounded-md bg-brand-700 px-4 py-3 text-[14px] font-bold text-white">
-            Request a quote <ArrowRight className="h-4 w-4" /></Link>
-        </div>
+        {/* Điện thoại: không còn thanh "Request a quote" kéo ngang; nút Sourcing ở thanh menu dưới đáy làm việc này. */}
       </div>
     </>
   );

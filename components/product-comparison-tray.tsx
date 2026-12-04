@@ -50,7 +50,7 @@ function ProductComparisonTrayInner() {
     <>
       <div aria-hidden="true" className="h-24 lg:h-32" />
       <aside aria-label="Product comparison list"
-        className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom,0px))] z-50 mx-auto flex max-h-[calc(100dvh-2rem)] max-w-md flex-col overflow-hidden rounded-2xl border border-brand-200 bg-white shadow-2xl shadow-ink-950/20 lg:bottom-6 lg:block lg:max-h-none lg:max-w-5xl lg:overflow-visible lg:p-4">
+        className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-[max(0.75rem,env(safe-area-inset-bottom,0px))] z-50 mx-auto flex max-h-[calc(100dvh-2rem)] max-w-md flex-col overflow-hidden rounded-2xl border border-brand-200 bg-white shadow-2xl shadow-ink-950/20 lg:bottom-6 lg:block lg:max-h-none lg:max-w-5xl lg:overflow-visible lg:p-4">
         <div className="order-3 flex shrink-0 items-center gap-2 p-2 lg:hidden">
           <button type="button" aria-controls="comparison-selected-products" aria-expanded={mobileExpanded}
             aria-label={`${mobileExpanded ? "Hide" : "Show"} ${items.length} selected products`}

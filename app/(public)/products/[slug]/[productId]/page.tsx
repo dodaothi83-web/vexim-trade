@@ -51,6 +51,7 @@ import { categoryTieWindow } from "@/lib/public/ranking";
 import { absolutePublicMediaUrl, cdnVariant, publicMediaUrl, publicMediaUrlAt } from "@/lib/media/public-url";
 import { SupplierActivityBadge } from "@/components/public/supplier-activity";
 import { DownloadPagePdf } from "@/components/download-page-pdf";
+import { MobileActionBar } from "@/components/public/mobile-action-bar";
 
 /**
  * Trang dựng sẵn (ISR) phục vụ từ CDN thay vì render lại mỗi lượt xem (từng là force-dynamic).
@@ -527,6 +528,11 @@ export default async function PublicProductDetail({ params }: Props) {
               imageUrl={images[0] ? publicMediaUrlAt(images[0], 400) : null} quoteHref={rfq} />
           </Suspense>}
         </div>
+        {/* Điện thoại: hai nút bám đáy màn hình thay cho thanh menu, luôn trong tầm tay khi cuộn. */}
+        <MobileActionBar
+          chat={canChat ? <Suspense fallback={null}><AskSupplierDialog autoOpen={false} category={slug} productId={card.id} productName={card.name} supplierId={card.supplierId} supplierName={card.supplierName} grade={rfqGrade}
+            imageUrl={images[0] ? publicMediaUrlAt(images[0], 400) : null} quoteHref={rfq} /></Suspense> : undefined}
+          quote={<Link href={rfq} className="btn btn-primary h-12 w-full justify-center px-3 text-sm font-bold">Request a quote <ArrowRight className="h-4 w-4" /></Link>} />
         <p className="mt-2 text-xs leading-5 text-ink-600">Your request goes to this supplier first. If they can’t meet it, we’ll ask you before suggesting anyone else.</p>
         {/* Bản A4 để người mua lưu, in hoặc gửi đồng nghiệp (cần đăng nhập). */}
         {!preview && !card.isDemo && <div className="mt-2"><DownloadPagePdf

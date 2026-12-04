@@ -143,6 +143,7 @@ const detailPage = compile('../app/(public)/products/[slug]/[productId]/page.tsx
   '@/lib/supplier-plans': { supplierPlanRules: () => null },
   '@/components/public/product-certificate-cards': { ProductCertificateCards: Null },
   '@/components/products/ask-supplier-dialog': { AskSupplierDialog: Null },
+  '@/components/public/mobile-action-bar': { MobileActionBar: Null },
   'next/link': { default: Link },
   'next/navigation': { notFound: () => { throw new Error('unexpected notFound'); } },
   'lucide-react': require('lucide-react'),
