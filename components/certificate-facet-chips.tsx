@@ -7,6 +7,9 @@ import {
 } from "@/lib/public/certificate-facets";
 import type { CertificateScheme } from "@/lib/certificate-scheme";
 
+/** Hàng chip: điện thoại vuốt ngang một dòng (lề tràn ra mép màn hình), máy tính xuống dòng như cũ. */
+export const MOBILE_CHIP_ROW = "-mx-5 flex items-center gap-2 overflow-x-auto whitespace-nowrap px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:whitespace-normal sm:px-0 sm:pb-0";
+
 /**
  * Bộ lọc chứng nhận trên danh sách sản phẩm.
  *
@@ -23,12 +26,12 @@ export function CertificateFacetChips({ slug, facets, selected }: {
   // Cùng kiểu hàng "Related searches" ngay trên: nhãn + chip trên một dòng, ghi chú nhỏ bên dưới.
   return (
     <nav aria-label="Filter products by certificate" className="mt-3 text-[12.5px]">
-      <ul className="flex flex-wrap items-center gap-2">
-        <li className="font-semibold text-ink-500">Certificates:</li>
+      <ul className={MOBILE_CHIP_ROW}>
+        <li className="shrink-0 font-semibold text-ink-500">Certificates:</li>
         {facets.map((facet) => {
           const active = selected.includes(facet.code);
           return (
-            <li key={facet.code}>
+            <li key={facet.code} className="shrink-0">
               <Link
                 href={certificateFilterHref(slug, toggleCertificateScheme(selected, facet.code))}
                 aria-pressed={active}
@@ -45,14 +48,15 @@ export function CertificateFacetChips({ slug, facets, selected }: {
           );
         })}
         {selected.length > 0 && (
-          <li>
+          <li className="shrink-0">
             <Link href={certificateFilterHref(slug, [])} className="font-semibold text-brand-700 underline">
               Clear filter
             </Link>
           </li>
         )}
       </ul>
-      <p className="mt-1.5 text-[11.5px] leading-4 text-ink-500">
+      {/* Điện thoại: ghi chú vẫn có cho trình đọc màn hình nhưng không chiếm thêm hai dòng. */}
+      <p className="sr-only sm:not-sr-only sm:mt-1.5 sm:block sm:text-[11.5px] sm:leading-4 sm:text-ink-500">
         Certificates verified by Vexim, currently valid and applicable to the product.
       </p>
     </nav>
