@@ -1413,12 +1413,12 @@ export async function updateSupplierAction(
     if (!Object.hasOwn(raw, "supplier_type")) input.supplier_type = existing.supplier_type ?? null;
     if (!Object.hasOwn(raw, "tax_id")) input.tax_id = existing.tax_id ?? null;
     const typeChanged = (input.supplier_type ?? null) !== (existing.supplier_type ?? null);
-    if (typeChanged && raw.confirm_l2_scope_review !== true) return { ok: false, message: "Hãy xác nhận đã kiểm tra loại hình và phạm vi L3 trước khi lưu. Hồ sơ và kết quả cũ không tự chuyển." };
+    if (typeChanged && raw.confirm_l2_scope_review !== true) return { ok: false, message: "Hãy xác nhận đã kiểm tra loại hình và phạm vi xác thực nhà máy trước khi lưu. Hồ sơ và kết quả cũ không tự chuyển." };
     // Một mã số thuế đã có bằng chứng không thể bị thay bằng pháp nhân khác
     // trong cùng hồ sơ: tạo hồ sơ mới thay vì chuyển kết quả giữa doanh nghiệp.
     if (existing.tax_id && existing.tax_id !== input.tax_id) {
       const [reviews, submissions] = await Promise.all([store.listVerifications(id), store.listSubmissions(id)]);
-      if (reviews.length || submissions.length) return { ok: false, message: "Hồ sơ đã có lịch sử xác minh nên không đổi được mã số thuế. Tạo hồ sơ mới cho pháp nhân khác và giữ hồ sơ cũ." };
+      if (reviews.length || submissions.length) return { ok: false, message: "Hồ sơ đã có lịch sử xác thực nên không đổi được mã số thuế. Tạo hồ sơ mới cho pháp nhân khác và giữ hồ sơ cũ." };
     }
     if ((existing.tax_id ?? null) !== (input.tax_id ?? null)) {
       const conflict = await taxIdConflict(store, input.tax_id, id);
@@ -2382,7 +2382,7 @@ export async function addMediaLinkAction(input: {
     });
     if (verification) await logEvidenceChange(verification, created.id, "add_link");
     revalidateAll();
-    return { ok: true, message: "Đã thêm link (trạng thái: chưa xác minh)." };
+    return { ok: true, message: "Đã thêm link (trạng thái: chưa xác thực)." };
   } catch (err) {
     return { ok: false, message: err instanceof Error ? err.message : "Lỗi không xác định" };
   }

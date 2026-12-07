@@ -40,7 +40,7 @@ export function SponsoredProductBand({ items, categorySlug, comparisonEnabled = 
           Sponsored · Tài trợ
         </span>
         <p className="text-xs leading-5 text-amber-900">
-          Paid placement, not a Vexim verification result. Thứ tự trả phí, không phải kết quả xác minh của Vexim.
+          Paid placement, not a Vexim verification result. Thứ tự trả phí, không phải kết quả xác thực của Vexim.
         </p>
       </div>
       <div className="mt-3 grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-3">

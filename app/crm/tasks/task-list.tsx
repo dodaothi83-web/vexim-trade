@@ -13,7 +13,7 @@ export interface Task { key: string; type: TaskType; who: string; what: string; 
 export const TASK_TYPES: Record<TaskType, { label: string; icon: VeximIconName }> = {
   buyer: { label: "Người mua chờ trả lời", icon: "messages" },
   export: { label: "Chứng từ xuất khẩu", icon: "delivery" },
-  factory: { label: "Xác minh nhà máy", icon: "factory" },
+  factory: { label: "Xác thực nhà máy", icon: "factory" },
   documents: { label: "Giấy tờ doanh nghiệp", icon: "document" },
   contact: { label: "Nhờ Vexim liên hệ", icon: "platform-support" },
 };

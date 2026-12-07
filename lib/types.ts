@@ -752,7 +752,7 @@ export const SUBMISSION_FLAG_LABELS: Record<string, string> = {
   not_daylight: "Ảnh chụp ngoài khung 06:00-18:00 (giờ VN), chỉ để lưu ý",
   no_capture_time: "Ảnh không cho biết thời điểm chụp, không bắt buộc",
   capture_before_code: "Dữ liệu ảnh cho thấy chụp trước khi phát hành mã",
-  code_missing: "Không thấy tờ giấy viết tay mã xác minh trong ảnh bắt buộc",
+  code_missing: "Không thấy tờ giấy viết tay mã xác thực trong ảnh bắt buộc",
   code_mismatch: "Mã viết tay trong ảnh không khớp mã hệ thống phát hành",
   content_mismatch: "Nội dung ảnh không đúng với mục yêu cầu (AI)",
   resolution_low: "Độ phân giải ảnh thấp bất thường",

@@ -111,7 +111,7 @@ export default async function AuditStepPage({ params, searchParams }: { params: 
       </nav>
       {step.level > 1 && submissions.length > 0 && (
         <Card className="border-teal-200 bg-teal-50/60 p-4">
-          <h2 className="text-sm font-bold text-ink-900">{step.level === 2 ? `Lịch hẹn xác minh nhà cung cấp đặt (${submissions.length})` : `Hồ sơ bằng chứng nhà cung cấp tự gửi cho bước này (${submissions.length})`}</h2>
+          <h2 className="text-sm font-bold text-ink-900">{step.level === 2 ? `Lịch hẹn xác thực nhà cung cấp đặt (${submissions.length})` : `Hồ sơ bằng chứng nhà cung cấp tự gửi cho bước này (${submissions.length})`}</h2>
           <p className="mt-1 text-xs text-ink-600">{step.level === 2 ? "Mở lịch hẹn để chốt giờ gọi; chốt giờ sẽ tạo đợt kiểm qua cuộc gọi. Hồ sơ ảnh cũ vẫn giữ để đối soát." : "Nhân viên trực tiếp đối chiếu chứng từ xuất khẩu và vai trò của doanh nghiệp."} Không tự cấp huy hiệu.</p>
           <ul className="mt-3 space-y-2 text-sm">{submissions.map((sub) => (
             <li key={sub.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-ink-200 bg-white px-3 py-2">
@@ -124,13 +124,13 @@ export default async function AuditStepPage({ params, searchParams }: { params: 
         </Card>
       )}
       {step.level === 2 && forStep.length > 0 && <Card className="p-4">
-        <h2 className="text-sm font-bold text-ink-900">Các đợt L3 đã lưu</h2>
+        <h2 className="text-sm font-bold text-ink-900">Các đợt xác thực nhà máy đã lưu</h2>
         <p className="mt-1 text-xs text-ink-600">Mỗi đợt giữ phạm vi riêng; thay đổi loại hình không đổi kết quả cũ.</p>
         <ul className="mt-2 space-y-1 text-xs">{forStep.map((v) => <li key={v.id}>
           <Link className="text-brand-700 underline" href={auditHref(supplierId, 2, v.id)}>{isPartnerL2(v) ? "Nhà máy đối tác" : "Xác thực nhà máy"}{isCallReview(v) ? " · qua cuộc gọi" : " · luồng ảnh cũ"} · {v.status} · {v.created_at.slice(0, 10)}</Link>
         </li>)}</ul>
       </Card>}
-      {current && step.level === 2 && !l2ScopeMatchesSupplier(current, supplier.supplier_type) && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Loại hình chưa rõ hoặc khác phạm vi của đợt này. Xác minh loại hình trước khi tiếp tục; không chuyển kết quả cũ.</p>}
+      {current && step.level === 2 && !l2ScopeMatchesSupplier(current, supplier.supplier_type) && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Loại hình chưa rõ hoặc khác phạm vi của đợt này. Kiểm tra loại hình trước khi tiếp tục; không chuyển kết quả cũ.</p>}
       {!current ? <Card className="flex flex-wrap items-center justify-between gap-4 p-6"><div><h2 className="font-bold text-ink-900">Chưa bắt đầu {title.toLowerCase()}</h2><p className="text-sm text-ink-500">Tạo đợt kiểm để ghi kết quả và thêm bằng chứng riêng cho bước này.</p></div>{canInspect && <StartVerificationButton supplierId={supplierId} level={step.level as VerificationLevel} />}</Card>
         : <>
           <Card className="flex flex-wrap items-center gap-3 p-4">

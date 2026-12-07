@@ -76,7 +76,7 @@ const en = {
     buyerTitle: "Buyer",
     buyerSummary: "Create a free buyer account with your email. No password needed.",
     supplierTitle: "Supplier",
-    supplierSummary: "Sell to international buyers. Free to join, verified within one working day.",
+    supplierSummary: "Sell to international buyers. Free to join, reviewed within one working day.",
     continue: "Continue",
     alreadyHaveAccount: "Already have an account?",
     signIn: "Sign in",
@@ -85,18 +85,18 @@ const en = {
       "are free to create with your email, without a password.",
     supplierNoteLead: "Supplier accounts",
     supplierNote:
-      "are free to open and verified within one working day; once your profile is approved you list products and receive quote requests. The supplier application form is in Vietnamese.",
+      "are free to open and reviewed within one working day; once your profile is approved you list products and receive quote requests. The supplier application form is in Vietnamese.",
     shellCaption: "Meet the team that checks the factory before you do.",
     shellPoints: [
       "Buyers: choose suppliers for direct RFQs or ask Vexim to coordinate sourcing.",
-      "Suppliers: sign up free, get verified within one working day, then list products and receive quote requests.",
+      "Suppliers: sign up free, get reviewed within one working day, then list products and receive quote requests.",
       "Buyers pay nothing and contract directly with the supplier they choose.",
     ],
   },
   supplierRegister: {
     metaTitle: "Create a supplier account",
     title: "Create a supplier account",
-    note: "Profiles are verified within one working day. Once approved, you list products and receive quote requests.",
+    note: "Profiles are reviewed within one working day. Once approved, you list products and receive quote requests.",
     loginQuestion: "Already have an account?",
     login: "Sign in",
     buyerQuestion: "Buying?",
@@ -108,7 +108,7 @@ const en = {
     shellPoints: [
       "Sign up quickly with email or Google",
       "Add your business details and upload your business licence",
-      "Your profile is verified within one working day, so buyers trust you sooner",
+      "Your profile is reviewed within one working day, so you can list products sooner",
     ],
     oauth: {
       unavailable: "Google sign-up is not configured on this domain. You can create an account with email.",
@@ -368,7 +368,7 @@ const vi: AuthMessages = {
     buyerTitle: "Người mua",
     buyerSummary: "Tạo tài khoản người mua miễn phí bằng email, không cần mật khẩu.",
     supplierTitle: "Nhà cung cấp",
-    supplierSummary: "Bán hàng cho người mua quốc tế. Đăng ký miễn phí, xác minh trong 1 ngày làm việc.",
+    supplierSummary: "Bán hàng cho người mua quốc tế. Đăng ký miễn phí, duyệt hồ sơ trong 1 ngày làm việc.",
     continue: "Tiếp tục",
     alreadyHaveAccount: "Đã có tài khoản?",
     signIn: "Đăng nhập",
@@ -376,18 +376,18 @@ const vi: AuthMessages = {
     buyerNote: "được tạo miễn phí bằng email, không cần mật khẩu.",
     supplierNoteLead: "Tài khoản nhà cung cấp",
     supplierNote:
-      "đăng ký miễn phí và được xác minh trong 1 ngày làm việc; khi hồ sơ được duyệt, bạn đăng sản phẩm và nhận yêu cầu báo giá. Hồ sơ lưu nháp được, nộp khi đã đủ giấy tờ.", // copy-allow: đoạn giải thích dài, hiển thị thành khối riêng
+      "đăng ký miễn phí và được duyệt trong 1 ngày làm việc; khi hồ sơ được duyệt, bạn đăng sản phẩm và nhận yêu cầu báo giá. Hồ sơ lưu nháp được, nộp khi đã đủ giấy tờ.", // copy-allow: đoạn giải thích dài, hiển thị thành khối riêng
     shellCaption: "Gặp đội ngũ kiểm tra nhà máy trước khi bạn đặt hàng.",
     shellPoints: [
       "Người mua: chọn nhà cung cấp để gửi RFQ đích danh, hoặc nhờ Vexim tìm nguồn.",
-      "Nhà cung cấp: đăng ký miễn phí, xác minh trong 1 ngày làm việc, rồi đăng sản phẩm và nhận yêu cầu báo giá.",
+      "Nhà cung cấp: đăng ký miễn phí, duyệt hồ sơ trong 1 ngày làm việc, rồi đăng sản phẩm và nhận yêu cầu báo giá.",
       "Người mua không mất phí và ký hợp đồng trực tiếp với nhà cung cấp mình chọn.",
     ],
   },
   supplierRegister: {
     metaTitle: "Tạo tài khoản nhà cung cấp",
     title: "Tạo tài khoản nhà cung cấp",
-    note: "Hồ sơ được xác minh trong 1 ngày làm việc. Ngay khi được duyệt, bạn đăng sản phẩm và nhận yêu cầu báo giá.",
+    note: "Hồ sơ được duyệt trong 1 ngày làm việc. Ngay khi được duyệt, bạn đăng sản phẩm và nhận yêu cầu báo giá.",
     loginQuestion: "Đã có tài khoản?",
     login: "Đăng nhập",
     buyerQuestion: "Bạn là người mua?",
@@ -399,7 +399,7 @@ const vi: AuthMessages = {
     shellPoints: [
       "Đăng ký nhanh bằng email hoặc Google",
       "Điền thông tin doanh nghiệp và tải giấy đăng ký kinh doanh",
-      "Hồ sơ được xác minh trong 1 ngày làm việc, giúp người mua tin tưởng bạn hơn",
+      "Hồ sơ được duyệt trong 1 ngày làm việc để bạn sớm đăng sản phẩm",
     ],
     oauth: {
       unavailable: "Google OAuth chưa được cấu hình trên tên miền này. Bạn có thể tạo tài khoản bằng email.",

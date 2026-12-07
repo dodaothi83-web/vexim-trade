@@ -141,7 +141,7 @@ function categoryMetaDescription(name: string, storedDescription: string, isVi =
   const base = storedDescription.trim();
   if (isVi) {
     if (base) return base;
-    return `${name} từ Việt Nam: nhà cung cấp đã xác minh, đầy đủ quy cách và điều kiện mua hàng. Gửi yêu cầu báo giá trực tiếp cho nhà cung cấp.`;
+    return `${name} từ Việt Nam: nhà cung cấp đã xác thực, đầy đủ quy cách và điều kiện mua hàng. Gửi yêu cầu báo giá trực tiếp cho nhà cung cấp.`;
   }
   const fallback = categoryMetaFallback(name);
   if (!base) return fallback;
@@ -228,7 +228,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   // cấp đông cũng hiện ảnh hạt điều trên mạng xã hội và với các hệ thống AI.
   const shareProducts = cat.hero_image ? [] : await listPublicCategoryProducts(cat).catch(() => []);
   const heroImage = categoryShareImage(cat.hero_image, shareProducts);
-  const heroAlt = t(cat.hero_alt_i18n, "", lang) || (isVi ? `${name} và nhà cung cấp đã xác minh tại Việt Nam` : `${name} products and verified suppliers in Vietnam`);
+  const heroAlt = t(cat.hero_alt_i18n, "", lang) || (isVi ? `${name} và nhà cung cấp đã xác thực tại Việt Nam` : `${name} products and verified suppliers in Vietnam`);
   const images = [{ url: heroImage, alt: heroAlt }];
   // Trang hai trở đi tự trỏ canonical về chính nó; bản tiếng Việt (?lang=vi) cũng tự trỏ
   // về chính nó (giữ lang=vi) thay vì gập về bản tiếng Anh, để hreflang khai đúng cặp URL.
@@ -468,7 +468,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
   const intro =
     t(cat.intro_i18n, "", lang) ||
     (isVi
-      ? `Khám phá các sản phẩm ${categoryName.toLowerCase()} xuất khẩu của Việt Nam và nhà cung cấp đã xác minh. So sánh quy cách, MOQ, giá FOB tham khảo và các dấu xác minh của Vexim (hồ sơ doanh nghiệp & tình trạng giữ chứng chỉ, kiểm tra nhà máy, lịch sử giao hàng xuất khẩu), rồi gửi yêu cầu báo giá cho nhà cung cấp bạn chọn hoặc gửi yêu cầu và chúng tôi tìm nhà cung cấp phù hợp.`
+      ? `Khám phá các sản phẩm ${categoryName.toLowerCase()} xuất khẩu của Việt Nam và nhà cung cấp đã xác thực. So sánh quy cách, MOQ, giá FOB tham khảo và các mục Vexim đã xác thực (hồ sơ doanh nghiệp & tình trạng giữ chứng chỉ, kiểm tra nhà máy, lịch sử giao hàng xuất khẩu), rồi gửi yêu cầu báo giá cho nhà cung cấp bạn chọn hoặc gửi yêu cầu và chúng tôi tìm nhà cung cấp phù hợp.`
       : `Explore export-ready Vietnamese ${categoryName.toLowerCase()} products and verified suppliers. Compare specifications, MOQ, reference FOB pricing, and Vexim verification badges (business documents & certificate holder status, factory review, and export delivery history), then request a quote from the supplier you choose or send your requirements and we look for suppliers that match.`);
 
   // Sanitize body để chặn HTML/script độc từ CMS (chỉ cho p/h2-h4/ul/ol/li/a/strong/em/br).

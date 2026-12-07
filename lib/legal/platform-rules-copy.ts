@@ -43,20 +43,20 @@ export const PLATFORM_RULES_COPY: Record<PlatformRulesLocale, PlatformRulesCopy>
         id: "rules-supplier-profile",
         title: "2. Tài khoản và hồ sơ nhà cung cấp",
         paragraphs: [
-          "Tạo tài khoản hoặc gửi hồ sơ không đồng nghĩa doanh nghiệp đã được xác minh hay đã xuất hiện công khai. Vexim xem xét hồ sơ trước khi mở các chức năng phù hợp và trước khi công khai thông tin.",
+          "Tạo tài khoản hoặc gửi hồ sơ không đồng nghĩa doanh nghiệp đã được xác thực hay đã xuất hiện công khai. Vexim xem xét hồ sơ trước khi mở các chức năng phù hợp và trước khi công khai thông tin.",
           "Nhà cung cấp cần cung cấp thông tin đúng, cập nhật khi có thay đổi và chỉ tải lên giấy tờ, hình ảnh mà mình có quyền sử dụng. Nhà cung cấp chịu trách nhiệm về thông tin sản phẩm, nguồn hàng, khả năng cung ứng, giá tham khảo và thời gian giao hàng đã khai.",
         ],
       },
       {
         id: "rules-checks",
-        title: "3. Các bước xác minh",
+        title: "3. Xác thực theo từng mục",
         paragraphs: [
-          "Vexim ghi nhận riêng từng bước đã được duyệt; hoàn thành một bước không có nghĩa các bước khác cũng đã hoàn thành. Việc tham gia nền tảng cũng không đồng nghĩa doanh nghiệp đã được xác minh.",
+          "Vexim ghi nhận riêng từng mục đã xác thực; xác thực một mục không có nghĩa các mục khác cũng đã xác thực. Việc tham gia nền tảng cũng không đồng nghĩa doanh nghiệp đã được xác thực.",
         ],
         bullets: [
-          "Kiểm tra giấy tờ doanh nghiệp: Vexim xem GCN ĐKKD và ghi nhận mã số thuế do doanh nghiệp cung cấp; mã số thuế không được xác minh riêng với cơ quan thuế. Chứng nhận chất lượng không thay thế GCN ĐKKD.",
-          "Kiểm tra nhà máy: nhà sản xuất hoặc hợp tác xã có thể gửi bằng chứng về cơ sở. Doanh nghiệp thương mại có thể gửi hợp đồng với nhà máy đối tác. Hợp đồng xác nhận mối liên hệ được xem xét, không chứng minh quyền sở hữu nhà máy hoặc việc Vexim đã đến kiểm tra tại chỗ.",
-          "Kiểm tra lịch sử giao hàng: Vexim xem xét chứng từ phù hợp. Một yêu cầu báo giá hoặc giao dịch được đánh dấu thành công không tự nó chứng minh hàng đã được giao.",
+          "Xác thực doanh nghiệp: Vexim xem GCN ĐKKD và ghi nhận mã số thuế do doanh nghiệp cung cấp; mã số thuế không được đối chiếu riêng với cơ quan thuế. Chứng nhận chất lượng không thay thế GCN ĐKKD.",
+          "Xác thực nhà máy: nhà sản xuất hoặc hợp tác xã có thể gửi bằng chứng về cơ sở. Doanh nghiệp thương mại có thể gửi hợp đồng với nhà máy đối tác. Hợp đồng xác nhận mối liên hệ được xem xét, không chứng minh quyền sở hữu nhà máy hoặc việc Vexim đã đến kiểm tra tại chỗ.",
+          "Xác thực lịch sử xuất khẩu: Vexim xem xét chứng từ phù hợp. Một yêu cầu báo giá hoặc giao dịch được đánh dấu thành công không tự nó chứng minh hàng đã được giao.",
         ],
       },
       {
@@ -71,7 +71,7 @@ export const PLATFORM_RULES_COPY: Record<PlatformRulesLocale, PlatformRulesCopy>
         id: "rules-public-information",
         title: "5. Thông tin công khai và tài liệu riêng tư",
         paragraphs: [
-          "Người mua có thể xem hồ sơ, sản phẩm, các bước xác minh đã được duyệt và thông tin chứng nhận đủ điều kiện hiển thị. Thông tin trên chứng nhận được công khai có thể gồm tên chứng nhận, số giấy, đơn vị cấp, đơn vị đứng tên và ngày hết hạn. Tệp gốc và bằng chứng dùng để kiểm tra được giữ nội bộ, không tự động đăng công khai.",
+          "Người mua có thể xem hồ sơ, sản phẩm, các mục đã xác thực và thông tin chứng nhận đủ điều kiện hiển thị. Thông tin trên chứng nhận được công khai có thể gồm tên chứng nhận, số giấy, đơn vị cấp, đơn vị đứng tên và ngày hết hạn. Tệp gốc và bằng chứng dùng để kiểm tra được giữ nội bộ, không tự động đăng công khai.",
           "Khi người mua gửi yêu cầu báo giá, Vexim có thể chia sẻ yêu cầu với nhà cung cấp được chọn. Thông tin liên hệ trực tiếp của người mua chỉ được chia sẻ khi họ đồng ý được giới thiệu. Việc sử dụng và bảo vệ dữ liệu được giải thích thêm trong Chính sách bảo mật.",
         ],
       },
@@ -80,7 +80,7 @@ export const PLATFORM_RULES_COPY: Record<PlatformRulesLocale, PlatformRulesCopy>
         title: "6. Điều người mua cần lưu ý",
         bullets: [
           "Gửi yêu cầu mua hàng có thật, mô tả nhu cầu đủ rõ và chỉ cung cấp thông tin mình có quyền chia sẻ.",
-          "Tự kiểm tra nhà cung cấp, sản phẩm, giấy tờ và điều kiện giao dịch trước khi ký kết hoặc thanh toán. Huy hiệu xác minh không bảo đảm chất lượng của mọi sản phẩm hay kết quả của một giao dịch cụ thể.",
+          "Tự kiểm tra nhà cung cấp, sản phẩm, giấy tờ và điều kiện giao dịch trước khi ký kết hoặc thanh toán. Nhãn xác thực không bảo đảm chất lượng của mọi sản phẩm hay kết quả của một giao dịch cụ thể.",
           "Xác nhận trực tiếp với nhà cung cấp các điều kiện cuối cùng về giá, số lượng, mẫu, chất lượng, giao hàng và thanh toán.",
         ],
       },
@@ -114,7 +114,7 @@ export const PLATFORM_RULES_COPY: Record<PlatformRulesLocale, PlatformRulesCopy>
     languageLabel: "Language",
     languageHref: "/platform-rules",
     languageName: "English",
-    metaDescription: "Quy chế hoạt động Vexim Trade: cách kết nối người mua với nhà cung cấp, xác minh hồ sơ, hiển thị thông tin và xử lý yêu cầu.",
+    metaDescription: "Quy chế hoạt động Vexim Trade: cách kết nối người mua với nhà cung cấp, xác thực hồ sơ, hiển thị thông tin và xử lý yêu cầu.",
   },
   en: {
     eyebrow: "Vexim Trade · Platform rules",
@@ -147,7 +147,7 @@ export const PLATFORM_RULES_COPY: Record<PlatformRulesLocale, PlatformRulesCopy>
         bullets: [
           "Business documents: Vexim reviews the business registration and records the tax number supplied by the company; the tax number is not independently checked with the tax authority. A quality certificate does not replace business registration.",
           "Factory review: manufacturers and cooperatives may submit evidence about their facility. Trading companies may submit a contract with a partner factory. A reviewed contract shows that a relationship was considered; it does not prove factory ownership or an on-site inspection by Vexim.",
-          "Delivery history: Vexim reviews suitable shipment evidence. A quote request or an enquiry marked successful does not by itself prove goods were delivered.",
+          "Export history: Vexim reviews suitable shipment evidence. A quote request or an enquiry marked successful does not by itself prove goods were delivered.",
         ],
       },
       {

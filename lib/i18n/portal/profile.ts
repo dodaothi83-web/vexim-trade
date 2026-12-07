@@ -29,11 +29,11 @@ const en = {
     edit: "Edit profile",
     storefront: "Business profile",
     goals: {
-      documents: "Documents",
-      factory: "Factory",
-      partner: "Partner factory",
-      export: "Export",
-      allDone: "All three levels done",
+      documents: "Business verification",
+      factory: "Factory verification",
+      partner: "Partner factory verification",
+      export: "Export history verification",
+      allDone: "All verifications done",
     },
     degradedTitle: "Some profile data did not load",
     degradedLabels: {
@@ -210,11 +210,11 @@ const vi: ProfileMessages = {
     edit: "Chỉnh sửa hồ sơ",
     storefront: "Hồ sơ doanh nghiệp",
     goals: {
-      documents: "Giấy tờ",
-      factory: "Nhà máy",
+      documents: "Xác thực doanh nghiệp",
+      factory: "Xác thực nhà máy",
       partner: "Xác thực nhà máy đối tác",
-      export: "Xuất khẩu",
-      allDone: "Đã đủ ba cấp",
+      export: "Xác thực lịch sử xuất khẩu",
+      allDone: "Đã xác thực đủ các mục",
     },
     degradedTitle: "Một phần dữ liệu hồ sơ chưa tải được",
     degradedLabels: {

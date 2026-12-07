@@ -70,7 +70,7 @@ export default async function CertificateQueuePage() {
     {
       key: "unclassified",
       title: "Giấy chưa phân loại",
-      hint: "Chọn loại giấy để giấy vào đúng đường ra: L1, badge sản phẩm hay đơn hàng.",
+      hint: "Chọn loại giấy để giấy vào đúng đường ra: xác thực doanh nghiệp, badge sản phẩm hay đơn hàng.",
       icon: HelpCircle,
       rows: unclassified,
       action: "Phân loại →",
@@ -114,7 +114,7 @@ export default async function CertificateQueuePage() {
       <PageHeader
         breadcrumbs={<Breadcrumbs items={[{ label: "Vận hành sàn", href: "/crm/dashboard" }, { label: "Giấy tờ & chứng nhận" }]} />}
         title="Giấy tờ & chứng nhận"
-        sub="Một kho giấy cho mọi hồ sơ. Phân loại quyết định giấy có lên trang người mua hay chỉ dùng cho L1 và đơn hàng."
+        sub="Một kho giấy cho mọi hồ sơ. Phân loại quyết định giấy có lên trang người mua hay chỉ dùng để xác thực doanh nghiệp và đơn hàng."
         actions={<span className="rounded-full bg-ink-100 px-3 py-1 text-[12px] font-semibold text-ink-700">
           {certificates.length} giấy · {renewals.length} bản gia hạn
         </span>}

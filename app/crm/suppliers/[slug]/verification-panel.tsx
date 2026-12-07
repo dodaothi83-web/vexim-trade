@@ -14,7 +14,7 @@ const ONBOARDING_META = {
   not_started: { label: "Chưa nộp hồ sơ", hint: "Nhà cung cấp chưa gửi thông tin để xin mở quyền cổng." },
   pending: { label: "Chờ Vexim xác nhận", hint: "Đối chiếu thông tin doanh nghiệp, rồi mở cổng hoặc yêu cầu bổ sung." },
   changes_requested: { label: "Chờ nhà cung cấp bổ sung", hint: "Nhà cung cấp cần sửa hồ sơ theo ghi chú rồi gửi lại." },
-  approved: { label: "Đã mở cổng", hint: "Nhà cung cấp có thể dùng cổng. Xác minh và công khai vẫn được xét riêng." },
+  approved: { label: "Đã mở cổng", hint: "Nhà cung cấp có thể dùng cổng. Xác thực và công khai vẫn được xét riêng." },
 } as const;
 
 export function VerificationPanel({
@@ -56,9 +56,9 @@ export function VerificationPanel({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="flex items-center gap-2 text-lg font-bold text-ink-900"><ShieldCheck className="h-5 w-5 text-emerald-700" /> Trung tâm xét duyệt nhà cung cấp</h2>
-            <p className="mt-1 text-sm leading-6 text-ink-500">{autoPublishL1 ? "Mở cổng rồi duyệt L1 để tự công khai hồ sơ mới; sản phẩm xét duyệt riêng." : "Mở cổng, xác minh và công khai ở cùng một nơi. Mỗi quyết định vẫn độc lập."}</p>
+            <p className="mt-1 text-sm leading-6 text-ink-500">{autoPublishL1 ? "Mở cổng rồi xác thực doanh nghiệp để tự công khai hồ sơ mới. Sản phẩm xét duyệt riêng." : "Mở cổng, xác thực và công khai ở cùng một nơi. Mỗi quyết định vẫn độc lập."}</p>
           </div>
-          <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">{approvedCount}/3 bước xác minh đã duyệt</span>
+          <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">Đã xác thực {approvedCount}/3</span>
         </div>
       </div>
 
@@ -79,9 +79,9 @@ export function VerificationPanel({
         )}
       </section>
 
-      <section aria-label="Các bước xác minh nhà cung cấp">
+      <section aria-label="Xác thực nhà cung cấp">
         <div className="border-b border-ink-100 px-5 py-3">
-          <h3 className="text-sm font-bold text-ink-900">Xác minh L1–L3</h3>
+          <h3 className="text-sm font-bold text-ink-900">Xác thực nhà cung cấp</h3>
           <p className="mt-0.5 text-xs leading-5 text-ink-500">Mở từng bước để xem bằng chứng, ghi kết quả và nộp duyệt.</p>
         </div>
         <ol className="divide-y divide-ink-100">
@@ -115,7 +115,7 @@ export function VerificationPanel({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h3 className="text-sm font-bold text-ink-900">Trạng thái & công khai</h3>
-            <p className="mt-1 text-sm leading-6 text-ink-600">Chuyển bước chuẩn bị hoặc quyết định hiển thị công khai. Không tự duyệt xác minh.</p>
+            <p className="mt-1 text-sm leading-6 text-ink-600">Chuyển bước chuẩn bị hoặc quyết định hiển thị công khai. Không tự duyệt xác thực.</p>
           </div>
           <span className={"rounded-full px-3 py-1 text-xs font-semibold " + currentStatus.badge}>{currentStatus.label}</span>
         </div>

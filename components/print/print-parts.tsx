@@ -15,13 +15,12 @@ export function PrintTop({ doc }: { doc: string }) {
   </div>;
 }
 
-/** Huy hiệu khiên giống thẻ sản phẩm: Verified L1/L2/L3 theo bước cao nhất đã duyệt. */
+/** Nhãn "Verified ✓" như thẻ sản phẩm: chỉ khi giấy tờ doanh nghiệp đã duyệt (xác thực theo thuộc tính). */
 export function PrintVerified({ steps, suffix }: { steps: number[]; suffix?: string }) {
-  const level = steps.length ? `L${Math.max(...steps)}` : null;
-  if (!level) return <span className="pr-badge none">No Vexim check completed yet</span>;
+  if (!steps.includes(1)) return <span className="pr-badge none">{steps.length ? "Business not verified yet" : "No Vexim check completed yet"}</span>;
   return <span className="pr-badge">
-    <svg width="14" height="16" viewBox="0 0 18 20" aria-hidden="true"><path d="M9 1 2 3.6v5.2c0 4.6 3 8.3 7 9.9 4-1.6 7-5.3 7-9.9V3.6L9 1z" fill="#0E7A4E" /><text x="9" y="13.2" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#fff">{level}</text></svg>
-    Verified {level}{suffix ? ` · ${suffix}` : ""}
+    <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="#0E7A4E" /><path d="m4.6 8.2 2.2 2.2 4.6-4.8" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+    Verified{suffix ? ` · ${suffix}` : ""}
   </span>;
 }
 

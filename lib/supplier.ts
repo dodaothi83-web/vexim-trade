@@ -28,8 +28,8 @@ export const SUPPLIER_STATUSES: { value: SupplierStatus; label: string; badge: s
   { value: "archived",        label: "Đã lưu trữ",             badge: "bg-ink-100 text-ink-500",          dot: "bg-ink-300",     stage: 4 },
   // Tương thích dữ liệu cũ (ánh xạ sang khái niệm mới khi hiển thị)
   { value: "new",             label: "Mới (legacy)",           badge: "bg-slate-100 text-slate-600",       dot: "bg-slate-400",   stage: 0 },
-  { value: "verifying",       label: "Đang xác minh (legacy)", badge: "bg-amber-50 text-amber-700",        dot: "bg-amber-400",   stage: 2 },
-  { value: "verified",        label: "Đã xác minh (legacy)",   badge: "bg-emerald-50 text-emerald-700",   dot: "bg-emerald-500", stage: 3 },
+  { value: "verifying",       label: "Đang xác thực (legacy)", badge: "bg-amber-50 text-amber-700",        dot: "bg-amber-400",   stage: 2 },
+  { value: "verified",        label: "Đã xác thực (legacy)",   badge: "bg-emerald-50 text-emerald-700",   dot: "bg-emerald-500", stage: 3 },
   { value: "paused",          label: "Tạm ngưng (legacy)",     badge: "bg-ink-100 text-ink-500",          dot: "bg-ink-300",     stage: 3 },
 ];
 

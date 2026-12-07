@@ -94,7 +94,7 @@ export async function POST(request: Request) {
   } else {
     const v = await store.getVerification(ownerId);
     if (!v) {
-      return NextResponse.json({ ok: false, message: "Không tìm thấy hồ sơ xác minh." }, { status: 404 });
+      return NextResponse.json({ ok: false, message: "Không tìm thấy hồ sơ xác thực." }, { status: 404 });
     }
     if (checklistKey) {
       const accepted = auditUploadKind(v.target_level, checklistKey as AuditEvidenceKey, v.l2_scope);
@@ -221,7 +221,7 @@ export async function POST(request: Request) {
         }
       }
       created.push(row.id);
-      results.push({ name: file.name, ok: true, message: "Đã tải lên — trạng thái: chưa xác minh." });
+      results.push({ name: file.name, ok: true, message: "Đã tải lên. Trạng thái: chưa xác thực." });
     } catch (err) {
       await Promise.all([mainPath, thumbPath].filter((p): p is string => !!p).map((p) => deleteObject(p).catch(() => null)));
       if (err instanceof Error && /media_checklist_key_ck/.test(err.message)) console.error("[media] missing factory/delivery inline evidence migration");

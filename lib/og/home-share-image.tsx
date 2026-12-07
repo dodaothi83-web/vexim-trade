@@ -30,9 +30,9 @@ const COPY: Record<HomeShareLang, { headline: string; line: string; alt: string 
     alt: "Vexim Trade – Find verified food & agricultural suppliers in Vietnam",
   },
   vi: {
-    headline: "Tìm nhà cung cấp nông sản & thực phẩm Việt Nam đã xác minh",
+    headline: "Tìm nhà cung cấp nông sản & thực phẩm Việt Nam đã xác thực",
     line: "Gửi yêu cầu báo giá cho nhà cung cấp bạn chọn, hoặc nhờ chúng tôi tìm giúp.",
-    alt: "Vexim Trade – Tìm nhà cung cấp nông sản & thực phẩm Việt Nam đã xác minh",
+    alt: "Vexim Trade – Tìm nhà cung cấp nông sản & thực phẩm Việt Nam đã xác thực",
   },
 };
 

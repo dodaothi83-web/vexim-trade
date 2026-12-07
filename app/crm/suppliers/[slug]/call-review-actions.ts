@@ -59,7 +59,7 @@ async function loadEditable(id: string) {
   }
   const supplier = await store.getSupplier(before.supplier_id);
   if (!supplier || !l2ScopeMatchesSupplier(before, supplier.supplier_type)) {
-    return { error: "Loại hình doanh nghiệp không khớp phạm vi đợt kiểm. Xác minh loại hình trước khi tiếp tục." } as const;
+    return { error: "Loại hình doanh nghiệp không khớp phạm vi đợt kiểm. Kiểm tra loại hình trước khi tiếp tục." } as const;
   }
   return { store, before, supplier } as const;
 }
@@ -69,7 +69,7 @@ async function readDraft(fd: FormData, before: Verification): Promise<{ draft: C
   const store = getStore();
   const method = String(fd.get("review_method") ?? "");
   if (!isReviewMethod(method)) return { error: "Phương thức không hợp lệ." };
-  if (isPartnerL2(before) && method !== "video_call") return { error: "Nhà máy đối tác bắt buộc xác minh qua cuộc gọi video kèm hợp đồng." };
+  if (isPartnerL2(before) && method !== "video_call") return { error: "Nhà máy đối tác bắt buộc xác thực qua cuộc gọi video kèm hợp đồng." };
   const started = vnLocalToIso(fd.get("call_started_at"));
   const ended = vnLocalToIso(fd.get("call_ended_at"));
   const checklist: Verification["checklist"] = {};
@@ -159,7 +159,7 @@ export async function approveCallReviewAction(fd: FormData): Promise<Result> {
     const { store, before, supplier } = loaded;
     if ((await store.listVerifications(before.supplier_id)).some((v) => v.id !== before.id && v.target_level === 2 &&
       (v.l2_scope ?? "factory") === (before.l2_scope ?? "factory") && v.status === "approved")) {
-      return { ok: false, message: "Phạm vi L3 này đã được duyệt ở đợt kiểm khác." };
+      return { ok: false, message: "Phạm vi xác thực nhà máy này đã được duyệt ở đợt kiểm khác." };
     }
     const read = await readDraft(fd, before);
     if ("error" in read) return { ok: false, message: read.error };

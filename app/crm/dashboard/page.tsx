@@ -180,7 +180,7 @@ export default async function DashboardPage() {
               {canApprove && <FlowRow href="/crm/verifications" icon={<ShieldCheck className="h-4 w-4" />} label="Đợt kiểm chờ xét duyệt" value={reviewCount} />}
               {canInspect && requests !== null && <FlowRow href="/crm/verifications" icon={<ClipboardCheck className="h-4 w-4" />} label="Yêu cầu liên hệ kiểm định" value={contactCount} />}
             </div>
-            {canViewReviews && requests === null && <p className="mt-3 text-xs text-amber-800">Chưa đọc được yêu cầu kiểm định; xem trang xác minh để kiểm tra.</p>}
+            {canViewReviews && requests === null && <p className="mt-3 text-xs text-amber-800">Chưa đọc được yêu cầu kiểm định; xem trang xác thực để kiểm tra.</p>}
           </Card>
           {canRfqs && <Card className="p-5">
             <div className="flex items-center gap-2"><FileQuestion className="h-4 w-4 text-brand-700" /><h2 className="text-base font-bold text-ink-900">Nhu cầu từ người mua</h2></div>
@@ -189,7 +189,7 @@ export default async function DashboardPage() {
           </Card>}
         </div>
       </div>
-      <p className="mt-5 text-xs leading-5 text-ink-500">Số liệu là ảnh chụp trạng thái hiện tại của dữ liệu nội bộ, không phải lượt truy cập, doanh số hay cam kết xác minh.</p>
+      <p className="mt-5 text-xs leading-5 text-ink-500">Số liệu là ảnh chụp trạng thái hiện tại của dữ liệu nội bộ, không phải lượt truy cập, doanh số hay cam kết xác thực.</p>
     </>
   );
 }

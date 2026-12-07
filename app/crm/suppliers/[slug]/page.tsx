@@ -39,8 +39,9 @@ import { presenceKey, readPresence } from "@/lib/chat/presence";
 import { daysSinceSeen, lastSeenAgo } from "@/lib/supplier-portal/inactivity-core";
 import { StageBadge } from "@/components/stage-select";
 import { DeleteSupplierButton } from "@/components/supplier-actions";
-import { VerificationTierBadge } from "@/components/verification-tier";
-import { VerifiedBadge, VerifiedCoverSeal } from "@/components/verified-badge";
+import { VerifiedAttributeBadge } from "@/components/verified-attribute-badge";
+import { VerifiedCoverSeal } from "@/components/verified-badge";
+import { isBusinessVerified } from "@/lib/verification-attributes";
 import { VerificationPanel } from "./verification-panel";
 import { SupplierAccountControls } from "./account-controls";
 import { SupplierPlanControls } from "./plan-controls";
@@ -244,11 +245,11 @@ export default async function SupplierDetailPage({
             <div className="min-w-0 flex-1 lg:pt-3">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="break-words text-xl font-black tracking-tight text-ink-900 sm:text-2xl">{displayName}</h2>
-                {/* Cùng nhãn "Verified L1/L2/L3" như thẻ sản phẩm (di chuột/chạm xem từng bước). Chưa duyệt
-                    bước nào thì thẻ công khai không có nhãn; ở CRM hiện "Under audit" để nhân viên thấy. */}
-                {approvedLevels.length > 0
-                  ? <VerifiedBadge levels={approvedLevels} l2Scope={approvedL2Scope(verifications)} align="left" size="header" />
-                  : <VerificationTierBadge levels={[]} />}
+                {/* Cùng nhãn "Verified ✓" như thẻ sản phẩm (di chuột/chạm xem thuộc tính đã xác thực). Chưa
+                    xác thực doanh nghiệp thì thẻ công khai không có nhãn; ở CRM hiện "Chưa xác thực" để nhân viên thấy. */}
+                {isBusinessVerified(approvedLevels)
+                  ? <VerifiedAttributeBadge levels={approvedLevels} l2Scope={approvedL2Scope(verifications)} align="left" size="header" />
+                  : <span className="inline-flex items-center rounded-full bg-ink-50 px-3 py-1 text-[13px] font-semibold text-ink-600 ring-1 ring-ink-200">Chưa xác thực</span>}
               </div>
               <p className="mt-1 text-sm text-ink-600">
                 {[supplier.trade_name, typeLabel, supplier.province, supplier.founded_year ? `Thành lập ${supplier.founded_year}` : null, typeof supplier.employees === "number" && supplier.employees > 0 ? `${supplier.employees} nhân viên` : null]

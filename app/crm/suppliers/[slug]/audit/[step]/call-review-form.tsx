@@ -175,7 +175,7 @@ export function CallReviewForm({ verification: v, evidence, canInspect, canAppro
 
   return <div className="card overflow-hidden">
     <div className="border-b border-ink-100 px-5 py-4">
-      <h2 className="text-base font-bold text-ink-900">{partner ? "Xác minh nhà máy đối tác qua cuộc gọi" : "Xác minh nhà máy qua cuộc gọi"}</h2>
+      <h2 className="text-base font-bold text-ink-900">{partner ? "Xác thực nhà máy đối tác qua cuộc gọi" : "Xác thực nhà máy qua cuộc gọi"}</h2>
       <p className="mt-1 text-sm text-ink-600">Gọi video trực tiếp hoặc đến thực địa, ghi kết quả từng mục và chụp màn hình ngay trong lúc gọi. Không chụp mặt công nhân vào ảnh công khai.</p>
       {booking && <dl className="mt-3 grid gap-x-4 gap-y-1 rounded-lg bg-ink-50 px-3 py-2 text-xs text-ink-700 sm:grid-cols-2">
         <div><dt className="inline font-semibold">Lịch đã chốt: </dt><dd className="inline">{formatVnDateTime(booking.booking_scheduled_at) || "chưa ghi"}</dd></div>

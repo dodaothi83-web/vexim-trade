@@ -8,7 +8,7 @@ export function SupplierCta({ className = "" }: { className?: string }) {
       <p className="text-[12px] font-bold uppercase tracking-wide text-slate-300">Dành cho doanh nghiệp Việt</p>
       <p className="mt-2 text-[17px] leading-snug font-bold">Bán nông sản, thực phẩm cho người mua quốc tế</p>
       <p className="mt-2 text-[14px] leading-relaxed text-slate-300">
-        Đăng ký miễn phí, Vexim xác minh hồ sơ trong 1 ngày làm việc. Sau đó bạn đăng sản phẩm và nhận yêu cầu báo giá.
+        Đăng ký miễn phí, Vexim duyệt hồ sơ trong 1 ngày làm việc. Sau đó bạn đăng sản phẩm và nhận yêu cầu báo giá.
       </p>
       <Link
         href="/supplier/register?type=supplier"

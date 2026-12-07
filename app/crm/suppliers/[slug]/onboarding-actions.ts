@@ -52,7 +52,7 @@ export async function decideSupplierOnboardingAction(form: FormData): Promise<Re
     revalidatePath("/crm/suppliers");
     revalidatePath("/supplier/portal");
     refreshCrmBadges();
-    return { ok: true, message: (decision === "approved" ? "Đã mở quyền cổng nhà cung cấp. Chưa duyệt xác minh/công khai hồ sơ." : "Đã lưu yêu cầu bổ sung hồ sơ.") + (mail === "sent" ? "" : " Email nhà cung cấp chưa gửi được; quyết định đã lưu trên cổng.") };
+    return { ok: true, message: (decision === "approved" ? "Đã mở quyền cổng nhà cung cấp. Chưa duyệt xác thực và công khai hồ sơ." : "Đã lưu yêu cầu bổ sung hồ sơ.") + (mail === "sent" ? "" : " Email nhà cung cấp chưa gửi được; quyết định đã lưu trên cổng.") };
   } catch (error) {
     console.error("[supplier-onboarding] staff decision failed", error);
     return { ok: false, message: "Không lưu được quyết định. Vui lòng kiểm tra hồ sơ và thử lại." };

@@ -90,7 +90,7 @@ async function adminContent(store: DataStore, shared: Shared, now: number): Prom
     { label: "Nhà cung cấp chờ xác nhận quyền cổng", count: suppliers, href: "/crm/suppliers" },
     { label: "Sản phẩm chờ kiểm nội dung", count: products, href: "/crm/products?view=pending" },
     { label: "Đợt kiểm chờ duyệt", count: reviews, href: "/crm/verifications" },
-    { label: "Hồ sơ xác minh nhà cung cấp tự gửi", count: submissions, href: "/crm/verifications/submissions" },
+    { label: "Hồ sơ xác thực nhà cung cấp tự gửi", count: submissions, href: "/crm/verifications/submissions" },
     { label: "Giấy chứng nhận chờ duyệt", count: certificates, href: "/crm/certificates" },
     { label: "Yêu cầu tìm nguồn chờ tiếp nhận", count: sourcingRfqs + sourcingRequests, href: "/crm/sourcing" },
     { label: "Người mua đang chờ trả lời chat", count: support, href: "/crm/support" },

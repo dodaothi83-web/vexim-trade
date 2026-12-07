@@ -71,7 +71,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
     v.supplier_id === r.supplier_id && v.target_level === r.target_level && v.status === "approved" &&
     l2ScopeMatchesSupplier(v, supplierById.get(r.supplier_id)?.supplier_type))).map((r) => ({
     key: `r-${r.supplier_id}-${r.target_level}`, type: "contact" as const, who: name(r.supplier_id),
-    what: r.target_level === 2 ? "Nhờ Vexim liên hệ để xác minh nhà máy" : "Nhờ Vexim liên hệ về chứng từ xuất khẩu",
+    what: r.target_level === 2 ? "Nhờ Vexim liên hệ để xác thực nhà máy" : "Nhờ Vexim liên hệ về chứng từ xuất khẩu",
     since: r.requested_at, href: `/crm/suppliers/${r.supplier_id}`, action: "Gọi cho nhà cung cấp",
   })).sort(oldestFirst);
 

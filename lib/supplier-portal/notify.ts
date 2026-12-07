@@ -228,7 +228,7 @@ export async function notifyStaffDocumentUpload(input: {
     if (!recipients.length) return "failed";
     const url = `${notificationOrigin()}/crm/suppliers/${encodeURIComponent(input.supplierId)}/audit/documents`;
     const who = (input.supplierName ?? "").trim() || "nhà cung cấp";
-    const title = `Nhà cung cấp bổ sung giấy tờ L1: ${who}`;
+    const title = `Nhà cung cấp bổ sung giấy tờ xác thực doanh nghiệp: ${who}`;
     const body = `<p>${escapeHtml(who)} vừa tải/thay <strong>${escapeHtml(input.label)}</strong> trong đợt kiểm giấy tờ.</p>
     <p><strong>Chưa có gì được duyệt.</strong> Đợt kiểm giữ nguyên trạng thái cho tới khi nhân viên đối chiếu bằng chứng và tự quyết định.</p>
     <p><a href="${url}">Mở đợt kiểm giấy tờ trong CRM</a></p>`;

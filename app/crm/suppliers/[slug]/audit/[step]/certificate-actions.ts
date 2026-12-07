@@ -57,11 +57,11 @@ export async function rescanCertificateAction(supplierId: string, certificateId:
 
 async function rescanCertificate(supplierId: string, certificateId: string) {
   if ((await guard("verifications.inspect")) !== null) {
-    return result(false, "Bạn không có quyền quét lại chứng nhận L1.");
+    return result(false, "Bạn không có quyền quét lại giấy tờ xác thực doanh nghiệp.");
   }
   const session = await getSession();
   if (!session || !hasPermission(session.role, "verifications.inspect")) {
-    return result(false, "Bạn không có quyền quét lại chứng nhận L1.");
+    return result(false, "Bạn không có quyền quét lại giấy tờ xác thực doanh nghiệp.");
   }
   const scopeDenied = await supplierGate(supplierId);
   if (scopeDenied) return result(false, scopeDenied.message);

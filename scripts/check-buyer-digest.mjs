@@ -101,10 +101,8 @@ assert.deepEqual(d.pickFeatured([C], [sup("a"), sup("b")], new Map([["supplier:a
   assert.match(html, /#verification/, "The Verified badge links to what Vexim checked");
   assert.doesNotMatch(html, /background:#E7F5EF;color:#0E7A4E/, "No more green check pills in the featured block");
   assert.doesNotMatch(html, /fob_min|fob_max/, "No supplier-level FOB price in the email (not shown publicly on the marketplace)");
-  const tones = read("components/verified-badge.tsx");
-  for (const t of ["#0F766E", "#F0FDFA", "#99F6E4", "#1D4ED8", "#EFF6FF", "#BFDBFE", "#B45309", "#FFFBEB", "#FDE68A"]) {
-    assert.ok(tones.includes(t) && html.includes(t), `Verified badge colour ${t} matches the product card`);
-  }
+  assert.match(html, /s\.businessVerified \? DIGEST_VERIFIED_TONE : null/, "Verified pill only when Business Verified");
+  assert.doesNotMatch(html, /Verified L\$\{|DIGEST_TIER_TONES/, "No L1/L2/L3 tier in the email");
 }
 
 // 5. Không gửi thư rỗng: thư sản phẩm cần ít nhất 2 mục; thư thị trường cần một bài.
