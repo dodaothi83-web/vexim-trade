@@ -20,6 +20,7 @@ import * as grade from "../lib/public/grade-resolution.ts";
 import * as displayName from "../lib/public/display-name.ts";
 import * as detail from "../lib/public/product-detail-display.ts";
 import * as verification from "../lib/verification-status.ts";
+import * as verificationAttributes from "../lib/verification-attributes.ts";
 import * as categoryNames from "../lib/public/category-names.ts";
 import * as comparison from "../lib/public/product-comparison.ts";
 import * as supplierSeo from "../lib/public/supplier-seo.ts";
@@ -256,7 +257,7 @@ assert.equal(publicCard.price, null, "A private price cannot be exposed by searc
 assert.equal(publicCard.attributes.secret_spec, undefined, "Only configured public attributes survive projection");
 assert.ok(!JSON.stringify(publicCard).includes("private-review-marker"));
 assert.ok(!JSON.stringify(publicCard).includes("private/evidence.jpg"));
-assert.deepEqual(Object.values(ranking.SPEC_RANKING_WEIGHTS), [30, 30, 15, 15, 10], "The existing ranking weights remain unchanged");
+assert.deepEqual(Object.values(ranking.MARKETPLACE_RANKING_WEIGHTS), [0, 30, 15, 15, 10], "Verification adds no ranking points; profile weights unchanged");
 
 const Link = ({ href, children, prefetch, scroll, ...props }) => React.createElement("a", { href, ...props }, children);
 const cardProps = [];
@@ -267,24 +268,16 @@ const Card = (props) => {
 };
 const icons = new Proxy({}, { get: () => () => null });
 const brandIcons = { supplierTypeIcon: () => () => null };
-const verificationUi = load("../components/verification-tier.tsx", {
-  "react/jsx-runtime": jsx,
-  "lucide-react": icons,
-  "@/components/brand/vexim-icons": brandIcons,
-  "@/lib/types": { VERIFICATION_DISPLAY_ORDER: [1, 3, 2] },
-  "@/lib/verification-status": verification,
-});
 const supplierCard = load("../components/public/search-supplier-card.tsx", {
   "react/jsx-runtime": jsx,
   "@/lib/media/public-url": publicUrl,
   "next/link": { default: Link },
   "lucide-react": icons,
   "@/components/brand/vexim-icons": brandIcons,
-  "@/components/verification-tier": verificationUi,
+  "@/components/verified-attribute-badge": { VerifiedAttributeBadge: () => null },
   "@/lib/public/product-selection": selection,
   "@/lib/public/supplier-name": { supplierNameCase },
-  "@/lib/types": { VERIFICATION_DISPLAY_ORDER: [1, 3, 2] },
-  "@/lib/verification-status": verification,
+  "@/lib/verification-attributes": verificationAttributes,
 });
 const searchCatalog = {
   ...productCatalog,
@@ -396,7 +389,7 @@ const galleryImages = [...html.matchAll(/src="\/public-media\/products\/([a-z0-9
 assert.ok(galleryImages.length > 0 && galleryImages.every((id) => w320Offers.has(id)), "The gallery uses gated buyer media of those offers");
 assert.doesNotMatch(html, /href="\/products\/cashew\/a-w240\?lang=vi"/, "An unrelated grade must not appear beside a keyword result");
 assert.match(html, /4 sản phẩm công khai/, "The offer count reflects the matching public products");
-for (const check of ["Đã kiểm tra giấy tờ doanh nghiệp", "Đã kiểm tra hồ sơ giao hàng", "Đã xác minh nhà máy"]) {
+for (const check of ["Đã xác thực doanh nghiệp", "Đã xác thực lịch sử xuất khẩu", "Đã xác thực nhà máy qua video"]) {
   assert.ok(html.includes(check), `Only approved and scoped checks appear: ${check}`);
 }
 assert.doesNotMatch(html, /private\/evidence|private-review-marker|private-spec-marker|98765|Verified PRO|Top sponsor listing/,
@@ -532,7 +525,7 @@ store.listVerifications = async (id) => id === "beta"
 html = await render({ cat: "cashew", tab: "suppliers", verified: "4" });
 assert.deepEqual(supplierCards(html), ["beta"], "Only a partner-contract approval satisfies that verification choice");
 const partnerCard = html.match(/<article data-search-supplier="beta"[\s\S]*?<\/article>/)?.[0] ?? "";
-assert.match(partnerCard, /Partner factory contract reviewed/, "The card describes the approved contract scope, not factory ownership");
+assert.match(partnerCard, /Partner Factory Verified/, "The card names the approved partner-factory scope, not factory ownership");
 assert.doesNotMatch(partnerCard, /Factory verification/, "A partner-only review is not presented as a factory visit");
 html = await render({ cat: "cashew", tab: "products", verified: "2" });
 assert.ok(ids(html).includes("a-w320") && !ids(html).includes("facet-beta"),
@@ -679,7 +672,8 @@ assert.equal(JSON.stringify([...sharedSnapshot.categoryByProduct]), JSON.stringi
   "Another category reuses the same per-product category decisions");
 
 // Relevance and B rounds are global across categories, even when an unrelated
-// supplier name looks like a grade and has the highest verification tier.
+// supplier name looks like a grade. Since 12/2026 verification adds no rank: the first
+// round has one card per supplier in profile/rotation order, not by verification tier.
 const savedAlpha = suppliers[0];
 const savedMedia = media;
 suppliers[0] = { ...savedAlpha, name: "W320 Export", display_name: "W320 Export" };
@@ -694,8 +688,10 @@ rows = [...baseProducts, ...mixed];
 media = [...savedMedia, ...mixed.map((p) => mediaFor(p))];
 html = await render({ q: "W320", lang: "vi" });
 let orderedMixed = ids(html);
-assert.ok(orderedMixed[0].startsWith("a-w320"), "The first round starts with the highest-tier actual W320");
-assert.deepEqual(orderedMixed.slice(1, 3), ["b-w320", "d-w320"], "Each supplier gets a turn across categories before alpha repeats");
+const supplierOf = (id) => id.split("-")[0];
+assert.deepEqual(new Set(orderedMixed.slice(0, 3).map(supplierOf)), new Set(["a", "b", "d"]),
+  "Each supplier gets a turn across categories before any supplier repeats");
+assert.ok(orderedMixed.slice(0, 3).some((id) => id.startsWith("a-w320")), "The alpha card in the first round is its actual W320");
 assert.ok(!orderedMixed.includes("a-w240"), "A structured W240 is not a W320 result just because the supplier is named W320 Export");
 assert.ok(!orderedMixed.includes("a-misleading"), "Structured W240 excludes a product whose title also mentions W320");
 assert.ok(orderedMixed.includes("a-multigrade"), "An inferred grade does not suppress another grade explicitly listed in the name");
@@ -722,8 +718,9 @@ suppliers.pop();
 rows = [...baseProducts];
 media = savedMedia;
 
-// Five suppliers spanning four categories and three pages. Tier is preferred
-// inside each round, and the next round starts even when a page ends mid-round.
+// Five suppliers spanning four categories and three pages. Since 12/2026 the order
+// inside a round follows profile score and daily rotation, never verification tier
+// (covered in check-marketplace-ranking.mjs); the next round starts even when a page ends mid-round.
 const crossSuppliers = ["alpha", "beta", "rice-supplier", "van-phuoc", "contact-supplier"];
 const crossCategories = ["cashew", "nut-snacks", "rice", "nuts", "cashew"];
 const cross = crossSuppliers.flatMap((supplierId, s) => Array.from({ length: 11 }, (_, n) =>
@@ -741,7 +738,6 @@ const crossById = new Map(cross.map((p) => [p.id, p]));
 for (let start = 0; start < crossPages.length; start += 5) {
   const suppliersInRound = crossPages.slice(start, start + 5).map((id) => crossById.get(id).supplier_id);
   assert.equal(new Set(suppliersInRound).size, 5, "Each cross-category round has one offer per supplier");
-  assert.deepEqual(suppliersInRound.slice(0, 2), ["alpha", "beta"], "Higher verified tiers lead each round");
 }
 html = await render({ q: "Roundneedle", cat: "nuts", lang: "vi" });
 assert.match(html, /<strong[^>]*>44<\/strong> sản phẩm/, "Category filters still limit the global search scope");

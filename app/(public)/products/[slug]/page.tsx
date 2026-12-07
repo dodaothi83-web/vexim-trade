@@ -21,7 +21,8 @@ import {
 
 import { Breadcrumbs } from "@/components/ui";
 import { CategoryProductGrid } from "@/components/category-product-grid";
-import { CertificateFacetChips, MOBILE_CHIP_ROW } from "@/components/certificate-facet-chips";
+import { CertificateFacetChips, MOBILE_CHIP_ROW, VerifiedFacetChips } from "@/components/certificate-facet-chips";
+import { buildVerifiedFacets, matchesVerifiedFilters, parseVerifiedFilterQuery, type VerifiedFacet, type VerifiedFilterCode } from "@/lib/verification-attributes";
 import { readCategoryCertificateData } from "@/lib/public/category-certificate-data";
 import { HarvestCalendarSection } from "@/components/harvest-calendar";
 import { categoryFaqs } from "@/lib/public/category-faq";
@@ -34,7 +35,7 @@ import { categorySlotConfig, categorySponsoredSlots } from "@/lib/sponsored/cate
 import { getStore } from "@/lib/db";
 import { pickSponsoredBand, type SponsoredBandItem } from "@/lib/public/sponsored-band";
 import { listPublicCategoryFamilyProducts, listPublicCategoryProducts, type PublicCategoryProduct } from "@/lib/public/product-catalog";
-import { categoryTieWindow, compareRankedProducts, SPEC_RANKING_WEIGHTS } from "@/lib/public/ranking";
+import { categoryTieWindow, compareMarketplaceProducts } from "@/lib/public/ranking";
 import { hasTranslation, t } from "@/lib/public/i18n";
 import { normalizeCategoryFilters } from "@/lib/category-filters";
 import { categoryKeywordSearches } from "@/lib/public/category-searches";
@@ -212,7 +213,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const { slug } = await params;
   const query = (await searchParams) ?? {};
   // Trang đã lọc là một cách xem khác của cùng danh mục; chỉ trang gốc được index.
-  const filtered = parseCertificateSchemeQuery(query.cert).length > 0;
+  const filtered = parseCertificateSchemeQuery(query.cert).length > 0 || parseVerifiedFilterQuery(query.verified).length > 0;
   const page = categoryPageParam(query.page);
   const lang = categoryLangParam(query.lang);
   const isVi = lang === "vi";
@@ -368,11 +369,10 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
       }
     }
   }
-  // Mỗi danh mục con đã xếp hạng riêng; gộp lại phải xếp hạng lại cả danh sách, nếu không
-  // sản phẩm 3/3 bước xác minh ở nhóm con sau sẽ đứng dưới sản phẩm 0/3 ở nhóm con trước.
-  // Thẻ cùng tầng, cùng điểm luân phiên theo ngày thay vì xếp theo tên A-Z.
+  // Mỗi danh mục con đã xếp hạng riêng; gộp lại phải xếp hạng lại cả danh sách theo điểm hồ sơ
+  // (xác thực không cộng điểm). Thẻ cùng điểm luân phiên theo ngày thay vì xếp theo tên A-Z.
   const tieBreak = { window: categoryTieWindow(Date.now()) };
-  products.sort((a, b) => compareRankedProducts(a, b, SPEC_RANKING_WEIGHTS, undefined, tieBreak));
+  products.sort((a, b) => compareMarketplaceProducts(a, b, undefined, tieBreak));
 
   // Thanh nhóm nhỏ gọn 1 dòng ngay trên lưới sản phẩm (kiểu Shopee/Alibaba), thay cho khối thẻ to.
   // Danh mục lớn: "All" đang chọn + từng nhóm nhỏ. Nhóm nhỏ: "All" trỏ về danh mục lớn + các nhóm cùng cấp.
@@ -425,9 +425,16 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
   );
   const certificateFacets = buildCertificateFacets(schemesByProduct);
   const selectedSchemes = parseCertificateSchemeQuery(query.cert);
-  const visibleProducts = selectedSchemes.length === 0
+  const certificateMatches = selectedSchemes.length === 0
     ? products
     : products.filter((product) => productMatchesCertificateSchemes(schemesByProduct, product.id, selectedSchemes));
+  // Bộ lọc "Verified by Vexim" (?verified=export,factory,partner): không bật sẵn; số đếm theo danh sách
+  // đã lọc chứng nhận. Chỉ lọc, không đổi thứ tự (xác thực không cộng điểm xếp hạng).
+  const selectedVerified = parseVerifiedFilterQuery(query.verified);
+  const verifiedFacets = buildVerifiedFacets(certificateMatches.filter((product) => !product.isDemo && !product.isDemoSupplier));
+  const visibleProducts = selectedVerified.length === 0
+    ? certificateMatches
+    : certificateMatches.filter((product) => !product.isDemoSupplier && matchesVerifiedFilters(product.verificationSteps, product.l2Scope, selectedVerified));
 
   const sponsored = !isPreview ? await pilotPlacement(cat.slug, visibleProducts) : null;
   /*
@@ -570,6 +577,8 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
             productCount={products.length}
             certificateFacets={certificateFacets}
             selectedCertificateSchemes={selectedSchemes}
+            verifiedFacets={verifiedFacets}
+            selectedVerified={selectedVerified}
             sponsored={sponsored}
             sponsoredBand={sponsoredBand}
             categoryName={categoryName}
@@ -643,7 +652,7 @@ function SubcategoryTabs({ tabs, label }: { tabs: SubcategoryTab[]; label: strin
 /* ================== STATE A — đã có NCC ================== */
 
 function StateA({
-  cat, products, productCount, certificateFacets, selectedCertificateSchemes,
+  cat, products, productCount, certificateFacets, selectedCertificateSchemes, verifiedFacets, selectedVerified,
   sponsored, sponsoredBand, categoryName, h1, intro, childGroups, subcategoryTabs, body, columns, rows, facts, faqs, filters, rfqHref, comparisonEnabled,
   page, keepQuery, lang, productCategorySlugs,
 }: {
@@ -653,7 +662,9 @@ function StateA({
   /** Số sản phẩm của danh mục trước khi lọc, để báo "không có sản phẩm khớp". */
   productCount: number;
   certificateFacets: CertificateFacet[];
-  selectedCertificateSchemes: CertificateScheme[]; sponsored: PilotPlacement | null; sponsoredBand: SponsoredBandItem[];
+  selectedCertificateSchemes: CertificateScheme[];
+  verifiedFacets: VerifiedFacet[]; selectedVerified: VerifiedFilterCode[];
+  sponsored: PilotPlacement | null; sponsoredBand: SponsoredBandItem[];
   categoryName: string; h1: string; intro: string; childGroups: ChildCategoryWithCount[]; body: string | null;
   subcategoryTabs: SubcategoryTab[];
   comparisonEnabled: boolean;
@@ -732,16 +743,17 @@ function StateA({
           </nav>
         )}
 
-        <CertificateFacetChips slug={cat.slug} facets={certificateFacets} selected={selectedCertificateSchemes} />
+        <VerifiedFacetChips slug={cat.slug} facets={verifiedFacets} selected={selectedVerified} certificates={selectedCertificateSchemes} />
+        <CertificateFacetChips slug={cat.slug} facets={certificateFacets} selected={selectedCertificateSchemes} verified={selectedVerified} />
 
         <SubcategoryTabs tabs={subcategoryTabs} label={`Sub-categories in ${categoryName}`} />
 
         {products.length === 0 ? (
           <div className="mt-4 rounded-xl border border-ink-200 bg-white p-6 text-center">
-            <p className="text-[15px] font-bold text-ink-900">No products match these certificates yet.</p>
+            <p className="text-[15px] font-bold text-ink-900">No products match these filters yet.</p>
             <p className="mt-1 text-[13px] leading-6 text-ink-600">
-              {productCount} product{productCount === 1 ? "" : "s"} in this category, but none has a certificate Vexim has
-              checked, still valid and linked in the selected set.
+              {productCount} product{productCount === 1 ? "" : "s"} in this category, but none matches every selected
+              certificate and Vexim verification.
             </p>
             <Link href={`/products/${encodeURIComponent(cat.slug)}`} className="btn btn-primary btn-sm mt-3">
               Clear filter

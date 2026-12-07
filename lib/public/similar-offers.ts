@@ -1,4 +1,4 @@
-import { compareRankedProducts, SPEC_RANKING_WEIGHTS, type RankableProductCard } from "./ranking";
+import { compareMarketplaceProducts, type RankableProductCard } from "./ranking";
 
 /**
  * "Similar offers": cùng mặt hàng từ nhà cung cấp KHÁC, để người mua so giá, MOQ, thời gian
@@ -35,7 +35,7 @@ export function similarOffers<T extends SimilarOfferCard>(current: T, all: T[], 
     .filter((item) => item.id !== current.id && !item.isDemo && item.supplierId !== current.supplierId)
     .map((offer) => ({ offer, sameGrade: sharedGrade(current, offer) }))
     .sort((a, b) => Number(Boolean(b.sameGrade)) - Number(Boolean(a.sameGrade))
-      || compareRankedProducts(a.offer, b.offer, SPEC_RANKING_WEIGHTS, undefined, tieBreak));
+      || compareMarketplaceProducts(a.offer, b.offer, undefined, tieBreak));
   const seen = new Set<string>();
   const picked: { offer: T; sameGrade: string | null }[] = [];
   for (const item of candidates) {

@@ -4,7 +4,17 @@
 > và `docs/marketplace-ranking-simulator.html` (sandbox kia). Bản ghi này chỉ chốt phần
 > đã land vào code và các quyết định còn mở. Các đoạn GĐ1/GĐ2 dưới đây ghi lịch sử
 > của lưới danh mục; xếp hạng tìm kiếm hiện dùng quy tắc riêng trong
-> `docs/search-ranking-phase02.md` (độ khớp trước, rồi vòng NCC theo tầng).
+> `docs/search-ranking-phase02.md` (độ khớp trước, rồi vòng NCC).
+
+> **Cập nhật 12/2026 — bỏ ưu tiên xác thực.** Chủ dự án quyết định: xác thực không còn cộng điểm
+> hay chia tầng trong xếp hạng công khai ("Equal visibility. Transparent verification. Competitive
+> capability."). Lưới danh mục, tìm kiếm, gợi ý tương tự dùng `compareMarketplaceProducts` /
+> `rankMarketplaceProducts`: không có tầng B2, `MARKETPLACE_RANKING_WEIGHTS` = trustAlive 0,
+> offerAlive 30, structuredMatch 15, dataCompleteness 15, service 10 (điểm hồ sơ giữ nguyên).
+> Tìm kiếm vẫn theo độ khớp trước, rồi vòng NCC; trang danh mục vẫn so le NCC; trang chủ luân phiên
+> theo giờ không theo tầng (`rotateForWindow`). Không có trần số sản phẩm/NCC. Dữ liệu và quy trình
+> duyệt xác minh không đổi. `compareRankedProducts` (mặc định có tầng) và `SPEC_RANKING_WEIGHTS`
+> chỉ còn để đối chiếu/mô phỏng. Các mục "tầng cứng" bên dưới là lịch sử.
 
 ## Hiện trạng trước GĐ1
 

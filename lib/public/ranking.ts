@@ -1,5 +1,11 @@
 /**
- * Xếp hạng lưới tự nhiên của marketplace — GĐ2: nối evidence + bật trọng số đặc tả.
+ * Xếp hạng lưới tự nhiên của marketplace.
+ *
+ * TỪ 12/2026: sàn dùng compareMarketplaceProducts / rankMarketplaceProducts — KHÔNG tầng xác
+ * minh, KHÔNG điểm xác thực (MARKETPLACE_RANKING_WEIGHTS). Phần B2 và trustAlive bên dưới giữ
+ * lại làm lịch sử và cho property test tái tạo thứ tự cũ; không trang công khai nào dùng nữa.
+ *
+ * Lịch sử GĐ2: nối evidence + bật trọng số đặc tả.
  *
  * Trước GĐ1 (lib/public/product-catalog.ts) chỉ sort:
  *   verificationCount DESC → tên A-Z (localeCompare mặc định) → thứ tự vào (sort ổn định).
@@ -97,6 +103,22 @@ export const ZERO_RANKING_WEIGHTS: RankingWeights = {
 export const SPEC_RANKING_WEIGHTS: RankingWeights = {
   trustAlive: 30, offerAlive: 30, structuredMatch: 15, dataCompleteness: 15, service: 10,
 };
+
+/**
+ * Trọng số đang dùng trên sàn từ 12/2026 (chủ dự án quyết định 07/12/2026: "Equal visibility.
+ * Transparent verification. Competitive capability."). Xác thực KHÔNG cộng điểm xếp hạng:
+ * trustAlive = 0 và tầng xác minh B2 tắt (xem compareMarketplaceProducts). Thứ tự chỉ dựa vào
+ * những gì mọi nhà cung cấp tự làm được, không tốn tiền: giá còn hiệu lực, khớp bộ lọc, hồ sơ
+ * đầy đủ, dịch vụ. Xác thực chỉ còn ở nhãn Verified, bảng chi tiết và bộ lọc của người mua.
+ */
+export const MARKETPLACE_RANKING_WEIGHTS: RankingWeights = {
+  trustAlive: 0, offerAlive: 30, structuredMatch: 15, dataCompleteness: 15, service: 10,
+};
+
+/** Tuỳ chọn của bộ so sánh. `verificationTier: false` tắt tầng xác minh cứng (B2). */
+export interface RankingOptions {
+  verificationTier?: boolean;
+}
 
 /** Bối cảnh optional cho B3; các tín hiệu không cần ngữ cảnh thì tự đọc từ thẻ. */
 export interface RankingContext {
@@ -257,9 +279,12 @@ export function rankingTieKey(id: string, window: number): number {
  */
 export function compareRankedProducts<T extends RankableProductCard>(
   a: T, b: T, weights: RankingWeights = ZERO_RANKING_WEIGHTS, context?: RankingContext, tieBreak?: RankingTieBreak,
+  options?: RankingOptions,
 ): number {
-  const tier = rankingTier(b) - rankingTier(a);
-  if (tier !== 0) return tier;
+  if (options?.verificationTier !== false) {
+    const tier = rankingTier(b) - rankingTier(a);
+    if (tier !== 0) return tier;
+  }
   const score = rankingScore(b, weights, context) - rankingScore(a, weights, context);
   if (score !== 0) return score;
   if (tieBreak) {
@@ -268,6 +293,23 @@ export function compareRankedProducts<T extends RankableProductCard>(
     return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
   }
   return a.name.localeCompare(b.name);
+}
+
+/**
+ * Bộ so sánh của sàn: không tầng xác minh, trọng số MARKETPLACE_RANKING_WEIGHTS (xác thực = 0).
+ * Trang danh mục, tìm kiếm, gợi ý tương tự và danh sách gộp đều dùng hàm này.
+ */
+export function compareMarketplaceProducts<T extends RankableProductCard>(
+  a: T, b: T, context?: RankingContext, tieBreak?: RankingTieBreak,
+): number {
+  return compareRankedProducts(a, b, MARKETPLACE_RANKING_WEIGHTS, context, tieBreak, { verificationTier: false });
+}
+
+/** Xếp hạng của sàn — thuần: không đổi mảng đầu vào. */
+export function rankMarketplaceProducts<T extends RankableProductCard>(
+  cards: readonly T[], context?: RankingContext, tieBreak?: RankingTieBreak,
+): T[] {
+  return [...cards].sort((a, b) => compareMarketplaceProducts(a, b, context, tieBreak));
 }
 
 /** Xếp hạng lưới tự nhiên — thuần: không đổi mảng đầu vào. */

@@ -14,7 +14,7 @@ import {
 
 import { listPublishedNews } from "@/lib/blog/queries";
 import { listPublicCategoryFamilyProducts, loadPublicProductCatalogSnapshot, type PublicCategoryFamilyProduct } from "@/lib/public/product-catalog";
-import { balanceHomepageCategories, HOME_FEED_PER_SUPPLIER, homeRotationWindow, rotateForWindow, rotateWithinVerificationTiers } from "@/lib/public/supplier-product-order";
+import { balanceHomepageCategories, HOME_FEED_PER_SUPPLIER, homeRotationWindow, rotateForWindow } from "@/lib/public/supplier-product-order";
 import { HomeProductFeed } from "@/components/home-product-feed";
 import { buildPopularSearches } from "@/lib/public/popular-searches";
 import { getCategoryTitle } from "@/lib/public/category-names";
@@ -505,12 +505,12 @@ async function HomeFeedSection({ productGroups: productGroupsPromise, isVi }: {
   // One offer per category per round; retain category-local ranking and public gates.
   // Enforce the supplier cap during selection so earlier categories cannot take
   // all available slots before other industries get a turn.
-  // Luân phiên theo giờ: danh mục mở đầu và thứ tự trong cùng tầng xác minh đổi mỗi
-  // cửa sổ, tầng xác minh và trần mỗi nhà cung cấp giữ nguyên.
+  // Luân phiên theo giờ: danh mục mở đầu và thứ tự sản phẩm đổi mỗi cửa sổ (so le, xác thực
+  // không được ưu tiên từ 12/2026); trần mỗi nhà cung cấp giữ nguyên.
   const rotationWindow = homeRotationWindow(Date.now());
   const arrangedOffers = balanceHomepageCategories(
     rotateForWindow(productGroups, ({ category }) => category.slug, rotationWindow).map(({ category, products }) =>
-      rotateWithinVerificationTiers(products, rotationWindow)
+      rotateForWindow(products, (product) => product.id, rotationWindow)
       .filter((product) => !product.isDemo)
       .map((product) => ({ ...product, categorySlug: product.categorySlug || category.slug }))),
     HOME_FEED_PER_SUPPLIER,

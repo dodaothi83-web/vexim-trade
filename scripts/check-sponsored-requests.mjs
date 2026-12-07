@@ -48,7 +48,7 @@ const categoryCatalog=load('lib/public/product-catalog.ts',{
   'server-only':{},'@/lib/db':{getStore:()=>store},'@/lib/product-attributes':{publicProductAttributes:()=>({})},'@/lib/media/readiness':readiness,
   '@/lib/public/catalog':{},'@/lib/public/supplier-seo':seo,'@/lib/public/product-selection':selection,
   '@/lib/public/grade-resolution':{resolveGrade:()=>({value:null})},'@/lib/products/grade-pricing':gradePricing,
-  '@/lib/public/ranking':{evidenceValidVerificationSteps:()=>0,rankPublicCategoryProducts:(x)=>x,SPEC_RANKING_WEIGHTS:{}},
+  '@/lib/public/ranking':{evidenceValidVerificationSteps:()=>0,rankMarketplaceProducts:(x)=>x,categoryTieWindow:()=>0},
   '@/lib/public/display-name':display,'@/lib/public/supplier-english':{supplierProvinceDisplay:()=>null},
   '@/lib/public/product-detail-display':{publicProductMoqDisplay:()=>null,publicProductPlaceDisplay:()=>null},
   // Giá số lượng đã duyệt được chiếu cho người mua; ở đây không có revision nên giữ nguyên thẻ cũ.

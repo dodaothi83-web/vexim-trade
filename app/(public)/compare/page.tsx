@@ -6,7 +6,7 @@ import { ProductComparisonSync } from "@/components/product-comparison-actions";
 import { ProductComparisonTable } from "@/components/public/product-comparison-table";
 import { Breadcrumbs } from "@/components/ui";
 import { pageTitle } from "@/lib/site";
-import { VerificationPips, VerificationTierBadge } from "@/components/verification-tier";
+import { VerifiedAttributeBadge } from "@/components/verified-attribute-badge";
 import {
   getPublicSuppliersByIds,
   mainProductNames,
@@ -71,7 +71,7 @@ export default async function ComparePage({ searchParams }: PageProps) {
                           {s.display_name ?? s.name}
                         </Link>
                         <p className="mt-1 text-[12px] font-medium text-ink-600">{supplierTypeLabel(s)}</p>
-                        <div className="mt-2 flex flex-wrap items-center gap-1.5"><VerificationPips levels={s.approved_verification_steps} l2Scope={s.approved_l2_scope ?? null} variant="marketplace" shortTooltips /><VerificationTierBadge levels={s.approved_verification_steps} /></div>
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5"><VerifiedAttributeBadge levels={s.approved_verification_steps} l2Scope={s.approved_l2_scope ?? null} align="left" /></div>
                       </th>
                     ))}
                   </tr>

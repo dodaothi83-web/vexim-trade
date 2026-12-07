@@ -9,7 +9,7 @@ import { Breadcrumbs } from "@/components/ui";
 import { SupplierStorefront } from "@/components/public/supplier-storefront";
 import { DownloadPagePdf } from "@/components/download-page-pdf";
 import { DownloadFactoryReport } from "@/components/download-factory-report";
-import { VerificationPips, VerificationTierBadge } from "@/components/verification-tier";
+import { VerifiedAttributeBadge } from "@/components/verified-attribute-badge";
 import { getPublicSupplierBySlug, supplierTypeLabel } from "@/lib/public/catalog";
 import { supplierChatAvailable } from "@/lib/chat/service";
 import { SupplierChatButton } from "@/components/public/supplier-chat-button";
@@ -198,7 +198,7 @@ export default async function SupplierProfile({ params }: PageProps) {
               <p className="mt-1 text-xs text-ink-600">{safe(supplierProvinceDisplay(r)) || "Vietnam"} · {supplierTypeLabel(r)}</p>
             </div>
           </div>
-          <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-3"><VerificationPips levels={r.approved_verification_steps} l2Scope={r.approved_l2_scope ?? null} variant="marketplace" shortTooltips /><VerificationTierBadge levels={r.approved_verification_steps} /></div>
+          <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-3"><VerifiedAttributeBadge levels={r.approved_verification_steps} l2Scope={r.approved_l2_scope ?? null} align="left" /></div>
         </Link></li>;
       })}</ul>
     </section>}

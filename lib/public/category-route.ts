@@ -12,7 +12,7 @@
  *
  * Hai bản này được dựng sẵn, CDN trả HTML ngay, làm mới mỗi phút và khi CRM/cổng NCC gọi
  * revalidatePath("/products", "layout") (route nội bộ nằm dưới /products nên được làm mới cùng).
- * Vẫn đi vào bản động cũ: lọc chứng nhận (?cert=), trang 2 trở đi (?page=), và người có cookie phiên
+ * Vẫn đi vào bản động cũ: lọc chứng nhận (?cert=), lọc xác thực (?verified=), trang 2 trở đi (?page=), và người có cookie phiên
  * hợp lệ (nhân viên xem trước danh mục nháp). URL công khai, canonical và hreflang giữ nguyên.
  *
  * Gõ thẳng /products/category-render/... sẽ được middleware chuyển về URL công khai tương ứng.
@@ -46,7 +46,7 @@ export function publicCategorySlug(pathname: string): string | null {
 export function categoryRenderTarget(pathname: string, params: URLSearchParams): string | null {
   const slug = publicCategorySlug(pathname);
   if (!slug) return null;
-  if (params.has("cert")) return null;
+  if (params.has("cert") || params.has("verified")) return null;
   const page = params.get("page");
   if (page !== null && page !== "1") return null;
   return categoryRenderPath(slug, params.get("lang") === "vi" ? "vi" : "en");

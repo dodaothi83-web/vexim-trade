@@ -22,7 +22,7 @@ import {
   type MoqUnit,
   type PublicProductGradeRow,
 } from "@/lib/products/grade-pricing";
-import { categoryTieWindow, evidenceValidVerificationSteps, rankPublicCategoryProducts, SPEC_RANKING_WEIGHTS } from "@/lib/public/ranking";
+import { categoryTieWindow, evidenceValidVerificationSteps, rankMarketplaceProducts } from "@/lib/public/ranking";
 import { publicProductTitle } from "@/lib/public/display-name";
 import { publicProductMoqDisplay, publicProductPlaceDisplay, publicProductPriceDisplay, UNSPECIFIED_SOURCING_REGION } from "@/lib/public/product-detail-display";
 import type { Certificate, Category, MediaAsset, SupplierProduct, VerificationLevel } from "@/lib/types";
@@ -395,10 +395,8 @@ export async function listPublicCategoryProducts(category: Category, options?: {
   }
   const evidenceBySupplier = new Map(suppliers.map((s) =>
     [s.id, evidenceValidVerificationSteps(s.approved_verification_steps, certsBySupplier.get(s.id) ?? [], today)]));
-  // GĐ2 xếp hạng: hàm thuần lib/public/ranking.ts + trọng số đặc tả (30/30/15/15/10).
-  // Tầng xác minh vẫn CỨNG (B2) nên bật điểm chỉ đổi thứ tự TRONG TẦNG; bậc xen kẽ NCC
-  // (arrangeSupplierProducts) và cổng công khai giữ nguyên chỗ cũ. Trọng số 0 vẫn tái
-  // tạo đúng sort cũ (property test trong scripts/check-marketplace-ranking.mjs).
+  // Xếp hạng (12/2026): xác thực không cộng điểm, không tầng (rankMarketplaceProducts).
+  // Bậc xen kẽ NCC (arrangeSupplierProducts) và cổng công khai giữ nguyên chỗ cũ.
   const readyRecords = candidates.filter((p) => byId.get(p.supplier_id)?.is_demo || productReadiness(byProduct.get(p.id) ?? []).ready)
     .map((product) => ({
       product, supplier: byId.get(product.supplier_id)!, category, media: byProduct.get(product.id) ?? [],
@@ -407,7 +405,7 @@ export async function listPublicCategoryProducts(category: Category, options?: {
   const projected = await quantityPriceProjectionEnabled()
     ? await (await import("@/lib/public/quantity-catalog-legacy-preview")).projectQuantityCatalogPreview(readyRecords)
     : readyRecords;
-  const ranked = rankPublicCategoryProducts(projected.map(({ card }) => card), SPEC_RANKING_WEIGHTS);
+  const ranked = rankMarketplaceProducts(projected.map(({ card }) => card));
   // Chứng nhận trên thẻ: lỗi đọc giấy không được làm hỏng danh sách sản phẩm.
   const path = categoryPathOf(category.id, knownCategories);
   if (options?.snapshot && !snapshot.certificateBadgeData) {
@@ -490,7 +488,7 @@ export async function listPublicCategoryFamilyProducts(category: Category, optio
   const seen = new Set<string>();
   const merged = lists.flat().filter((product) => !seen.has(product.id) && !!seen.add(product.id));
   // Mỗi danh mục đã xếp hạng riêng; gộp lại phải xếp hạng lại cả danh sách (giống trang danh mục).
-  return rankPublicCategoryProducts(merged, SPEC_RANKING_WEIGHTS, undefined, { window: categoryTieWindow(Date.now()) });
+  return rankMarketplaceProducts(merged, undefined, { window: categoryTieWindow(Date.now()) });
 }
 
 export interface PublicProductRecord {

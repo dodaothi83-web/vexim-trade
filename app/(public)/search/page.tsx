@@ -26,7 +26,7 @@ import {
   type SearchFilters, type SearchFilterOptions, type SearchSupplierFilterData,
 } from "@/lib/public/search-filters";
 import { withoutDirectContacts } from "@/lib/public/product-selection";
-import { categoryTieWindow, compareRankedProducts, SPEC_RANKING_WEIGHTS } from "@/lib/public/ranking";
+import { categoryTieWindow, compareMarketplaceProducts } from "@/lib/public/ranking";
 import { orderSearchProducts, productSearchRelevance, searchTokenMatches, type SearchRelevance } from "@/lib/public/search-ranking";
 import { isSyntheticSupplier } from "@/lib/public/supplier-seo";
 import { supplierProductsDisplay, supplierProvinceDisplay, supplierSummaryDisplay } from "@/lib/public/supplier-english";
@@ -394,10 +394,10 @@ async function findResults(tokens: string[], categories: Category[], selected: C
       directMatch: matchesTokens(supplierText.get(supplier.id) ?? "", tokens),
     }));
   // Xếp trên toàn bộ danh mục trước khi chia trang: độ khớp trước, sau đó mỗi
-  // vòng một thẻ/NCC; tầng và điểm hiện tại chỉ quyết định thứ tự trong vòng.
-  // Cùng độ khớp, cùng tầng và cùng điểm thì luân phiên theo ngày như trang danh mục.
+  // vòng một thẻ/NCC; điểm hồ sơ (xác thực không cộng điểm) quyết định thứ tự trong vòng.
+  // Cùng độ khớp và cùng điểm thì luân phiên theo ngày như trang danh mục.
   const tieBreak = { window: categoryTieWindow(Date.now()) };
-  const products = orderSearchProducts(matches, (a, b) => compareRankedProducts(a, b, SPEC_RANKING_WEIGHTS, undefined, tieBreak));
+  const products = orderSearchProducts(matches, (a, b) => compareMarketplaceProducts(a, b, undefined, tieBreak));
   return { products, suppliers, eligibleProductsBySupplier, categorySlugByProductId, directSupplierMatch, exactSupplierNameMatch, incomplete };
 }
 
@@ -686,13 +686,14 @@ function SearchFilterFields({ filters, options, categoryFacets, state, clearHref
       </select>
       <span className="mt-1 block text-[11px] text-ink-500">{vi ? "Theo thông tin nhà cung cấp khai, không phải cấp xác minh." : "Stated by the supplier; not a verification level."}</span>
     </label>}
-    <label className="block"><span className={label}>{vi ? "Xác minh nhà cung cấp" : "Supplier verification"}</span>
+    {/* Xác thực theo thuộc tính (12/2026); giá trị số giữ nguyên để link cũ vẫn chạy. Mặc định không lọc. */}
+    <label className="block"><span className={label}>{vi ? "Vexim đã xác thực" : "Verified by Vexim"}</span>
       <select name="verified" className="input text-sm" defaultValue={filters.verified}>
         <option value={0}>{vi ? "Mọi nhà cung cấp" : "All suppliers"}</option>
-        <option value={1}>{vi ? "Đã kiểm tra giấy tờ" : "Documents checked"}</option>
-        <option value={2}>{vi ? "Đã xác minh nhà máy" : "Factory verification"}</option>
-        <option value={4}>{vi ? "Đã kiểm tra hợp đồng nhà máy" : "Partner factory contract reviewed"}</option>
-        <option value={3}>{vi ? "Đã kiểm tra giao hàng" : "Delivery history reviewed"}</option>
+        <option value={1}>{vi ? "Đã xác thực doanh nghiệp" : "Business Verified"}</option>
+        <option value={3}>{vi ? "Đã xác thực lịch sử xuất khẩu" : "Export History Verified"}</option>
+        <option value={2}>{vi ? "Đã xác thực nhà máy qua video" : "Factory Video Verified"}</option>
+        <option value={4}>{vi ? "Đã xác thực nhà máy đối tác" : "Partner Factory Verified"}</option>
       </select>
     </label>
     {options.certificates.length > 0 && <fieldset><legend className={label}>{vi ? "Chứng nhận" : "Certifications"}</legend>

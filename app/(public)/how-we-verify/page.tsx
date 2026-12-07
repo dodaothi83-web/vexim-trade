@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Check, ClipboardCheck, ShieldCheck } from "lucide-react";
+import type { ReactNode } from "react";
 import { VeximInspectionIcon as Factory, VeximDocumentIcon as FileCheck2, VeximDeliveryIcon as Truck } from "@/components/brand/vexim-icons";
 
 import { Breadcrumbs } from "@/components/ui";
-import { VERIFICATION_LEVEL_TONES, VerificationTierBadge } from "@/components/verification-tier";
 
 export const metadata: Metadata = {
   title: { absolute: "How we verify suppliers | Vexim Trade" },
   description:
-    "The three checks behind every supplier badge: registered business, production source and export track record. Approved by a Vexim reviewer, never automatically.",
+    "What each Vexim verification means: Business, Export History, Factory Video, Partner Factory and Certificate Verified. Approved by a Vexim reviewer, never automatically. Verification does not affect ranking.",
   alternates: { canonical: "/how-we-verify" },
   openGraph: {
     title: "How we verify suppliers | Vexim Trade",
     description:
-      "The three checks behind every supplier badge: registered business, production source and export track record. Approved by a Vexim reviewer, never automatically.",
+      "What each Vexim verification means: Business, Export History, Factory Video, Partner Factory and Certificate Verified. Approved by a Vexim reviewer, never automatically. Verification does not affect ranking.",
     url: "/how-we-verify",
     siteName: "Vexim Trade",
     type: "website",
@@ -24,9 +24,9 @@ export const metadata: Metadata = {
 /** Bốn lợi ích người mua nhận được; câu chữ do người phụ trách nội dung chốt. */
 const BENEFITS = [
   { lead: "Less time screening.", body: "Start conversations with suppliers whose basics are already reviewed." },
-  { lead: "Fewer surprises.", body: "Know whether you&apos;re dealing with the producer or a trading company, and where the goods come from." },
+  { lead: "Fewer surprises.", body: "Know whether you’re dealing with the producer or a trading company, and where the goods come from." },
   { lead: "Confidence on export readiness.", body: "See which suppliers have shipped internationally before." },
-  { lead: "Clear, honest signals.", body: "Each badge means one specific check passed, nothing more and nothing less." },
+  { lead: "Clear, honest signals.", body: "Each label means one specific check passed, nothing more and nothing less." },
 ] as const;
 
 export default function HowWeVerifyPage() {
@@ -63,21 +63,37 @@ export default function HowWeVerifyPage() {
       </section>
 
       <section className="mt-12" aria-labelledby="checks-title">
-        <h2 id="checks-title" className="text-[20px] font-bold text-ink-900">The three checks</h2>
+        <h2 id="checks-title" className="text-[20px] font-bold text-ink-900">What each verification means</h2>
+        <p className="mt-2 text-[14.5px] leading-relaxed text-ink-700">
+          A supplier shows <VerifiedSample /> once its business registration is verified. Tap or hover the label
+          to see every attribute Vexim has verified for that supplier.
+        </p>
         <ol className="mt-4 space-y-4">
-          <Step n={1} icon={<ClipboardCheck className="h-5 w-5" />} title="Registered business"
+          <Step icon={<ClipboardCheck className="h-5 w-5" />} title="Business Verified"
             question="Is this a real, legally registered company?"
-            body="We review the supplier&apos;s business registration before they can appear on Vexim Trade." />
-          <Step n={2} icon={<Truck className="h-5 w-5" />} title="Export track record"
+            body="We review the supplier’s business licence and registration before they can appear on Vexim Trade." />
+          <Step icon={<Truck className="h-5 w-5" />} title="Export History Verified"
             question="Have they shipped internationally before?"
-            body="We review evidence of past export shipments, a strong sign the supplier understands export documents, packing and timelines." />
-          <Step n={3} icon={<Factory className="h-5 w-5" />} title="Production source"
+            body="We review evidence of past export shipments for a stated scope, a strong sign the supplier understands export documents, packing and timelines." />
+          <Step icon={<Factory className="h-5 w-5" />} title="Factory Video Verified · Partner Factory Verified"
             question="Who actually makes the goods?"
-            body="A Vexim review lead walks through the facility with the supplier on a live video call, or visits on site, and records what was seen. For trading companies, the call takes place at the partner factory and their contract is reviewed too. Signed-in buyers can download the review report, and each report has a code you can check on this site. This is Vexim's own review, not a third-party audit." />
+            body="A Vexim review lead walks through the facility with the supplier on a live video call and records what was seen. For trading companies, the call takes place at the partner factory and their contract is reviewed too (Partner Factory Verified). Signed-in buyers can download the review report, and each report has a code you can check on this site. This is Vexim’s own review, not a third-party audit." />
+          <Step icon={<FileCheck2 className="h-5 w-5" />} title="Certificate Verified"
+            question="Are the HACCP, ISO or FSSC certificates real and relevant?"
+            body="We check that each certificate is issued to this supplier or its partner factory, is still valid, and that its scope covers the product. Certificates that fail any of these are not shown." />
         </ol>
         <p className="mt-4 text-[14.5px] leading-relaxed text-ink-700">
-          Each check is independent. A supplier may show some badges and not others. Profiles still being
-          reviewed are marked <VerificationTierBadge levels={[]} />.
+          Each verification is independent. A supplier may have some and not others; the supplier profile lists
+          every item, including those not yet verified.
+        </p>
+      </section>
+
+      <section className="mt-12 rounded-lg border border-ink-200 bg-white p-6 sm:p-8" aria-labelledby="ranking-title">
+        <h2 id="ranking-title" className="text-[18px] font-bold text-ink-900">Equal visibility. Transparent verification. Competitive capability.</h2>
+        <p className="mt-3 text-[14.5px] leading-relaxed text-ink-700">
+          Verification does not change where a supplier appears. Products are ranked by how well they match your
+          search and how complete the offer is, and suppliers take turns in the results. Use the
+          “Verified by Vexim” and certificate filters when a specific check matters to you.
         </p>
       </section>
 
@@ -86,17 +102,17 @@ export default function HowWeVerifyPage() {
           <ShieldCheck className="h-5 w-5 text-emerald-700" /> Reviewed by people, not automated
         </h2>
         <p className="mt-3 text-[14.5px] leading-relaxed text-ink-700">
-          Every badge is approved by a Vexim reviewer. Nothing a supplier uploads is published or approved
+          Every verification is approved by a Vexim reviewer. Nothing a supplier uploads is published or approved
           automatically.
         </p>
       </section>
 
       <section className="mt-6 rounded-lg border border-ink-200 bg-white p-6 sm:p-8" aria-labelledby="limits-title">
         <h2 id="limits-title" className="flex items-center gap-2 text-[18px] font-bold text-ink-900">
-          <FileCheck2 className="h-5 w-5 text-emerald-700" /> What a badge does not cover
+          <FileCheck2 className="h-5 w-5 text-emerald-700" /> What verification does not cover
         </h2>
         <p className="mt-3 text-[14.5px] leading-relaxed text-ink-700">
-          Badges help you shortlist with confidence. They do not guarantee product quality or a deal outcome,
+          Verification helps you shortlist with confidence. They do not guarantee product quality or a deal outcome,
           and they do not replace your own inspection, sample approval or legal review. For general sourcing RFQs, Vexim coordinates quotes and samples; on direct RFQs, you and the supplier discuss them.
         </p>
       </section>
@@ -127,27 +143,22 @@ export default function HowWeVerifyPage() {
   );
 }
 
+/** Nhãn mẫu, cùng kiểu với nhãn trên thẻ sản phẩm (không bấm được ở đây). */
+function VerifiedSample() {
+  return <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 py-px pl-2 pr-[3px] align-middle text-[12px] font-semibold text-emerald-800">
+    Verified<span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-emerald-600 text-white" aria-hidden="true"><Check className="h-2.5 w-2.5" strokeWidth={3.5} /></span>
+  </span>;
+}
+
 /**
- * Mỗi bước một thẻ: số thứ tự, câu hỏi người mua thật sự hỏi, rồi một câu trả lời ngắn.
+ * Mỗi thuộc tính một thẻ: câu hỏi người mua thật sự hỏi, rồi một câu trả lời ngắn.
  * Không đi vào giấy tờ hay quy trình nội bộ, vì trang này dành cho người mua.
  */
-function Step({
-  n,
-  icon,
-  title,
-  question,
-  body,
-}: {
-  n: 1 | 2 | 3;
-  icon: React.ReactNode;
-  title: string;
-  question: string;
-  body: React.ReactNode;
-}) {
+function Step({ icon, title, question, body }: { icon: ReactNode; title: string; question: string; body: ReactNode }) {
   return (
     <li className="rounded-lg border border-ink-200 bg-white p-5 sm:p-6">
       <div className="flex gap-4">
-        <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${VERIFICATION_LEVEL_TONES[n].pip}`}>
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-emerald-400 bg-emerald-100 text-emerald-700">
           {icon}
         </div>
         <div className="min-w-0">

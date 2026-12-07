@@ -12,8 +12,9 @@ function load(file, mocks) {
   vm.runInNewContext(out, { module, exports: module.exports, console, Date, Math, require: (id) => { assert.ok(id in mocks, `Unexpected ${id}`); return mocks[id]; } });
   return module.exports;
 }
-// Xếp hạng giả: chỉ dựa trên cấp xác minh rồi id, đủ để kiểm tra thứ tự được giữ.
-const ranking = { SPEC_RANKING_WEIGHTS: {}, compareRankedProducts: (a, b) => (b.verificationCount - a.verificationCount) || a.id.localeCompare(b.id) };
+// Xếp hạng giả (thay cho compareMarketplaceProducts): một điểm số bất kỳ rồi id, đủ để kiểm tra thứ tự
+// xếp hạng được giữ. Thứ tự thật không cộng điểm xác thực (12/2026), xem check-marketplace-ranking.
+const ranking = { compareMarketplaceProducts: (a, b) => (b.verificationCount - a.verificationCount) || a.id.localeCompare(b.id) };
 const lib = load('../lib/public/similar-offers.ts', { './ranking': ranking });
 
 const card = (id, supplierId, grades, verificationCount = 1, extra = {}) => ({ id, supplierId, grade: grades[0] ?? null, grades, verificationCount, ...extra });

@@ -115,5 +115,5 @@ assert.ok(secondBig > firstBig + 1, 'Round-robin xen kẽ nhà khác giữa hai 
 
 // Danh mục cha gộp sản phẩm các danh mục con rồi xếp hạng lại cả danh sách.
 assert.match(readFileSync(new URL('../app/(public)/products/[slug]/page.tsx', import.meta.url), 'utf8'),
-  /products\.sort\(\(a, b\) => compareRankedProducts\(a, b, SPEC_RANKING_WEIGHTS, undefined, tieBreak\)\)/,
+  /products\.sort\(\(a, b\) => compareMarketplaceProducts\(a, b, undefined, tieBreak\)\)/,
   'Danh mục cha xếp hạng lại sau khi gộp danh mục con');

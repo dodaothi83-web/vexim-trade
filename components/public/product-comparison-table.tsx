@@ -5,12 +5,10 @@ import { ArrowRight, CheckCircle2, ImageIcon, Info, Minus, TriangleAlert } from 
 import type { ReactNode } from "react";
 
 import { CopyComparisonLink, RemoveComparedProduct } from "@/components/product-comparison-actions";
-import { VerificationTierBadge } from "@/components/verification-tier";
 import { SupplierWebsiteLink } from "@/components/public/supplier-website-link";
 import { productComparisonWarnings, type ProductComparisonSelection } from "@/lib/public/product-comparison";
 import type { PublicComparedProduct } from "@/lib/public/product-comparison-data";
-import { verificationCheckLabel } from "@/lib/verification-status";
-import { VERIFICATION_DISPLAY_ORDER } from "@/lib/types";
+import { verificationAttributes } from "@/lib/verification-attributes";
 import { publicProductLocationDisplay } from "@/lib/public/product-detail-display";
 
 function Missing({ children = "Not provided" }: { children?: string }) {
@@ -54,26 +52,22 @@ function Row({ label, products, children }: {
   );
 }
 
-/** Tên ngắn cho các bước chưa duyệt, gộp một dòng để ô không dài. */
-const PENDING_SHORT: Record<number, string> = { 1: "Documents", 2: "Factory", 3: "Delivery history" };
-
 /**
- * Xác minh Vexim, bản gọn: huy hiệu cấp, các bước đã duyệt (mỗi bước một dòng có dấu tích),
- * các bước chưa làm gộp một dòng mờ "Not yet reviewed". Không ghi "Not approved" vì người mua
- * dễ hiểu thành bị từ chối.
+ * Xác thực theo thuộc tính (12/2026): các thuộc tính đã xác thực mỗi dòng một dấu tích, các mục
+ * chưa xác thực gộp một dòng mờ "Not yet verified". Chứng nhận có hàng riêng trong bảng.
  */
 function VerificationCell({ product }: { product: PublicComparedProduct }) {
-  const approved = VERIFICATION_DISPLAY_ORDER.filter((level) => product.verificationSteps.includes(level));
-  const pending = VERIFICATION_DISPLAY_ORDER.filter((level) => !product.verificationSteps.includes(level));
+  const rows = verificationAttributes({ levels: product.verificationSteps, l2Scope: product.l2Scope }).filter((row) => row.key !== "certificate");
+  const approved = rows.filter((row) => row.verified);
+  const pending = rows.filter((row) => !row.verified);
   return (
     <div>
-      <VerificationTierBadge levels={product.verificationSteps} />
       {approved.length > 0 && (
-        <ul className="mt-2 space-y-1">
-          {approved.map((level) => (
-            <li key={level} className="flex items-start gap-1.5 text-xs leading-5 text-ink-800">
+        <ul className="space-y-1">
+          {approved.map((row) => (
+            <li key={row.key} className="flex items-start gap-1.5 text-xs leading-5 text-ink-800">
               <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-emerald-700" aria-hidden="true" />
-              <span>{verificationCheckLabel(level, product.l2Scope, true)}<span className="sr-only">: Approved</span></span>
+              <span>{row.label}</span>
             </li>
           ))}
         </ul>
@@ -81,10 +75,10 @@ function VerificationCell({ product }: { product: PublicComparedProduct }) {
       {pending.length > 0 && (
         <p className="mt-1 flex items-start gap-1.5 text-xs leading-5 text-ink-400">
           <Minus className="mt-0.5 size-3.5 shrink-0 text-ink-300" aria-hidden="true" />
-          <span>{approved.length ? "Not yet reviewed" : "No checks completed yet"}: {pending.map((level) => PENDING_SHORT[level]).join(", ")}</span>
+          <span>Not yet verified: {pending.map((row) => row.label.replace(/ Verified$/, "")).join(", ")}</span>
         </p>
       )}
-      <Link prefetch={false} href={`${product.supplierHref}#verification`} target="_blank" rel="noopener noreferrer" className="mt-1.5 inline-block text-xs font-bold text-brand-700 underline underline-offset-2">Verification scope</Link>
+      <Link prefetch={false} href={`${product.supplierHref}#verification`} target="_blank" rel="noopener noreferrer" className="mt-1.5 inline-block text-xs font-bold text-brand-700 underline underline-offset-2">Verification details</Link>
     </div>
   );
 }
