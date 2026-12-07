@@ -169,12 +169,3 @@ export function rotateForWindow<T>(items: readonly T[], keyOf: (item: T) => stri
   return [...items].sort((a, b) => rotationKey(keyOf(a), window) - rotationKey(keyOf(b), window) ||
     (keyOf(a) < keyOf(b) ? -1 : keyOf(a) > keyOf(b) ? 1 : 0));
 }
-
-/** Giữ tầng xác minh, chỉ xáo thứ tự giữa các sản phẩm cùng tầng theo cửa sổ. */
-export function rotateWithinVerificationTiers<T extends { id: string; verificationCount: number }>(
-  products: readonly T[],
-  window: number,
-): T[] {
-  return [...products].sort((a, b) => b.verificationCount - a.verificationCount ||
-    rotationKey(a.id, window) - rotationKey(b.id, window) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-}

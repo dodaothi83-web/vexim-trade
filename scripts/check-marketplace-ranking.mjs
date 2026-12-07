@@ -20,6 +20,7 @@ function compile(path) {
 
 const {
   rankPublicCategoryProducts, compareRankedProducts, rankingScore, rankingTier, trustAliveSignal,
+  rankMarketplaceProducts, compareMarketplaceProducts, MARKETPLACE_RANKING_WEIGHTS,
   evidenceValidVerificationSteps,
   ZERO_RANKING_WEIGHTS, SPEC_RANKING_WEIGHTS, fnv1a,
   CATEGORY_TIE_ROTATION_HOURS, categoryTieWindow, rankingTieKey,
@@ -27,9 +28,16 @@ const {
 
 /* ---------- 1. Nối vào hệ thống thật ---------- */
 const catalogSource = readFileSync(new URL('../lib/public/product-catalog.ts', import.meta.url), 'utf8');
-assert.match(catalogSource, /rankPublicCategoryProducts\(/, 'product-catalog đi qua hàm xếp hạng mới');
+assert.match(catalogSource, /rankMarketplaceProducts\(/, 'product-catalog đi qua hàm xếp hạng của sàn');
 assert.doesNotMatch(catalogSource, /\.sort\(\(a, b\) => b\.verificationCount/, 'Bộ so sánh inline cũ đã nhường chỗ cho ranking.ts');
-assert.match(catalogSource, /SPEC_RANKING_WEIGHTS/, 'GĐ2: trang danh mục truyền trọng số đặc tả vào hàm xếp hạng');
+assert.doesNotMatch(catalogSource, /SPEC_RANKING_WEIGHTS|rankPublicCategoryProducts/, '12/2026: danh mục không còn dùng trọng số có điểm xác thực');
+for (const path of ['../app/(public)/products/[slug]/page.tsx', '../app/(public)/search/page.tsx', '../lib/public/similar-offers.ts']) {
+  const source = readFileSync(new URL(path, import.meta.url), 'utf8');
+  assert.match(source, /compareMarketplaceProducts\(/, `${path} xếp theo bộ so sánh của sàn`);
+  assert.doesNotMatch(source, /SPEC_RANKING_WEIGHTS|compareRankedProducts\(/, `${path} không ưu tiên xác thực`);
+}
+assert.equal(MARKETPLACE_RANKING_WEIGHTS.trustAlive, 0, 'Xác thực không cộng điểm xếp hạng');
+assert.equal(Object.values(MARKETPLACE_RANKING_WEIGHTS).reduce((sum, w) => sum + w, 0), 70, 'Điểm hồ sơ giữ nguyên 30/15/15/10');
 assert.match(catalogSource, /evidenceValidVerificationSteps\(/, 'Evidence còn hiệu lực được tính qua rule chung');
 assert.match(catalogSource, /listCertificates\(/, 'Chứng nhận của NCC được đọc để đối chiếu hiệu lực L1');
 assert.equal(Object.values(SPEC_RANKING_WEIGHTS).reduce((sum, w) => sum + w, 0), 100, 'Trọng số mục tiêu của đặc tả cộng đúng 100');
@@ -123,6 +131,20 @@ assert.equal(fnv1a('product-42'), fnv1a('product-42'), 'Băm ổn định dành 
 // g) Tầng đọc từ thẻ công khai, không tự suy cấp còn thiếu.
 assert.equal(rankingTier(card({ verificationCount: 2 })), 2);
 
+/* ---------- 3b. Từ 12/2026: xác thực không cộng điểm, không tầng ---------- */
+{
+  const market = rankMarketplaceProducts([tier3Thin, tier2Full]);
+  assert.equal(market[0].id, 't2-full', 'Hồ sơ đầy đủ của nhà cung cấp ít bước xác thực đứng trên hồ sơ trống của nhà cung cấp nhiều bước');
+  const t1 = card({ id: 'same-t1', name: 'Same', verificationCount: 1, evidenceValidSteps: 1 });
+  const t3 = card({ id: 'same-t3', name: 'Same', verificationCount: 3, evidenceValidSteps: 3 });
+  assert.equal(compareMarketplaceProducts(t1, t3), 0, 'Cùng hồ sơ thì số bước xác thực không tạo khác biệt');
+  // Luân phiên khi hoà: qua nhiều ngày, cả hai đều có lượt đứng đầu.
+  const firsts = new Set();
+  for (let w = 0; w < 60; w++) firsts.add(rankMarketplaceProducts([t3, t1], undefined, { window: w })[0].id);
+  assert.equal(firsts.size, 2, 'Hoà điểm thì luân phiên theo ngày, xác thực không giữ chỗ đầu');
+  assert.deepEqual([tier3Thin, tier2Full].map((c) => c.id), ['t3-thin', 't2-full'], 'Không đổi mảng đầu vào');
+}
+
 /* ---------- 4. GĐ2: rule evidence còn hiệu lực (quyết định: trừ điểm, KHÔNG cổng ẩn) ---------- */
 const TODAY = '2026-10-26';
 const cert = (overrides) => ({ review_status: 'approved', staff_hidden: false, valid_until: '2099-01-01', ...overrides });
@@ -207,6 +229,6 @@ assert.equal(rankPublicCategoryProducts(tied, SPEC_RANKING_WEIGHTS)[0].id, 'tie-
 const categoryPageSource = readFileSync(new URL('../app/(public)/products/[slug]/page.tsx', import.meta.url), 'utf8');
 assert.match(categoryPageSource, /tieBreak = \{ window: categoryTieWindow\(Date\.now\(\)\) \}/, 'Trang danh mục truyền cửa sổ theo ngày');
 const searchPageSource = readFileSync(new URL('../app/(public)/search/page.tsx', import.meta.url), 'utf8');
-assert.match(searchPageSource, /compareRankedProducts\(a, b, SPEC_RANKING_WEIGHTS, undefined, tieBreak\)/, 'Trang tìm kiếm cũng luân phiên khi hoà, không xếp theo tên');
+assert.match(searchPageSource, /compareMarketplaceProducts\(a, b, undefined, tieBreak\)/, 'Trang tìm kiếm cũng luân phiên khi hoà, không xếp theo tên');
 console.log('✓ B4 luân phiên khi hoà: chỉ thẻ cùng tầng cùng điểm đổi chỗ, theo ngày, chia đều, không leo hạng bằng tên');
 console.log('✅ Marketplace ranking GĐ1+GĐ2: hàm thuần tách đúng, trọng số 0 tái tạo thứ tự cũ, đặc tả 30/30/15/15/10 đã bật ở trang danh mục.');

@@ -143,8 +143,8 @@ export function compareSearchRelevance(a: SearchRelevance, b: SearchRelevance): 
 
 /**
  * First group by relevance. Within each group, each remaining supplier gets one
- * card per round; verification tier and the existing quality order decide the
- * order *inside* that round. Sort before pagination; no offers are capped.
+ * card per round; the caller's profile-quality order (verification adds no points)
+ * decides the order *inside* that round. Sort before pagination; no offers are capped.
  */
 export function orderSearchProducts<E extends { product: { id: string; supplierId: string }; relevance: SearchRelevance }>(
   items: readonly E[],

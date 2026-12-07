@@ -26,7 +26,7 @@ import {
   type SearchFilters, type SearchFilterOptions, type SearchSupplierFilterData,
 } from "@/lib/public/search-filters";
 import { withoutDirectContacts } from "@/lib/public/product-selection";
-import { categoryTieWindow, compareRankedProducts, SPEC_RANKING_WEIGHTS } from "@/lib/public/ranking";
+import { categoryTieWindow, compareMarketplaceProducts } from "@/lib/public/ranking";
 import { orderSearchProducts, productSearchRelevance, searchTokenMatches, type SearchRelevance } from "@/lib/public/search-ranking";
 import { isSyntheticSupplier } from "@/lib/public/supplier-seo";
 import { supplierProductsDisplay, supplierProvinceDisplay, supplierSummaryDisplay } from "@/lib/public/supplier-english";
@@ -394,10 +394,10 @@ async function findResults(tokens: string[], categories: Category[], selected: C
       directMatch: matchesTokens(supplierText.get(supplier.id) ?? "", tokens),
     }));
   // Xếp trên toàn bộ danh mục trước khi chia trang: độ khớp trước, sau đó mỗi
-  // vòng một thẻ/NCC; tầng và điểm hiện tại chỉ quyết định thứ tự trong vòng.
-  // Cùng độ khớp, cùng tầng và cùng điểm thì luân phiên theo ngày như trang danh mục.
+  // vòng một thẻ/NCC; điểm hồ sơ (xác thực không cộng điểm) quyết định thứ tự trong vòng.
+  // Cùng độ khớp và cùng điểm thì luân phiên theo ngày như trang danh mục.
   const tieBreak = { window: categoryTieWindow(Date.now()) };
-  const products = orderSearchProducts(matches, (a, b) => compareRankedProducts(a, b, SPEC_RANKING_WEIGHTS, undefined, tieBreak));
+  const products = orderSearchProducts(matches, (a, b) => compareMarketplaceProducts(a, b, undefined, tieBreak));
   return { products, suppliers, eligibleProductsBySupplier, categorySlugByProductId, directSupplierMatch, exactSupplierNameMatch, incomplete };
 }
 

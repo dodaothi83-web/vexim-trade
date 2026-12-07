@@ -256,7 +256,7 @@ assert.equal(publicCard.price, null, "A private price cannot be exposed by searc
 assert.equal(publicCard.attributes.secret_spec, undefined, "Only configured public attributes survive projection");
 assert.ok(!JSON.stringify(publicCard).includes("private-review-marker"));
 assert.ok(!JSON.stringify(publicCard).includes("private/evidence.jpg"));
-assert.deepEqual(Object.values(ranking.SPEC_RANKING_WEIGHTS), [30, 30, 15, 15, 10], "The existing ranking weights remain unchanged");
+assert.deepEqual(Object.values(ranking.MARKETPLACE_RANKING_WEIGHTS), [0, 30, 15, 15, 10], "Verification adds no ranking points; profile weights unchanged");
 
 const Link = ({ href, children, prefetch, scroll, ...props }) => React.createElement("a", { href, ...props }, children);
 const cardProps = [];
@@ -679,7 +679,8 @@ assert.equal(JSON.stringify([...sharedSnapshot.categoryByProduct]), JSON.stringi
   "Another category reuses the same per-product category decisions");
 
 // Relevance and B rounds are global across categories, even when an unrelated
-// supplier name looks like a grade and has the highest verification tier.
+// supplier name looks like a grade. Since 12/2026 verification adds no rank: the first
+// round has one card per supplier in profile/rotation order, not by verification tier.
 const savedAlpha = suppliers[0];
 const savedMedia = media;
 suppliers[0] = { ...savedAlpha, name: "W320 Export", display_name: "W320 Export" };
@@ -694,8 +695,10 @@ rows = [...baseProducts, ...mixed];
 media = [...savedMedia, ...mixed.map((p) => mediaFor(p))];
 html = await render({ q: "W320", lang: "vi" });
 let orderedMixed = ids(html);
-assert.ok(orderedMixed[0].startsWith("a-w320"), "The first round starts with the highest-tier actual W320");
-assert.deepEqual(orderedMixed.slice(1, 3), ["b-w320", "d-w320"], "Each supplier gets a turn across categories before alpha repeats");
+const supplierOf = (id) => id.split("-")[0];
+assert.deepEqual(new Set(orderedMixed.slice(0, 3).map(supplierOf)), new Set(["a", "b", "d"]),
+  "Each supplier gets a turn across categories before any supplier repeats");
+assert.ok(orderedMixed.slice(0, 3).some((id) => id.startsWith("a-w320")), "The alpha card in the first round is its actual W320");
 assert.ok(!orderedMixed.includes("a-w240"), "A structured W240 is not a W320 result just because the supplier is named W320 Export");
 assert.ok(!orderedMixed.includes("a-misleading"), "Structured W240 excludes a product whose title also mentions W320");
 assert.ok(orderedMixed.includes("a-multigrade"), "An inferred grade does not suppress another grade explicitly listed in the name");
@@ -722,8 +725,9 @@ suppliers.pop();
 rows = [...baseProducts];
 media = savedMedia;
 
-// Five suppliers spanning four categories and three pages. Tier is preferred
-// inside each round, and the next round starts even when a page ends mid-round.
+// Five suppliers spanning four categories and three pages. Since 12/2026 the order
+// inside a round follows profile score and daily rotation, never verification tier
+// (covered in check-marketplace-ranking.mjs); the next round starts even when a page ends mid-round.
 const crossSuppliers = ["alpha", "beta", "rice-supplier", "van-phuoc", "contact-supplier"];
 const crossCategories = ["cashew", "nut-snacks", "rice", "nuts", "cashew"];
 const cross = crossSuppliers.flatMap((supplierId, s) => Array.from({ length: 11 }, (_, n) =>
@@ -741,7 +745,6 @@ const crossById = new Map(cross.map((p) => [p.id, p]));
 for (let start = 0; start < crossPages.length; start += 5) {
   const suppliersInRound = crossPages.slice(start, start + 5).map((id) => crossById.get(id).supplier_id);
   assert.equal(new Set(suppliersInRound).size, 5, "Each cross-category round has one offer per supplier");
-  assert.deepEqual(suppliersInRound.slice(0, 2), ["alpha", "beta"], "Higher verified tiers lead each round");
 }
 html = await render({ q: "Roundneedle", cat: "nuts", lang: "vi" });
 assert.match(html, /<strong[^>]*>44<\/strong> sản phẩm/, "Category filters still limit the global search scope");
