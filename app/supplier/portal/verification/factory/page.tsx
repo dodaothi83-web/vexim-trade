@@ -38,7 +38,7 @@ export default async function SupplierFactoryVerificationPage() {
   const level = m.verification.level;
   const header = <PageHeader help={<GuideHint topic="ho-so-xac-minh" />} eyebrow={level.eyebrowL2} title={partner ? level.partnerTitle : level.factoryTitle}
     sub={partner ? level.partnerDescription : level.factoryDescription}
-    actions={<Link href="/supplier/portal" className="btn btn-ghost btn-sm"><ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />{level.overview}</Link>} />;
+    actions={<Link href="/supplier/portal/verification" className="btn btn-ghost btn-sm"><ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />{level.overview}</Link>} />;
   if (!scope) return <>
     <PageHeader help={<GuideHint topic="ho-so-xac-minh" />} eyebrow={level.eyebrowL2} title={level.unknownTypeTitle} />
     <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">{level.unknownTypeBody}</div>

@@ -79,7 +79,7 @@ export const en = {
     loadErrorBody: "This is a system configuration problem, not a problem with your account. A report was sent automatically. Try again later or contact the person in charge.",
     loadErrorSecond: "Products, RFQs and messages in other sections still work as usual.",
     backToDashboard: "Back to dashboard",
-    overview: "Overview",
+    overview: "Verification center",
     stepsAria: "How it works",
     unavailable: "This verification file could not be opened. Reload the page; if it still fails, contact support.",
   },
@@ -488,7 +488,7 @@ const vi: VerificationMessages = {
     loadErrorBody: "Đây là lỗi cấu hình phía hệ thống, không phải lỗi tài khoản của bạn. Ghi nhận đã được gửi tự động; bạn thử lại sau hoặc báo trực tiếp cho người phụ trách.", // copy-allow: khối hướng dẫn nhiều câu, giữ nguyên câu chữ đã duyệt khi đưa vào từ điển
     loadErrorSecond: "Sản phẩm, RFQ và thông báo ở các mục khác vẫn dùng bình thường.",
     backToDashboard: "Về bảng điều khiển",
-    overview: "Tổng quan",
+    overview: "Trung tâm xác thực",
     stepsAria: "Cách thực hiện",
     unavailable: "Chưa mở được hồ sơ xác thực này. Thử tải lại trang; nếu vẫn lỗi, liên hệ bộ phận hỗ trợ.",
   },

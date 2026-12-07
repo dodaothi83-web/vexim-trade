@@ -6,7 +6,7 @@ export const en = {
   eyebrow: "Supplier portal · Verification center",
   title: "Documents and certificates",
   sub: "Provide your business documents and add certificates to help buyers choose your company.",
-  back: "Supplier profile",
+  back: "Verification center",
   degraded: {
     title: "Some document information could not be loaded",
     body: "Please refresh the page. If the problem continues, contact support.",
@@ -149,7 +149,7 @@ export const vi: DocumentsMessages = {
   eyebrow: "Cổng nhà cung cấp · Trung tâm xác thực",
   title: "Giấy tờ và chứng nhận",
   sub: "Cung cấp giấy tờ doanh nghiệp và bổ sung chứng nhận để người mua có thêm thông tin khi lựa chọn nhà cung cấp.",
-  back: "Hồ sơ nhà cung cấp",
+  back: "Trung tâm xác thực",
   degraded: {
     title: "Chưa tải được một phần thông tin giấy tờ",
     body: "Vui lòng tải lại trang. Nếu lỗi vẫn tiếp diễn, hãy liên hệ hỗ trợ.",

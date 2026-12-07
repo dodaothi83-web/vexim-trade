@@ -72,7 +72,7 @@ export const en = {
   preparePartner: "Someone from the partner factory joins the call and keeps the original contract at hand.",
   buyersTitle: "What buyers will see",
   buyersItems: [
-    "A label on your profile: “Factory reviewed by Vexim”, with the method and month.",
+    "Your profile shows “Factory Video Verified” (or “On-site Factory Verified” after a visit).",
     "Signed-in buyers can download a PDF report: the result of each item and 2 to 6 photos taken during the call.",
   ],
   privateTitle: "Kept private",
@@ -152,7 +152,7 @@ const vi: BookingMessages = {
   preparePartner: "Có người của nhà máy đối tác tham gia và để sẵn bản hợp đồng gốc.",
   buyersTitle: "Người mua sẽ thấy gì",
   buyersItems: [
-    "Nhãn trên hồ sơ: “Factory reviewed by Vexim”, kèm phương thức và tháng kiểm.",
+    "Hồ sơ hiện “Factory Video Verified” (hoặc “On-site Factory Verified” nếu kiểm tại nhà máy).",
     "Người mua đã đăng nhập tải được báo cáo PDF: kết quả từng mục và 2–6 ảnh chụp trong cuộc gọi.",
   ],
   privateTitle: "Không công khai",

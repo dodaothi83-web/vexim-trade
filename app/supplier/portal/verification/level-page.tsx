@@ -86,7 +86,7 @@ export async function VerificationLevelPage({ level }: { level: 2 | 3 }) {
       eyebrow={copy.eyebrow}
       title={copy.title}
       sub={copy.description}
-      actions={<Link href="/supplier/portal" className="btn btn-ghost btn-sm">
+      actions={<Link href="/supplier/portal/verification" className="btn btn-ghost btn-sm">
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />{m.verification.level.overview}
       </Link>}
     />
