@@ -128,10 +128,17 @@ export function toggleCertificateScheme(
   );
 }
 
-/** Link của một lựa chọn; rỗng thì trả về đúng trang danh mục, không kèm query. */
-export function certificateFilterHref(slug: string, selected: readonly CertificateScheme[]): string {
+/**
+ * Link của một lựa chọn; rỗng thì trả về đúng trang danh mục, không kèm query.
+ * `verified` giữ bộ lọc "Verified by Vexim" (?verified=) đang bật khi bấm chip chứng nhận và ngược lại.
+ */
+export function certificateFilterHref(slug: string, selected: readonly CertificateScheme[], verified: readonly string[] = []): string {
   const base = `/products/${encodeURIComponent(slug)}`;
-  return selected.length === 0 ? base : `${base}?${CERTIFICATE_FILTER_PARAM}=${selected.join(",")}`;
+  const params = [
+    ...(selected.length ? [`${CERTIFICATE_FILTER_PARAM}=${selected.join(",")}`] : []),
+    ...(verified.length ? [`verified=${verified.join(",")}`] : []),
+  ];
+  return params.length === 0 ? base : `${base}?${params.join("&")}`;
 }
 
 /** Sản phẩm có ít nhất một chứng nhận nằm trong lựa chọn (rỗng = không lọc). */

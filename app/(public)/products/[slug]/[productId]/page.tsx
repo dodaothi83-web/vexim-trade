@@ -10,8 +10,8 @@ import type { Metadata } from "next";
 import { ArrowLeft, ArrowRight, Building2, CalendarDays, MapPin } from "lucide-react";
 
 import { Breadcrumbs } from "@/components/ui";
-import { ProductVerificationIcons } from "@/components/product-verification-icons";
-import { VerifiedBadge } from "@/components/verified-badge";
+import { VerifiedAttributeBadge } from "@/components/verified-attribute-badge";
+import { VerifiedAttributeChips } from "@/components/verified-attribute-chips";
 import { parseProductSpecification, productSpecificationKey, publicProductLocationDisplay, publicProductMoqDisplay } from "@/lib/public/product-detail-display";
 import { publicProductExportPortDisplay } from "@/lib/public/product-export-port";
 import { getStore } from "@/lib/db";
@@ -403,8 +403,8 @@ export default async function PublicProductDetail({ params }: Props) {
                 <Link prefetch={false} href={`/suppliers/${encodeURIComponent(card.supplierSlug || card.supplierId)}`} target="_blank" rel="noopener noreferrer" className="mt-1 block break-words text-base font-bold leading-6 text-ink-900 hover:text-brand-800">{card.supplierName}</Link>
                 {/* Website nằm cùng hàng với dấu xác minh; hết chỗ thì tự xuống dòng. */}
                 <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-                  {/* Cùng nhãn "Verified L1/L2/L3" như thẻ sản phẩm (chủ sàn chốt 24/11/2026). */}
-                  <VerifiedBadge levels={card.verificationSteps} l2Scope={card.l2Scope} align="left" />
+                  {/* Cùng nhãn "Verified ✓" như thẻ sản phẩm (xác thực theo thuộc tính, 12/2026). */}
+                  <VerifiedAttributeBadge levels={card.verificationSteps} l2Scope={card.l2Scope} certificates={productCertificates.map((certificate) => certificate.shortName)} align="left" />
                   <SupplierWebsiteLink website={supplierWebsite} plain className="min-h-8" />
                 </div>
               </div>
@@ -415,16 +415,13 @@ export default async function PublicProductDetail({ params }: Props) {
             </div>
           </div>
           <div className="p-5">
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-xs font-bold text-ink-800">Supplier verification</p>
-              <span className="text-xs font-semibold text-ink-500">{card.verificationSteps.length}/3 approved</span>
-            </div>
-            <div className="mt-2"><ProductVerificationIcons levels={card.verificationSteps} l2Scope={card.l2Scope} /></div>
-            {(card.verificationSteps.includes(2) || card.verificationSteps.includes(3)) && <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs">
-              {card.verificationSteps.includes(2) && (card.l2Scope === "factory" || card.l2Scope === "both") && <Link prefetch={false} href={`/suppliers/${encodeURIComponent(card.supplierSlug || card.supplierId)}#factory-visit`} target="_blank" rel="noopener noreferrer" className="text-brand-700 underline">Factory verification scope</Link>}
-              {card.verificationSteps.includes(2) && (card.l2Scope === "partner_contract" || card.l2Scope === "both") && <Link prefetch={false} href={`/suppliers/${encodeURIComponent(card.supplierSlug || card.supplierId)}#partner-factory-contract`} target="_blank" rel="noopener noreferrer" className="text-brand-700 underline">Partner contract review scope</Link>}
-              {card.verificationSteps.includes(3) && <Link prefetch={false} href={`/suppliers/${encodeURIComponent(card.supplierSlug || card.supplierId)}#delivery-history`} target="_blank" rel="noopener noreferrer" className="text-brand-700 underline">Delivery review scope</Link>}
-            </div>}
+            {/* Xác thực theo thuộc tính (12/2026): chỉ chip đã xác thực; danh sách đủ ở trang nhà cung cấp. */}
+            <p className="text-xs font-bold text-ink-800">Verified by Vexim</p>
+            {card.verificationSteps.length > 0 || productCertificates.length > 0
+              ? <VerifiedAttributeChips className="mt-2"
+                  input={{ levels: card.verificationSteps, l2Scope: card.l2Scope, certificates: productCertificates.map((certificate) => certificate.shortName) }}
+                  detailsHref={`/suppliers/${encodeURIComponent(card.supplierSlug || card.supplierId)}#verification`} detailsTarget="_blank" />
+              : <p className="mt-1 text-xs leading-5 text-ink-500">No Vexim check is published for this supplier yet. <Link prefetch={false} href="/how-we-verify" className="font-semibold text-brand-700 underline">How we verify</Link></p>}
             <Link prefetch={false} href={`/suppliers/${encodeURIComponent(card.supplierSlug || card.supplierId)}`} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-brand-800 hover:underline">View supplier profile <ArrowRight className="h-4 w-4" /></Link>
             <p className="mt-3 text-xs leading-5 text-ink-500">Ask this supplier directly through an RFQ in your account. Vexim coordinates only general sourcing requests. The website is supplier-provided.</p>
             <Link href={`/khieu-nai?product=${encodeURIComponent(card.id)}`} className="mt-3 inline-block text-xs font-semibold text-brand-700 underline">Report this listing</Link>

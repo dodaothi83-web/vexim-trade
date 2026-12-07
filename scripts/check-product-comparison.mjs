@@ -25,6 +25,7 @@ import { approvedProductCertificateIds } from "../lib/public/product-certificate
 import { publicSupplierWebsite } from "../lib/public/supplier-website.ts";
 import * as priceDisplay from "../lib/products/price-display.ts";
 import { VERIFICATION_LABELS, verificationCheckLabel, verificationLabel } from "../lib/verification-status.ts";
+import * as verificationAttributes from "../lib/verification-attributes.ts";
 import {
   publicExportPortDisplay,
   publicProductCapacityDisplay,
@@ -346,8 +347,8 @@ const tableModule = compile("../components/public/product-comparison-table.tsx",
     CopyComparisonLink: () => React.createElement("button", null, "Copy comparison link"),
     RemoveComparedProduct: ({ product }) => React.createElement("button", { "aria-label": `Remove ${product.name} from comparison` }),
   },
-  "@/components/verification-tier": { VerificationTierBadge: () => React.createElement("span", null, "Level 2") },
   "@/components/public/supplier-website-link": { SupplierWebsiteLink },
+  "@/lib/verification-attributes": verificationAttributes,
   "@/components/public/supplier-activity": { SupplierActivityBadge: () => null },
   "@/components/download-page-pdf": { DownloadPagePdf: () => null },
   "@/lib/public/product-comparison": { productComparisonWarnings },
@@ -359,7 +360,7 @@ const tableHtml = renderToStaticMarkup(React.createElement(tableModule.ProductCo
   products: [compared("a"), compared("b", { price: null, priceCurrency: null, priceUnit: null, priceUpdatedAt: null, certificates: [], inputMaterialOrigin: null })],
 }));
 for (const text of ["Reference price", "USD 7/kg", "On request", "Price updated", "MOQ", "Packaging", "Named place",
-  "Vexim verification", "Documents checked<span class=\"sr-only\">: Approved", "Delivery history reviewed<span class=\"sr-only\">: Approved", "Not yet reviewed: Factory",
+  "Vexim verification", "Business Verified", "Export History Verified", "Not yet verified: Factory Video",
   "Verification and certificates", "Supplier certificates", "HACCP", "to Jan 2099", "None listed", "Raw material region", "Binh Phuoc and Dak Lak", "Input material origin", "Vietnam and Cambodia", "Not provided",
   "Copy comparison link", "Request a quote", "do not certify these products or a specific lot"]) {
   assert.ok(tableHtml.includes(text), `Comparison table includes ${text}`);
@@ -389,9 +390,9 @@ assert.doesNotMatch(crossCategoryHtml, />Grade</, "Cross-category comparisons do
 const partnerCompareHtml = renderToStaticMarkup(React.createElement(tableModule.ProductComparisonTable, {
   products: [compared("p", { verificationSteps: [2], l2Scope: "partner_contract" })],
 }));
-assert.match(partnerCompareHtml, /Partner factory contract reviewed<span class="sr-only">: Approved/);
-assert.doesNotMatch(partnerCompareHtml, /Factory verification<span class="sr-only">: Approved/);
-assert.match(partnerCompareHtml, /Not yet reviewed: Documents, Delivery history/);
+assert.match(partnerCompareHtml, /Partner Factory Verified/);
+assert.doesNotMatch(partnerCompareHtml, /Factory Video Verified/);
+assert.match(partnerCompareHtml, /Not yet verified: Business, Export History/);
 
 
 /* ---------- Route and public-surface wiring ---------- */

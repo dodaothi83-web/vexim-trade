@@ -2,12 +2,13 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Check, ImageOff, MapPin, PackageSearch } from "lucide-react";
 
 import { supplierTypeIcon } from "@/components/brand/vexim-icons";
-import { VerificationPips, VerificationTierBadge } from "@/components/verification-tier";
+import { VerifiedAttributeBadge } from "@/components/verified-attribute-badge";
 import type { PublicCategoryProduct } from "@/lib/public/product-catalog";
 import { withoutDirectContacts } from "@/lib/public/product-selection";
 import { supplierNameCase } from "@/lib/public/supplier-name";
-import { VERIFICATION_DISPLAY_ORDER, type SupplierType, type VerificationLevel } from "@/lib/types";
-import { verificationLabel, type PublicL2Scope } from "@/lib/verification-status";
+import type { SupplierType, VerificationLevel } from "@/lib/types";
+import type { PublicL2Scope } from "@/lib/verification-status";
+import { verifiedAttributes, type VerificationAttributeKey } from "@/lib/verification-attributes";
 import { isCdnImagePath, publicMediaUrl, publicMediaUrlAt } from "@/lib/media/public-url";
 
 /** Search only passes buyer-facing supplier fields and already-gated public offers. */
@@ -27,14 +28,14 @@ export type SearchSupplierCardSupplier = {
 
 export type SearchSupplierCardOffer = { product: PublicCategoryProduct; categorySlug: string };
 
-function checkLabel(level: VerificationLevel, scope: PublicL2Scope, vi: boolean): string {
-  if (!vi) return verificationLabel(level, scope);
-  if (level === 1) return "Đã kiểm tra giấy tờ doanh nghiệp";
-  if (level === 3) return "Đã kiểm tra hồ sơ giao hàng";
-  if (scope === "partner_contract") return "Đã kiểm tra hợp đồng nhà máy đối tác";
-  if (scope === "both") return "Đã kiểm tra nhà máy và hợp đồng đối tác";
-  return scope === "factory" ? "Đã xác minh nhà máy" : "Đã kiểm tra hồ sơ cấp L3";
-}
+/** Tên thuộc tính đã xác thực (12/2026); bản tiếng Việt cho trang ?lang=vi. */
+const VI_ATTRIBUTE_LABELS: Record<VerificationAttributeKey, string> = {
+  business: "Đã xác thực doanh nghiệp",
+  export_history: "Đã xác thực lịch sử xuất khẩu",
+  factory: "Đã xác thực nhà máy qua video",
+  partner_factory: "Đã xác thực nhà máy đối tác",
+  certificate: "Đã xác thực chứng nhận",
+};
 
 function supplierAvatar(path: string | null, id: string): string | null {
   const relative = path?.replace(/^\/+/, "") ?? "";
@@ -62,7 +63,7 @@ export function SearchSupplierCard({ supplier, offers, offerCount, lang }: {
   const TypeIcon = supplierTypeIcon(supplier.type);
   const typeName = vi ? (supplier.type === "manufacturer" ? "Nhà sản xuất" : supplier.type === "trading" ? "Công ty thương mại" : supplier.type === "cooperative" ? "Hợp tác xã" : "Nhà cung cấp") : supplier.typeLabel;
   const location = /^(vietnam|việt nam)$/i.test(supplier.province) ? supplier.province : `${supplier.province}, ${vi ? "Việt Nam" : "Vietnam"}`;
-  const approved = VERIFICATION_DISPLAY_ORDER.filter((level) => supplier.verificationSteps.includes(level));
+  const approved = verifiedAttributes({ levels: supplier.verificationSteps, l2Scope: supplier.l2Scope, supplierType: supplier.type }).filter((row) => row.key !== "certificate");
   const featured = offers[0]?.product;
   const showMainProducts = !!supplier.mainProducts && supplier.mainProducts !== supplier.summary;
   const galleryClass = offers.length > 1
@@ -91,8 +92,7 @@ export function SearchSupplierCard({ supplier, offers, offerCount, lang }: {
             </span>
           </div>
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
-            <VerificationPips levels={supplier.verificationSteps} l2Scope={supplier.l2Scope} variant="marketplace" />
-            {approved.length > 0 && <VerificationTierBadge levels={supplier.verificationSteps} />}
+            <VerifiedAttributeBadge levels={supplier.verificationSteps} l2Scope={supplier.l2Scope} align="left" />
           </div>
         </div>
       </div>
@@ -111,10 +111,10 @@ export function SearchSupplierCard({ supplier, offers, offerCount, lang }: {
 
     <div role="group" className="flex flex-wrap items-center gap-2 border-y border-ink-100 bg-ink-50/60 px-4 py-3 sm:px-5"
       aria-label={vi ? "Các nội dung xác minh đã công bố" : "Published supplier checks"}>
-      <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-ink-500">{vi ? "Vexim kiểm tra" : "Vexim checks"}</span>
-      {approved.length ? approved.map((level) => <span key={level}
+      <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-ink-500">{vi ? "Vexim đã xác thực" : "Verified by Vexim"}</span>
+      {approved.length ? approved.map((row) => <span key={row.key}
         className="inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-2.5 py-1 text-[11px] font-semibold leading-4 text-ink-800">
-        <Check className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden="true" />{checkLabel(level, supplier.l2Scope, vi)}
+        <Check className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden="true" />{vi ? VI_ATTRIBUTE_LABELS[row.key] : row.label}
       </span>) : <span className="text-xs text-ink-600">{vi ? "Chưa có nội dung xác minh được công bố" : "No checks published yet"}</span>}
       <Link prefetch={false} href={`${profileHref}#verification`} target="_blank" rel="noopener noreferrer"
         aria-label={vi ? `Xem xác minh của ${name} (mở tab mới)` : `Review ${name} checks (opens in a new tab)`}

@@ -6,7 +6,7 @@ import { ImageIcon } from "lucide-react";
 
 import { SponsoredDisclosure } from "@/components/sponsored-disclosure";
 import { ProductCompareCheckbox } from "@/components/product-compare-checkbox";
-import { VerifiedBadge } from "@/components/verified-badge";
+import { VerifiedAttributeBadge } from "@/components/verified-attribute-badge";
 import { VeximLeadTimeIcon } from "@/components/brand/vexim-icons";
 import type { ProductComparisonSelection } from "@/lib/public/product-comparison";
 import type { VerificationLevel } from "@/lib/types";
@@ -295,10 +295,6 @@ export function PublicProductCard({
   const leadTimeDisplay = leadTimeText?.trim() || (leadTimeDays != null ? `${leadTimeDays} days` : "On request");
   const fullPriceTitle = hasPrice && volumePricing ? `${priceTitle} · Volume pricing` : priceTitle;
 
-  // This is a supplier contract check, not a claim about product quality or factory ownership.
-  const partnerContractReviewed =
-    !test && verificationSteps.includes(2) && (l2Scope === "partner_contract" || l2Scope === "both");
-
   const comparisonItem: ProductComparisonSelection | null =
     comparison && linkable && !test
       ? {
@@ -477,11 +473,12 @@ export function PublicProductCard({
           </div>
         </dl>
 
-        {/* Đáy thẻ: một đường kẻ, rồi nhà cung cấp và nhãn "Verified L1/L2/L3" trên cùng một hàng. */}
+        {/* Đáy thẻ: một đường kẻ, rồi nhà cung cấp và nhãn "Verified ✓" (xác thực theo thuộc tính, 12/2026) trên cùng một hàng. */}
         {/* Thẻ dọc (sm+): mt-auto đẩy hàng nhà cung cấp xuống đáy thẻ. Điện thoại: justify-between ở trên. */}
         <div className="border-t border-ink-100 pt-1.5 sm:mt-auto sm:pt-2">
           {/* Tên giữ một dòng và tự cắt bằng dấu ba chấm; nhãn xác minh đứng ngay sau tên, không xuống hàng. */}
-          <div className="relative z-20 flex min-w-0 items-center gap-1.5 sm:gap-2">
+          {/* Bảng "Verified by Vexim" đang mở/di chuột: nâng hàng lên trên thẻ kế bên (thẻ sau cùng z-20 sẽ đè lên). */}
+          <div className="relative z-20 flex min-w-0 items-center gap-1.5 hover:z-40 focus-within:z-40 has-[[aria-expanded=true]]:z-40 sm:gap-2">
             {supplierHref && linkable ? (
               <Link prefetch={false}
                 href={supplierHref}
@@ -498,22 +495,11 @@ export function PublicProductCard({
                 {supplierName}
               </span>
             )}
-            {/* Một nhãn thay cho ba khiên; bấm/di chuột để xem từng bước kiểm tra. */}
+            {/* Bấm/di chuột để xem các thuộc tính đã xác thực (kể cả nhà máy đối tác). */}
             <span className="flex shrink-0">
-              <VerifiedBadge levels={test ? [] : verificationSteps} l2Scope={l2Scope} />
+              <VerifiedAttributeBadge levels={test ? [] : verificationSteps} l2Scope={l2Scope} certificates={certificates} />
             </span>
           </div>
-          {partnerContractReviewed && (
-            <p className="relative z-20 mt-1">
-              <span
-                title="The supplier's partner factory contract was reviewed; this is not a factory inspection."
-                className="inline-flex items-center rounded-md bg-brand-50 px-1.5 py-0.5 text-[10px] font-semibold leading-4 text-brand-800 ring-1 ring-brand-200"
-              >
-                <span aria-hidden="true">Partner contract</span>
-                <span className="sr-only">Partner factory contract reviewed</span>
-              </span>
-            </p>
-          )}
         </div>
       </div>
     </article>

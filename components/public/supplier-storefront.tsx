@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Clock3, Info, MapPin, Package, Users } from "lucide-react";
-import { supplierTypeIcon, VeximInspectionIcon as Factory, VeximDocumentIcon as FileCheck2, VeximDeliveryIcon as Truck } from "@/components/brand/vexim-icons";
+import { ArrowRight, Check, Clock3, Info, MapPin, Package, Users } from "lucide-react";
+import { supplierTypeIcon } from "@/components/brand/vexim-icons";
 import { VeximMinimumOrderIcon, VeximExportPortIcon, VeximLeadTimeIcon, VeximCapacityIcon, VeximPaymentIcon, VeximMarketsIcon } from "@/components/brand/vexim-icons";
 import type { ReactNode } from "react";
 
@@ -10,17 +10,17 @@ import { SUPPLIER_RAIL_ITEM } from "@/components/public/supplier-rail-item";
 import { FeaturedProductTile } from "@/components/public/featured-product-tile";
 import { SupplierWebsiteLink } from "@/components/public/supplier-website-link";
 import { SupplierCertificateRail } from "@/components/public/supplier-certificate-rail";
-import { VERIFICATION_LEVEL_ICONS } from "@/components/verification-tier";
+import { VerifiedAttributeChips } from "@/components/verified-attribute-chips";
 import { supplierShortName } from "@/lib/public/supplier-name";
 import type { PublicSupplierCertificate } from "@/lib/public/certificates";
 import { supplierTypeLabel, type PublicSupplierCard } from "@/lib/public/catalog";
 import type { Category } from "@/lib/types";
-import { factoryReviewLabel, verificationLabel, type PublicL2Scope } from "@/lib/verification-status";
+import { factoryReviewLabel, type PublicL2Scope } from "@/lib/verification-status";
+import { verificationAttributes } from "@/lib/verification-attributes";
 import { publicProductTitle } from "@/lib/public/display-name";
 import { formatMoney, priceRangeText } from "@/lib/products/price-display";
 import { productBelongsToCategory, publicProductPrice, withoutDirectContacts } from "@/lib/public/product-selection";
 import { supplierAddressDisplay, supplierCapacityDisplay, supplierAnnualFigureLabel, supplierAnnualOutputDisplay, supplierExportMarketsDisplay, supplierIncotermsDisplay, supplierLegalNameDisplay, supplierMarketsDisplay, supplierMoqDisplay, supplierPaymentTermsDisplay, supplierPortsDisplay, supplierProductsDisplay, supplierProvinceDisplay, supplierSummaryDisplay } from "@/lib/public/supplier-english";
-import { VERIFICATION_DISPLAY_ORDER } from "@/lib/types";
 import { supplierPlanRules } from "@/lib/supplier-plans";
 import { publicShowcaseBlocks } from "@/lib/supplier-showcase";
 import { ProductAplus } from "@/components/public/product-aplus";
@@ -44,12 +44,6 @@ function storefrontStructuredMoq(source: { moq_qty?: unknown; moq_unit?: unknown
   return `${qty} ${unit === "mt" ? "MT" : "kg"}`;
 }
 
-const VERIFICATION_ITEMS = [
-  { level: 1, label: "Documents checked", pending: "Covers business registration evidence.", Icon: FileCheck2 },
-  // Thứ tự hiển thị 11/2026: lịch sử giao hàng trước, nhà máy sau (mã level giữ nguyên).
-  { level: 3, label: "Delivery history", pending: "Covers delivery documents and the reviewed shipment scope.", Icon: Truck },
-  { level: 2, label: "Factory verification", pending: "Covers a specific facility associated with the supplier.", Icon: Factory },
-] as const;
 
 function Fact({ icon: Icon, label, value }: { icon: typeof Package; label: string; value: string }) {
   return <div className="flex gap-3 border-b border-ink-100 py-3 last:border-0">
@@ -125,7 +119,10 @@ export function SupplierStorefront({
   const rfqWidth = "h-11 w-full sm:w-auto sm:flex-none sm:basis-[calc(50%-0.25rem)]";
   const l2Scope: PublicL2Scope = s.approved_l2_scope ?? null;
   const SupplierTypeIcon = supplierTypeIcon(s.supplier_type);
-  const plannedL2Scope: PublicL2Scope = s.supplier_type === "trading" ? "partner_contract" : s.supplier_type === "manufacturer" || s.supplier_type === "cooperative" ? "factory" : null;
+  // Xác thực theo thuộc tính (12/2026): đầu trang chỉ chip đã xác thực, mục #verification liệt kê đủ.
+  const certificateNames = certificates.map((certificate) => certificate.shortName);
+  const verifiedChips = <VerifiedAttributeChips detailsHref="#verification"
+    input={{ levels: steps, l2Scope, supplierType: s.supplier_type, factoryReviews: s.factory_reviews, certificates: certificateNames }} />;
   // Giao diện cao cấp và khối nội dung chỉ khi gói Premium/Pro còn hiệu lực; hết hạn thì
   // về bản thường, nội dung vẫn giữ trong hồ sơ.
   const premium = supplierPlanRules(s).premiumStorefront;
@@ -304,15 +301,7 @@ export function SupplierStorefront({
       nameTag={nameTag}
       typeBadge={<span className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 bg-white px-2.5 py-1 text-xs font-medium text-ink-700"><SupplierTypeIcon className="h-5 w-5 shrink-0" aria-hidden="true" />{supplierTypeLabel(s)}{s.private_label ? " · Private label stated" : ""}</span>}
       location={safe(supplierProvinceDisplay(s)) ? `${safe(supplierProvinceDisplay(s))}, Vietnam` : "Vietnam"}
-      checks={<div className="flex flex-wrap items-center gap-2" aria-label="Published supplier checks">
-        {VERIFICATION_DISPLAY_ORDER.filter((level) => steps.includes(level)).map((level) => {
-          const Icon = VERIFICATION_LEVEL_ICONS[level];
-          return <span key={level} className="inline-flex items-center gap-1.5 rounded-full bg-success-surface px-3 py-1 text-xs font-semibold text-success">
-            <Icon className="h-3.5 w-3.5" aria-hidden="true" />{level === 1 ? "Business registration checked" : verificationLabel(level, l2Scope)}
-          </span>;
-        })}
-        <a href="#verification" className="text-xs font-semibold text-brand-700 underline underline-offset-4">View supplier checks</a>
-      </div>}
+      checks={verifiedChips}
       actions={!synthetic ? <>
         {/* Hai nút mỗi nút nửa hàng; không có nút Chat thì nút báo giá vẫn nửa hàng, không kéo hết khung. */}
         {rfqActions
@@ -363,17 +352,11 @@ export function SupplierStorefront({
             {s.founded_year && <span className="inline-flex items-center gap-1.5"><Clock3 className="h-4 w-4 text-brand-700" />Founded {s.founded_year}</span>}
             {typeof s.employees === "number" && s.employees > 0 && <span className="inline-flex items-center gap-1.5"><Users className="h-4 w-4 text-brand-700" />{s.employees} employees</span>}
           </div>}
-          <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="Published supplier checks">
+          <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="Supplier type">
             <span className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 bg-ink-50 px-2.5 py-1 text-xs font-medium text-ink-700"><SupplierTypeIcon className="h-5 w-5 shrink-0" aria-hidden="true" />{supplierTypeLabel(s)}</span>
             {s.private_label && <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-800">Private label stated</span>}
-            {VERIFICATION_DISPLAY_ORDER.filter((level) => steps.includes(level)).map((level) => {
-              const Icon = VERIFICATION_LEVEL_ICONS[level];
-              return <span key={level} className="inline-flex items-center gap-1.5 rounded-full bg-success-surface px-3 py-1 text-xs font-medium text-success">
-                <Icon className="h-3.5 w-3.5" aria-hidden="true" />{level === 1 ? "Business registration checked" : verificationLabel(level, l2Scope)}
-              </span>;
-            })}
-            <a href="#verification" className="text-xs font-medium text-brand-700 underline underline-offset-4">View supplier checks</a>
           </div>
+          <div className="mt-3">{verifiedChips}</div>
         </div>
         <div className="flex shrink-0 flex-col gap-2 sm:w-56">
           {rfqActions && !synthetic && <Link href={`/rfq?suppliers=${encodeURIComponent(s.id)}`} className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-brand-700 px-5 text-sm font-semibold text-white transition hover:bg-brand-800">Request a quote <ArrowRight className="h-4 w-4" /></Link>}
@@ -394,7 +377,7 @@ export function SupplierStorefront({
         ...(showcase.length > 0 ? [["Showcase", "showcase"] as const] : []),
         ["About", "about"],
         ...(companyAplus.length > 0 ? [["Capabilities", "capabilities"] as const] : []),
-        ["Supplier checks", "verification"],
+        ["Verification", "verification"],
         ...(certificates.length > 0 ? [["Certificates", "certificates"] as const] : []),
         ...(!synthetic ? [["Company details", "company-details"] as const] : []),
       ].map(([label, id]) =>
@@ -448,55 +431,7 @@ export function SupplierStorefront({
           <ProductAplus modules={companyAplus} productName={name} imageUrl={companyAplusImageUrl ?? ((path) => `/public-media/${path}`)} />
           <p className="mt-6 text-xs leading-5 text-ink-500">Content provided by the supplier. It is not evidence of a Vexim check; see Supplier checks for what has been reviewed.</p>
         </section>}
-        <section id="verification" className="scroll-mt-24 rounded-xl border border-ink-200 bg-white p-5 sm:p-6" aria-labelledby="verification-title">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h2 id="verification-title" className="text-lg font-bold text-ink-900">Supplier checks</h2>
-              <p className="mt-1 text-sm leading-6 text-ink-600">See what has been reviewed and what each check covers.</p>
-            </div>
-            <span className="shrink-0 rounded-full border border-success/25 bg-success-surface px-3 py-1 text-xs font-semibold text-success">
-              {VERIFICATION_ITEMS.filter(({ level }) => steps.includes(level)).length} of {VERIFICATION_ITEMS.length} checks completed</span>
-          </div>
-          {/* Ba thẻ ngang (điện thoại xếp dọc); nội dung, phạm vi từng bước xác minh giữ nguyên. */}
-          <div className="mt-5 grid gap-3 md:grid-cols-3">
-              {VERIFICATION_ITEMS.map(({ level, label: defaultLabel, pending: defaultPending, Icon }) => {
-                const approvedStep = steps.includes(level);
-                const scope = level === 2 ? approvedStep ? l2Scope : plannedL2Scope : null;
-                const label = level === 2 ? verificationLabel(2, scope) : defaultLabel;
-                const pending = level === 2 && scope === "partner_contract" ? "Covers a contract with a partner factory; not a factory inspection." : level === 2 && scope === null ? "The review scope is not specified." : defaultPending;
-                const reviewStatus = approvedStep ? "Checked" : "No completed check shown";
-                return <article key={level} id={level === 2 ? scope === "partner_contract" ? "partner-factory-contract" : "factory-visit" : level === 3 ? "delivery-history" : undefined}
-                  className={`min-w-0 scroll-mt-24 rounded-xl border p-4 ${approvedStep ? "border-success/30 bg-success-surface/60" : "border-ink-200 bg-white"}`}>
-                  <div className="flex items-start justify-between gap-2">
-                    <span className={`flex size-9 shrink-0 items-center justify-center rounded-lg border ${approvedStep ? "border-success/30 bg-white text-success" : "border-ink-200 bg-ink-50 text-ink-500"}`}>
-                      <Icon aria-hidden="true" className="size-5" /></span>
-                    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${approvedStep ? "bg-success text-white" : "bg-ink-100 text-ink-500"}`}>
-                      {approvedStep ? <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5" /> : <Info aria-hidden="true" className="h-3.5 w-3.5" />}{reviewStatus}
-                    </span>
-                  </div>
-                  <h3 className="mt-3 text-sm font-bold text-ink-900">{level === 1 ? "Business registration" : label}</h3>
-                  <p className="mt-1.5 whitespace-pre-wrap break-words text-[13px] leading-5 text-ink-600">
-                    {level === 1 && (approvedStep ? "Business registration documents reviewed by Vexim." : pending)}
-                    {level === 2 && !approvedStep && pending}
-                    {level === 2 && approvedStep && (scope === "factory" || scope === "both") && <span className="block">{scope === "both" && <strong className="block">Factory review</strong>}{safe(s.public_review_summaries[2]) || "Detailed factory review scope is available on request."}</span>}
-                    {level === 2 && approvedStep && (scope === "partner_contract" || scope === "both") && <span id={scope === "both" ? "partner-factory-contract" : undefined} className="mt-2 block scroll-mt-24">{scope === "both" && <strong className="block">Partner factory contract</strong>}{safe(s.partner_review_summary) || "The supplier's contract with a partner factory was reviewed. Details are available on request."}</span>}
-                    {level === 2 && approvedStep && scope === null && "Review scope is available on request."}
-                    {level === 3 && (approvedStep ? (safe(s.public_review_summaries[3]) || "Detailed delivery scope is available on request.") : pending)}
-                  </p>
-                  {level === 2 && approvedStep && (s.factory_reviews ?? []).map((review) => <div key={review.code} className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-white/80 px-3 py-2 ring-1 ring-ink-200">
-                    <span className="text-xs font-semibold text-ink-800">{factoryReviewLabel(review)}</span>
-                    <span className="text-xs text-ink-500">Reviewed by {safe(review.inspectorName)}</span>
-                    {reportAction?.(review.code)}
-                  </div>)}
-                  {approvedStep && level !== 1 && <p className="mt-2 text-xs leading-5 text-ink-500">{level === 2 ? scope === "partner_contract" ? "The contract review does not establish ownership or a factory inspection." : scope === "both" ? "Each result applies only to its separately reviewed scope." : scope === "factory" ? "Applies only to the reviewed facility." : "Ask for the review scope." : "Applies only to the evidence reviewed; it does not by itself prove an end buyer received the goods."}</p>}
-                </article>;
-              })}
-          </div>
-            <div className="mt-4 flex items-start gap-2 rounded-xl bg-ink-50 px-4 py-3 text-xs leading-5 text-ink-600">
-              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-400" />
-              <p>These checks cover specific documents or activities. Confirm product requirements before ordering.</p>
-            </div>
-        </section>
+        <VerificationDetails supplier={s} l2Scope={l2Scope} certificates={certificates} reportAction={reportAction} />
         {verificationActions}
         {certificates.length > 0 && (
           <section id="certificates" className="scroll-mt-24 rounded-xl border border-ink-200 bg-white p-5 sm:p-6" aria-labelledby="certificates-title">
@@ -548,4 +483,77 @@ export function SupplierStorefront({
 
 
   </>;
+}
+
+const monthYear = (iso: string) => {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Ho_Chi_Minh", month: "2-digit", year: "numeric" }).format(date);
+};
+
+/**
+ * "Verification details": mọi thuộc tính, kể cả chưa xác thực ("Not yet verified"), mỗi chứng nhận
+ * một hàng. Giữ các neo #factory-visit, #partner-factory-contract, #delivery-history, và nút tải
+ * báo cáo nhà máy. Xác thực không ảnh hưởng xếp hạng (12/2026).
+ */
+function VerificationDetails({ supplier: s, l2Scope, certificates, reportAction }: {
+  supplier: PublicSupplierCard;
+  l2Scope: PublicL2Scope;
+  certificates: readonly PublicSupplierCertificate[];
+  reportAction?: (code: string) => ReactNode;
+}) {
+  const rows = verificationAttributes({ levels: s.approved_verification_steps, l2Scope, supplierType: s.supplier_type, factoryReviews: s.factory_reviews })
+    .filter((row) => row.key !== "certificate");
+  const anchor: Record<string, string | undefined> = { export_history: "delivery-history", factory: "factory-visit", partner_factory: "partner-factory-contract" };
+  const reviews = s.factory_reviews ?? [];
+  const summary = (key: string) => key === "export_history" ? safe(s.public_review_summaries[3])
+    : key === "factory" ? safe(s.public_review_summaries[2])
+    : key === "partner_factory" ? safe(s.partner_review_summary) : "";
+  const scopeNote: Record<string, string> = {
+    export_history: "Applies only to the evidence reviewed; it does not by itself prove an end buyer received the goods.",
+    factory: "Applies only to the reviewed facility.",
+    partner_factory: "The contract review does not establish ownership or a factory inspection.",
+  };
+  const Row = ({ id, title, verified, status, children }: { id?: string; title: string; verified: boolean; status: string; children: ReactNode }) =>
+    <li id={id} className="flex scroll-mt-24 gap-3 border-t border-ink-100 py-3 first:border-t-0">
+      {verified
+        ? <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white" aria-hidden="true"><Check className="h-3 w-3" strokeWidth={3.5} /></span>
+        : <span className="mt-0.5 h-5 w-5 shrink-0 rounded-full bg-ink-100" aria-hidden="true" />}
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <h3 className="text-sm font-semibold text-ink-900">{title}</h3>
+          <p className={`text-xs font-semibold ${verified ? "text-emerald-700" : "text-ink-500"}`}>{status}</p>
+        </div>
+        <div className="mt-0.5 text-[13px] leading-5 text-ink-600">{children}</div>
+      </div>
+    </li>;
+
+  return <section id="verification" className="scroll-mt-24 rounded-xl border border-ink-200 bg-white p-5 sm:p-6" aria-labelledby="verification-title">
+    <h2 id="verification-title" className="text-lg font-bold text-ink-900">Verification details</h2>
+    <p className="mt-1 text-sm leading-6 text-ink-600">What Vexim has checked for this supplier, and what is not verified yet.</p>
+    <ul className="mt-3">
+      {rows.map((row) => {
+        const own = row.key === "factory" ? reviews.filter((review) => !review.partner) : row.key === "partner_factory" ? reviews.filter((review) => review.partner) : [];
+        const checkedOn = own.map((review) => review.reviewedOn).filter(Boolean).sort().at(-1);
+        return <Row key={row.key} id={anchor[row.key]} title={row.label} verified={row.verified}
+          status={row.verified ? checkedOn ? `Checked ${monthYear(checkedOn)}` : "Verified" : "Not yet verified"}>
+          <p className="whitespace-pre-wrap break-words">{(row.verified && summary(row.key)) || row.detail}</p>
+          {row.verified && own.map((review) => <div key={review.code} className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-ink-50 px-3 py-2 ring-1 ring-ink-200">
+            <span className="text-xs font-semibold text-ink-800">{factoryReviewLabel(review)}</span>
+            <span className="text-xs text-ink-500">Reviewed by {safe(review.inspectorName)}</span>
+            {reportAction?.(review.code)}
+          </div>)}
+          {row.verified && scopeNote[row.key] && <p className="mt-1 text-xs leading-5 text-ink-500">{scopeNote[row.key]}</p>}
+        </Row>;
+      })}
+      {certificates.length > 0
+        ? certificates.map((certificate) => <Row key={certificate.id} title={`Certificate Verified · ${certificate.shortName}`} verified status={`Valid to ${monthYear(certificate.validUntil)}`}>
+          {certificate.holderMatch === "partner" ? "Issued to the supplier's partner factory." : "Issued to this company."} Holder, validity and scope checked by Vexim.
+        </Row>)
+        : <Row title="Certificate Verified" verified={false} status="Not yet verified">No certificate checked by Vexim is published yet.</Row>}
+    </ul>
+    <p className="mt-3 flex items-start gap-1.5 text-xs leading-5 text-ink-500">
+      <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-400" aria-hidden="true" />
+      <span>Verification shows what Vexim checked. It does not affect search ranking. Confirm product requirements before ordering. <Link href="/how-we-verify" className="font-semibold text-brand-700 hover:underline">How we verify</Link></span>
+    </p>
+  </section>;
 }

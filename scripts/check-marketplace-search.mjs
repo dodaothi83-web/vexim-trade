@@ -20,6 +20,7 @@ import * as grade from "../lib/public/grade-resolution.ts";
 import * as displayName from "../lib/public/display-name.ts";
 import * as detail from "../lib/public/product-detail-display.ts";
 import * as verification from "../lib/verification-status.ts";
+import * as verificationAttributes from "../lib/verification-attributes.ts";
 import * as categoryNames from "../lib/public/category-names.ts";
 import * as comparison from "../lib/public/product-comparison.ts";
 import * as supplierSeo from "../lib/public/supplier-seo.ts";
@@ -267,24 +268,16 @@ const Card = (props) => {
 };
 const icons = new Proxy({}, { get: () => () => null });
 const brandIcons = { supplierTypeIcon: () => () => null };
-const verificationUi = load("../components/verification-tier.tsx", {
-  "react/jsx-runtime": jsx,
-  "lucide-react": icons,
-  "@/components/brand/vexim-icons": brandIcons,
-  "@/lib/types": { VERIFICATION_DISPLAY_ORDER: [1, 3, 2] },
-  "@/lib/verification-status": verification,
-});
 const supplierCard = load("../components/public/search-supplier-card.tsx", {
   "react/jsx-runtime": jsx,
   "@/lib/media/public-url": publicUrl,
   "next/link": { default: Link },
   "lucide-react": icons,
   "@/components/brand/vexim-icons": brandIcons,
-  "@/components/verification-tier": verificationUi,
+  "@/components/verified-attribute-badge": { VerifiedAttributeBadge: () => null },
   "@/lib/public/product-selection": selection,
   "@/lib/public/supplier-name": { supplierNameCase },
-  "@/lib/types": { VERIFICATION_DISPLAY_ORDER: [1, 3, 2] },
-  "@/lib/verification-status": verification,
+  "@/lib/verification-attributes": verificationAttributes,
 });
 const searchCatalog = {
   ...productCatalog,
@@ -396,7 +389,7 @@ const galleryImages = [...html.matchAll(/src="\/public-media\/products\/([a-z0-9
 assert.ok(galleryImages.length > 0 && galleryImages.every((id) => w320Offers.has(id)), "The gallery uses gated buyer media of those offers");
 assert.doesNotMatch(html, /href="\/products\/cashew\/a-w240\?lang=vi"/, "An unrelated grade must not appear beside a keyword result");
 assert.match(html, /4 sản phẩm công khai/, "The offer count reflects the matching public products");
-for (const check of ["Đã kiểm tra giấy tờ doanh nghiệp", "Đã kiểm tra hồ sơ giao hàng", "Đã xác minh nhà máy"]) {
+for (const check of ["Đã xác thực doanh nghiệp", "Đã xác thực lịch sử xuất khẩu", "Đã xác thực nhà máy qua video"]) {
   assert.ok(html.includes(check), `Only approved and scoped checks appear: ${check}`);
 }
 assert.doesNotMatch(html, /private\/evidence|private-review-marker|private-spec-marker|98765|Verified PRO|Top sponsor listing/,
@@ -532,7 +525,7 @@ store.listVerifications = async (id) => id === "beta"
 html = await render({ cat: "cashew", tab: "suppliers", verified: "4" });
 assert.deepEqual(supplierCards(html), ["beta"], "Only a partner-contract approval satisfies that verification choice");
 const partnerCard = html.match(/<article data-search-supplier="beta"[\s\S]*?<\/article>/)?.[0] ?? "";
-assert.match(partnerCard, /Partner factory contract reviewed/, "The card describes the approved contract scope, not factory ownership");
+assert.match(partnerCard, /Partner Factory Verified/, "The card names the approved partner-factory scope, not factory ownership");
 assert.doesNotMatch(partnerCard, /Factory verification/, "A partner-only review is not presented as a factory visit");
 html = await render({ cat: "cashew", tab: "products", verified: "2" });
 assert.ok(ids(html).includes("a-w320") && !ids(html).includes("facet-beta"),

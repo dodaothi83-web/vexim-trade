@@ -33,7 +33,7 @@ const { PublicProductCard } = load('../components/public-product-card.tsx', {
   '@/components/buyer-saved-products': { SaveProductButton: icon },
   '@/components/product-compare-checkbox': { ProductCompareCheckbox: icon },
   '@/components/product-trade-labels': { ProductTradeLabels: icon },
-  '@/components/verified-badge': { VerifiedBadge: ({ levels }) => React.createElement('span', { 'data-verified-badge': levels.join(',') }) },
+  '@/components/verified-attribute-badge': { VerifiedAttributeBadge: ({ levels, certificates }) => React.createElement('span', { 'data-verified-badge': levels.join(','), 'data-verified-certs': (certificates ?? []).join(',') }) },
   '@/components/brand/vexim-icons': new Proxy({}, { get: () => icon }),
 });
 
@@ -72,9 +72,9 @@ assert.match(plain, /Minh Long Coffee/, 'Tên người bán vẫn hiện trên t
 const cardSource = readFileSync(new URL('../components/public-product-card.tsx', import.meta.url), 'utf8');
 assert.doesNotMatch(cardSource, /quoteHref/, 'Thẻ không nhận quoteHref nữa');
 assert.doesNotMatch(cardSource, /min-h-9/, 'Bỏ min-h-9: chiều cao hàng cuối do huy hiệu quyết định, không do nút');
-// Đáy thẻ: đường kẻ ở trên, rồi nhà cung cấp và nhãn "Verified L1" trên đúng một hàng.
+// Đáy thẻ: đường kẻ ở trên, rồi nhà cung cấp và nhãn "Verified ✓" trên đúng một hàng.
 assert.match(cardSource, /border-t border-ink-100 pt-1\.5 sm:mt-auto sm:pt-2"/, 'Đáy thẻ có đường kẻ phía trên nhà cung cấp');
-assert.ok(cardSource.includes("flex min-w-0 items-center gap-1.5 sm:gap-2"),
+assert.ok(cardSource.includes("flex min-w-0 items-center gap-1.5 hover:z-40 focus-within:z-40 has-[[aria-expanded=true]]:z-40 sm:gap-2"),
   'Tên người bán và huy hiệu nằm chung một hàng, không xuống dòng');
 assert.match(cardSource, /min-w-0 flex-1 truncate text-\[11px\] font-bold leading-4/, 'Tên tự cắt bằng dấu ba chấm để nhường chỗ cho nhãn xác minh');
 
@@ -107,9 +107,9 @@ assert.match(terms, /<dt[^>]*>MOQ<\/dt><dd[^>]*>1 MT<\/dd>.*·.*<span class="sr-
 assert.match(terms, /<dt class="shrink-0 text-\[11px\]/, 'Nhãn MOQ tối thiểu 11px');
 assert.equal(terms.match(/<dd[^>]*class="[^"]*text-\[11px\][^"]*sm:text-\[13px\] sm:leading-5"/g)?.length, 2, 'Giá trị MOQ / Lead time 11px, 13px từ sm');
 assert.match(markup, /text-\[11px\] font-bold leading-4 text-(?:brand-700|ink-800)[^"]*sm:text-xs sm:leading-5/, 'Tên nhà cung cấp tối thiểu 11px');
-assert.match(markup, /data-verified-badge="1"/, 'Nhãn "Verified L1" nhận đúng các bước đã duyệt');
+assert.match(markup, /data-verified-badge="1"/, 'Nhãn "Verified ✓" nhận đúng các bước đã duyệt');
 assert.doesNotMatch(cardSource, /VerificationPips/, 'Thẻ sản phẩm không còn ba khiên');
-assert.doesNotMatch(render({ imagePath: 'products/a.webp', test: true }), /data-verified-badge="1"/, 'Dữ liệu thử không hiện cấp xác minh');
+assert.doesNotMatch(render({ imagePath: 'products/a.webp', test: true }), /data-verified-badge="1"/, 'Dữ liệu thử không hiện nhãn xác thực');
 assert.match(markup, /max-sm:justify-between/, 'Ảnh cao hơn chữ: khoảng dư chia đều, không dồn một chỗ');
 assert.match(markup, /class="border-t border-ink-100 pt-1\.5 sm:mt-auto sm:pt-2"/, 'Thẻ dọc: hàng nhà cung cấp bám đáy thẻ');
 const multiGrade = render({ imagePath: 'products/a.webp', price: null, gradeRows: [
@@ -131,25 +131,23 @@ assert.match(manyOverlay, /sm:hidden">\+3</, 'Điện thoại: nhãn đầu + "+
 assert.match(manyOverlay, />BRC<.*max-sm:hidden">\+1</, 'Từ sm: ba nhãn + "+1"');
 assert.doesNotMatch(manyOverlay, />Organic</, 'Chứng nhận thứ tư gộp vào "+N"');
 assert.doesNotMatch(render({ imagePath: 'products/a.webp' }), /absolute inset-x-1\.5 bottom-1\.5/, 'Không chứng nhận thì không có lớp đè');
-console.log('✓ Compact card: square image (not cropped), title 2 lines everywhere, certificates on the image, MOQ · lead time on one line, "Verified L1" badge.');
+console.log('✓ Compact card: square image (not cropped), title 2 lines everywhere, certificates on the image, MOQ · lead time on one line, "Verified ✓" badge.');
 
-// Nhãn "Verified L1": khiên có số cấp, bảng chi tiết liệt kê đủ ba bước.
-const badgeSource = readFileSync(new URL('../components/verified-badge.tsx', import.meta.url), 'utf8');
-assert.match(badgeSource, /if \(tier === 0\) return null/, 'Chưa có bước nào duyệt: không hiện nhãn');
-assert.match(badgeSource, /VERIFICATION_DISPLAY_ORDER\.map/, 'Bảng chi tiết liệt kê cả ba bước');
-assert.match(badgeSource, /"Approved" : "Not approved"/);
-assert.match(badgeSource, /label: verificationCheckLabel\(level, l2Scope, on\)/, 'Bước chưa duyệt dùng tên chuẩn, không hiện "L3 review"');
+// Nhãn "Verified ✓" (xác thực theo thuộc tính, 12/2026): chỉ hiện khi doanh nghiệp đã xác thực,
+// bảng nổi chỉ liệt kê thuộc tính đã xác thực, chạm để mở trên điện thoại.
+const badgeSource = readFileSync(new URL('../components/verified-attribute-badge.tsx', import.meta.url), 'utf8');
+assert.match(badgeSource, /if \(!isBusinessVerified\(levels\)\) return null/, 'Chưa xác thực doanh nghiệp: không hiện nhãn');
+assert.match(badgeSource, /verifiedAttributes\(\{ levels, l2Scope, certificates \}\)/, 'Bảng nổi chỉ gồm thuộc tính đã xác thực');
+assert.doesNotMatch(badgeSource, /L\{tier\}|verificationTier/, 'Không còn số cấp L1/L2/L3 trên thẻ');
 assert.match(badgeSource, /aria-expanded=\{open\}/, 'Chạm để mở trên điện thoại');
 assert.match(badgeSource, /addEventListener\("pointerdown"/, 'Chạm ra ngoài để đóng');
 assert.match(badgeSource, /event\.key === "Escape"/, 'Esc để đóng');
+assert.match(badgeSource, /aria-label="Close"/, 'Có nút X để đóng');
 assert.match(badgeSource, /href="\/how-we-verify"/);
-// Màu pill theo cấp (chủ dự án duyệt 24/11/2026): L1 xanh ngọc, L2 xanh dương, L3 hổ phách.
-assert.match(badgeSource, /1: \{ color: "#0F766E", bg: "#F0FDFA", border: "#99F6E4" \}/, 'L1 xanh ngọc');
-assert.match(badgeSource, /2: \{ color: "#1D4ED8", bg: "#EFF6FF", border: "#BFDBFE" \}/, 'L2 xanh dương');
-assert.match(badgeSource, /3: \{ color: "#B45309", bg: "#FFFBEB", border: "#FDE68A" \}/, 'L3 hổ phách');
-assert.match(badgeSource, /rounded-full border/, 'Dạng pill có viền mảnh');
-assert.match(cardSource, /relative z-20 flex min-w-0 items-center/, 'Hàng nhà cung cấp nằm trên link phủ thẻ: chạm nhãn không mở sản phẩm');
-console.log('✓ Verified badge: tier shield, three checks with status, tap/escape handling, link to How we verify.');
+assert.match(badgeSource, /border-emerald-300 bg-emerald-50/, 'Một màu xanh thành công, không đổi theo số thuộc tính');
+assert.match(cardSource, /relative z-20 flex min-w-0 items-center gap-1\.5 hover:z-40 focus-within:z-40 has-\[\[aria-expanded=true\]\]:z-40/, 'Hàng nhà cung cấp nằm trên link phủ thẻ: chạm nhãn không mở sản phẩm');
+assert.match(cardSource, /<VerifiedAttributeBadge levels=\{test \? \[\] : verificationSteps\} l2Scope=\{l2Scope\} certificates=\{certificates\} \/>/, 'Thẻ truyền chứng nhận vào bảng nổi');
+console.log('✓ Verified badge: only when business is verified, verified attributes only, tap/escape/close, link to How we verify.');
 
 assert.doesNotMatch(readFileSync(new URL('../components/public-product-card.tsx', import.meta.url), 'utf8'), /SaveProductButton|saveProduct/, 'Listing cards do not expose save controls');
 const detailSource = readFileSync(new URL('../app/(public)/products/[slug]/[productId]/page.tsx', import.meta.url), 'utf8');
