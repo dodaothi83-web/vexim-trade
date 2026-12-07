@@ -1,5 +1,5 @@
 // node scripts/check-supplier-verification-progress.mjs
-// Dải tiến độ xác minh trên trang tổng quan và “Trang của tôi” phải nói đúng dữ liệu:
+// Khối xác thực trên trang tổng quan và “Trang của tôi” phải nói đúng dữ liệu:
 // không tự cấp huy hiệu khi mới tải tệp, không lộ dữ liệu NCC khác, mỗi bước một trạng thái.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -53,11 +53,12 @@ assert.equal(none.approvedCount, 0);
 assert.equal(none.currentLevel, 1);
 assert.equal(none.percent, 0);
 assert.equal(none.steps.map((s) => s.state).join(','), 'not_started,not_started,not_started');
-assert.match(none.headline, /Bước tiếp theo: Kiểm tra giấy tờ/);
-assert.equal(none.steps[0].href, '/supplier/portal/documents');
-// Thứ tự hiển thị 11/2026: bước 2 là lịch sử xuất khẩu (mã 3), bước 3 là nhà máy (mã 2).
-assert.equal(none.steps[1].href, '/supplier/portal/verification/export', 'Bước 2 (xuất khẩu) có trang riêng');
-assert.equal(none.steps[2].href, '/supplier/portal/verification/factory', 'Bước 3 (nhà máy) có trang riêng');
+assert.match(none.headline, /Việc tiếp theo: Xác thực doanh nghiệp/);
+assert.doesNotMatch(none.headline, /Bước \d/, 'Không đánh số bước');
+assert.equal(none.steps[0].href, '/supplier/portal/documents#xac-thuc-doanh-nghiep');
+// Thứ tự hiển thị: doanh nghiệp, lịch sử xuất khẩu (mã 3), nhà máy (mã 2).
+assert.equal(none.steps[1].href, '/supplier/portal/verification/export', 'Xuất khẩu có trang riêng');
+assert.equal(none.steps[2].href, '/supplier/portal/verification/factory', 'Nhà máy có trang riêng');
 
 // Tìm bước theo mã level (thứ tự hiển thị đã đổi: 1, 3, 2).
 function lvl(progress, level) { return progress.steps.find((step) => step.level === level); }
@@ -68,7 +69,7 @@ assert.equal(returned.steps[0].state, 'action');
 assert.equal(returned.steps[0].tone, 'rose');
 assert.match(returned.steps[0].note, /Ảnh giấy phép bị mờ/);
 assert.equal(returned.steps[0].status, 'Cần bổ sung');
-assert.match(returned.headline, /đang chờ bạn xử lý/);
+assert.match(returned.headline, /chờ bạn làm tiếp/);
 
 // 3. L1 đã duyệt: phần trăm và bước hiện tại chuyển sang L2.
 const l1Done = buildVerificationProgress({ ...empty, reviews: [review({ status: 'approved' })] });
@@ -76,8 +77,9 @@ assert.equal(l1Done.steps[0].state, 'approved');
 assert.equal(l1Done.approvedCount, 1);
 assert.equal(l1Done.percent, 33);
 assert.equal(l1Done.currentLevel, 3, 'Sau giấy tờ là bước 2 hiển thị: lịch sử xuất khẩu (mã 3)');
-assert.equal(l1Done.steps[0].statusEn, 'Approved');
-assert.equal(l1Done.steps[0].metric, 'Hồ sơ đã được duyệt', 'Bước đã duyệt không hiện “Chưa có giấy tờ”');
+assert.equal(l1Done.steps[0].status, 'Đã có');
+assert.equal(l1Done.steps[0].statusEn, 'Verified');
+assert.equal(l1Done.steps[0].metric, 'Đã duyệt', 'Mục đã duyệt không hiện “Chưa có giấy tờ”');
 const l1Dated = buildVerificationProgress({ ...empty, reviews: [review({ status: 'approved', approved_at: '2026-10-21T03:00:00Z' })] });
 assert.equal(l1Dated.steps[0].metric, 'Duyệt ngày 21/10/2026');
 
@@ -89,12 +91,11 @@ const l2Pending = buildVerificationProgress({
   submissionItems: { 'sub-2': photos },
 });
 assert.equal(lvl(l2Pending, 2).state, 'reviewing');
-assert.equal(lvl(l2Pending, 2).status, 'Chờ duyệt');
-assert.equal(lvl(l2Pending, 2).metric, 'Đã tải 9/9 ảnh');
-assert.equal(lvl(l2Pending, 2).statusEn, 'Under review');
+assert.equal(lvl(l2Pending, 2).status, 'Đang kiểm tra');
+assert.equal(lvl(l2Pending, 2).statusEn, 'In review');
 assert.equal(l2Pending.approvedCount, 0, 'Nộp đủ ảnh không tự thành huy hiệu');
 assert.equal(l2Pending.currentLevel, 1, 'Bước 1 còn trống nên vẫn là bước cần làm trước');
-assert.match(l2Pending.headline, /Bước tiếp theo: Kiểm tra giấy tờ/);
+assert.match(l2Pending.headline, /Việc tiếp theo: Xác thực doanh nghiệp/);
 
 // 5. Một chứng từ L3 đủ để nộp; chưa phải được duyệt.
 const l3Draft = buildVerificationProgress({
@@ -104,7 +105,8 @@ const l3Draft = buildVerificationProgress({
 });
 assert.equal(lvl(l3Draft, 3).state, 'action');
 assert.equal(lvl(l3Draft, 3).metric, 'Đã tải 1 loại chứng từ');
-assert.match(lvl(l3Draft, 3).note, /Mở cổng để nộp hồ sơ/);
+assert.match(lvl(l3Draft, 3).note, /Bấm gửi/);
+assert.equal(lvl(l3Draft, 3).action, 'Gửi chứng từ');
 assert.equal(l3Draft.approvedCount, 0);
 const l3Empty = buildVerificationProgress({ ...empty, submissions: [submission({ id: 'sub-3', target_level: 3 })] });
 assert.match(lvl(l3Empty, 3).note, /ít nhất một chứng từ/);
@@ -112,7 +114,7 @@ assert.match(lvl(l3Empty, 3).note, /ít nhất một chứng từ/);
 // 6. Yêu cầu kiểm định đã được liên hệ: nói rõ là liên hệ lên kế hoạch, vẫn mời tự nộp.
 const contacted = buildVerificationProgress({ ...empty, requests: [{ supplier_id: supplierId, target_level: 2, status: 'contacted' }] });
 assert.equal(lvl(contacted, 2).state, 'action');
-assert.equal(lvl(contacted, 2).status, 'Đã ghi nhận liên hệ');
+assert.equal(lvl(contacted, 2).status, 'Đã liên hệ');
 assert.match(lvl(contacted, 2).note, /lên kế hoạch/);
 
 // 7. Hai bước đã duyệt: 67%, bước còn lại là lịch sử giao hàng.
@@ -127,7 +129,7 @@ const allDone = buildVerificationProgress({
 assert.equal(allDone.approvedCount, 3);
 assert.equal(allDone.percent, 100);
 assert.equal(allDone.currentLevel, null);
-assert.match(allDone.headline, /Đủ ba bước xác minh/);
+assert.match(allDone.headline, /đủ các mục xác thực/);
 
 // 8. Đợt kiểm đã duyệt thắng hồ sơ nháp mới hơn: không hạ huy hiệu đã có.
 const approvedWins = buildVerificationProgress({
@@ -149,7 +151,7 @@ const foreign = buildVerificationProgress({
 });
 assert.equal(foreign.approvedCount, 0);
 assert.equal(foreign.steps.map((s) => s.state).join(','), 'not_started,not_started,not_started');
-assert.match(foreign.steps[0].metric, /Chưa có GCN ĐKKD/);
+assert.match(foreign.steps[0].metric, /Chưa có giấy ĐKKD/);
 
 // 10. Đếm giấy tờ L1 theo mục (không đếm trùng tệp) và chỉ tệp của chính tài khoản.
 const docs = buildVerificationProgress({
@@ -158,20 +160,53 @@ const docs = buildVerificationProgress({
   userId: 'usr-1',
 });
 assert.equal(docs.steps[0].state, 'action');
-assert.equal(docs.steps[0].metric, 'Đã tải GCN ĐKKD');
+assert.equal(docs.steps[0].metric, 'Đã tải giấy ĐKKD');
 assert.equal(docs.steps[0].action, 'Tải giấy tờ');
 const certificateOnly = buildVerificationProgress({ ...empty, documents: [doc('food_safety')] });
 assert.equal(certificateOnly.steps[0].state, 'not_started', 'Quality certificates do not count as business registration');
-assert.equal(certificateOnly.steps[0].metric, 'Chưa có GCN ĐKKD');
+assert.equal(certificateOnly.steps[0].metric, 'Chưa có giấy ĐKKD');
 
 // 11. Nhãn tiếng Anh đủ để “Trang của tôi” không trộn ngôn ngữ.
 for (const step of none.steps) {
   assert.ok(step.titleEn && step.statusEn && step.metricEn && step.actionEn, `Bước ${step.level} có nhãn tiếng Anh`);
 }
-assert.equal(lvl(none, 3).actionEn, 'Start step 2', 'Lịch sử xuất khẩu (mã 3) hiển thị là bước 2');
-assert.equal(lvl(none, 2).actionEn, 'Start step 3', 'Nhà máy (mã 2) hiển thị là bước 3');
+assert.equal(lvl(none, 3).title, 'Xác thực lịch sử xuất khẩu', 'Mã 3 là lịch sử xuất khẩu');
+assert.equal(lvl(none, 2).title, 'Xác thực nhà máy', 'Mã 2 là nhà máy');
+assert.equal(lvl(none, 3).actionEn, 'Upload documents');
+assert.equal(lvl(none, 2).actionEn, 'Book a video call');
+for (const step of none.steps) assert.doesNotMatch(`${step.action} ${step.actionEn}`, /step \d|bước \d/i, 'Nút nói việc cụ thể, không đánh số bước');
 
-console.log('✅ Verification progress: đúng thứ tự bước, đúng trạng thái, không tự cấp huy hiệu, tách dữ liệu NCC.');
+// 12. Dòng chứng nhận: chỉ khi trang truyền danh sách; còn hạn và đã duyệt mới là "Đã có".
+assert.equal(none.certificate, null, 'Không truyền chứng nhận thì không có dòng chứng nhận');
+assert.equal(none.total, 3);
+const cert = (over = {}) => ({ id: 'c1', supplier_id: supplierId, name: 'HACCP', review_status: 'approved', publicly_visible: true,
+  valid_until: '2027-12-31', superseded_by_certificate_id: null, staff_hidden: false, ...over });
+const noCert = buildVerificationProgress({ ...empty, certificates: [], today: '2026-12-07' });
+assert.equal(noCert.certificate.status, 'Còn thiếu');
+assert.equal(noCert.certificate.href, '/supplier/portal/documents#chung-nhan');
+assert.equal(noCert.total, 4);
+const liveCert = buildVerificationProgress({ ...empty, today: '2026-12-07',
+  certificates: [cert(), cert({ id: 'c2', name: 'ISO 22000' }), cert({ id: 'c3', name: 'Expired', valid_until: '2026-01-01' }),
+    cert({ id: 'c4', name: 'Hidden', staff_hidden: true }), cert({ id: 'c5', supplier_id: 'sup-2', name: 'Foreign' })] });
+assert.equal(liveCert.certificate.status, 'Đã có');
+assert.equal(liveCert.certificate.metric, 'HACCP, ISO 22000', 'Chỉ chứng nhận còn hạn, không ẩn, đúng NCC');
+assert.equal(liveCert.haveCount, 1);
+assert.equal(liveCert.approvedCount, 0, 'Chứng nhận không làm thay đổi số bước đã duyệt');
+const pendingCert = buildVerificationProgress({ ...empty, today: '2026-12-07', certificates: [cert({ review_status: 'pending' })] });
+assert.equal(pendingCert.certificate.status, 'Đang kiểm tra');
+const returnedCert = buildVerificationProgress({ ...empty, today: '2026-12-07', certificates: [cert({ review_status: 'changes_requested' })] });
+assert.equal(returnedCert.certificate.status, 'Cần bổ sung');
+assert.equal(returnedCert.certificate.tone, 'rose');
+
+// 13. Chữ theo CLEAR: không L1/L2/L3, không "huy hiệu", không dấu gạch dài.
+for (const progress of [none, returned, l1Done, l2Pending, l3Draft, contacted, allDone, liveCert, pendingCert, returnedCert]) {
+  for (const row of [...progress.steps, ...(progress.certificate ? [progress.certificate] : [])]) {
+    const text = [row.title, row.description, row.note, row.metric, row.status, row.action, row.titleEn, row.statusEn, row.metricEn, row.actionEn].join(' ');
+    assert.doesNotMatch(text, /\bL[123]\b|huy hiệu|badge|xác minh|—/i, `Chữ sạch: ${text}`);
+  }
+}
+
+console.log('✅ Verification progress: đúng mục, đúng trạng thái Đã có/Còn thiếu, dòng chứng nhận, không tự cấp nhãn, tách dữ liệu NCC.');
 
 // Loại hình quyết định đúng luồng; lịch sử nhà máy không được chuyển thành đối tác.
 const partner = buildVerificationProgress({ ...empty, supplierType: 'trading',

@@ -137,7 +137,7 @@ assert.equal(long.report.sent, 2);
 assert.equal(JSON.stringify(long.report.byProduct.map((g) => [g.name, g.sent])), JSON.stringify([['Cashew W320', 1], ['Chưa liên kết sản phẩm của bạn', 1]]));
 const approved = dashboard.buildSupplierDashboard({ ...input, reviews: [{ id: 'v3', supplier_id: 's-a', target_level: 3, status: 'approved', approved_at: now.toISOString(), updated_at: now.toISOString() },
   { id: 'v2', supplier_id: 's-b', target_level: 2, status: 'approved', approved_at: now.toISOString() }] });
-assert.ok(approved.notices.some((n) => n.title.includes('Lịch sử giao hàng')));
+assert.ok(approved.notices.some((n) => n.title.includes('Xác thực lịch sử xuất khẩu')));
 assert.ok(!approved.notices.some((n) => n.title.includes('Xác thực nhà máy')));
 const decided = dashboard.buildSupplierDashboard({ ...input,
   products: [{ ...products[0], supplier_review_status: 'approved', supplier_originated: true, ready_for_buyer: true, updated_at: now.toISOString() }, products[1]],

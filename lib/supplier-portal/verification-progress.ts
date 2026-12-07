@@ -7,23 +7,23 @@ import {
   type SupplierSubmissionItem,
   type SupplierVerificationRequest,
   type Verification,
-  displayLevel,
+  type Certificate,
 } from "@/lib/types";
 import { effectiveL2Scope, l2ScopeForSupplier } from "@/lib/l2-scope";
 import { COMPANY_DOCUMENT_KEYS } from "./policy";
 
 /**
- * Tiến độ xác minh nhìn từ phía NHÀ CUNG CẤP.
+ * Tiến độ xác thực nhìn từ phía NHÀ CUNG CẤP.
  *
  * Trang tổng quan và “Trang của tôi” cùng dùng một mô hình để hai nơi không thể nói
  * khác nhau. Mỗi bước là một kết luận độc lập; ở đây chỉ mô tả đúng những gì
  * hệ thống đã có:
- *  - `approved`     : đã có đợt kiểm được duyệt (huy hiệu chỉ đến từ bước này);
+ *  - `approved`     : đã có đợt kiểm được duyệt (nhãn chỉ đến từ bước này);
  *  - `reviewing`    : NCC đã nộp và hồ sơ đang được xét, hoặc đã nhận vào đợt kiểm;
  *  - `action`       : đang chờ NCC làm một việc cụ thể (tải giấy tờ/ảnh/chứng từ);
  *  - `not_started`  : chưa có dữ liệu nào.
  *
- * Không suy ra “đã xác minh” từ việc tải tệp, từ hồ sơ tự gửi hay từ yêu cầu kiểm định.
+ * Không suy ra “đã xác thực” từ việc tải tệp, từ hồ sơ tự gửi hay từ yêu cầu kiểm định.
  */
 
 export type VerificationState = "approved" | "reviewing" | "action" | "not_started";
@@ -50,9 +50,18 @@ export interface VerificationProgressStep {
   tone: VerificationTone;
 }
 
+/** Dòng "Xác thực chứng nhận": không có mã level, tính từ bảng chứng nhận. */
+export type VerificationCertificateRow = Omit<VerificationProgressStep, "level">;
+
 export interface VerificationProgress {
   steps: VerificationProgressStep[];
+  /** Null khi trang không truyền danh sách chứng nhận. */
+  certificate: VerificationCertificateRow | null;
+  /** Số bước (doanh nghiệp, xuất khẩu, nhà máy) đã duyệt. */
   approvedCount: number;
+  /** Số mục "Đã có", tính cả chứng nhận khi có dòng chứng nhận. */
+  haveCount: number;
+  total: number;
   /** Cấp đầu tiên chưa được duyệt, theo thứ tự 1 → 2 → 3. */
   currentLevel: 1 | 2 | 3 | null;
   /** 0-100, tính theo số bước đã duyệt trên 3. */
@@ -79,37 +88,53 @@ export interface VerificationProgressInput {
    * trước trang buyer dùng chúng.
    */
   locale?: "vi" | "en";
+  /** Chứng nhận của NCC; truyền vào thì có thêm dòng "Xác thực chứng nhận". */
+  certificates?: Certificate[];
+  /** yyyy-mm-dd, để kiểm tra hạn chứng nhận (mặc định hôm nay). */
+  today?: string;
 }
 
 const STEP_COPY = {
   1: {
-    title: "Kiểm tra giấy tờ",
-    titleEn: "Documents check",
-    description: "Đối chiếu giấy phép, chứng nhận và bằng chứng đính kèm.",
-    descriptionEn: "We match your licences, certificates and attachments against each other.",
-    href: "/supplier/portal/documents",
+    title: "Xác thực doanh nghiệp",
+    titleEn: "Business verification",
+    description: "Đối chiếu giấy đăng ký kinh doanh. Có mục này, hồ sơ của bạn hiện nhãn Verified.",
+    descriptionEn: "We check your business registration. Once done, your profile shows the Verified label.",
+    href: "/supplier/portal/documents#xac-thuc-doanh-nghiep",
   },
+  /** Mã level 2 = nhà máy (hiển thị cuối). */
   2: {
-    title: "Lịch sử xuất khẩu",
-    titleEn: "Export history",
-    description: "Chứng từ phù hợp của một lô hàng đã xuất, được đối chiếu thủ công.",
-    descriptionEn: "Matching documents for one shipped batch, checked by hand.",
-    href: "/supplier/portal/verification/export",
-  },
-  3: {
-    title: "Kiểm tra nhà máy",
+    title: "Xác thực nhà máy",
     titleEn: "Factory verification",
-    description: "Đặt lịch gọi video để cùng xem nhà máy.",
-    descriptionEn: "Book a video call so we can see your factory with you.",
+    description: "Gọi video để cùng xem nhà máy của bạn.",
+    descriptionEn: "A video call where we walk through your factory with you.",
     href: "/supplier/portal/verification/factory",
+  },
+  /** Mã level 3 = lịch sử xuất khẩu (hiển thị thứ hai). */
+  3: {
+    title: "Xác thực lịch sử xuất khẩu",
+    titleEn: "Export history verification",
+    description: "Đối chiếu chứng từ của một lô hàng bạn đã xuất.",
+    descriptionEn: "We check the documents of one batch you have shipped.",
+    href: "/supplier/portal/verification/export",
   },
 } as const;
 
+/** Nhãn trạng thái dùng chung cho mọi mục: "Đã có", "Còn thiếu", "Đang kiểm tra", "Cần bổ sung". */
+const STATUS = {
+  approved: ["Đã có", "Verified"],
+  reviewing: ["Đang kiểm tra", "In review"],
+  returned: ["Cần bổ sung", "Needs changes"],
+  missing: ["Còn thiếu", "Missing"],
+  requested: ["Đã gửi yêu cầu", "Request sent"],
+  contacted: ["Đã liên hệ", "We contacted you"],
+} as const;
+
 const STATUS_EN: Record<VerificationState, string> = {
-  approved: "Approved",
-  reviewing: "Under review",
-  action: "Action needed",
-  not_started: "Not started",
+  approved: STATUS.approved[1],
+  reviewing: STATUS.reviewing[1],
+  action: STATUS.missing[1],
+  not_started: STATUS.missing[1],
 };
 
 const L2_TOTAL = L2_FACTORY_PHOTO_ITEMS.length;
@@ -145,6 +170,52 @@ function shortDate(value: string | null | undefined): string | null {
   return year && month && day ? `${day}/${month}/${year}` : null;
 }
 
+/** Chứng nhận đang có hiệu lực với người mua: đã duyệt, đang công khai, còn hạn, chưa bị thay. */
+function isCertificateLive(c: Certificate, today: string): boolean {
+  return c.review_status === "approved" && c.publicly_visible === true && c.staff_hidden !== true
+    && !c.superseded_by_certificate_id && !!c.valid_until && c.valid_until >= today;
+}
+
+function buildCertificateRow(input: VerificationProgressInput, pick: (vi: string, en: string) => string): VerificationCertificateRow | null {
+  if (!input.certificates) return null;
+  const today = input.today ?? new Date().toISOString().slice(0, 10);
+  const mine = input.certificates.filter((c) => c.supplier_id === input.supplierId && !c.superseded_by_certificate_id);
+  const live = mine.filter((c) => isCertificateLive(c, today));
+  const names = [...new Set(live.map((c) => c.name.trim()).filter(Boolean))];
+  const pending = mine.filter((c) => c.review_status === "pending" || c.review_status === "unreviewed").length;
+  const returned = mine.filter((c) => c.review_status === "changes_requested").length;
+  const base = {
+    title: pick("Xác thực chứng nhận", "Certificate verification"),
+    titleEn: "Certificate verification",
+    description: pick(
+      "Kiểm tra HACCP, ISO, FSSC và các chứng nhận khác: đúng tên doanh nghiệp, còn hạn, đúng sản phẩm.",
+      "We check HACCP, ISO, FSSC and other certificates: right company name, still valid, right products.",
+    ),
+    href: "/supplier/portal/documents#chung-nhan",
+  };
+  const shown = names.slice(0, 3).join(", ") + (names.length > 3 ? ` +${names.length - 3}` : "");
+  if (names.length) return { ...base, state: "approved", tone: "emerald",
+    status: pick(...STATUS.approved), statusEn: STATUS.approved[1],
+    metric: shown, metricEn: shown,
+    note: pending ? pick(`${pending} chứng nhận khác đang kiểm tra.`, `${pending} more in review.`) : pick("Tải thêm khi có chứng nhận mới.", "Upload more when you get a new one."),
+    action: pick("Thêm chứng nhận", "Add certificate"), actionEn: "Add certificate" };
+  if (returned) return { ...base, state: "action", tone: "rose",
+    status: pick(...STATUS.returned), statusEn: STATUS.returned[1],
+    metric: pick(`${returned} chứng nhận cần sửa`, `${returned} to fix`), metricEn: `${returned} to fix`,
+    note: pick("Mở trang Giấy tờ để xem lý do và tải lại.", "Open Documents to see why and upload again."),
+    action: pick("Tải lại chứng nhận", "Upload again"), actionEn: "Upload again" };
+  if (pending) return { ...base, state: "reviewing", tone: "amber",
+    status: pick(...STATUS.reviewing), statusEn: STATUS.reviewing[1],
+    metric: pick(`${pending} chứng nhận đang kiểm tra`, `${pending} in review`), metricEn: `${pending} in review`,
+    note: pick("Không cần gửi lại. Kết quả sẽ hiện ở đây.", "No need to resend. The result will show here."),
+    action: pick("Xem chứng nhận", "View certificates"), actionEn: "View certificates" };
+  return { ...base, state: "not_started", tone: "ink",
+    status: pick(...STATUS.missing), statusEn: STATUS.missing[1],
+    metric: pick("Chưa có chứng nhận", "No certificate yet"), metricEn: "No certificate yet",
+    note: pick("Tải bản scan hoặc ảnh chụp rõ của chứng nhận còn hạn.", "Upload a clear scan or photo of a valid certificate."),
+    action: pick("Tải chứng nhận", "Upload certificate"), actionEn: "Upload certificate" };
+}
+
 export function buildVerificationProgress(input: VerificationProgressInput): VerificationProgress {
   /** Chọn câu theo ngôn ngữ; cả hai bản nằm cạnh nhau để sửa một chỗ là sửa cả hai. */
   const pick = (vi: string, en: string) => (input.locale === "en" ? en : vi);
@@ -152,7 +223,7 @@ export function buildVerificationProgress(input: VerificationProgressInput): Ver
   const requests = input.requests ?? [];
   const items = input.submissionItems ?? {};
 
-  /* ------------------------------- Bước 1: giấy tờ ------------------------------- */
+  /* --------------------------- Xác thực doanh nghiệp --------------------------- */
   const l1 = latestReview(input.reviews, input.supplierId, 1);
   const docs = (input.documents ?? []).filter((m) =>
     !!m.storage_path && isCompanyDocumentKey(m.checklist_key) && (!input.userId || m.created_by === input.userId));
@@ -165,53 +236,50 @@ export function buildVerificationProgress(input: VerificationProgressInput): Ver
     title: pick(STEP_COPY[1].title, STEP_COPY[1].titleEn),
     description: pick(STEP_COPY[1].description, STEP_COPY[1].descriptionEn),
     state: "not_started",
-    status: pick("Chưa bắt đầu", STATUS_EN.not_started),
-    statusEn: STATUS_EN.not_started,
+    status: pick(...STATUS.missing),
+    statusEn: STATUS.missing[1],
     note: pick(
-      "Tải GCN đăng ký kinh doanh. Chứng nhận chất lượng được xét riêng và không thay thế giấy này.",
-      "Upload the business registration certificate. Quality certificates are checked separately and do not replace it.",
+      "Tải giấy đăng ký kinh doanh. Chứng nhận chất lượng không thay được giấy này.",
+      "Upload your business registration. A quality certificate cannot replace it.",
     ),
-    metric: hasBusinessLicense ? pick("Đã tải GCN ĐKKD", "Business registration uploaded") : pick("Chưa có GCN ĐKKD", "No business registration yet"),
+    metric: hasBusinessLicense ? pick("Đã tải giấy ĐKKD", "Business registration uploaded") : pick("Chưa có giấy ĐKKD", "No business registration yet"),
     metricEn: hasBusinessLicense ? "Business registration uploaded" : "No business registration yet",
-    action: pick("Bắt đầu bước 1", "Start step 1"),
-    actionEn: "Start step 1",
+    action: pick("Tải giấy tờ", "Upload documents"),
+    actionEn: "Upload documents",
     tone: "ink",
   };
 
   if (l1Approved) {
     const approvedOn = shortDate(l1?.approved_at);
     Object.assign(step1, {
-      state: "approved", status: pick("Đã duyệt", STATUS_EN.approved), statusEn: STATUS_EN.approved,
-      note: pick("Đã hoàn tất.", "Completed."),
-      metric: approvedOn ? pick(`Duyệt ngày ${approvedOn}`, `Approved ${approvedOn}`) : pick("Hồ sơ đã được duyệt", "Approved after review"),
+      state: "approved", status: pick(...STATUS.approved), statusEn: STATUS.approved[1],
+      note: pick("Hồ sơ và thẻ sản phẩm đang hiện nhãn Verified.", "Your profile and product cards show the Verified label."),
+      metric: approvedOn ? pick(`Duyệt ngày ${approvedOn}`, `Approved ${approvedOn}`) : pick("Đã duyệt", "Approved"),
       metricEn: approvedOn ? `Approved ${approvedOn}` : "Approved",
       action: pick("Xem giấy tờ", "View documents"), actionEn: "View documents", tone: "emerald",
     } satisfies Partial<VerificationProgressStep>);
   } else if (l1?.status === "returned") {
     Object.assign(step1, {
-      state: "action", status: pick("Cần bổ sung", STATUS_EN.action), statusEn: STATUS_EN.action, tone: "rose",
+      state: "action", status: pick(...STATUS.returned), statusEn: STATUS.returned[1], tone: "rose",
       note: l1.return_reason
-        ? pick(`Cần bổ sung: ${l1.return_reason}`, `Needs more: ${l1.return_reason}`)
-        : pick("Giấy tờ cần bổ sung. Mở trang Giấy tờ để tải lại bản đúng.", "The documents need more information. Open the Documents page and upload the correct copy."),
-      action: pick("Bổ sung giấy tờ", "Upload documents"), actionEn: "Upload documents",
+        ? pick(`Cần bổ sung: ${l1.return_reason}`, `Needs changes: ${l1.return_reason}`)
+        : pick("Tải lại bản đúng trên trang Giấy tờ.", "Upload the correct copy on the Documents page."),
+      action: pick("Tải lại giấy tờ", "Upload again"), actionEn: "Upload again",
     } satisfies Partial<VerificationProgressStep>);
   } else if (l1?.status === "submitted") {
     Object.assign(step1, {
-      state: "reviewing", status: pick("Chờ duyệt", STATUS_EN.reviewing), statusEn: STATUS_EN.reviewing, tone: "amber",
-      note: pick(
-        "Giấy tờ đang được đối chiếu.",
-        "Your documents are being checked.",
-      ),
+      state: "reviewing", status: pick(...STATUS.reviewing), statusEn: STATUS.reviewing[1], tone: "amber",
+      note: pick("Không cần gửi lại. Kết quả sẽ hiện ở đây.", "No need to resend. The result will show here."),
       action: pick("Xem giấy tờ", "View documents"), actionEn: "View documents",
     } satisfies Partial<VerificationProgressStep>);
   } else if (l1 || hasBusinessLicense) {
     Object.assign(step1, {
-      state: "action", status: pick("Đang hoàn thiện", STATUS_EN.action), statusEn: STATUS_EN.action, tone: "amber",
-      action: pick("Tải giấy tờ", "Upload documents"), actionEn: "Upload documents",
+      state: "action", tone: "amber",
+      note: pick("Đã nhận giấy tờ. Chúng tôi sẽ kiểm tra, bạn không cần làm thêm.", "We have your documents and will start the check. Nothing else to do."),
     } satisfies Partial<VerificationProgressStep>);
   }
 
-  /* ------------------- Mã level 2: nhà máy (hiển thị bước 3) ------------------- */
+  /* ------------------ Mã level 2: nhà máy hoặc nhà máy đối tác ------------------ */
   // The profile may have changed since an older review. Match the saved scope,
   // never present an old factory approval as an approved partner contract.
   const scope = "supplierType" in input ? l2ScopeForSupplier(input.supplierType) : "factory";
@@ -220,6 +288,8 @@ export function buildVerificationProgress(input: VerificationProgressInput): Ver
   const sub2 = latestSubmission(submissions.filter((s) => s.target_level !== 2 || (scope !== null && effectiveL2Scope(s.l2_scope) === scope)), input.supplierId, 2);
   const done2 = countUploaded(sub2 ? items[sub2.id] : undefined, partner ? ["partner_factory_contract"] : L2_FACTORY_PHOTO_ITEMS.map((item) => item.key));
   const request2 = requests.find((r) => r.supplier_id === input.supplierId && r.target_level === 2) ?? null;
+  const bookAction = partner ? pick("Tải hợp đồng", "Upload contract") : pick("Đặt lịch gọi video", "Book a video call");
+  const bookActionEn = partner ? "Upload contract" : "Book a video call";
 
   const step2: VerificationProgressStep = {
     level: 2,
@@ -227,106 +297,81 @@ export function buildVerificationProgress(input: VerificationProgressInput): Ver
     title: pick(STEP_COPY[2].title, STEP_COPY[2].titleEn),
     description: pick(STEP_COPY[2].description, STEP_COPY[2].descriptionEn),
     state: "not_started",
-    status: pick("Chưa bắt đầu", STATUS_EN.not_started),
-    statusEn: STATUS_EN.not_started,
-    note: pick(
-      "Ảnh chụp bằng điện thoại đều được, kể cả ảnh gửi qua Zalo.",
-      "Phone photos are fine, including ones sent over Zalo.",
-    ),
-    metric: pick(`Đã tải ${done2}/${L2_TOTAL} ảnh`, `${done2}/${L2_TOTAL} photos uploaded`),
-    metricEn: `${done2}/${L2_TOTAL} photos uploaded`,
-    action: pick("Bắt đầu bước 3", "Start step 3"),
-    actionEn: "Start step 3",
+    status: pick(...STATUS.missing),
+    statusEn: STATUS.missing[1],
+    note: pick("Chọn giờ gọi video. Chúng tôi sẽ gọi lại để chốt giờ.", "Pick a time for the video call. We will call back to confirm."),
+    metric: pick("Chưa đặt lịch", "No call booked"),
+    metricEn: "No call booked",
+    action: bookAction,
+    actionEn: bookActionEn,
     tone: "ink",
   };
 
   if (partner) Object.assign(step2, {
-    title: pick("Nhà máy đối tác", "Partner factory"), titleEn: "Partner contract review",
-    description: pick("Đối chiếu hợp đồng với nhà máy đối tác; ảnh là tùy chọn.", "We check your contract with the partner factory; photos are optional."),
-    note: pick(
-      "Tải hợp đồng với nhà máy đối tác và đặt lịch gọi video. Tải lên không tự duyệt.",
-      "Upload the partner factory contract and book a video call. Uploading does not approve it.",
+    title: pick("Xác thực nhà máy đối tác", "Partner factory verification"), titleEn: "Partner factory verification",
+    description: pick(
+      "Đối chiếu hợp đồng với nhà máy đối tác và gọi video tại nhà máy đó.",
+      "We check your contract with the partner factory and hold a video call at that factory.",
     ),
+    note: pick("Tải hợp đồng với nhà máy đối tác rồi chọn giờ gọi video.", "Upload the partner factory contract, then pick a time for the video call."),
     metric: done2 ? pick("Đã tải hợp đồng", "Contract uploaded") : pick("Chưa tải hợp đồng", "No contract uploaded"),
     metricEn: done2 ? "Contract uploaded" : "No contract uploaded",
   } satisfies Partial<VerificationProgressStep>);
   if (!scope) Object.assign(step2, {
-    title: pick("Xác minh nhà máy (cấp 3)", "Factory verification (level 3)"), titleEn: "Factory verification (level 3)",
-    description: pick("Cần cập nhật loại hình nhà cung cấp trước khi mở bước 3.", "The supplier type must be updated before step 3 opens."),
-    note: pick(
-      "Chưa rõ loại hình nhà cung cấp. Liên hệ hỗ trợ để cập nhật trước khi mở bước 3.",
-      "The supplier type is not set yet. Contact us to update it before step 3 opens.",
-    ),
+    title: pick("Xác thực nhà máy", "Factory verification"), titleEn: "Factory verification",
+    description: pick("Cần cập nhật loại hình nhà cung cấp trước.", "Your supplier type must be set first."),
+    note: pick("Hồ sơ chưa có loại hình nhà cung cấp. Liên hệ hỗ trợ để cập nhật.", "Your supplier type is not set. Contact us to update it."),
     metric: pick("Chưa rõ loại hình", "Supplier type needed"), metricEn: "Supplier type needed",
     action: pick("Xem hướng dẫn", "View guidance"), actionEn: "View guidance",
   } satisfies Partial<VerificationProgressStep>);
 
-  // 11/2026: L2 là lịch hẹn gọi video/thực địa, không còn đếm ảnh.
-  void L2_TOTAL; void done2;
+  // 11/2026: xác thực nhà máy là lịch hẹn gọi video/thực địa, không còn đếm ảnh.
+  void L2_TOTAL;
   if (l2?.status === "approved") {
     const approvedOn = shortDate(l2.approved_at);
     Object.assign(step2, {
-      state: "approved", status: pick("Đã duyệt", STATUS_EN.approved), statusEn: STATUS_EN.approved, tone: "emerald",
+      state: "approved", status: pick(...STATUS.approved), statusEn: STATUS.approved[1], tone: "emerald",
       note: partner
-        ? pick("Hợp đồng với nhà máy đối tác đã được đối chiếu và duyệt. Kết quả không xác nhận sở hữu nhà máy hay kiểm thực địa.", "The partner factory contract has been checked and approved. The result does not confirm factory ownership or an on-site audit.")
-        : pick("Đợt xác thực nhà máy đã hoàn tất và kết quả đã được duyệt.", "The factory verification round is complete and the result has been approved."),
-      metric: approvedOn ? pick(`Duyệt ngày ${approvedOn}`, `Approved ${approvedOn}`) : pick("Duyệt theo đợt kiểm", "Approved after review"),
-      metricEn: approvedOn ? `Approved ${approvedOn}` : "Approved after review",
-      action: pick("Xem bằng chứng", "View evidence"), actionEn: "View evidence",
+        ? pick("Đã đối chiếu hợp đồng. Mục này không xác nhận bạn sở hữu nhà máy.", "Contract checked. This does not confirm you own the factory.")
+        : pick("Người mua đã đăng nhập tải được báo cáo.", "Signed-in buyers can download the report."),
+      metric: approvedOn ? pick(`Duyệt ngày ${approvedOn}`, `Approved ${approvedOn}`) : pick("Đã duyệt", "Approved"),
+      metricEn: approvedOn ? `Approved ${approvedOn}` : "Approved",
+      action: pick("Xem báo cáo", "View report"), actionEn: "View report",
     } satisfies Partial<VerificationProgressStep>);
-  } else if (sub2?.status === "pending_review") {
+  } else if (sub2?.status === "pending_review" || sub2?.status === "accepted") {
     Object.assign(step2, {
-      state: "reviewing", status: pick("Chờ duyệt", STATUS_EN.reviewing), statusEn: STATUS_EN.reviewing, tone: "amber",
-      note: partner
-        ? pick("Đã gửi lịch hẹn và hợp đồng; chúng tôi sẽ liên hệ để chốt giờ.", "Booking and contract sent; we'll contact you to confirm the time.")
-        : pick("Đã gửi lịch hẹn; chúng tôi sẽ liên hệ để chốt giờ.", "Booking sent; we'll contact you to confirm the time."),
-      action: pick("Xem hồ sơ đã nộp", "View submission"), actionEn: "View submission",
+      state: "reviewing", status: pick(...STATUS.reviewing), statusEn: STATUS.reviewing[1], tone: "amber",
+      note: sub2.status === "accepted"
+        ? pick("Đã chốt lịch gọi. Kết quả sẽ hiện ở đây sau cuộc gọi.", "The call is scheduled. The result will show here afterwards.")
+        : pick("Đã nhận lịch hẹn. Chúng tôi sẽ liên hệ để chốt giờ.", "Booking received. We will contact you to confirm the time."),
+      action: pick("Xem lịch hẹn", "View booking"), actionEn: "View booking",
     } satisfies Partial<VerificationProgressStep>);
   } else if (sub2?.status === "returned") {
     Object.assign(step2, {
-      state: "action", status: pick("Cần bổ sung", STATUS_EN.action), statusEn: STATUS_EN.action, tone: "rose",
-      note: sub2.review_note || pick("Cần đổi lịch hoặc bổ sung thông tin.", "Please change the time or add details."),
-      action: pick("Sửa lịch hẹn", "Update booking"),
-      actionEn: "Update booking",
-    } satisfies Partial<VerificationProgressStep>);
-  } else if (sub2?.status === "accepted") {
-    Object.assign(step2, {
-      state: "reviewing", status: pick("Đã vào đợt kiểm", STATUS_EN.reviewing), statusEn: STATUS_EN.reviewing, tone: "amber",
-      note: partner
-        ? pick("Hồ sơ đã vào đợt kiểm để đối chiếu hợp đồng. Đây chưa phải kết quả duyệt.", "The submission joined a verification round to check the contract. This is not an approval yet.")
-        : pick("Đã chốt lịch gọi. Đây chưa phải kết quả duyệt.", "The call is scheduled. This is not an approval yet."),
-      action: pick("Xem hồ sơ", "View submission"), actionEn: "View submission",
+      state: "action", status: pick(...STATUS.returned), statusEn: STATUS.returned[1], tone: "rose",
+      note: sub2.review_note || pick("Cần đổi giờ hoặc bổ sung thông tin.", "Please change the time or add details."),
+      action: pick("Sửa lịch hẹn", "Update booking"), actionEn: "Update booking",
     } satisfies Partial<VerificationProgressStep>);
   } else if (sub2) {
     Object.assign(step2, {
-      state: "action", status: pick("Đang hoàn thiện", STATUS_EN.action), statusEn: STATUS_EN.action, tone: "amber",
+      state: "action", tone: "amber",
       note: partner
-        ? pick("Tải hợp đồng với nhà máy đối tác và đề xuất giờ gọi video.", "Upload the partner factory contract and suggest a video call time.")
-        : pick("Đề xuất giờ gọi video hoặc thực địa rồi gửi lịch hẹn.", "Suggest a video call or visit time, then send the booking."),
-      action: pick("Đặt lịch xác minh", "Book verification"),
-      actionEn: "Book verification",
-    } satisfies Partial<VerificationProgressStep>);
-  } else if (scope && request2?.status === "contacted") {
-    Object.assign(step2, {
-      state: "action", status: pick("Đã ghi nhận liên hệ", STATUS_EN.action), statusEn: STATUS_EN.action, tone: "amber",
-      note: partner
-        ? pick("Yêu cầu đối chiếu nhà máy đối tác đã được ghi nhận. Bạn có thể tự nộp hợp đồng.", "Your partner factory request has been noted. You can upload the contract yourself.")
-        : pick("Chúng tôi sẽ liên hệ để lên kế hoạch. Bạn cũng có thể tự đặt lịch ngay.", "We'll contact you to schedule it. You can also book a call now."),
-      action: pick("Đặt lịch xác minh", "Book verification"),
-      actionEn: "Book verification",
+        ? pick("Tải hợp đồng và chọn giờ gọi video để gửi lịch hẹn.", "Upload the contract and pick a call time to send the booking.")
+        : pick("Chọn giờ gọi video hoặc đến nhà máy rồi gửi lịch hẹn.", "Pick a time for a video call or a visit, then send the booking."),
+      action: pick("Gửi lịch hẹn", "Send booking"), actionEn: "Send booking",
     } satisfies Partial<VerificationProgressStep>);
   } else if (scope && request2) {
+    const contacted = request2.status === "contacted";
     Object.assign(step2, {
-      state: "action", status: pick("Đã gửi yêu cầu", STATUS_EN.action), statusEn: STATUS_EN.action, tone: "amber",
-      note: partner
-        ? pick("Yêu cầu đối chiếu nhà máy đối tác đã gửi. Bạn có thể tự nộp hợp đồng.", "Your partner factory request has been sent. You can upload the contract yourself.")
-        : pick("Yêu cầu xác thực nhà máy đã gửi. Bạn có thể tự đặt lịch gọi để làm nhanh hơn.", "Your factory verification request has been sent. You can book a call yourself to speed it up."),
-      action: pick("Đặt lịch xác minh", "Book verification"),
-      actionEn: "Book verification",
+      state: "action", tone: "amber",
+      status: contacted ? pick(...STATUS.contacted) : pick(...STATUS.requested), statusEn: (contacted ? STATUS.contacted : STATUS.requested)[1],
+      note: contacted
+        ? pick("Chúng tôi sẽ gọi để lên kế hoạch. Bạn cũng có thể tự đặt lịch ngay.", "We will call to plan it. You can also book now.")
+        : pick("Bạn có thể tự đặt lịch để làm nhanh hơn.", "You can book a call yourself to speed it up."),
     } satisfies Partial<VerificationProgressStep>);
   }
 
-  /* -------------- Mã level 3: lịch sử giao hàng (hiển thị bước 2) -------------- */
+  /* --------------------- Mã level 3: lịch sử xuất khẩu --------------------- */
   const l3 = latestReview(input.reviews, input.supplierId, 3);
   const sub3 = latestSubmission(submissions, input.supplierId, 3);
   const done3 = countUploaded(sub3 ? items[sub3.id] : undefined, L3_KEYS);
@@ -338,112 +383,81 @@ export function buildVerificationProgress(input: VerificationProgressInput): Ver
     title: pick(STEP_COPY[3].title, STEP_COPY[3].titleEn),
     description: pick(STEP_COPY[3].description, STEP_COPY[3].descriptionEn),
     state: "not_started",
-    status: pick("Chưa bắt đầu", STATUS_EN.not_started),
-    statusEn: STATUS_EN.not_started,
+    status: pick(...STATUS.missing),
+    statusEn: STATUS.missing[1],
     note: pick(
-      "Tải chứng từ phù hợp của một lô đã xuất. Không bắt buộc vận đơn; hồ sơ được kiểm tra thủ công.",
-      "Upload matching documents for one shipped batch. A bill of lading is not required; we'll check the file.",
+      "Tải chứng từ của một lô đã xuất. Không bắt buộc vận đơn. Có thể che thông tin nhạy cảm.",
+      "Upload documents for one shipped batch. A bill of lading is optional. You can hide sensitive details.",
     ),
     metric: done3 ? pick(`Đã tải ${done3} loại chứng từ`, `${done3} document types uploaded`) : pick("Chưa tải chứng từ", "No documents uploaded"),
-    metricEn: done3 ? `${done3} evidence type${done3 === 1 ? "" : "s"} uploaded` : "No evidence uploaded",
-    action: pick("Bắt đầu bước 2", "Start step 2"),
-    actionEn: "Start step 2",
+    metricEn: done3 ? `${done3} document type${done3 === 1 ? "" : "s"} uploaded` : "No documents uploaded",
+    action: pick("Tải chứng từ", "Upload documents"),
+    actionEn: "Upload documents",
     tone: "ink",
   };
 
-  const l3Note = pick(
-    "Có thể che thông tin nhạy cảm, nhưng cần giữ đủ dữ kiện để đối chiếu.",
-    "You can hide sensitive details, but keep enough data for the check.",
-  );
   if (l3?.status === "approved") {
     const approvedOn = shortDate(l3.approved_at);
     Object.assign(step3, {
-      state: "approved", status: pick("Đã duyệt", STATUS_EN.approved), statusEn: STATUS_EN.approved, tone: "emerald",
-      note: pick("Đợt kiểm lịch sử giao hàng của một lô hàng cụ thể đã được duyệt.", "The delivery-history check for that batch has been approved."),
-      metric: approvedOn ? pick(`Duyệt ngày ${approvedOn}`, `Approved ${approvedOn}`) : pick("Duyệt theo đợt kiểm", "Approved after review"),
-      metricEn: approvedOn ? `Approved ${approvedOn}` : "Approved after review",
-      action: pick("Xem bằng chứng", "View evidence"), actionEn: "View evidence",
+      state: "approved", status: pick(...STATUS.approved), statusEn: STATUS.approved[1], tone: "emerald",
+      note: pick("Hồ sơ đang hiện mục Export History Verified.", "Your profile shows Export History Verified."),
+      metric: approvedOn ? pick(`Duyệt ngày ${approvedOn}`, `Approved ${approvedOn}`) : pick("Đã duyệt", "Approved"),
+      metricEn: approvedOn ? `Approved ${approvedOn}` : "Approved",
+      action: pick("Xem chứng từ", "View documents"), actionEn: "View documents",
     } satisfies Partial<VerificationProgressStep>);
-  } else if (sub3?.status === "pending_review") {
+  } else if (sub3?.status === "pending_review" || sub3?.status === "accepted") {
     Object.assign(step3, {
-      state: "reviewing", status: pick("Chờ duyệt", STATUS_EN.reviewing), statusEn: STATUS_EN.reviewing, tone: "amber",
-      note: pick(
-        "Chứng từ đã nộp và đang chờ đối chiếu. Bằng chứng tạm khóa trong lúc xét.",
-        "The documents are in and waiting to be checked. Evidence is locked while the check runs.",
-      ),
-      action: pick("Xem hồ sơ đã nộp", "View submission"), actionEn: "View submission",
+      state: "reviewing", status: pick(...STATUS.reviewing), statusEn: STATUS.reviewing[1], tone: "amber",
+      note: pick("Không cần gửi lại. Chứng từ tạm khóa trong lúc kiểm tra.", "No need to resend. Documents are locked during the check."),
+      action: pick("Xem hồ sơ đã gửi", "View submission"), actionEn: "View submission",
     } satisfies Partial<VerificationProgressStep>);
   } else if (sub3?.status === "returned") {
     Object.assign(step3, {
-      state: "action", status: pick("Cần bổ sung", STATUS_EN.action), statusEn: STATUS_EN.action, tone: "rose",
+      state: "action", status: pick(...STATUS.returned), statusEn: STATUS.returned[1], tone: "rose",
       note: sub3.ai_scanned_at && !sub3.reviewed_by
         ? pick(
-            `${sub3.review_note ? `Ghi chú trước đây: ${sub3.review_note} ` : ""}Bạn có thể nộp lại để được kiểm tra.`,
-            `${sub3.review_note ? `Previous note: ${sub3.review_note} ` : ""}You can submit again for us to check.`,
+            `${sub3.review_note ? `Ghi chú trước: ${sub3.review_note} ` : ""}Bạn có thể gửi lại để kiểm tra.`,
+            `${sub3.review_note ? `Previous note: ${sub3.review_note} ` : ""}You can send it again for a check.`,
           )
-        : sub3.review_note || pick("Cần bổ sung chứng từ giao hàng. Mở cổng xác thực để xem lý do.", "The shipping evidence needs more information. Open the verification portal to see why."),
-      action: pick("Bổ sung chứng từ", "Add shipping evidence"), actionEn: "Add shipping evidence",
-    } satisfies Partial<VerificationProgressStep>);
-  } else if (sub3?.status === "accepted") {
-    Object.assign(step3, {
-      state: "reviewing", status: pick("Đã vào đợt kiểm", STATUS_EN.reviewing), statusEn: STATUS_EN.reviewing, tone: "amber",
-      note: pick("Chứng từ đã vào đợt kiểm và sẽ được đối chiếu với lô hàng đã giao.", "The documents joined a verification round and will be checked against the shipped batch."),
-      action: pick("Xem hồ sơ", "View submission"), actionEn: "View submission",
+        : sub3.review_note || pick("Mở trang xác thực lịch sử xuất khẩu để xem lý do.", "Open export history verification to see why."),
+      action: pick("Bổ sung chứng từ", "Add documents"), actionEn: "Add documents",
     } satisfies Partial<VerificationProgressStep>);
   } else if (sub3) {
     Object.assign(step3, {
-      state: "action", status: pick("Đang hoàn thiện", STATUS_EN.action), statusEn: STATUS_EN.action, tone: "amber",
+      state: "action", tone: "amber",
       note: done3 === 0
-        ? pick(`Tải ít nhất một chứng từ phù hợp. ${l3Note}`, `Upload at least one matching document. ${l3Note}`)
-        : pick(
-            "Đã có chứng từ. Mở cổng để nộp hồ sơ; có thể bổ sung thêm chứng từ liên quan.",
-            "The documents are in. Open the portal to submit them; you can add related documents too.",
-          ),
-      action: done3 === 0 ? pick("Tải chứng từ", "Add shipping evidence") : pick("Nộp hồ sơ chứng từ", "Submit shipping evidence"),
-      actionEn: done3 === 0 ? "Add shipping evidence" : "Submit shipping evidence",
-    } satisfies Partial<VerificationProgressStep>);
-  } else if (request3?.status === "contacted") {
-    Object.assign(step3, {
-      state: "action", status: pick("Đã ghi nhận liên hệ", STATUS_EN.action), statusEn: STATUS_EN.action, tone: "amber",
-      note: pick(
-        "Chúng tôi sẽ liên hệ để lên kế hoạch. Bạn cũng có thể nộp chứng từ ngay.",
-        "We'll contact you to schedule it. You can also upload documents now.",
-      ),
-      action: pick("Nộp chứng từ", "Submit shipping evidence"), actionEn: "Add shipping evidence",
+        ? pick("Tải ít nhất một chứng từ của lô hàng.", "Upload at least one document for the batch.")
+        : pick("Đã có chứng từ. Bấm gửi để được kiểm tra.", "Documents are in. Send them for a check."),
+      action: done3 === 0 ? pick("Tải chứng từ", "Upload documents") : pick("Gửi chứng từ", "Send documents"),
+      actionEn: done3 === 0 ? "Upload documents" : "Send documents",
     } satisfies Partial<VerificationProgressStep>);
   } else if (request3) {
+    const contacted = request3.status === "contacted";
     Object.assign(step3, {
-      state: "action", status: pick("Đã gửi yêu cầu", STATUS_EN.action), statusEn: STATUS_EN.action, tone: "amber",
-      note: pick(
-        "Yêu cầu đối chiếu lịch sử giao hàng đã gửi. Bạn có thể tự nộp chứng từ để được xét song song.",
-        "Your delivery-history request has been sent. You can upload the documents so both checks run in parallel.",
-      ),
-      action: pick("Nộp chứng từ", "Submit shipping evidence"), actionEn: "Add shipping evidence",
+      state: "action", tone: "amber",
+      status: contacted ? pick(...STATUS.contacted) : pick(...STATUS.requested), statusEn: (contacted ? STATUS.contacted : STATUS.requested)[1],
+      note: contacted
+        ? pick("Chúng tôi sẽ gọi để lên kế hoạch. Bạn cũng có thể tải chứng từ ngay.", "We will call to plan it. You can also upload documents now.")
+        : pick("Bạn có thể tự tải chứng từ để làm nhanh hơn.", "You can upload the documents yourself to speed it up."),
     } satisfies Partial<VerificationProgressStep>);
   }
 
-  // Thứ tự hiển thị 11/2026: giấy tờ, lịch sử xuất khẩu (bước 2), nhà máy (bước 3). Mã level giữ nguyên.
+  // Thứ tự hiển thị: doanh nghiệp, lịch sử xuất khẩu, nhà máy. Mã level giữ nguyên.
   const steps = [step1, step3, step2];
+  const certificate = buildCertificateRow(input, pick);
   const approvedCount = steps.filter((step) => step.state === "approved").length;
   const current = steps.find((step) => step.state !== "approved") ?? null;
   const percent = Math.round((approvedCount / steps.length) * 100);
+  const haveCount = approvedCount + (certificate?.state === "approved" ? 1 : 0);
+  const total = steps.length + (certificate ? 1 : 0);
 
   const headline = !current
-    ? pick(
-        "Đủ ba bước xác minh. Hồ sơ của bạn đang ở trạng thái đầy đủ nhất.",
-        "All three verification steps are done. Your profile is as complete as it gets.",
-      )
+    ? pick("Bạn đã có đủ các mục xác thực.", "All verifications are done.")
     : current.state === "reviewing"
-      ? pick(
-          `Bước ${displayLevel(current.level)} · ${current.title} đang chờ duyệt. Không cần nộp lại; kết quả sẽ hiện ngay tại đây.`,
-          `Step ${displayLevel(current.level)} · ${current.title} is under review. No need to resubmit; the result shows up right here.`,
-        )
+      ? pick(`${current.title}: đang kiểm tra. Kết quả sẽ hiện ở đây.`, `${current.title} is in review. The result will show here.`)
       : current.state === "action"
-        ? pick(
-            `Bước ${displayLevel(current.level)} · ${current.title} đang chờ bạn xử lý.`,
-            `Step ${displayLevel(current.level)} · ${current.title} is waiting for you.`,
-          )
-        : pick(`Bước tiếp theo: ${current.title}.`, `Next step: ${current.title}.`);
+        ? pick(`${current.title}: chờ bạn làm tiếp.`, `${current.title} is waiting for you.`)
+        : pick(`Việc tiếp theo: ${current.title}.`, `Next: ${current.title}.`);
 
-  return { steps, approvedCount, currentLevel: current?.level ?? null, percent, headline };
+  return { steps, certificate, approvedCount, haveCount, total, currentLevel: current?.level ?? null, percent, headline };
 }

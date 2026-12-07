@@ -20,7 +20,7 @@ function when(value: string | null | undefined, intl: string) {
  *
  * Từ 21/10/2026 ảnh chụp bằng điện thoại là đủ, không bắt buộc ảnh gốc: người dùng có
  * thể chọn ảnh từ thư viện, kể cả ảnh đã gửi qua Zalo. Điều bắt buộc duy nhất là 3 mục
- * 🔖 phải có tờ mã xác minh trong khung hình.
+ * 🔖 phải có tờ mã xác thực trong khung hình.
  */
 export function SubmissionItemCard({ spec, level, partner = false, rows, submissionId, editable, paused, gps, codeIssued, onChanged, onBusyChange, copy, intl }: {
   spec: PortalItemSpec;

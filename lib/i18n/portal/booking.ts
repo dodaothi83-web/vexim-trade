@@ -1,7 +1,7 @@
 import type { Locale } from "../config";
 
 /**
- * Trang đặt lịch xác minh nhà máy (L2) trên cổng nhà cung cấp, từ 11/2026.
+ * Trang đặt lịch xác thực nhà máy (L2) trên cổng nhà cung cấp, từ 11/2026.
  * `en` là bản gốc; `vi` thiếu khoá là lỗi biên dịch.
  */
 export const en = {
@@ -85,12 +85,12 @@ export const en = {
 export type BookingMessages = typeof en;
 
 const vi: BookingMessages = {
-  formTitle: "Đặt lịch xác minh nhà máy",
+  formTitle: "Đặt lịch xác thực nhà máy",
   formSub: "Chúng tôi sẽ liên hệ để chốt giờ. Cuộc gọi khoảng 20–40 phút.",
-  method: "Bạn muốn xác minh bằng cách nào?",
+  method: "Bạn muốn xác thực bằng cách nào?",
   methodVideo: "Gọi video trực tiếp (Zalo, Google Meet hoặc Zoom)",
   methodOnSite: "Kiểm tra trực tiếp tại nhà máy",
-  partnerVideoOnly: "Nhà máy đối tác được xác minh qua cuộc gọi video từ chính nhà máy đó.",
+  partnerVideoOnly: "Nhà máy đối tác được xác thực qua cuộc gọi video từ chính nhà máy đó.",
   contactName: "Người tham gia cuộc gọi",
   contactRole: "Chức vụ",
   contactPhone: "Điện thoại / Zalo",
@@ -136,8 +136,8 @@ const vi: BookingMessages = {
   },
   scheduledAt: "Giờ đã chốt: {time}",
   reviewNote: "Lời nhắn: {note}",
-  approvedTitle: "Đã duyệt xác minh nhà máy",
-  approvedBody: "{name} đã xác minh qua {method} ngày {date}. Người mua đã đăng nhập tải được báo cáo {code}.",
+  approvedTitle: "Đã duyệt xác thực nhà máy",
+  approvedBody: "{name} đã xác thực qua {method} ngày {date}. Người mua đã đăng nhập tải được báo cáo {code}.",
   inReviewBody: "Kết quả đang được ghi nhận. Bạn sẽ nhận email khi được duyệt.",
   rebook: "Đặt lịch lại",
   oldFlowNote: "Bộ ảnh và tờ mã không còn dùng. Ảnh bạn đã tải trước đây vẫn được lưu riêng tư.",

@@ -1,13 +1,13 @@
 import { Check, ShieldCheck } from "lucide-react";
 
 /**
- * Khối "Bạn nhận được gì" dùng chung cho cả ba bước xác minh.
+ * Khối "Bạn nhận được gì" dùng chung cho các mục xác thực.
  *
  * Đặt trong cột hẹp bên cạnh nội dung, cùng chỗ với các thẻ tóm tắt, để nhà cung
  * cấp đọc được giá trị mà không phải cuộn qua biểu mẫu. Chỉ nói những gì người mua
- * nhìn thấy và những gì đang chạy trong code: huy hiệu theo từng mức, cách đọc
- * từng mức, tầng xếp hạng theo số cấp đã duyệt, bộ lọc của người mua, nhận xét đã
- * duyệt. Không hứa đơn hàng, không nói nhân viên sẽ giới thiệu nhà cung cấp.
+ * nhìn thấy và những gì đang chạy trong code: tên mục trên hồ sơ, bộ lọc của người
+ * mua, báo cáo tải được. Xác thực không ảnh hưởng xếp hạng (12/2026), nên không hứa
+ * thứ hạng, không hứa đơn hàng, không nói nhân viên sẽ giới thiệu nhà cung cấp.
  */
 export function VerificationBenefits({ items, title }: { items: readonly string[]; title: string }) {
   return <section aria-labelledby="benefits-title" className="rounded-2xl border border-brand-100 bg-brand-50/60 p-4">

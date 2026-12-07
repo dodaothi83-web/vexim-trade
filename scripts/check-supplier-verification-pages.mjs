@@ -28,8 +28,7 @@ assert.doesNotMatch(factory + exportPage, /#level-[23]/, 'Hai trang không còn 
 
 const chooser = read('app/supplier/portal/verification/page.tsx');
 assert.match(chooser, /supplierPortalAccess\(\)/, 'Bảng chọn cấp vẫn kiểm quyền như cổng');
-assert.match(chooser, /\/supplier\/portal\/verification\/factory/, 'Bảng chọn dẫn sang trang L2');
-assert.match(chooser, /\/supplier\/portal\/verification\/export/, 'Bảng chọn dẫn sang trang L3');
+assert.match(chooser, /progress\.steps\.map[\s\S]*href=\{step\.href\}/, 'Danh sách dẫn tới trang riêng của từng mục');
 assert.doesNotMatch(chooser, /VerificationSubmissionPanel|SupplierPortalUpload|buildPortalSubmission/,
   'Bảng chọn cấp không nhúng biểu mẫu nộp bằng chứng');
 
@@ -51,7 +50,7 @@ assert.match(levelPage, /level\.loadErrorTitle/, 'Thiếu bảng có màn hình 
 assert.match(portalCopy.vi.verification.level.loadErrorBody, /không phải lỗi tài khoản của bạn/, 'Câu báo lỗi nói rõ lỗi phía Vexim');
 assert.match(portalCopy.en.verification.level.loadErrorBody, /not a problem with your account/i, 'Câu báo lỗi có bản tiếng Anh');
 assert.match(levelPage, /level\.unavailable/, 'Hồ sơ rỗng cũng có câu báo');
-assert.match(portalCopy.vi.verification.level.unavailable, /Chưa mở được hồ sơ xác minh này/, 'Câu báo hồ sơ rỗng nằm trong từ điển');
+assert.match(portalCopy.vi.verification.level.unavailable, /Chưa mở được hồ sơ xác thực này/, 'Câu báo hồ sơ rỗng nằm trong từ điển');
 
 // Tab chuyển bước: ba bước dùng chung một dải tab, đánh dấu bước đang mở, mỗi bước
 // vẫn là một trang riêng.
@@ -63,9 +62,9 @@ for (const step of ['/supplier/portal/documents', '/supplier/portal/verification
   assert.ok(levelTabs.includes(step), `Tab dẫn tới ${step}`);
 // Nhãn tab và hướng dẫn nằm trong từ điển (giai đoạn 2, cụm 4); trang chỉ nối chuỗi.
 const viTabs = loadPortalDictionary().vi.verification.tabs;
-assert.match(levelTabs, /fill\(copy\.step, \{ level: displayLevel\(step\.level\) \}\)/, 'Mỗi tab ghi rõ bước mấy trên ba');
+assert.doesNotMatch(levelTabs, /copy\.step|displayLevel/, 'Tab không đánh số bước: các mục xác thực độc lập');
 assert.match(levelTabs, /active \? copy\.current : copy\.open/, 'Tab nói rõ bước đang mở');
-assert.match(viTabs.step, /Bước \{level\}\/3/, 'Câu đánh số bước nằm trong từ điển');
+assert.equal(viTabs.step, undefined, 'Không còn câu đánh số bước');
 assert.equal(viTabs.current, 'Đang mở', 'Nhãn bước đang mở nằm trong từ điển');
 const viLevelCopy = loadPortalDictionary().vi.verification.level;
 for (const text of ['Đề xuất giờ gọi', 'Tham gia cuộc gọi tại nhà máy', 'Chọn một lô hàng'])

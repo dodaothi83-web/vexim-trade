@@ -195,7 +195,7 @@ export default async function SupplierBoostPage() {
   </>;
 }
 
-/** Điều kiện xác minh của gói đẩy. `gate` null: chỉ nêu điều kiện, không nói bạn thiếu gì. */
+/** Điều kiện xác thực của gói đẩy. `gate` null: chỉ nêu điều kiện, không nói bạn thiếu gì. */
 function EligibilityNotice({ copy, gate }: {
   copy: Awaited<ReturnType<typeof getPortalMessages>>["m"]["boost"]["eligibility"];
   gate: Exclude<SponsoredVerificationGate, "ok"> | null;

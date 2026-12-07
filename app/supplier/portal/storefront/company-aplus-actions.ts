@@ -29,7 +29,7 @@ type Messages = Awaited<ReturnType<typeof getPortalMessages>>["m"];
 /**
  * A+ doanh nghiệp trên trang nhà cung cấp (gói có trang cao cấp): cùng khối, cùng luồng viết tiếng
  * Việt và dịch khi lưu như A+ sản phẩm. Danh tính và quyền gói lấy từ phiên đăng nhập; lưu là hiện
- * ngay dưới mục About (Vexim gỡ được khối vi phạm trong CRM). Phần xác minh, chứng nhận, điều kiện
+ * ngay dưới mục About (Vexim gỡ được khối vi phạm trong CRM). Phần xác thực, chứng nhận, điều kiện
  * giao dịch không nằm trong nội dung này.
  */
 async function context() {

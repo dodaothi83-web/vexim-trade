@@ -23,7 +23,7 @@ const join = (value: (string | null | undefined)[] | undefined) => (value ?? [])
 const vi = (value: Record<string, string> | undefined) => value?.vi || value?.en || "";
 
 /**
- * Hồ sơ doanh nghiệp: dữ liệu nhà cung cấp đã khai, tình trạng từng cấp xác minh và
+ * Hồ sơ doanh nghiệp: dữ liệu nhà cung cấp đã khai, tình trạng từng cấp xác thực và
  * thông tin liên hệ. Website lên trang người mua khi hồ sơ công khai; email, điện thoại
  * và thông tin liên hệ còn lại vẫn riêng tư.
  *

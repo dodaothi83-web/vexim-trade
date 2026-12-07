@@ -121,7 +121,7 @@ const formSections = (copy: EditorCopy) => [
 ] as const;
 
 // Chứng nhận không khai ở đây: hồ sơ Giấy tờ L1 là nguồn duy nhất (AI quét đơn vị đứng tên
-// và ngày hết hạn), nên sản phẩm không có ô tự khai để tránh tạo cảm giác được xác minh.
+// và ngày hết hạn), nên sản phẩm không có ô tự khai để tránh tạo cảm giác được xác thực.
 
 /** Nhóm trường hiển thị ở mục xem lại để NCC đọc lại đúng những gì đã nhập. */
 const reviewCommercial = (copy: EditorCopy) => [

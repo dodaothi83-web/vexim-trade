@@ -24,7 +24,7 @@ export async function generateMetadata() {
 }
 
 /**
- * L2 từ 11/2026: nhà cung cấp ĐẶT LỊCH xác minh qua cuộc gọi video (hoặc thực địa).
+ * L2 từ 11/2026: nhà cung cấp ĐẶT LỊCH xác thực qua cuộc gọi video (hoặc thực địa).
  * Không còn bộ 9 ảnh tự chụp hay tờ mã. Đường dẫn giữ nguyên để link cũ vẫn mở được.
  */
 export default async function SupplierFactoryVerificationPage() {

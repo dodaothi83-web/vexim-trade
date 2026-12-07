@@ -202,7 +202,7 @@ for (const [name, input] of Object.entries(scenarios)) {
   }
 }
 // Mặc định vẫn là tiếng Việt: trang chưa chuyển không được đổi tiếng.
-assert.match(buildVerificationProgress(base).headline, /Bước tiếp theo/, "Mặc định giữ tiếng Việt");
+assert.match(buildVerificationProgress(base).headline, /Việc tiếp theo/, "Mặc định giữ tiếng Việt");
 
 /* 3b. Cụm 2: ngôn ngữ phải chảy tới tận biểu mẫu và thông báo của server action. */
 assert.match(

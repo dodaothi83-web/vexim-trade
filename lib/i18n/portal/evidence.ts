@@ -1,7 +1,7 @@
 /**
- * Chuỗi mô tả bằng chứng của cổng nhà cung cấp (L2/L3).
+ * Chuỗi mô tả bằng chứng của cổng nhà cung cấp (nhà máy, xuất khẩu).
  *
- * Đây là những câu **hệ thống tự viết** — thiếu mục nào, mã xác minh quá hạn, cảnh báo
+ * Đây là những câu **hệ thống tự viết** — thiếu mục nào, mã xác thực quá hạn, cảnh báo
  * đọc từ EXIF/GPS của ảnh vừa tải — nên phải đổi theo ngôn ngữ đang chọn. Lý do trả hồ sơ
  * và ghi chú của nhân viên vẫn là văn bản con người gõ, không nằm ở đây.
  *
@@ -71,7 +71,7 @@ const en = {
     },
   },
   draft: {
-    scopeMissing: "The company file has no supplier type yet. Contact us to update it before opening L3.",
+    scopeMissing: "Your profile has no supplier type yet. Contact us to set it before factory verification.",
     partnerNoCode: "A partner factory file does not need a factory photo code.",
     codeNotAllowed: "The file was submitted or reviewed; a new code cannot be issued.",
     codeRace: "The file just changed or was submitted. Reload the page to check.",
@@ -82,9 +82,9 @@ const en = {
     partnerNameLocked: "The file was submitted or reviewed; the partner factory name cannot be changed.",
   },
   submit: {
-    scopeUnknown: "The company type is unclear or has changed. Contact us to check the L3 file again.",
+    scopeUnknown: "Your supplier type is unclear or has changed. Contact us to check the factory file again.",
     manualNoAiPartner: "We check the partner contract; AI does not scan it.",
-    manualNoAiExport: "We check L2 documents; AI does not scan them.",
+    manualNoAiExport: "We check export documents by hand. AI does not scan them.",
     lockedReload: "The file was submitted or reviewed. Reload the page to see its status.",
     needContract: "Upload the contract with the partner factory before submitting.",
     needExportEvidence: "Upload at least one export document before submitting.",
@@ -171,13 +171,13 @@ const vi: EvidenceMessages = {
     anyExportEvidence: "Ít nhất một chứng từ xuất khẩu",
   },
   readiness: {
-    noCode: "Chưa tạo mã xác minh. Bấm “Tạo mã xác minh”, in/viết tay mã lên giấy rồi chụp cùng các ảnh có đánh dấu 🔖.", // copy-allow — câu gốc, giữ nguyên
-    codeExpired: "Mã xác minh đã quá {hours} giờ. Hãy tạo mã mới và chụp lại các ảnh 🔖.",
+    noCode: "Chưa tạo mã xác thực. Bấm “Tạo mã xác thực”, in/viết tay mã lên giấy rồi chụp cùng các ảnh có đánh dấu 🔖.", // copy-allow — câu gốc, giữ nguyên
+    codeExpired: "Mã xác thực đã quá {hours} giờ. Hãy tạo mã mới và chụp lại các ảnh 🔖.",
     codeIssuedUnknown: "Không xác định được thời điểm phát hành mã. Hãy tạo mã mới và chụp lại các ảnh 🔖.",
     partnerNameMissing: "Chưa khai tên nhà máy đối tác ghi trên hợp đồng.",
     missingItems: "Còn thiếu {count} mục bắt buộc: {list}.",
     noEvidence: "Chưa có bằng chứng nào được tải lên.",
-    codeProblems: "Tờ mã xác minh chưa đúng ở: {list}. In hoặc chép tờ mã ra giấy, đặt cạnh cảnh rồi chụp lại; mã trong ảnh phải khớp mã {code}.", // copy-allow — câu gốc, giữ nguyên
+    codeProblems: "Tờ mã xác thực chưa đúng ở: {list}. In hoặc chép tờ mã ra giấy, đặt cạnh cảnh rồi chụp lại; mã trong ảnh phải khớp mã {code}.", // copy-allow — câu gốc, giữ nguyên
     aiWarningPrefix: "AI lưu ý · ",
   },
   findings: {
@@ -204,7 +204,7 @@ const vi: EvidenceMessages = {
     kindFile: "tệp",
     savedFile: "Đã tải bằng chứng.",
     wrongItem: "Mục bằng chứng không thuộc hồ sơ hoặc phạm vi của bạn.",
-    dbFailed: "Hệ thống chưa lưu được bằng chứng lúc này. Lỗi đã được ghi nhận — bạn thử lại sau ít phút.",
+    dbFailed: "Hệ thống chưa lưu được bằng chứng. Bạn thử lại sau ít phút.",
     saveFailed: "Không lưu được tệp.",
     noFilePhoto: "Thiếu tệp ảnh.",
     noFileDoc: "Thiếu tệp bằng chứng.",
@@ -214,7 +214,7 @@ const vi: EvidenceMessages = {
     tooLargeBody: "Tệp quá lớn.",
     locked: "Hồ sơ đã nộp/đã xét; không thể tải thêm bằng chứng.",
     itemMax: "Mỗi mục giữ tối đa {max} tệp. Hãy xóa một tệp trước khi tải thêm.",
-    codeMissingDetail: "Mục này cần tờ mã xác minh nhưng hồ sơ chưa phát hành mã. Bấm “Tạo mã xác minh”, tải tờ mã về rồi chụp lại.",
+    codeMissingDetail: "Mục này cần tờ mã xác thực nhưng hồ sơ chưa phát hành mã. Bấm “Tạo mã xác thực”, tải tờ mã về rồi chụp lại.",
     errors: {
       partnerContractRequired: "Hãy tải hợp đồng với nhà máy đối tác trước khi nộp.",
       scopeTypeMismatch: "Loại hình doanh nghiệp chưa rõ hoặc đã thay đổi. Liên hệ hỗ trợ để kiểm tra lại hồ sơ.",
@@ -222,7 +222,7 @@ const vi: EvidenceMessages = {
       partnerKeyMismatch: "Mục bằng chứng không đúng với phạm vi hồ sơ.",
       factoryLocked: "Hồ sơ đang chờ xét hoặc đã được nhận; không thể thay đổi ảnh.",
       photosRequired: "Hồ sơ đã thay đổi. Hãy kiểm tra đủ 9 ảnh trước khi nộp.",
-      codeRequired: "Hãy kiểm tra mã xác minh còn hiệu lực và 3 ảnh có tờ mã.",
+      codeRequired: "Hãy kiểm tra mã xác thực còn hiệu lực và 3 ảnh có tờ mã.",
       itemInvalid: "Ảnh không thuộc đúng hồ sơ hoặc mục yêu cầu.",
       l3Locked: "Hồ sơ đang chờ xét hoặc đã được nhận; không thể thay đổi chứng từ.",
       l3Limit: "Mỗi mục giữ tối đa 3 tệp. Hãy xóa một tệp trước khi tải thêm.",
@@ -230,7 +230,7 @@ const vi: EvidenceMessages = {
     },
   },
   draft: {
-    scopeMissing: "Hồ sơ chưa có loại hình nhà cung cấp. Liên hệ hỗ trợ để cập nhật trước khi mở L3.",
+    scopeMissing: "Hồ sơ chưa có loại hình nhà cung cấp. Liên hệ hỗ trợ để cập nhật trước khi xác thực nhà máy.",
     partnerNoCode: "Hồ sơ đối tác không cần mã ảnh nhà máy.",
     codeNotAllowed: "Hồ sơ đã nộp hoặc đã xét; không thể phát hành mã mới.",
     codeRace: "Hồ sơ vừa thay đổi hoặc đã nộp. Hãy tải lại trang để kiểm tra.",
@@ -241,9 +241,9 @@ const vi: EvidenceMessages = {
     partnerNameLocked: "Hồ sơ đã nộp hoặc đã xét; không sửa được tên nhà máy đối tác.",
   },
   submit: {
-    scopeUnknown: "Loại hình doanh nghiệp chưa rõ hoặc đã thay đổi. Liên hệ hỗ trợ để kiểm tra lại hồ sơ L3.",
+    scopeUnknown: "Loại hình doanh nghiệp chưa rõ hoặc đã thay đổi. Liên hệ hỗ trợ để kiểm tra lại hồ sơ nhà máy.",
     manualNoAiPartner: "Hợp đồng đối tác được kiểm tra thủ công, không quét bằng AI.",
-    manualNoAiExport: "Chứng từ L2 được kiểm tra thủ công, không quét bằng AI.",
+    manualNoAiExport: "Chứng từ xuất khẩu được kiểm tra thủ công, không quét bằng AI.",
     lockedReload: "Hồ sơ đã nộp hoặc đã xét. Hãy tải lại trang để xem trạng thái.",
     needContract: "Hãy tải hợp đồng với nhà máy đối tác trước khi nộp.",
     needExportEvidence: "Hãy tải ít nhất một chứng từ xuất khẩu trước khi nộp.",
@@ -251,7 +251,7 @@ const vi: EvidenceMessages = {
     submittedPartner: "Đã nộp hồ sơ. Hợp đồng sẽ được đối chiếu và phản hồi trên cổng.",
     submitted: "Đã nộp hồ sơ. Kết quả sẽ được phản hồi trên cổng.",
     submittedExport: "Đã nộp hồ sơ. Chứng từ sẽ được kiểm tra và phản hồi trên cổng.",
-    blocked: "Chưa nộp được: hồ sơ còn thiếu mục bắt buộc hoặc thiếu mã xác minh.",
+    blocked: "Chưa nộp được: hồ sơ còn thiếu mục bắt buộc hoặc thiếu mã xác thực.",
     changedRetry: "Hồ sơ vừa thay đổi. Hãy tải lại trang, kiểm tra rồi thử lại.",
     aiSaveFailed: "Hồ sơ đã được gửi. Chưa lưu được kết quả AI; hồ sơ vẫn được đối chiếu thủ công.",
     aiStale: "Hồ sơ đã được gửi. Kết quả AI từ lần trước có thể không khớp ảnh hiện tại; hồ sơ vẫn được đối chiếu thủ công.",
@@ -266,7 +266,7 @@ const vi: EvidenceMessages = {
     unreadable: "AI chưa đọc được bằng chứng. Hồ sơ vẫn được lưu; thử quét lại sau.",
     notScanned: "AI chưa quét được ảnh này; ảnh sẽ được kiểm tra thủ công.",
     codeMismatch: "AI đọc được “{code}” nhưng không khớp mã hệ thống phát hành.",
-    codeAbsent: "AI không thấy tờ giấy viết tay mã xác minh trong ảnh bắt buộc.",
+    codeAbsent: "AI không thấy tờ giấy viết tay mã xác thực trong ảnh bắt buộc.",
     noAccessScan: "Không mở được hồ sơ hoặc bạn không có quyền quét.",
     scanLocked: "Hồ sơ đang chờ xét duyệt hoặc đã được nhận; không thể thay đổi.",
     tooManySubmits: "Bạn đã nộp quá nhiều lần. Hãy thử lại sau khoảng {minutes} phút.",
@@ -306,12 +306,12 @@ const vi: EvidenceMessages = {
     editedSoftware: "Dữ liệu ảnh ghi phần mềm chỉnh sửa: {software}. Chỉ để người duyệt lưu ý.",
     sharedViaApp: "Dữ liệu ảnh ghi ứng dụng chat/mạng xã hội: {software}. Không ảnh hưởng việc nộp.",
     noGps: "Ảnh không kèm toạ độ. Không sao, chỉ là ảnh không tự chứng minh được vị trí.",
-    gpsOutsideVn: "GPS EXIF {lat},{lng} ngoài phạm vi Việt Nam — kiểm tra lại cơ sở.",
+    gpsOutsideVn: "GPS EXIF {lat},{lng} nằm ngoài Việt Nam. Kiểm tra lại địa điểm.",
     gpsMismatch: "GPS trong ảnh lệch vị trí trình duyệt {gap} m (chênh > {tolerance} m).",
     noCaptureTime: "Không đọc được thời điểm chụp từ EXIF; chỉ có thời điểm tải lên.",
     notDaylight: "Ảnh chụp lúc {time}, ngoài khung 06:00–18:00. Chỉ là ghi chú.",
     beforeCode: "Dữ liệu ảnh cho thấy chụp trước khi phát hành mã ({time}). Người duyệt sẽ xem lại tờ mã trong ảnh.",
-    lowResolution: "Ảnh chỉ {width}×{height}px — khó đối chiếu biển tên/nhãn mác.",
+    lowResolution: "Ảnh chỉ {width}×{height}px, khó đọc biển tên và nhãn mác.",
   },
 };
 

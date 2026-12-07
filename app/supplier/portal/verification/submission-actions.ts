@@ -36,7 +36,7 @@ const L2_CODE_RETIRED = true;
 export interface SubmissionActionResult {
   ok: boolean;
   message: string;
-  /** Mã xác minh vừa phát hành (chỉ trả cho đúng chủ hồ sơ). */
+  /** Mã xác thực vừa phát hành (chỉ trả cho đúng chủ hồ sơ). */
   code?: string;
   href?: string;
 }
@@ -50,7 +50,7 @@ function revalidate(submissionId: string) {
 }
 
 /**
- * Phát hành mã xác minh cho hồ sơ L2. NCC in/viết tay mã này lên giấy và
+ * Phát hành mã xác thực cho hồ sơ L2. NCC in/viết tay mã này lên giấy và
  * chụp cùng 3 ảnh có đánh dấu 🔖. Mã sinh ở server, có hạn dùng và ghi audit.
  */
 export async function issueSubmissionCodeAction(form: FormData): Promise<SubmissionActionResult> {
@@ -83,7 +83,7 @@ export async function issueSubmissionCodeAction(form: FormData): Promise<Submiss
   }
 }
 
-/** Lưu thông tin lô hàng L3 do NCC tự khai (supplier-stated, chưa xác minh). */
+/** Lưu thông tin lô hàng L3 do NCC tự khai (supplier-stated, chưa xác thực). */
 export async function saveShipmentAction(form: FormData): Promise<SubmissionActionResult> {
   const copy = await actionCopy();
   const id = String(form.get("submission_id") ?? "");

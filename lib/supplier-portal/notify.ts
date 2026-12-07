@@ -34,7 +34,7 @@ export async function notifySupplierRegistration(supplier: Supplier, requested: 
   const title = `Nhà cung cấp tự đăng ký: ${supplier.name}`;
   const body = `<p>Nhà cung cấp vừa nộp hồ sơ tự khai (giấy tờ bước đầu nếu đã tải). <strong>Tài khoản chưa được Vexim xác nhận sử dụng cổng; chưa có đánh giá nào được tự động duyệt.</strong></p>
     <p>Doanh nghiệp: ${escapeHtml(supplier.name)}<br/>Liên hệ: ${escapeHtml(supplier.contact_name ?? "-")}, ${escapeHtml(supplier.email ?? "-")}, ${escapeHtml(supplier.phone ?? "-")}</p>
-    <p>Yêu cầu Vexim liên hệ để xác minh thêm: <strong>${escapeHtml(choices.join(", ") || "Không chọn")}</strong>.
+    <p>Yêu cầu Vexim liên hệ để xác thực thêm: <strong>${escapeHtml(choices.join(", ") || "Không chọn")}</strong>.
     Nếu có yêu cầu, nhân sự kiểm duyệt vui lòng liên hệ sớm để lên kế hoạch và tự tải bằng chứng vào đúng đợt kiểm.</p>
     <p>Chuyên viên kiểm tra hồ sơ gốc/ảnh, sửa checklist thủ công, nộp và người có quyền duyệt mới xác nhận. AI chỉ gợi ý.</p>
     <p><a href="${url}">Mở hồ sơ nhà cung cấp trong CRM</a></p>`;
@@ -83,15 +83,15 @@ export async function notifySupplierAccountWelcome(input: { email: string; provi
     const signIn = input.provider === "google" ? "đăng nhập bằng Google" : "đăng nhập bằng email và mật khẩu bạn vừa tạo";
     const body = `<p>Tài khoản nhà cung cấp của bạn đã được tạo với email <strong>${escapeHtml(email)}</strong>.</p>
     <p>Việc tiếp theo: ${signIn}, rồi điền hồ sơ doanh nghiệp và tải giấy đăng ký kinh doanh. Việc này mất khoảng 5 phút.</p>
-    <p>Vexim xác minh hồ sơ trong 1 ngày làm việc. Sau khi được duyệt, bạn đăng sản phẩm và nhận yêu cầu báo giá.</p>
+    <p>Vexim xác thực hồ sơ trong 1 ngày làm việc. Sau khi được duyệt, bạn đăng sản phẩm và nhận yêu cầu báo giá.</p>
     <p><a href="${url}">Hoàn thiện hồ sơ doanh nghiệp</a></p>
     <p>Nếu bạn không tạo tài khoản này, hãy bỏ qua thư này.</p>`;
     const text = [title, `Tài khoản nhà cung cấp của bạn đã được tạo với email ${email}.`,
       `Việc tiếp theo: ${signIn}, rồi điền hồ sơ doanh nghiệp và tải giấy đăng ký kinh doanh.`,
-      "Vexim xác minh hồ sơ trong 1 ngày làm việc.", `Hoàn thiện hồ sơ doanh nghiệp: ${url}`,
+      "Vexim xác thực hồ sơ trong 1 ngày làm việc.", `Hoàn thiện hồ sơ doanh nghiệp: ${url}`,
       "Nếu bạn không tạo tài khoản này, hãy bỏ qua thư này."].join("\n");
     const result = await transport({ to: [email], from: SERVICE_FROM_ADDRESS, subject: title,
-      html: wrapPlainEmail({ title, body, preheader: "Điền hồ sơ doanh nghiệp để Vexim xác minh trong 1 ngày làm việc." }), text });
+      html: wrapPlainEmail({ title, body, preheader: "Điền hồ sơ doanh nghiệp để Vexim xác thực trong 1 ngày làm việc." }), text });
     return result.ok ? result.status : "failed";
   } catch (error) { console.error("[supplier-notify] welcome", error); return "failed"; }
 }
@@ -200,10 +200,10 @@ export async function notifyStaffSupplierSubmission(supplierId: string, level: 2
       .map((u) => u.email.trim().toLowerCase()).filter(Boolean))];
     if (!recipients.length) return "failed";
     const supplier = await store.getSupplier(supplierId);
-    const label = level === 2 ? scope === "partner_contract" ? "lịch hẹn xác minh nhà máy đối tác (kèm hợp đồng)" : "lịch hẹn xác minh nhà máy" : "hồ sơ lịch sử giao hàng";
+    const label = level === 2 ? scope === "partner_contract" ? "lịch hẹn xác thực nhà máy đối tác (kèm hợp đồng)" : "lịch hẹn xác thực nhà máy" : "hồ sơ lịch sử giao hàng";
     const url = `${notificationOrigin()}/crm/verifications/submissions`;
     const title = level === 2
-      ? `Lịch hẹn xác minh nhà máy chờ chốt giờ: ${supplier?.name ?? "nhà cung cấp"}`
+      ? `Lịch hẹn xác thực nhà máy chờ chốt giờ: ${supplier?.name ?? "nhà cung cấp"}`
       : `Hồ sơ nhà cung cấp tự gửi chờ đối chiếu: ${supplier?.name ?? "nhà cung cấp"}`;
     const body = `<p>${escapeHtml(supplier?.name ?? "nhà cung cấp")} vừa nộp ${escapeHtml(label)}. <strong>Chưa duyệt và chưa công khai.</strong></p>
     <p>${level === 2 ? "Liên hệ nhà cung cấp để chốt một khung giờ, rồi mở lịch hẹn để tạo đợt kiểm qua cuộc gọi." : "Mở hồ sơ và tự kiểm tra chứng từ, căn cứ xuất khẩu và vai trò của doanh nghiệp."}</p>
@@ -404,7 +404,7 @@ export async function notifySupplierDecision(input: {
     if (!recipients.length) return "failed";
     const name = (input.name || "Hồ sơ").replace(/[\r\n]/g, " ").slice(0, 140);
     const config: Record<SupplierDecision, { title: string; explanation: string; path: string; showNote?: boolean; noteLabel?: string; cta?: string }> = {
-      onboarding_approved: { title: "Đã mở quyền sử dụng cổng nhà cung cấp", explanation: "Tài khoản đã được chấp thuận. Các đánh giá xác minh, sản phẩm và việc công khai hồ sơ vẫn cần quyết định riêng.", path: "/supplier/portal" },
+      onboarding_approved: { title: "Đã mở quyền sử dụng cổng nhà cung cấp", explanation: "Tài khoản đã được chấp thuận. Các đánh giá xác thực, sản phẩm và việc công khai hồ sơ vẫn cần quyết định riêng.", path: "/supplier/portal" },
       onboarding_changes_requested: { title: "Vui lòng bổ sung hồ sơ doanh nghiệp", explanation: "Hồ sơ đã được xem và cần bổ sung trước khi mở quyền cổng.", path: "/supplier/portal", showNote: true },
       product_approved: { title: `Sản phẩm đã đăng: ${name}`, explanation: "Sản phẩm đã được đăng và hiển thị cho người mua. Bạn có thể quản lý thông tin và hình ảnh trên cổng nhà cung cấp.", path: `/supplier/portal/products/${encodeURIComponent(input.entityId || "")}` },
       product_changes_requested: { title: `Sản phẩm cần chỉnh sửa: ${name}`, explanation: "Hãy chỉnh sửa rồi gửi duyệt lại.", path: `/supplier/portal/products/${encodeURIComponent(input.entityId || "")}`, showNote: true },
