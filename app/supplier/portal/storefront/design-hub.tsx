@@ -11,7 +11,7 @@ import { STOREFRONT_MAX_FEATURED, STOREFRONT_TONE_COLORS, type StorefrontTheme }
 import { ThemeEditor, type ThemeProductOption, type ThemeTab } from "./theme-editor";
 
 /**
- * Khu "Thiết kế trang" trên "Trang của tôi" (gói Premium/Pro): ba thẻ tóm tắt Đầu trang, Sản phẩm
+ * Khu "Thiết kế trang" trên "Hồ sơ doanh nghiệp" (gói Premium/Pro): ba thẻ tóm tắt Đầu trang, Sản phẩm
  * ghim, Nội dung A+ doanh nghiệp. Mỗi thẻ cho biết đã làm gì và có một nút; phần chỉnh mở trong ngăn
  * trượt bên phải nên bản xem trước bên dưới luôn trong tầm mắt. A+ doanh nghiệp soạn ở trang riêng.
  */

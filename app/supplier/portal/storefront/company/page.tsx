@@ -17,7 +17,7 @@ export async function generateMetadata() {
   return { title: m.aplus.company.title, robots: { index: false, follow: false } };
 }
 
-/** "Trang của tôi" → Nội dung A+ doanh nghiệp (gói Premium/Pro). */
+/** "Hồ sơ doanh nghiệp" → Nội dung A+ doanh nghiệp (gói Premium/Pro). */
 export default async function CompanyAplusPage() {
   const access = await supplierPortalAccess();
   if (!access) redirect("/login");

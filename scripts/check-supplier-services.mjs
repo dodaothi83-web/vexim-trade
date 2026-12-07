@@ -60,7 +60,7 @@ for (const lang of ["en", "vi"]) {
 
 console.log("✅ Dịch vụ Vexim trong cổng: 3 dịch vụ tư vấn, chặn gửi trùng, danh tính từ phiên, CRM đổi trạng thái theo quyền.");
 
-// "Đăng ký nâng gói" ở trang Dịch vụ mở bảng chọn gói (cùng bảng với "Trang của tôi"), không phải ô
+// "Đăng ký nâng gói" ở trang Dịch vụ mở bảng chọn gói (cùng bảng với "Hồ sơ doanh nghiệp"), không phải ô
 // ghi chú như dịch vụ tư vấn; quyền lợi viết theo gói thật, không còn "Đăng đến 20 sản phẩm".
 {
   const cards = read("app/supplier/portal/services/service-cards.tsx");

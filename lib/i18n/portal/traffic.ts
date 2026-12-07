@@ -1,5 +1,5 @@
 /**
- * Chuỗi cụm 5c: trang "Lượt xem gian hàng" trong cổng nhà cung cấp.
+ * Chuỗi cụm 5c: trang "Thống kê" trong cổng nhà cung cấp.
  *
  * Số liệu do `lib/supplier-portal/traffic-report.ts` trả về là số thuần, không chứa câu chữ;
  * mọi câu ở đây chỉ mô tả cách tính để nhà cung cấp không đọc thành số người mua duy nhất.
@@ -88,9 +88,9 @@ type DeepStrings<T> = {
 export type TrafficMessages = DeepStrings<typeof en>;
 
 const vi: TrafficMessages = {
-  metaTitle: "Lượt xem gian hàng",
+  metaTitle: "Thống kê",
   eyebrow: "Cổng nhà cung cấp · riêng tư",
-  title: "Lượt xem gian hàng",
+  title: "Thống kê",
   sub: "Theo dõi số lần người mua mở hồ sơ và trang chi tiết sản phẩm công khai của bạn.",
   viewPublic: "Xem hồ sơ công khai",
   rangeAria: "Khoảng thời gian",

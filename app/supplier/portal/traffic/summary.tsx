@@ -8,7 +8,7 @@ import { conversionRate, percentChange } from "@/lib/supplier-portal/traffic-rep
 type Report = { total: number; profile: number; product: number };
 
 /**
- * Ba số chính của trang "Lượt xem gian hàng": lượt xem (tăng/giảm so với kỳ trước, phần đến từ email
+ * Ba số chính của trang "Thống kê": lượt xem (tăng/giảm so với kỳ trước, phần đến từ email
  * marketing của Vexim), yêu cầu báo giá nhận được, và tỷ lệ chuyển đổi (yêu cầu báo giá trên lượt xem).
  */
 export function TrafficSummary({ report, performance, copy, days, intl }: { report: Report; performance: SupplierPerformance | null; copy: TrafficMessages; days: number; intl: string }) {

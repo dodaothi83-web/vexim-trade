@@ -1,5 +1,5 @@
 /**
- * Chuỗi phần "Nội dung hình ảnh" trên trang "Trang của tôi" (gói Premium/Pro).
+ * Chuỗi phần "Nội dung hình ảnh" trên trang "Hồ sơ doanh nghiệp" (gói Premium/Pro).
  */
 const en = {
   theme: {

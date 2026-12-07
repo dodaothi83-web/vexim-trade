@@ -86,7 +86,7 @@ assert.ok(!/INITIAL_DOCUMENT_KEYS\.map\(/.test(profile), 'Form đăng ký không
 assert.match(profile, /title=\{m\.docs\[/, 'Nhãn ô tải giấy đọc từ từ điển');
 assert.match(portalCopy.vi.onboarding.docs.business_license, /Giấy chứng nhận đăng ký kinh doanh/,
   'Bản tiếng Việt giữ đúng tên giấy cũ');
-assert.equal(portalCopy.vi.documents.eyebrow, 'Cổng nhà cung cấp · Xác thực');
+assert.equal(portalCopy.vi.documents.eyebrow, 'Cổng nhà cung cấp · Trung tâm xác thực');
 assert.equal(portalCopy.vi.documents.title, 'Giấy tờ và chứng nhận');
 assert.equal(portalCopy.vi.documents.status.businessDocuments, 'Giấy tờ doanh nghiệp');
 assert.match(portalCopy.vi.documents.status.approvedNote, /Đã xong xác thực doanh nghiệp/);

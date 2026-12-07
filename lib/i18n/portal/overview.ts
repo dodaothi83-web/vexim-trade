@@ -48,7 +48,7 @@ const en = {
     aria: "Storefront status",
     published: "Profile is public",
     unpublished: "Profile is not public",
-    portalOpen: "Portal open",
+    portalOpen: "Storefront active",
     checks: {
       business: "Business verification",
       l2Partner: "Partner factory verification",
@@ -92,7 +92,7 @@ const en = {
     viewsLink: "See traffic",
   },
   footer: "Direct RFQs show buyer contact only for a selected, invited supplier. General sourcing RFQs do not share buyer contact.",
-  levelChip: { approved: "Verified", pending: "In review", off: "Missing" },
+  levelChip: { approved: "Verified", pending: "In review", off: "Not verified" },
   pendingRefresh: "The status refreshes on its own while this page stays open.",
   verificationPanel: {
     title: "Verifications",
@@ -157,7 +157,7 @@ const vi: OverviewMessages = {
     aria: "Trạng thái gian hàng",
     published: "Hồ sơ đang công khai",
     unpublished: "Hồ sơ chưa công khai",
-    portalOpen: "Cổng đã mở",
+    portalOpen: "Gian hàng đang hoạt động",
     checks: {
       business: "Xác thực doanh nghiệp",
       l2Partner: "Xác thực nhà máy đối tác",
@@ -201,12 +201,12 @@ const vi: OverviewMessages = {
     viewsLink: "Xem lượt truy cập",
   },
   footer: "RFQ đích danh hiện liên hệ người mua cho nhà cung cấp được chọn và đã mời. RFQ tìm nguồn không chia sẻ liên hệ.",
-  levelChip: { approved: "Đã có", pending: "Đang kiểm tra", off: "Còn thiếu" },
+  levelChip: { approved: "Đã xác thực", pending: "Đang kiểm tra", off: "Chưa xác thực" },
   pendingRefresh: "Trạng thái tự cập nhật khi trang đang mở.",
   verificationPanel: {
     title: "Xác thực",
     sub: "Mỗi mục xác thực hiện trên hồ sơ và giúp người mua tìm thấy bạn khi lọc.",
-    counter: "Đã có {have}/{total}",
+    counter: "Đã xác thực {have}/{total}",
     footnote: "Mục xác thực chỉ hiện sau khi được duyệt. Xác thực không thay đổi thứ hạng hiển thị.",
     servicesLink: "Cần hỗ trợ? Xem dịch vụ",
   },

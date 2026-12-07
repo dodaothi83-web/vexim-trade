@@ -1,13 +1,13 @@
 /**
- * Chuỗi cụm 5d: trang "Trang của tôi" (bản xem trước hồ sơ công khai).
+ * Chuỗi cụm 5d: trang "Hồ sơ doanh nghiệp" (bản xem trước hồ sơ công khai).
  *
  * Khung trang là tiếng Việt/tiếng Anh theo ngôn ngữ đang chọn, còn phần thân hồ sơ do
  * `SupplierStorefront` dựng và cố ý giữ nguyên như trang người mua thấy.
  */
 const en = {
-  metaTitle: "My page",
+  metaTitle: "Business profile",
   eyebrow: "Supplier portal · private",
-  title: "My page",
+  title: "Business profile",
   sub: "Exactly what buyers see on your public profile.",
   loadError: {
     title: "Could not build the preview",
@@ -50,9 +50,9 @@ type DeepStrings<T> = {
 export type StorefrontMessages = DeepStrings<typeof en>;
 
 const vi: StorefrontMessages = {
-  metaTitle: "Trang của tôi",
+  metaTitle: "Hồ sơ doanh nghiệp",
   eyebrow: "Cổng nhà cung cấp · riêng tư",
-  title: "Trang của tôi",
+  title: "Hồ sơ doanh nghiệp",
   sub: "Đúng nội dung người mua nhìn thấy trên hồ sơ công khai.",
   loadError: {
     title: "Chưa dựng được bản xem trước",

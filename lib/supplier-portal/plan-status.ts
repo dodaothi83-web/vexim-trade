@@ -2,7 +2,7 @@ import { formatCertificateDate } from "@/lib/certificate-supplier-copy";
 import { supplierPlanRules, type SupplierPlan, type SupplierPlanCatalog } from "@/lib/supplier-plans";
 
 /**
- * Gói đang dùng của nhà cung cấp, dùng chung cho bảng chọn gói ở "Trang của tôi" và "Dịch vụ Vexim"
+ * Gói đang dùng của nhà cung cấp, dùng chung cho bảng chọn gói ở "Hồ sơ doanh nghiệp" và "Dịch vụ Vexim"
  * (hai nơi mở cùng một bảng, components/supplier-portal/storefront-owner.tsx).
  */
 export function supplierPlanStatus(

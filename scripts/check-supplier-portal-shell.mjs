@@ -106,8 +106,8 @@ const base = {
   approved: true, publicUrl: null, messages: portalCopy.vi.shell, lang: 'vi',
 };
 const html = renderSidebar('/supplier/portal/rfqs', base);
-for (const label of ['Tổng quan', 'Trang của tôi', 'Sản phẩm', 'Danh mục kinh doanh', 'Lượt xem gian hàng', 'RFQ &amp; báo giá',
-  'Xác thực doanh nghiệp &amp; chứng nhận', 'Xác thực nhà máy L3', 'Lịch sử xuất khẩu L2', 'Hồ sơ doanh nghiệp'])
+for (const label of ['Tổng quan', 'Hồ sơ doanh nghiệp', 'Sản phẩm', 'Danh mục kinh doanh', 'Thống kê', 'Yêu cầu báo giá',
+  'Giấy tờ và chứng nhận', 'Nhà máy', 'Lịch sử xuất khẩu', 'Thông tin doanh nghiệp', 'GIAN HÀNG ĐANG HOẠT ĐỘNG'])
   assert.ok(html.includes(label), `Menu có mục ${label}`);
 assert.match(html, /<a href="\/supplier\/portal\/rfqs" aria-current="page"/, 'Mục đang mở được đánh dấu');
 assert.match(html, /ncc@example\.com/, 'Menu hiện email đăng nhập');
@@ -132,14 +132,14 @@ assert.doesNotMatch(profile, /kind="cover"|kind="profile"|SupplierPhotoButton/,
   'Ảnh bìa và ảnh đại diện thuộc trang buyer thấy, không nằm trong hồ sơ doanh nghiệp');
 assert.match(portalCopy.vi.profile.view.levels.here, /Đang ở đây/, 'Nói rõ nhà cung cấp đang ở bước xác minh nào');
 assert.match(profile, /\{view\.levels\.here\}/, 'Nhãn bước hiện tại đọc từ từ điển');
-assert.match(profile, /href="\/supplier\/portal\/storefront"/, 'Hồ sơ dẫn sang Trang của tôi để đối chiếu');
+assert.match(profile, /href="\/supplier\/portal\/storefront"/, 'Thông tin doanh nghiệp dẫn sang Hồ sơ doanh nghiệp để đối chiếu');
 assert.match(portalCopy.vi.profile.view.info.groups.contact, /Liên hệ \(không hiển thị công khai\)/,
   'Liên hệ nội bộ được ghi rõ là không công khai');
 assert.match(profile, /\{view\.info\.groups\.contact\}/, 'Nhóm liên hệ đọc nhãn từ từ điển');
 
-// 7. “Trang của tôi”: đúng giao diện buyer, dựng từ component dùng chung với trang công khai.
+// 7. “Hồ sơ doanh nghiệp”: đúng giao diện buyer, dựng từ component dùng chung với trang công khai.
 const storefront = read('app/supplier/portal/storefront/page.tsx');
-assert.match(storefront, /<SupplierStorefront/, 'Trang của tôi dùng chung khung với trang công khai');
+assert.match(storefront, /<SupplierStorefront/, 'Hồ sơ doanh nghiệp dùng chung khung với trang công khai');
 assert.match(read('app/(public)/suppliers/[slug]/page.tsx'), /<SupplierStorefront/, 'Trang công khai cũng dùng khung đó');
 assert.doesNotMatch(storefront, /notFound\(/, 'Hồ sơ chưa publish vẫn xem trước được, không 404');
 assert.match(storefront, /productLinks=\{published\}/, 'Chưa publish thì sản phẩm không dẫn tới trang 404');

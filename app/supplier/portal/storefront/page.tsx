@@ -32,7 +32,7 @@ export async function generateMetadata() {
 }
 
 /**
- * “Trang của tôi”: đúng giao diện buyer nhìn thấy, dựng từ cùng component với trang công
+ * “Hồ sơ doanh nghiệp”: đúng giao diện buyer nhìn thấy, dựng từ cùng component với trang công
  * khai nên hai nơi không thể lệch nhau.
  *
  * Khác trang công khai ở các điểm: badge gói + nút "Xem trang" cạnh tên, nút nâng cấp gói

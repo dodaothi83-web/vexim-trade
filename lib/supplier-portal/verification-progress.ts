@@ -15,7 +15,7 @@ import { COMPANY_DOCUMENT_KEYS } from "./policy";
 /**
  * Tiến độ xác thực nhìn từ phía NHÀ CUNG CẤP.
  *
- * Trang tổng quan và “Trang của tôi” cùng dùng một mô hình để hai nơi không thể nói
+ * Trang tổng quan và “Hồ sơ doanh nghiệp” cùng dùng một mô hình để hai nơi không thể nói
  * khác nhau. Mỗi bước là một kết luận độc lập; ở đây chỉ mô tả đúng những gì
  * hệ thống đã có:
  *  - `approved`     : đã có đợt kiểm được duyệt (nhãn chỉ đến từ bước này);
@@ -59,7 +59,7 @@ export interface VerificationProgress {
   certificate: VerificationCertificateRow | null;
   /** Số bước (doanh nghiệp, xuất khẩu, nhà máy) đã duyệt. */
   approvedCount: number;
-  /** Số mục "Đã có", tính cả chứng nhận khi có dòng chứng nhận. */
+  /** Số mục "Đã xác thực", tính cả chứng nhận khi có dòng chứng nhận. */
   haveCount: number;
   total: number;
   /** Cấp đầu tiên chưa được duyệt, theo thứ tự 1 → 2 → 3. */
@@ -120,12 +120,18 @@ const STEP_COPY = {
   },
 } as const;
 
-/** Nhãn trạng thái dùng chung cho mọi mục: "Đã có", "Còn thiếu", "Đang kiểm tra", "Cần bổ sung". */
+/**
+ * Nhãn trạng thái dùng chung cho mọi mục. Không dùng "Còn thiếu": các mục xác thực đều tự
+ * nguyện (trừ doanh nghiệp để mở nhãn Verified), nên chưa làm là "Chưa gửi hồ sơ" hoặc
+ * "Chưa đăng ký xác thực"; đã bắt đầu nhưng chưa duyệt là "Chưa xác thực".
+ */
 const STATUS = {
-  approved: ["Đã có", "Verified"],
+  approved: ["Đã xác thực", "Verified"],
   reviewing: ["Đang kiểm tra", "In review"],
   returned: ["Cần bổ sung", "Needs changes"],
-  missing: ["Còn thiếu", "Missing"],
+  missing: ["Chưa xác thực", "Not verified"],
+  notSubmitted: ["Chưa gửi hồ sơ", "Not submitted"],
+  notRegistered: ["Chưa đăng ký xác thực", "Not registered"],
   requested: ["Đã gửi yêu cầu", "Request sent"],
   contacted: ["Đã liên hệ", "We contacted you"],
 } as const;
@@ -134,7 +140,7 @@ const STATUS_EN: Record<VerificationState, string> = {
   approved: STATUS.approved[1],
   reviewing: STATUS.reviewing[1],
   action: STATUS.missing[1],
-  not_started: STATUS.missing[1],
+  not_started: STATUS.notSubmitted[1],
 };
 
 const L2_TOTAL = L2_FACTORY_PHOTO_ITEMS.length;
@@ -210,8 +216,8 @@ function buildCertificateRow(input: VerificationProgressInput, pick: (vi: string
     note: pick("Không cần gửi lại. Kết quả sẽ hiện ở đây.", "No need to resend. The result will show here."),
     action: pick("Xem chứng nhận", "View certificates"), actionEn: "View certificates" };
   return { ...base, state: "not_started", tone: "ink",
-    status: pick(...STATUS.missing), statusEn: STATUS.missing[1],
-    metric: pick("Chưa có chứng nhận", "No certificate yet"), metricEn: "No certificate yet",
+    status: pick(...STATUS.notSubmitted), statusEn: STATUS.notSubmitted[1],
+    metric: "", metricEn: "",
     note: pick("Tải bản scan hoặc ảnh chụp rõ của chứng nhận còn hạn.", "Upload a clear scan or photo of a valid certificate."),
     action: pick("Tải chứng nhận", "Upload certificate"), actionEn: "Upload certificate" };
 }
@@ -242,8 +248,8 @@ export function buildVerificationProgress(input: VerificationProgressInput): Ver
       "Tải giấy đăng ký kinh doanh. Chứng nhận chất lượng không thay được giấy này.",
       "Upload your business registration. A quality certificate cannot replace it.",
     ),
-    metric: hasBusinessLicense ? pick("Đã tải giấy ĐKKD", "Business registration uploaded") : pick("Chưa có giấy ĐKKD", "No business registration yet"),
-    metricEn: hasBusinessLicense ? "Business registration uploaded" : "No business registration yet",
+    metric: hasBusinessLicense ? pick("Đã tải giấy ĐKKD", "Business registration uploaded") : "",
+    metricEn: hasBusinessLicense ? "Business registration uploaded" : "",
     action: pick("Tải giấy tờ", "Upload documents"),
     actionEn: "Upload documents",
     tone: "ink",
@@ -300,8 +306,8 @@ export function buildVerificationProgress(input: VerificationProgressInput): Ver
     status: pick(...STATUS.missing),
     statusEn: STATUS.missing[1],
     note: pick("Chọn giờ gọi video. Chúng tôi sẽ gọi lại để chốt giờ.", "Pick a time for the video call. We will call back to confirm."),
-    metric: pick("Chưa đặt lịch", "No call booked"),
-    metricEn: "No call booked",
+    metric: "",
+    metricEn: "",
     action: bookAction,
     actionEn: bookActionEn,
     tone: "ink",
@@ -314,8 +320,8 @@ export function buildVerificationProgress(input: VerificationProgressInput): Ver
       "We check your contract with the partner factory and hold a video call at that factory.",
     ),
     note: pick("Tải hợp đồng với nhà máy đối tác rồi chọn giờ gọi video.", "Upload the partner factory contract, then pick a time for the video call."),
-    metric: done2 ? pick("Đã tải hợp đồng", "Contract uploaded") : pick("Chưa tải hợp đồng", "No contract uploaded"),
-    metricEn: done2 ? "Contract uploaded" : "No contract uploaded",
+    metric: done2 ? pick("Đã tải hợp đồng", "Contract uploaded") : "",
+    metricEn: done2 ? "Contract uploaded" : "",
   } satisfies Partial<VerificationProgressStep>);
   if (!scope) Object.assign(step2, {
     title: pick("Xác thực nhà máy", "Factory verification"), titleEn: "Factory verification",
@@ -389,8 +395,8 @@ export function buildVerificationProgress(input: VerificationProgressInput): Ver
       "Tải chứng từ của một lô đã xuất. Không bắt buộc vận đơn. Có thể che thông tin nhạy cảm.",
       "Upload documents for one shipped batch. A bill of lading is optional. You can hide sensitive details.",
     ),
-    metric: done3 ? pick(`Đã tải ${done3} loại chứng từ`, `${done3} document types uploaded`) : pick("Chưa tải chứng từ", "No documents uploaded"),
-    metricEn: done3 ? `${done3} document type${done3 === 1 ? "" : "s"} uploaded` : "No documents uploaded",
+    metric: done3 ? pick(`Đã tải ${done3} loại chứng từ`, `${done3} document types uploaded`) : "",
+    metricEn: done3 ? `${done3} document type${done3 === 1 ? "" : "s"} uploaded` : "",
     action: pick("Tải chứng từ", "Upload documents"),
     actionEn: "Upload documents",
     tone: "ink",
@@ -448,6 +454,12 @@ export function buildVerificationProgress(input: VerificationProgressInput): Ver
   const approvedCount = steps.filter((step) => step.state === "approved").length;
   const current = steps.find((step) => step.state !== "approved") ?? null;
   const percent = Math.round((approvedCount / steps.length) * 100);
+  // Mục chưa bắt đầu: một nhãn duy nhất, không kèm câu đếm.
+  for (const step of steps) {
+    if (step.state !== "not_started" || (step.level === 2 && !scope)) continue;
+    const label = step.level === 2 && !partner ? STATUS.notRegistered : STATUS.notSubmitted;
+    Object.assign(step, { status: pick(label[0], label[1]), statusEn: label[1], metric: "", metricEn: "" });
+  }
   const haveCount = approvedCount + (certificate?.state === "approved" ? 1 : 0);
   const total = steps.length + (certificate ? 1 : 0);
 

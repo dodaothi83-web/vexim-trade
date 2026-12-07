@@ -23,11 +23,11 @@ const en = {
     no: "No",
   },
   view: {
-    title: "Company profile",
+    title: "Company details",
     sub: "This is the profile buyers see, with the status of each verification.",
     nextStepBadge: "Next step: {goal}",
     edit: "Edit profile",
-    storefront: "My page",
+    storefront: "Business profile",
     goals: {
       documents: "Documents",
       factory: "Factory",
@@ -204,11 +204,11 @@ const vi: ProfileMessages = {
     no: "Không",
   },
   view: {
-    title: "Hồ sơ doanh nghiệp",
+    title: "Thông tin doanh nghiệp",
     sub: "Đây là hồ sơ người mua nhìn thấy, kèm trạng thái từng mục xác thực.",
     nextStepBadge: "Bước tiếp theo: {goal}",
     edit: "Chỉnh sửa hồ sơ",
-    storefront: "Trang của tôi",
+    storefront: "Hồ sơ doanh nghiệp",
     goals: {
       documents: "Giấy tờ",
       factory: "Nhà máy",

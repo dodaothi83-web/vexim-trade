@@ -3,7 +3,7 @@ import type { Locale } from "../config";
 /** Copy for supplier verification step 1: business documents and additional certificates. */
 export const en = {
   metaTitle: "Supplier documents and certificates",
-  eyebrow: "Supplier portal · Verification",
+  eyebrow: "Supplier portal · Verification center",
   title: "Documents and certificates",
   sub: "Provide your business documents and add certificates to help buyers choose your company.",
   back: "Supplier profile",
@@ -107,7 +107,7 @@ export const en = {
     empty: "No additional certificates have been approved yet.",
     pendingFallback: "Certificates sent: {count}. The details are being checked before they are shown to buyers.",
     reviewAfterApproval: "Once approved, the certificate will appear under its document type and applicable product groups.",
-    taxNote: "Tax and bank account details are managed in Company profile.",
+    taxNote: "Tax and bank account details are managed in Company details.",
     waiting: "Awaiting approval",
     changesRequested: "Update requested",
     expiry: "Expires {date}",
@@ -146,7 +146,7 @@ export type DocumentsMessages = typeof en;
 
 export const vi: DocumentsMessages = {
   metaTitle: "Giấy tờ và chứng nhận nhà cung cấp",
-  eyebrow: "Cổng nhà cung cấp · Xác thực",
+  eyebrow: "Cổng nhà cung cấp · Trung tâm xác thực",
   title: "Giấy tờ và chứng nhận",
   sub: "Cung cấp giấy tờ doanh nghiệp và bổ sung chứng nhận để người mua có thêm thông tin khi lựa chọn nhà cung cấp.",
   back: "Hồ sơ nhà cung cấp",
@@ -250,7 +250,7 @@ export const vi: DocumentsMessages = {
     empty: "Chưa có chứng nhận bổ sung nào được duyệt.",
     pendingFallback: "Bạn đã gửi {count} chứng nhận. Thông tin đang được đối chiếu trước khi hiển thị cho người mua.",
     reviewAfterApproval: "Sau khi được duyệt, chứng nhận sẽ được hiển thị theo loại giấy tờ và nhóm sản phẩm áp dụng.",
-    taxNote: "Mã số thuế và thông tin tài khoản ngân hàng được quản lý tại mục Hồ sơ doanh nghiệp.",
+    taxNote: "Mã số thuế và thông tin tài khoản ngân hàng được quản lý tại mục Thông tin doanh nghiệp.",
     waiting: "Đang chờ duyệt",
     changesRequested: "Cần cập nhật",
     expiry: "Hạn {date}",

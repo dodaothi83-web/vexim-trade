@@ -10,9 +10,9 @@ import { Panel } from "./portal-ui";
 /**
  * Hai cách nhìn cùng một tiến độ xác thực:
  *  - `VerificationProgressPanel`: khối đầy đủ trên trang tổng quan, mỗi mục một dòng
- *    "Đã có / Còn thiếu" kèm việc cần làm;
+ *    "Đã xác thực / Chưa xác thực" kèm việc cần làm;
  *  - `StorefrontVerificationActions`: bản gọn đặt ngay dưới phần “What we checked”
- *    ở “Trang của tôi”, chỉ nhà cung cấp thấy, để họ bấm thẳng tới nơi nộp bằng chứng.
+ *    ở “Hồ sơ doanh nghiệp”, chỉ nhà cung cấp thấy, để họ bấm thẳng tới nơi nộp bằng chứng.
  *
  * Cả hai chỉ đọc mô hình từ `lib/supplier-portal/verification-progress`; không tự suy ra
  * “đã duyệt” từ việc tải tệp.
@@ -54,7 +54,7 @@ function ProgressRow({ step, current }: { step: Row; current: boolean }) {
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <h3 className="text-[13.5px] font-bold text-ink-900">{step.title}</h3>
         <span className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold ${CHIP[step.tone]}`}>{step.status}</span>
-        <span className="text-[11px] text-ink-500">{step.metric}</span>
+        {step.metric && <span className="text-[11px] text-ink-500">{step.metric}</span>}
       </div>
       {current && <>
         <p className="mt-1 text-[12px] leading-5 text-ink-600">{step.description}</p>
@@ -102,7 +102,7 @@ export function VerificationProgressPanel({ progress, messages, lang }: {
   </Panel></div>;
 }
 
-/** Khối nút ngay dưới phần kiểm toán ở “Trang của tôi”. Chỉ NCC thấy, buyer không thấy. */
+/** Khối nút ngay dưới phần kiểm toán ở “Hồ sơ doanh nghiệp”. Chỉ NCC thấy, buyer không thấy. */
 export function StorefrontVerificationActions({ progress }: { progress: VerificationProgress }) {
   return <section aria-labelledby="supplier-verification-actions"
     className="rounded-xl border border-dashed border-brand-300 bg-brand-50/40 p-5 sm:p-6">
@@ -128,8 +128,7 @@ export function StorefrontVerificationActions({ progress }: { progress: Verifica
                 {step.state === "reviewing" && <Clock3 className="h-3 w-3" aria-hidden="true" />}
                 {step.statusEn}
               </span>
-              <span aria-hidden="true">·</span>
-              <span>{step.metricEn}</span>
+              {step.metricEn && <><span aria-hidden="true">·</span><span>{step.metricEn}</span></>}
             </span>
           </div>
           <Link href={step.href} className={`${current ? "btn btn-primary" : "btn btn-ghost"} btn-sm col-start-2 justify-self-start sm:shrink-0`}>
