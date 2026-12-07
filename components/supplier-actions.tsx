@@ -87,7 +87,7 @@ export function SupplierWorkflowControls({ supplierId, status, canManage, canPub
     const preparation = isPreparationTarget(next);
     if (!preparation) {
       const text = next === "published"
-        ? "Công khai hồ sơ nhà cung cấp? Xác minh giấy tờ chưa được duyệt sẽ vẫn hiển thị Chưa xác minh."
+        ? "Công khai hồ sơ nhà cung cấp? Nếu chưa xác thực doanh nghiệp, hồ sơ vẫn hiện Chưa xác thực."
         : `Chuyển hồ sơ sang ${next === "suspended" ? "tạm ẩn" : "lưu trữ"}?`;
       if (!window.confirm(text)) return;
     }

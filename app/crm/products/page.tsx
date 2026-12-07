@@ -256,7 +256,7 @@ export default async function ProductsPage({
           <input className="input w-[160px]" name="cert" defaultValue={cert} placeholder="Chứng nhận: BRC, EU..." />
           <label className="flex cursor-pointer items-center gap-1.5 text-[12.5px] font-semibold text-ink-700">
             <input type="checkbox" name="verified" value="1" defaultChecked={verifiedOnly} className="h-4 w-4 accent-[#0f766e]" />
-            Chỉ nhà cung cấp đã xác minh
+            Chỉ nhà cung cấp đã xác thực
           </label>
           <button type="submit" className="btn btn-primary">
             Lọc

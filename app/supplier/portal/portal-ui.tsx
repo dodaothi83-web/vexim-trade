@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CheckCircle2, Circle } from "lucide-react";
 import type { ReactNode } from "react";
 
 /**
@@ -88,10 +89,11 @@ export function LevelChip({ label, on, pending, messages }: {
   </span>;
 }
 
-/** Một cấp xác thực kèm trạng thái đọc được, không dùng nhãn "đã xác thực" gộp. */
-export function VerifyRow({ level, title, status, on, note }: { level: string; title: string; status: string; on: boolean; note?: string }) {
+/** Một mục xác thực kèm trạng thái đọc được (xác thực theo thuộc tính, không đánh số cấp). */
+export function VerifyRow({ title, status, on, note }: { title: string; status: string; on: boolean; note?: string }) {
+  const Icon = on ? CheckCircle2 : Circle;
   return <div className="flex items-start gap-3 rounded-lg border border-ink-100 bg-ink-50/60 px-3 py-2.5">
-    <span className={`mt-0.5 flex h-6 w-8 shrink-0 items-center justify-center rounded-md text-[11px] font-black ${on ? "bg-emerald-600 text-white" : "bg-ink-200 text-ink-700"}`}>{level}</span>
+    <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${on ? "text-emerald-600" : "text-ink-300"}`} aria-hidden="true" />
     <span className="min-w-0 flex-1">
       <span className="block text-[13px] font-semibold text-ink-900">{title}</span>
       <span className={`mt-0.5 block text-[11.5px] ${on ? "font-semibold text-emerald-700" : "text-ink-600"}`}>{status}</span>

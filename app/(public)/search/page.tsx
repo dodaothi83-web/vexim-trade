@@ -684,7 +684,7 @@ function SearchFilterFields({ filters, options, categoryFacets, state, clearHref
         <option value="">{vi ? "Mọi loại hình" : "All supplier types"}</option>
         {options.supplierTypes.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
       </select>
-      <span className="mt-1 block text-[11px] text-ink-500">{vi ? "Theo thông tin nhà cung cấp khai, không phải cấp xác minh." : "Stated by the supplier; not a verification level."}</span>
+      <span className="mt-1 block text-[11px] text-ink-500">{vi ? "Theo thông tin nhà cung cấp khai, không phải kết quả xác thực." : "Stated by the supplier; not a verification level."}</span>
     </label>}
     {/* Xác thực theo thuộc tính (12/2026); giá trị số giữ nguyên để link cũ vẫn chạy. Mặc định không lọc. */}
     <label className="block"><span className={label}>{vi ? "Vexim đã xác thực" : "Verified by Vexim"}</span>

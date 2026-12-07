@@ -67,7 +67,7 @@ export async function loadDigestData(now = new Date()): Promise<DigestData> {
       checks: VERIFICATION_DISPLAY_ORDER.filter((level) => s.approved_verification_steps.includes(level)).map((level) => level === 1 ? "Business registration checked" : verificationLabel(level, s.approved_l2_scope ?? null)),
       categoryIds: [...cats],
       logoPath: publicSupplierImagePath(s, "profile"), since: s.founded_year ?? null,
-      tier: Math.min(3, new Set(s.approved_verification_steps).size), facts: supplierFacts(s) });
+      businessVerified: s.approved_verification_steps.includes(1), facts: supplierFacts(s) });
   }
   const parentOf: Record<string, string> = {};
   for (const c of snapshot.categories) if (c.parent_id) parentOf[c.id] = c.parent_id;
@@ -179,12 +179,8 @@ export function productGridHtml(products: Array<DigestProduct & { badge?: string
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;table-layout:fixed;margin:0 -5px;">${rows.join("")}</table>`;
 }
 
-/** Màu nhãn "Verified L1/L2/L3", khớp CARD_BADGE_TONES của thẻ sản phẩm (components/verified-badge.tsx). */
-export const DIGEST_TIER_TONES: Record<1 | 2 | 3, { color: string; bg: string; border: string }> = {
-  1: { color: "#0F766E", bg: "#F0FDFA", border: "#99F6E4" },
-  2: { color: "#1D4ED8", bg: "#EFF6FF", border: "#BFDBFE" },
-  3: { color: "#B45309", bg: "#FFFBEB", border: "#FDE68A" },
-};
+/** Màu nhãn "Verified", khớp VerifiedAttributeBadge của thẻ sản phẩm (xanh thành công, không đổi theo số thuộc tính). */
+export const DIGEST_VERIFIED_TONE = { color: "#065F46", bg: "#ECFDF5", border: "#6EE7B7" };
 
 /**
  * Khung gọn một nhà cung cấp nổi bật (chủ sàn duyệt mẫu 25/11/2026): logo, tên + nhãn Verified, loại
@@ -197,8 +193,8 @@ export function featuredSupplierHtml(s: DigestFeaturedSupplier): string {
   const logo = s.logoPath
     ? `<img src="${escapeHtml(absolutePublicMediaUrl(s.logoPath, SITE_URL))}" width="44" height="44" alt="" style="display:block;width:44px;height:44px;object-fit:cover;border-radius:10px;border:1px solid ${brandColors.border};">`
     : `<div style="width:44px;height:44px;border-radius:10px;background:${brandColors.primary};color:#ffffff;font-weight:800;font-size:15px;line-height:44px;text-align:center;">${escapeHtml(initials)}</div>`;
-  const tier = s.tier && s.tier >= 1 ? DIGEST_TIER_TONES[Math.min(3, s.tier) as 1 | 2 | 3] : null;
-  const badge = tier ? ` <a href="${escapeHtml(supplierLink(`${s.href}#verification`))}" style="display:inline-block;vertical-align:1px;margin-left:4px;padding:0 8px;border-radius:999px;background:${tier.bg};border:1px solid ${tier.border};color:${tier.color};font-size:11.5px;line-height:18px;font-weight:800;text-decoration:none;">Verified L${Math.min(3, s.tier!)}</a>` : "";
+  const tier = s.businessVerified ? DIGEST_VERIFIED_TONE : null;
+  const badge = tier ? ` <a href="${escapeHtml(supplierLink(`${s.href}#verification`))}" style="display:inline-block;vertical-align:1px;margin-left:4px;padding:0 8px;border-radius:999px;background:${tier.bg};border:1px solid ${tier.border};color:${tier.color};font-size:11.5px;line-height:18px;font-weight:800;text-decoration:none;">Verified</a>` : "";
   const sub = [s.type, s.location.replace(/, Vietnam$/, ""), s.since ? `since ${s.since}` : ""].filter(Boolean).join(", ");
   // Số liệu ngăn nhau bằng khoảng trống, không dùng chấm giữa (email viết bằng chữ thường, xem check-email-plain-symbols).
   const facts = (s.facts ?? []).map((f) => `<span style="display:inline-block;margin:0 16px 0 0;white-space:nowrap;"><span style="color:${brandColors.muted};">${escapeHtml(f.label)}</span> <b style="color:${brandColors.text};">${escapeHtml(f.value)}</b></span>`).join("");

@@ -128,7 +128,7 @@ async function saveChecklist(fd: FormData, markCommitted: () => void) {
   if (!["in_progress", "scheduled", "returned"].includes(before.status)) return { ok: false, message: "Đợt kiểm đã nộp hoặc đã duyệt; không thể sửa." };
   if (before.target_level === 2) {
     const supplier = await store.getSupplier(before.supplier_id);
-    if (!supplier || !l2ScopeMatchesSupplier(before, supplier.supplier_type)) return { ok: false, message: "Loại hình chưa rõ hoặc không khớp phạm vi đợt kiểm. Hãy xác minh lại loại hình; giữ đợt cũ để đối chiếu." };
+    if (!supplier || !l2ScopeMatchesSupplier(before, supplier.supplier_type)) return { ok: false, message: "Loại hình chưa rõ hoặc không khớp phạm vi đợt kiểm. Hãy kiểm tra lại loại hình; giữ đợt cũ để đối chiếu." };
   }
   const nextStatus = fd.get("status") === "submitted" ? "submitted" : "in_progress";
   const checklist: Verification["checklist"] = { ...before.checklist };
@@ -246,9 +246,9 @@ export async function approveVerificationAction(fd: FormData): Promise<{ ok: boo
   } catch (error) {
     console.error("[verification] approve action failed", error);
     const reason = briefReason(error);
-    if (!committed && /L1_AUTO_PUBLICATION_PORTAL_NOT_APPROVED/i.test(reason)) return { ok: false, message: "Chưa duyệt L1: cần mở quyền cổng nhà cung cấp trước khi công khai hồ sơ mới. Sau đó duyệt lại." };
-    if (!committed && /L1_AUTO_PUBLICATION_PROFILE_INCOMPLETE/i.test(reason)) return { ok: false, message: "Chưa duyệt L1: hồ sơ cần đủ tên, số điện thoại, mã số thuế, sản phẩm và loại hình, tài khoản phải hoạt động." + " Kiểm tra rồi duyệt lại." };
-    if (!committed && /L1_AUTO_PUBLICATION_TEST_PROFILE/i.test(reason)) return { ok: false, message: "Chưa duyệt L1: hồ sơ demo hoặc thử nghiệm không được tự công khai. Hãy kiểm tra lại hồ sơ." };
+    if (!committed && /L1_AUTO_PUBLICATION_PORTAL_NOT_APPROVED/i.test(reason)) return { ok: false, message: "Chưa duyệt xác thực doanh nghiệp: cần mở quyền cổng nhà cung cấp trước khi công khai hồ sơ mới. Sau đó duyệt lại." };
+    if (!committed && /L1_AUTO_PUBLICATION_PROFILE_INCOMPLETE/i.test(reason)) return { ok: false, message: "Chưa duyệt xác thực doanh nghiệp: hồ sơ cần đủ tên, số điện thoại, mã số thuế, sản phẩm và loại hình, tài khoản phải hoạt động." + " Kiểm tra rồi duyệt lại." };
+    if (!committed && /L1_AUTO_PUBLICATION_TEST_PROFILE/i.test(reason)) return { ok: false, message: "Chưa duyệt xác thực doanh nghiệp: hồ sơ demo hoặc thử nghiệm không được tự công khai. Hãy kiểm tra lại hồ sơ." };
     return committed
       ? { ok: true, message: "Đã duyệt bước kiểm tra. Trang chưa tự cập nhật; tải lại trang để thấy kết quả và mở bước tiếp theo." }
       : { ok: false, message: `Chưa lưu được quyết định duyệt (${briefReason(error)}).${technicalHint(briefReason(error))} Bản kiểm vẫn đang chờ duyệt.` };
@@ -292,7 +292,7 @@ async function approveReview(fd: FormData, markCommitted: () => void) {
     }
   } else if (before.target_level === 2) {
     const supplier = await store.getSupplier(before.supplier_id);
-    if (!supplier || !l2ScopeMatchesSupplier(before, supplier.supplier_type)) return { ok: false, message: "Loại hình doanh nghiệp chưa rõ hoặc không khớp phạm vi đợt kiểm. Hãy xác minh lại trước khi duyệt." };
+    if (!supplier || !l2ScopeMatchesSupplier(before, supplier.supplier_type)) return { ok: false, message: "Loại hình doanh nghiệp chưa rõ hoặc không khớp phạm vi đợt kiểm. Hãy kiểm tra lại trước khi duyệt." };
     if (isPartnerL2(before)) {
       if (!media.some((m) => m.owner_type === "verification" && m.verification_id === before.id && m.supplier_id === before.supplier_id && m.checklist_key === "partner_factory_contract" && ["image", "document"].includes(m.kind) && m.audience === "internal" && m.status === "checked" && m.storage_path?.trim())) {
         return { ok: false, message: "Cần hợp đồng với nhà máy đối tác trong đúng đợt kiểm; mở và đánh dấu đã kiểm trước khi duyệt." };
@@ -364,9 +364,9 @@ async function approveReview(fd: FormData, markCommitted: () => void) {
   });
   const message = publication ? "Đã duyệt bước kiểm tra và công khai tóm tắt cho người mua."
     : before.target_level === 1 ? supplier?.status === "published"
-      ? "Đã duyệt L1; hồ sơ doanh nghiệp đang công khai. Sản phẩm vẫn cần xét duyệt riêng."
-      : supplier ? "Đã duyệt L1; hồ sơ chưa công khai. Hồ sơ cũ hoặc đã ẩn cần người có quyền kiểm tra và quyết định công khai riêng."
-      : "Đã duyệt L1; chưa đọc lại được trạng thái công khai, hãy tải lại hồ sơ để kiểm tra."
+      ? "Đã xác thực doanh nghiệp. Hồ sơ đang công khai. Sản phẩm vẫn cần xét duyệt riêng."
+      : supplier ? "Đã xác thực doanh nghiệp. Hồ sơ chưa công khai. Hồ sơ cũ hoặc đã ẩn cần người có quyền kiểm tra và quyết định công khai riêng."
+      : "Đã xác thực doanh nghiệp. Chưa đọc lại được trạng thái công khai, hãy tải lại hồ sơ để kiểm tra."
     : "Đã duyệt bước kiểm tra.";
   return { ok: true, message: message + (mail === "sent" ? "" : " Email nhà cung cấp chưa gửi được; kết quả vẫn lưu trên cổng.") };
 }

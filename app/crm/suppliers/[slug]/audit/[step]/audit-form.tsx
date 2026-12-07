@@ -364,7 +364,7 @@ export function AuditForm({
             <fieldset disabled={!editable || busy}>
               <label htmlFor={`check-${it.key}`} className="block text-sm font-semibold text-ink-900">
                 {i + 1}. {it.label}{" "}
-                {v.target_level === 2 && "requires_code" in it && it.requires_code && <span title="Ảnh nhà cung cấp tự gửi phải kèm tờ giấy viết tay mã xác minh do Vexim phát hành">🔖</span>}{" "}
+                {v.target_level === 2 && "requires_code" in it && it.requires_code && <span title="Ảnh nhà cung cấp tự gửi phải kèm tờ giấy viết tay mã xác thực do Vexim phát hành">🔖</span>}{" "}
                 <span className={coreDoc ? "ml-1 text-xs font-semibold text-brand-700" : optional ? "ml-1 text-xs text-ink-500" : "ml-1 text-xs text-rose-700"}>{partnerConfirmation ? "Bắt buộc đạt" : v.target_level === 2 ? "" : coreDoc ? "Bắt buộc đạt" : optional ? "Tùy chọn" : ["tax_certificate", "bank_letter"].includes(it.key) ? "Bắt buộc nhập" : "Bắt buộc đạt"}</span>
               </label>
               {v.target_level === 2 && "requirement" in it && <p className="mt-0.5 text-xs text-ink-500">
@@ -375,7 +375,7 @@ export function AuditForm({
                   type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off" maxLength={it.key === "tax_certificate" ? 32 : 34}
                   defaultValue={it.key === "tax_certificate" ? v.tax_number ?? "" : v.bank_account_number ?? ""}
                   className="input max-w-sm text-sm" placeholder={it.key === "tax_certificate" ? "Nhập mã số thuế" : "Nhập số tài khoản"} />
-                <p className="text-xs text-ink-500">Chỉ nhập chữ số, giữ nguyên số 0 ở đầu. Lưu nội bộ; không cần ảnh và không tự xác minh tính hợp lệ.</p>
+                <p className="text-xs text-ink-500">Chỉ nhập chữ số, giữ nguyên số 0 ở đầu. Lưu nội bộ; không cần ảnh và không tự kiểm tra tính hợp lệ.</p>
                 {v.checklist_notes?.[it.key] && <p className="text-xs text-ink-500">Ghi chú cũ: {v.checklist_notes[it.key]}</p>}
               </div> : <div className="mt-2 grid gap-2 sm:grid-cols-[155px_minmax(0,1fr)]">
                 <select id={`check-${it.key}`} name={`check:${it.key}`} defaultValue={v.checklist?.[it.key] === true ? "yes" : v.checklist?.[it.key] === false ? "no" : v.checklist?.[it.key] === "not_applicable" ? "not_applicable" : ""} className="input text-sm">
@@ -460,7 +460,7 @@ export function AuditForm({
           })}
         </div>
         {v.target_level === 2 && legacyL2.length > 0 && <details className="border-b border-ink-100 bg-ink-50/60 px-5 py-3 text-sm">
-          <summary className="cursor-pointer font-semibold text-ink-800">Danh mục L2 cũ (trước 20/10/2026) · {legacyL2.length} mục có dữ liệu</summary>
+          <summary className="cursor-pointer font-semibold text-ink-800">Danh mục lịch sử xuất khẩu cũ (trước 20/10/2026) · {legacyL2.length} mục có dữ liệu</summary>
           <p className="mt-2 text-xs text-ink-600">{"Đợt kiểm này lập theo danh mục cũ nên dữ liệu cũ được giữ nguyên để đối soát (chỉ đọc)." + " Đợt kiểm mới dùng danh mục 9 ảnh chung với cổng nhà cung cấp tự gửi."}</p>
           <ul className="mt-2 space-y-2">
             {legacyL2.map((li) => {
@@ -552,7 +552,7 @@ export function AuditForm({
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h3 className="text-sm font-bold text-ink-900">Phạm vi người mua sẽ thấy</h3>
-            <p className="mt-1 text-xs leading-5 text-ink-600">Viết 3 đến 5 dòng ngắn bằng tiếng Anh. Tóm tắt sẽ hiện ngay trong card xác minh khi bạn duyệt.</p>
+            <p className="mt-1 text-xs leading-5 text-ink-600">Viết 3 đến 5 dòng ngắn bằng tiếng Anh. Tóm tắt sẽ hiện ngay trong mục xác thực khi bạn duyệt.</p>
           </div>
           <span className="rounded-full bg-sky-50 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-sky-800">Bắt buộc</span>
         </div>
@@ -573,7 +573,7 @@ export function AuditForm({
       </section>}
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="primary" disabled={busy || !selfConfirm || (v.target_level > 1 && (!publicSummary.trim() || !summaryConfirmed))} onClick={() => decide(true)}><CheckCircle2 className="h-4 w-4" /> {v.target_level === 1 && autoPublishL1 ? "Duyệt L1 & công khai hồ sơ" : "Duyệt & mở bước tiếp"}</Button>
+        <Button type="button" variant="primary" disabled={busy || !selfConfirm || (v.target_level > 1 && (!publicSummary.trim() || !summaryConfirmed))} onClick={() => decide(true)}><CheckCircle2 className="h-4 w-4" /> {v.target_level === 1 && autoPublishL1 ? "Xác thực doanh nghiệp và công khai hồ sơ" : "Duyệt & mở bước tiếp"}</Button>
         <Button type="button" disabled={busy} onClick={() => decide(false)}><RotateCcw className="h-4 w-4" /> Trả để bổ sung</Button>
       </div>
       <input className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Lý do trả (bắt buộc khi trả về)" aria-label="Lý do trả hồ sơ" />

@@ -87,7 +87,7 @@ export function SearchSupplierCard({ supplier, offers, offerCount, lang }: {
           </h3>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-ink-600 sm:text-sm">
             <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4 shrink-0 text-brand-700" aria-hidden="true" />{location}</span>
-            <span className="inline-flex items-center gap-1.5" title={vi ? "Loại hình do nhà cung cấp khai, không phải cấp xác minh" : "Supplier-stated business type, not a verification check"}>
+            <span className="inline-flex items-center gap-1.5" title={vi ? "Loại hình do nhà cung cấp khai, không phải kết quả xác thực" : "Supplier-stated business type, not a verification check"}>
               <TypeIcon className="h-5 w-5 shrink-0 text-brand-700" aria-hidden="true" />{typeName}
             </span>
           </div>
@@ -110,14 +110,14 @@ export function SearchSupplierCard({ supplier, offers, offerCount, lang }: {
     </div>
 
     <div role="group" className="flex flex-wrap items-center gap-2 border-y border-ink-100 bg-ink-50/60 px-4 py-3 sm:px-5"
-      aria-label={vi ? "Các nội dung xác minh đã công bố" : "Published supplier checks"}>
+      aria-label={vi ? "Các mục đã xác thực" : "Published supplier checks"}>
       <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-ink-500">{vi ? "Vexim đã xác thực" : "Verified by Vexim"}</span>
       {approved.length ? approved.map((row) => <span key={row.key}
         className="inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-2.5 py-1 text-[11px] font-semibold leading-4 text-ink-800">
         <Check className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden="true" />{vi ? VI_ATTRIBUTE_LABELS[row.key] : row.label}
-      </span>) : <span className="text-xs text-ink-600">{vi ? "Chưa có nội dung xác minh được công bố" : "No checks published yet"}</span>}
+      </span>) : <span className="text-xs text-ink-600">{vi ? "Chưa có mục nào được xác thực" : "No checks published yet"}</span>}
       <Link prefetch={false} href={`${profileHref}#verification`} target="_blank" rel="noopener noreferrer"
-        aria-label={vi ? `Xem xác minh của ${name} (mở tab mới)` : `Review ${name} checks (opens in a new tab)`}
+        aria-label={vi ? `Xem mục xác thực của ${name} (mở tab mới)` : `Review ${name} checks (opens in a new tab)`}
         className="inline-flex w-full items-center gap-1 text-xs font-semibold text-brand-700 hover:underline sm:ml-auto sm:w-auto">
         {vi ? "Xem chi tiết" : "Review details"}<ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
       </Link>

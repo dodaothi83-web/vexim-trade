@@ -89,7 +89,9 @@ assert.match(html, /<span class="pr-num">1<\/span>/);
 assert.match(html, /Bag<\/td><td>20 kg/);
 assert.match(html, /MOQ\?/);
 assert.doesNotMatch(html, /Factory/, 'Video không in được thì bỏ');
-assert.match(renderToStaticMarkup(React.createElement(PrintVerified, { steps: [1, 3] })), /Verified L3/);
+assert.match(renderToStaticMarkup(React.createElement(PrintVerified, { steps: [1, 3] })), />\s*Verified</);
+assert.doesNotMatch(renderToStaticMarkup(React.createElement(PrintVerified, { steps: [1, 3] })), /L[123]/, 'PDF không có số cấp');
+assert.match(renderToStaticMarkup(React.createElement(PrintVerified, { steps: [3] })), /Business not verified yet/, 'Chưa xác thực doanh nghiệp thì không có nhãn Verified');
 assert.match(renderToStaticMarkup(React.createElement(PrintVerified, { steps: [] })), /No Vexim check completed yet/, 'Không gợi ý đã xác minh khi chưa có bước nào');
 assert.match(renderToStaticMarkup(React.createElement(PrintKv, { rows: [['MOQ', '1 MT']] })), /<td>MOQ<\/td><td>1 MT<\/td>/);
 

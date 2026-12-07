@@ -21,7 +21,7 @@ const TITLE_VI = "Cách thức hoạt động dành cho người mua";
 const DESCRIPTION_EN =
   "Browse verified Vietnamese suppliers, compare specs, and request a quote from the supplier you choose, or send your requirements to find a fit.";
 const DESCRIPTION_VI =
-  "Tra cứu nhà cung cấp Việt Nam đã xác minh, so sánh thông số và gửi yêu cầu báo giá cho nhà cung cấp bạn chọn, hoặc gửi yêu cầu để chúng tôi tìm nhà cung cấp phù hợp.";
+  "Tra cứu nhà cung cấp Việt Nam đã xác thực, so sánh thông số và gửi yêu cầu báo giá cho nhà cung cấp bạn chọn, hoặc gửi yêu cầu để chúng tôi tìm nhà cung cấp phù hợp.";
 
 // Trang này đã dựng nội dung song ngữ thật từ `?lang=vi` (xem các khối `isVi ?` bên dưới),
 // nhưng trước đây export `metadata` tĩnh tiếng Anh, nghĩa là dù nội dung trang đã là tiếng

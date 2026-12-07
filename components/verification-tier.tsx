@@ -15,13 +15,6 @@ export function verificationTier(levels: readonly VerificationLevel[]): Verifica
   return Math.min(3, new Set(levels).size) as VerificationTier;
 }
 
-export const VERIFICATION_TIER_LABELS: Record<VerificationTier, string> = {
-  0: "Under audit",
-  1: "Level 1 · Basic",
-  2: "Level 2 · Advanced",
-  3: "Level 3 · Complete",
-};
-
 /** Each check keeps its own symbol, so the shields differ without relying on colour alone. */
 export const VERIFICATION_LEVEL_ICONS: Record<VerificationLevel, typeof ShieldCheck> = {
   1: FileCheck2,
@@ -111,30 +104,6 @@ export const VERIFICATION_SHIELD_FILL: Record<Exclude<VerificationTier, 0>, stri
   2: "fill-[#B8CAE3] text-[#1F3E74]",
   3: `fill-[#1F3E74] text-[#1F3E74] ${TICK_WHITE}`,
 };
-
-// Nhãn cấp và dấu trên ảnh bìa dùng cùng thang navy. Chữ đạt tương phản ≥ 4.5:1 trên nền của nó.
-const BADGE_CLASSES: Record<VerificationTier, string> = {
-  0: "bg-ink-100 text-ink-500 ring-ink-200",
-  1: "bg-[#F2F5FA] text-[#1F3E74] ring-[#B8CAE3]",
-  2: "bg-[#DCE5F2] text-[#14284D] ring-[#8FA8CF]",
-  3: "bg-[#1F3E74] text-white ring-[#1F3E74]",
-};
-
-
-/** Compact pill shown next to the supplier name, product page or list row. */
-export function VerificationTierBadge({ levels, className = "" }: {
-  levels: readonly VerificationLevel[];
-  className?: string;
-}) {
-  const tier = verificationTier(levels);
-  const Icon = tier === 0 ? HelpCircle : ShieldCheck;
-  return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ${BADGE_CLASSES[tier]} ${className}`}>
-      <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
-      {VERIFICATION_TIER_LABELS[tier]}
-    </span>
-  );
-}
 
 /**
  * Three shield-check pips, one per independent verification check.

@@ -29,7 +29,7 @@ export interface CertificateScopeChip {
 }
 
 const KIND_LABEL: Record<string, string> = {
-  legal: "Pháp lý · L1",
+  legal: "Pháp lý · xác thực doanh nghiệp",
   quality: "Chất lượng · gắn phạm vi",
   shipment: "Theo lô · đơn hàng",
   other: "Chưa xếp được",
@@ -145,7 +145,7 @@ export function CertificateRowControls({
               disabled={busy !== null}
               onChange={(e) => void run("scheme", () => setCertificateSchemeAction(supplierId, certificateId, e.target.value))}
               className="input h-7 py-0 text-[11px]"
-              title="Loại giấy quyết định đường ra: pháp lý (L1), chất lượng (badge + chip) hay theo lô"
+              title="Loại giấy quyết định đường ra: pháp lý (xác thực doanh nghiệp), chất lượng (badge + chip) hay theo lô"
             >
               <option value="">Chưa phân loại</option>
               {(["legal", "quality", "shipment", "other"] as const).map((group) => {

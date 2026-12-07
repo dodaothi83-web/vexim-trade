@@ -16,7 +16,7 @@ export const HOME_META_DESCRIPTION =
 
 /** Bản tiếng Việt của HOME_META_DESCRIPTION, dùng khi trang chủ render với ?lang=vi. */
 export const HOME_META_DESCRIPTION_VI =
-  "Nhà cung cấp nông sản và thực phẩm Việt Nam đã xác minh trên các ngành hàng xuất khẩu chính. Gửi yêu cầu báo giá cho nhà cung cấp bạn chọn, hoặc nhờ chúng tôi tìm giúp.";
+  "Nhà cung cấp nông sản và thực phẩm Việt Nam đã xác thực trên các ngành hàng xuất khẩu chính. Gửi yêu cầu báo giá cho nhà cung cấp bạn chọn, hoặc nhờ chúng tôi tìm giúp.";
 
 /** Câu dưới tiêu đề lớn ở trang chủ. Ngắn hơn mô tả tìm kiếm, cùng một thông điệp. */
 export const HOME_HERO_LINE =

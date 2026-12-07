@@ -75,7 +75,7 @@ export default async function ExportReviewPage({ params }: { params: Promise<{ r
   const summary = exportPublicSummary({ destination: shipment.destination, shippedOn: shipment.date });
 
   return <>
-    <PageHeader eyebrow="Chứng từ xuất khẩu · L2" title={supplierName} sub="Mở từng tệp để xem, trả lời ba câu hỏi, rồi bấm Duyệt hoặc Trả lại."
+    <PageHeader eyebrow="Xác thực lịch sử xuất khẩu" title={supplierName} sub="Mở từng tệp để xem, trả lời ba câu hỏi, rồi bấm Duyệt hoặc Trả lại."
       actions={<Link href="/crm/tasks" className="btn btn-ghost"><ArrowLeft className="h-4 w-4" aria-hidden="true" />Việc cần làm</Link>} />
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
       <div className="space-y-4">
@@ -126,7 +126,7 @@ function Info({ label, value }: { label: string; value: string | null }) {
 function Done({ supplierName, outcome }: { supplierName: string; outcome: "approved" | "other" | { returned: string | null } }) {
   const returned = typeof outcome === "object";
   return <>
-    <PageHeader eyebrow="Chứng từ xuất khẩu · L2" title={supplierName} />
+    <PageHeader eyebrow="Xác thực lịch sử xuất khẩu" title={supplierName} />
     <Card className="max-w-2xl space-y-4 p-6">
       <p role="status" className={"flex items-start gap-2 rounded-lg p-3 text-[15px] font-semibold " + (returned ? "bg-warning-surface text-warning" : "bg-success-surface text-success")}>
         {returned ? <RotateCcw className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" /> : <CircleCheckBig className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />}

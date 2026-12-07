@@ -43,7 +43,7 @@ The preview's document mark included a completion tick. Production has a neutral
 
 The shared domain set is used in account entry/registration, public supplier type labels and verification descriptions, product-detail supplier fallback, supplier verification tabs/overview/panels/documents, and CRM verification/certificate/supplier sections. Existing text, scopes and routes remain unchanged.
 
-The **small circular shield pips, cover seals, tier badges and their restored borders/backgrounds are retained** (outside the public product card, which uses the "Verified L1" badge since 2026-11-24, see the section at the end). The tiny pips are a deliberate compact exception: the 48px domain art is too detailed at a 10px glyph size. Do not remove their circles or silently convert every shield into a factory. Their existing status mapping and tooltips remain authoritative.
+The **small circular shield pips, cover seals, tier badges and their restored borders/backgrounds are retained** (in CRM lists only; public pages, the CRM supplier header, supplier portal, emails and PDF use attribute verification since 12/2026, see the last two sections). The tiny pips are a deliberate compact exception: the 48px domain art is too detailed at a 10px glyph size. Do not remove their circles or silently convert every shield into a factory. Their existing status mapping and tooltips remain authoritative.
 
 This is not a global change to every card, button, heading, company-building icon, category illustration or document attachment icon. Replace semantic instances deliberately, not by a repository-wide name replacement. Provider contracts and historical records do not change.
 
@@ -163,6 +163,8 @@ This is an owner-approved exception to "palette remains navy" for these pages on
 
 ## Product card: "Verified L1" badge and compact layout (approved 2026-11-24)
 
+> Superseded 12/2026 by "Attribute verification on public pages". The compact layout rules still apply; the level badge does not.
+
 Owner decision (option A, Freshdi style): on `PublicProductCard` only (Home, category, search, storefront, related products) the three marketplace shield pips are replaced by one badge: the word "Verified" followed by a small shield holding the tier number ("L1", "L2", "L3"). Component: `components/verified-badge.tsx`. Since 2026-11-24 (later decision) this badge uses its own colour set, see "Product card Verified pill colours" at the end; the navy ramp still applies everywhere else. Tier 0 shows no badge.
 
 The tier is the number of approved checks, not a sequence, so the badge always opens a "Supplier checks" panel listing all three checks in `VERIFICATION_DISPLAY_ORDER` with "Approved" or "Not approved" and a "How we verify" link. Desktop: hover or keyboard focus. Phones: tap to open, tap outside or Esc to close. The supplier row sits above the card's stretched link (`z-20`), so a tap on the badge never opens the product. Test/demo rows pass no levels and show no badge.
@@ -170,6 +172,8 @@ The tier is the number of approved checks, not a sequence, so the badge always o
 Compact card rules: title at most two lines on every breakpoint (full name stays in the `title` tooltip and on the product page); certificate chips overlay the bottom-left of the square image on every breakpoint (two on phones then "+N", three from sm then "+N"), away from the Compare control at top-right; MOQ and lead time share one line ("MOQ 5 MT · clock 18 days"); new or changed card text is at least 11px; price size unchanged. `VerificationPips` stays in use on the supplier page, compare page, supplier search cards and CRM. Verification rules, labels and data are unchanged.
 
 ## Navy verification tier ramp (approved 2026-11-24)
+
+> Superseded 12/2026: no tier colours on public pages, the CRM header, emails or PDF. Kept for history.
 
 Owner decision (option A): yellow and burgundy read as warnings, not trust, so every verification tier colour is now the Vexim navy, getting darker as the tier rises. Level is shown by weight, not hue, so no legend is needed and it stays readable for colour-blind buyers. Green is reserved for product certificates and for the "Approved" state of each check.
 
@@ -183,6 +187,8 @@ Tokens: `VERIFICATION_TIER_TONES`, `VERIFICATION_SHIELD_FILL`, `BADGE_CLASSES`, 
 
 ## Product card Verified pill colours (approved 2026-11-24)
 
+> Superseded 12/2026: the Verified pill is one success green and has no tier number.
+
 Owner decision, superseding the navy ramp for this one badge only: on `PublicProductCard` the "Verified" badge is a small pill (light background, thin border) with the word and a solid shield in the same colour. The shield holds the tier number in white. Tier = number of approved checks, as before.
 
 | Tier | Text and shield | Background | Border |
@@ -193,9 +199,9 @@ Owner decision, superseding the navy ramp for this one badge only: on `PublicPro
 
 Sizes: 10.5px text and 16px shield on mobile, 11px text and 18px shield from `sm`. Token: `CARD_BADGE_TONES` in `components/verified-badge.tsx`. Marketplace pips, tier pills (product page, comparison table, search supplier cards, CRM) and the cover seal keep the navy ramp. Tooltip, labels and verification rules are unchanged.
 
-## CRM supplier header — Verified badge (owner request 2026-11-26)
+## CRM supplier header — Verified badge (owner request 2026-11-26, updated 12/2026)
 
-On the CRM supplier detail page (`app/crm/suppliers/[slug]/page.tsx`) the owner asked for the same verification look as the product cards. The "Level N · …" pill and the three small circular pips next to the company name are replaced by `VerifiedBadge size="header"` (the product-card "Verified L1/L2/L3" pill with the tier colours and the per-check tooltip). The cover seal "N CHECKS" circle is replaced by `VerifiedCoverSeal`: the same filled tier shield with "L1/L2/L3" and "Verified". With no approved check, the header shows the neutral "Under audit" pill and the seal a grey "Chưa duyệt" shield. This supersedes the earlier "small circular pips in CRM stay unchanged" note for this header only; other CRM tables and lists keep their pips.
+On the CRM supplier detail page (`app/crm/suppliers/[slug]/page.tsx`) the header uses the same look as the public product cards. Since 12/2026 that is `VerifiedAttributeBadge size="header"` ("Verified" with a tick, shown when Business Verified; the panel lists verified attributes). Without Business Verified the header shows a neutral "Chưa xác thực" pill. The cover seal `VerifiedCoverSeal` shows a green shield with a tick and "Verified" when Business Verified, otherwise a grey outline shield with "Chưa xác thực". No "L1/L2/L3" and no tier colours. Other CRM tables and lists keep their small circular pips.
 
 ## Attribute verification on public pages (approved 12/2026)
 
@@ -205,4 +211,16 @@ Owner decision: public pages no longer show verification levels (L1/L2/L3, "Leve
 - **Names** (`lib/verification-attributes.ts`): Business Verified (level 1), Export History Verified (level 3), Factory Video Verified (level 2, factory scope; "On-site Factory Verified" only when every own review was on site), Partner Factory Verified (level 2, partner contract, traders), Certificate Verified (holder, validity and scope checked). On-site is not offered as a missing item. Supplier type is still not verification.
 - **Supplier page**: chips for verified attributes and certificate names only, then "View verification details" (`#verification`), which lists every attribute with "Not yet verified" for missing ones. No dashed or grey chips at the top.
 - **Filters**: category pages add "Verified by Vexim" chips (`?verified=export,factory,partner`) beside certificate chips; search keeps its select with the new names. Nothing is selected by default.
-- Colour is the semantic success green and does not vary by count. CRM, supplier portal, emails and PDF keep their current level wording until phase 4; `VerifiedBadge`, `VerifiedCoverSeal` and the navy tier ramp stay for those contexts.
+- Colour is the semantic success green and does not vary by count.
+
+## Attribute verification in CRM, supplier portal, emails and PDF (12/2026)
+
+Phases 3 and 4 apply the same model outside public pages. Data, routes and approval rules are unchanged (`target_level` 1 = business, 2 = factory or partner contract, 3 = export history); only words and badges change.
+
+- **Vietnamese names** (portal, CRM, staff email): Xác thực doanh nghiệp, Xác thực lịch sử xuất khẩu, Xác thực nhà máy, Xác thực nhà máy đối tác, Xác thực chứng nhận. Status words: Đã xác thực, Chưa xác thực, Chưa gửi hồ sơ, Chưa đăng ký xác thực, Đang kiểm tra, Cần bổ sung. Use "xác thực", never "xác minh", for supplier verification. "Xác minh" stays only for sign-in, email or security checks.
+- **No level numbers** in any visible text: no "L1/L2/L3", "Level N" or "x/3 levels". A count, where useful, reads "Đã xác thực 2/3".
+- **Supplier portal**: one sidebar item "Trung tâm xác thực" (`/supplier/portal/verification`). No "Còn thiếu" for optional attributes.
+- **Buyer email digest**: the featured supplier shows a green "Verified" pill only when Business Verified (`DIGEST_VERIFIED_TONE`).
+- **PDF** (`components/print/print-parts.tsx`): "Verified" with a tick when Business Verified; otherwise "Business not verified yet" or "No Vexim check completed yet". The check list keeps one row per attribute.
+- **Signup copy** says the profile is reviewed ("duyệt hồ sơ") within one working day, not verified: account approval is not verification.
+- Removed: `VerifiedBadge`, `TierShield`, `CARD_BADGE_TONES`, `VerificationTierBadge` and the tier labels. Internal code comments, the `VX-L…` code format and data keys may still mention levels.

@@ -236,7 +236,7 @@ export function SupplierForm({ supplier, categories, products = [], aiEnabled = 
       return;
     }
     const typeChanged = Boolean(supplier && (form.supplier_type ?? null) !== (saved.supplier_type ?? null));
-    if (typeChanged && !window.confirm("Bạn đã đối chiếu loại hình của đúng doanh nghiệp? Kết quả L3 cũ giữ nguyên phạm vi, không tự chuyển sang loại hình mới.")) return;
+    if (typeChanged && !window.confirm("Bạn đã đối chiếu loại hình của đúng doanh nghiệp? Kết quả xác thực nhà máy cũ giữ nguyên phạm vi, không tự chuyển sang loại hình mới.")) return;
     setBusy(true);
     const summary_en = str("summary_en").trim();
     const next = { ...form, status: (saved.status as SupplierStatus) ?? "draft" };
@@ -336,7 +336,7 @@ export function SupplierForm({ supplier, categories, products = [], aiEnabled = 
                         </li>
                       ))}
                     </ul>
-                    <p className="mt-1 text-xs">Vẫn tạo mới nếu đây là đơn vị khác — tạo trùng sẽ khiến sản phẩm và xác minh bị chia đôi.</p>
+                    <p className="mt-1 text-xs">Vẫn tạo mới nếu đây là đơn vị khác. Tạo trùng sẽ khiến sản phẩm và xác thực bị chia đôi.</p>
                   </div>
                 )}
               </Field>
@@ -417,7 +417,7 @@ export function SupplierForm({ supplier, categories, products = [], aiEnabled = 
             </div>
             <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-[12.5px] leading-relaxed text-amber-800">
               <p className="font-bold">Thói quen tốt</p>
-              <p className="mt-0.5">Tìm tên nhà cung cấp trong danh sách trước khi tạo — tránh trùng hồ sơ khiến sản phẩm và xác minh bị chia đôi.</p>
+              <p className="mt-0.5">Tìm tên nhà cung cấp trong danh sách trước khi tạo để tránh trùng hồ sơ, khiến sản phẩm và xác thực bị chia đôi.</p>
             </div>
           </aside>
         </div>
@@ -467,7 +467,7 @@ export function SupplierForm({ supplier, categories, products = [], aiEnabled = 
                 {fieldErrors.name && <p className="mt-1 text-xs font-semibold text-rose-600">{fieldErrors.name}</p>}
               </Field>
               <Field label="Tên thương mại"><input className="input" value={str("trade_name")} onChange={(e) => set("trade_name", e.target.value)} /></Field>
-              <Field label="Loại hình" hint="Thay đổi cần đối chiếu; kết quả L3 cũ không tự chuyển phạm vi.">
+              <Field label="Loại hình" hint="Thay đổi cần đối chiếu; kết quả xác thực nhà máy cũ không tự chuyển phạm vi.">
                 <select className="input" value={str("supplier_type")} onChange={(e) => set("supplier_type", e.target.value || null)}>
                   <option value="">Chưa chọn</option>{SUPPLIER_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
                 </select>
@@ -565,7 +565,7 @@ export function SupplierForm({ supplier, categories, products = [], aiEnabled = 
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><ShieldCheck className="h-[18px] w-[18px]" /></span>
                 <span>
                   <h2 className="text-sm font-bold leading-6 text-ink-900">Trạng thái hồ sơ</h2>
-                  <p className="mt-0.5 text-xs leading-5 text-ink-500">Lưu thay đổi không tự đổi trạng thái hay cấp xác minh.</p>
+                  <p className="mt-0.5 text-xs leading-5 text-ink-500">Lưu thay đổi không tự đổi trạng thái hay kết quả xác thực.</p>
                 </span>
               </div>
               <div className="mt-3 flex items-center gap-2">
@@ -573,7 +573,7 @@ export function SupplierForm({ supplier, categories, products = [], aiEnabled = 
                 {dirty && <span className="text-xs font-medium text-amber-700">Có thay đổi chưa lưu</span>}
               </div>
               <a href={`/crm/suppliers/${supplier.id}?tab=review#supplier-review`} className="btn btn-ghost mt-3 w-full justify-center"><ExternalLink className="h-4 w-4" /> Mở trung tâm xét duyệt</a>
-              <p className="mt-3 border-t border-ink-100 pt-3 text-xs leading-5 text-ink-500">Giấy tờ, nhà máy và lịch sử giao hàng duyệt ở trang kiểm toán riêng. Hồ sơ chưa duyệt giấy tờ hiện “Chưa xác minh”.</p>
+              <p className="mt-3 border-t border-ink-100 pt-3 text-xs leading-5 text-ink-500">Giấy tờ, nhà máy và lịch sử giao hàng duyệt ở trang kiểm toán riêng. Hồ sơ chưa duyệt giấy tờ hiện “Chưa xác thực”.</p>
             </section>
           )}
 

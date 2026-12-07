@@ -58,11 +58,11 @@ export default async function SubmissionQueuePage({ searchParams }: { searchPara
   const counts = Object.fromEntries(TABS.map((t) => [t.key, submissions.filter(t.filter).length]));
 
   return <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
-    <Breadcrumbs items={[{ label: "Tổng quan", href: "/crm/dashboard" }, { label: "Xác minh nhà cung cấp", href: "/crm/verifications" }, { label: "Hồ sơ nhà cung cấp tự gửi" }]} />
+    <Breadcrumbs items={[{ label: "Tổng quan", href: "/crm/dashboard" }, { label: "Xác thực nhà cung cấp", href: "/crm/verifications" }, { label: "Hồ sơ nhà cung cấp tự gửi" }]} />
     <PageHeader
       title="Hồ sơ bằng chứng nhà cung cấp tự gửi"
-      sub="L2: chứng từ xuất khẩu. L3: lịch hẹn gọi video, kèm hợp đồng nếu là nhà máy đối tác. Nhân viên đối chiếu thủ công."
-      actions={<Link href="/crm/verifications" className="btn btn-ghost">Hàng đợi xác minh <ArrowRight className="h-4 w-4" /></Link>}
+      sub="Xác thực lịch sử xuất khẩu: chứng từ xuất khẩu. Xác thực nhà máy: lịch hẹn gọi video, kèm hợp đồng nếu là nhà máy đối tác. Nhân viên đối chiếu thủ công."
+      actions={<Link href="/crm/verifications" className="btn btn-ghost">Hàng đợi xác thực <ArrowRight className="h-4 w-4" /></Link>}
     />
 
     {migrationMissing && <Card className="border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">
@@ -78,7 +78,7 @@ export default async function SubmissionQueuePage({ searchParams }: { searchPara
       <span className="mx-1 h-6 w-px self-center bg-ink-200" aria-hidden="true" />
       {[null, 2, 3].map((level) => <Link key={level ?? "all"} href={`/crm/verifications/submissions?tab=${tabKey}${level ? `&level=${level}` : ""}`}
         className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${levelFilter === level ? "border-emerald-700 bg-emerald-50 text-emerald-800" : "border-ink-200 bg-white text-ink-600 hover:border-emerald-400"}`}>
-        {level === null ? "Cả L2 & L3" : level === 2 ? "L3 · nhà máy / đối tác" : "L2 · xuất khẩu"}
+        {level === null ? "Tất cả" : level === 2 ? "Nhà máy và nhà máy đối tác" : "Lịch sử xuất khẩu"}
       </Link>)}
     </div>
 
@@ -98,7 +98,7 @@ export default async function SubmissionQueuePage({ searchParams }: { searchPara
                   <Badge className={s.status === "pending_review" ? "bg-amber-50 text-amber-800" : s.status === "returned" ? "bg-rose-50 text-rose-800" : s.status === "accepted" ? "bg-emerald-50 text-emerald-800" : "bg-ink-100 text-ink-700"}>
                     {submissionStatusLabel(s.status)}
                   </Badge>
-                  <Badge className="bg-ink-50 text-ink-600">{isPartnerL2(s) ? "L3 · nhà máy đối tác" : s.target_level === 2 ? s.booking_method ? "L3 · lịch hẹn gọi video/thực địa" : "L3 · bộ ảnh cũ" : "L2 · lịch sử xuất khẩu"}</Badge>
+                  <Badge className="bg-ink-50 text-ink-600">{isPartnerL2(s) ? "Nhà máy đối tác" : s.target_level === 2 ? s.booking_method ? "Nhà máy · lịch hẹn gọi video hoặc thực địa" : "Nhà máy · bộ ảnh cũ" : "Lịch sử xuất khẩu"}</Badge>
                 </p>
                 <p className="mt-1 text-xs text-ink-600">
                   {items.filter((i) => i.media_id).length} bằng chứng · {check.missing.length ? `còn thiếu ${check.missing.length} mục bắt buộc` : "đủ mục bắt buộc"}
@@ -115,11 +115,11 @@ export default async function SubmissionQueuePage({ searchParams }: { searchPara
         </li>;
       })}
     </ul> : <EmptyState icon={<Factory className="h-5 w-5" />} title="Chưa có hồ sơ nào ở tab này"
-      sub="Nhà cung cấp tự gửi bằng chứng qua Cổng nhà cung cấp → Xác thực L2·L3. Hồ sơ nộp xong sẽ vào đây để nhân viên đối chiếu." />}
+      sub="Nhà cung cấp tự gửi bằng chứng qua Trung tâm xác thực trong cổng nhà cung cấp. Hồ sơ nộp xong sẽ vào đây để nhân viên đối chiếu." />}
 
     <Card className="mt-6 bg-ink-50 p-4 text-xs text-ink-600">
-      <strong className="text-ink-900">Xét duyệt thủ công:</strong> Không cần AI cho L2/L3. Nhân viên có thể tự tạo đợt kiểm và tải ảnh, hợp đồng hoặc chứng từ trực tiếp.
-      Nhận hồ sơ tự gửi chỉ tạo đợt kiểm, không tự cấp xác minh; quyết định cuối thuộc người có quyền duyệt.
+      <strong className="text-ink-900">Xét duyệt thủ công:</strong> Không cần AI cho xác thực nhà máy và lịch sử xuất khẩu. Nhân viên có thể tự tạo đợt kiểm và tải ảnh, hợp đồng hoặc chứng từ trực tiếp.
+      Nhận hồ sơ tự gửi chỉ tạo đợt kiểm, không tự cấp xác thực; quyết định cuối thuộc người có quyền duyệt.
     </Card>
   </div>;
 }

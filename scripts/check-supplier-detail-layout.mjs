@@ -12,8 +12,12 @@ const workflowControls = fs.readFileSync(new URL('../components/supplier-actions
 // Đầu trang nhận diện kiểu sàn TMĐT, giữ ảnh bìa và ảnh đại diện nổi bật.
 assert.match(page, /supplier\.cover_image/, 'đầu trang phải hiện ảnh bìa của NCC');
 assert.match(page, /supplier\.profile_image/, 'đầu trang phải hiện ảnh đại diện của NCC');
-assert.match(page, /<VerifiedCoverSeal levels=\{approvedLevels\} \/>/, 'phải có huy chương xác minh trên ảnh bìa, cùng kiểu khiên "Verified L1/L2/L3" như thẻ sản phẩm');
-assert.match(page, /<VerifiedBadge levels=\{approvedLevels\} l2Scope=\{approvedL2Scope\(verifications\)\} align="left" size="header" \/>/, 'cạnh tên công ty dùng đúng nhãn Verified của thẻ sản phẩm');
+assert.match(page, /<VerifiedCoverSeal levels=\{approvedLevels\} \/>/, 'phải có con dấu xác thực trên ảnh bìa');
+assert.match(page, /<VerifiedAttributeBadge levels=\{approvedLevels\} l2Scope=\{approvedL2Scope\(verifications\)\} align="left" size="header" \/>/, 'cạnh tên công ty dùng nhãn "Verified ✓" của thẻ sản phẩm');
+assert.doesNotMatch(page, /<VerifiedBadge|VerificationTierBadge/, 'không còn nhãn cấp L1/L2/L3 ở đầu trang CRM');
+const seal = fs.readFileSync(new URL('../components/verified-badge.tsx', import.meta.url), 'utf8');
+assert.match(seal, /isBusinessVerified\(levels\)/, 'con dấu theo thuộc tính doanh nghiệp, không theo số cấp');
+assert.doesNotMatch(seal, /L\$\{|L\{tier\}/, 'con dấu không có số cấp');
 assert.doesNotMatch(page, /VerificationPips|VerificationCoverSeal/, 'không còn khiên tròn nhỏ và con dấu "N CHECKS" cũ ở đầu trang CRM');
 // profile_image/cover_image lưu đường dẫn kho tệp (suppliers/<id>/profile-*.jpg),
 // bắt buộc chuyển qua publicMediaUrl (/public-media/ hoặc R2 công khai) như trang công khai, không được dùng thẳng làm src.
@@ -22,7 +26,7 @@ assert.match(page, /src=\{coverUrl\}/, 'ảnh bìa phải dùng URL đã chuyể
 assert.match(page, /src=\{avatarUrl\}/, 'ảnh đại diện phải dùng URL đã chuyển đổi');
 assert.ok(!page.includes('src={supplier.cover_image}') && !page.includes('src={supplier.profile_image}'),
   'không được dùng đường dẫn kho tệp thô làm địa chỉ ảnh');
-assert.match(page, /VerificationTierBadge levels=\{\[\]\}/, 'chưa duyệt bước nào thì vẫn hiện trạng thái "Under audit" cạnh tên');
+assert.match(page, />Chưa xác thực<\/span>/, 'chưa xác thực doanh nghiệp thì hiện "Chưa xác thực" cạnh tên');
 // Ba bước kiểm (đã/chưa duyệt) nằm trong bảng chi tiết của nhãn Verified, giống thẻ sản phẩm.
 assert.match(page, /approvedLevels/, 'mức xác minh lấy từ các đợt kiểm đã duyệt thật');
 
@@ -55,7 +59,8 @@ assert.match(page, /VerificationPanel/, 'phải giữ panel xét duyệt');
 assert.match(reviewPanel, /Trung tâm xét duyệt nhà cung cấp/);
 assert.match(reviewPanel, /Hồ sơ & quyền cổng/);
 assert.match(reviewPanel, /OnboardingControls/, 'vẫn xác nhận mở cổng được khi hồ sơ chờ duyệt');
-assert.match(reviewPanel, /Xác minh L1–L3/);
+assert.match(reviewPanel, />Xác thực nhà cung cấp</);
+assert.doesNotMatch(reviewPanel, /"[^"]*\bL[123]\b[^"]*"|xác minh/, 'panel xét duyệt không còn số cấp hay "xác minh"');
 assert.match(reviewPanel, /Trạng thái & công khai/);
 assert.match(reviewPanel, /SupplierWorkflowControls/);
 assert.match(workflowControls, /decideSupplierPreparationAction/, 'preparer chuyển bước ngay trên trang chi tiết');

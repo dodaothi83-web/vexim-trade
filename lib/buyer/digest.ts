@@ -21,8 +21,8 @@ export type DigestSupplier = { id: string; name: string; href: string; location:
   /** Khung nhà cung cấp nổi bật (chủ sàn duyệt mẫu "khung gọn" 25/11/2026). Thiếu trường nào thì khung tự ẩn phần đó. */
   logoPath?: string | null;
   since?: number | null;
-  /** Số bước kiểm tra đã duyệt (nhãn "Verified L1/L2/L3" như thẻ sản phẩm); 0 thì không hiện nhãn. */
-  tier?: number;
+  /** Giấy tờ doanh nghiệp đã duyệt: email hiện nhãn "Verified ✓". */
+  businessVerified?: boolean;
   /** Tối đa 3 số liệu ngắn: năng lực, thị trường xuất khẩu, MOQ. */
   facts?: Array<{ label: string; value: string }>;
 };

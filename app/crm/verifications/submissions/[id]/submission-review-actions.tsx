@@ -4,7 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Loader2, RotateCcw, Undo2 } from "lucide-react";
-import { displayLevel } from "@/lib/types";
 
 /**
  * Hành động của nhân viên với hồ sơ NCC tự gửi.
@@ -44,7 +43,7 @@ export function SubmissionReviewActions({ submissionId, level, partner = false, 
     }
     if (decision === "accept" && !window.confirm(booking
       ? `Chốt lịch ${scheduledAt.replace("T", " ")} (giờ Việt Nam) và tạo đợt kiểm qua cuộc gọi do bạn thực hiện?`
-      : `Nhận hồ sơ L${displayLevel(level)} này vào đợt kiểm của bạn? Hệ thống sẽ tạo đợt kiểm mới và sao toàn bộ bằng chứng sang. Nhân sự có quyền vẫn phải đối chiếu và quyết định duyệt riêng.`,
+      : `Nhận hồ sơ xác thực lịch sử xuất khẩu này vào đợt kiểm của bạn? Hệ thống sẽ tạo đợt kiểm mới và sao toàn bộ bằng chứng sang. Nhân sự có quyền vẫn phải đối chiếu và quyết định duyệt riêng.`,
     )) return;
     setBusy(decision); setMessage(null);
     try {
@@ -67,7 +66,7 @@ export function SubmissionReviewActions({ submissionId, level, partner = false, 
 
   return <div className="rounded-xl border border-ink-200 bg-white p-4">
     <h2 className="text-sm font-bold text-ink-900">Quyết định của nhân viên Vexim</h2>
-    {!canReview && <p className="mt-2 text-xs text-ink-600">Tài khoản của bạn chỉ xem và đối chiếu; cần quyền kiểm tra xác minh để nhận/trả hồ sơ.</p>}
+    {!canReview && <p className="mt-2 text-xs text-ink-600">Tài khoản của bạn chỉ xem và đối chiếu; cần quyền kiểm tra xác thực để nhận hoặc trả hồ sơ.</p>}
     {decidable && <>
       {booking ? <>
         <p className="mt-2 text-xs text-ink-600">

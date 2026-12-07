@@ -38,12 +38,12 @@ export default async function SubmissionDetailPage({ params }: { params: Promise
   const booking = view.level === 2 && Boolean(sub.booking_method);
   if (booking) return <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:px-8">
     <Breadcrumbs items={[
-      { label: "Xác minh nhà cung cấp", href: "/crm/verifications" },
+      { label: "Xác thực nhà cung cấp", href: "/crm/verifications" },
       { label: "Hồ sơ nhà cung cấp tự gửi", href: "/crm/verifications/submissions" },
-      { label: partner ? "L3 · lịch hẹn nhà máy đối tác" : "L3 · lịch hẹn xác minh nhà máy" },
+      { label: partner ? "Lịch hẹn xác thực nhà máy đối tác" : "Lịch hẹn xác thực nhà máy" },
     ]} />
     <PageHeader
-      title={`Lịch hẹn xác minh · ${partner ? "nhà máy đối tác" : "nhà máy"}`}
+      title={`Lịch hẹn xác thực ${partner ? "nhà máy đối tác" : "nhà máy"}`}
       sub={`${access.supplier.name} · ${view.statusLabel}`}
       actions={<Link href={`/crm/suppliers/${access.supplier.id}`} className="btn btn-ghost"><ArrowLeft className="h-4 w-4" /> Hồ sơ nhà cung cấp</Link>}
     />
@@ -91,12 +91,12 @@ export default async function SubmissionDetailPage({ params }: { params: Promise
 
   return <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
     <Breadcrumbs items={[
-      { label: "Xác minh nhà cung cấp", href: "/crm/verifications" },
+      { label: "Xác thực nhà cung cấp", href: "/crm/verifications" },
       { label: "Hồ sơ nhà cung cấp tự gửi", href: "/crm/verifications/submissions" },
-      { label: partner ? "L3 · nhà máy đối tác" : view.level === 2 ? "L3 · nhà máy" : "L2 · xuất khẩu" },
+      { label: partner ? "Xác thực nhà máy đối tác" : view.level === 2 ? "Xác thực nhà máy" : "Xác thực lịch sử xuất khẩu" },
     ]} />
     <PageHeader
-      title={`Hồ sơ tự gửi · ${partner ? "L3 nhà máy đối tác" : view.level === 2 ? "L3 xác thực nhà máy" : "L2 lịch sử xuất khẩu"}`}
+      title={`Hồ sơ tự gửi: ${partner ? "xác thực nhà máy đối tác" : view.level === 2 ? "xác thực nhà máy" : "xác thực lịch sử xuất khẩu"}`}
       sub={`${access.supplier.name} · ${view.level === 2 ? `${view.uploadedTotal}/${view.requiredTotal} mục bắt buộc` : `${view.items.length} chứng từ cần đối chiếu`} · ${view.statusLabel}`}
       actions={<Link href={`/crm/suppliers/${access.supplier.id}`} className="btn btn-ghost"><ArrowLeft className="h-4 w-4" /> Hồ sơ nhà cung cấp</Link>}
     />
@@ -111,7 +111,7 @@ export default async function SubmissionDetailPage({ params }: { params: Promise
               : <Badge className="bg-emerald-50 text-emerald-800">Đủ mục bắt buộc</Badge>}
           </div>
           <dl className="mt-3 grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-3">
-            {!partner && <Info label="Mã xác minh đã phát hành" value={view.code ? `${view.code}${view.codeExpired ? " (hết hạn)" : ""}` : "Chưa phát hành"} />}
+            {!partner && <Info label="Mã xác thực đã phát hành" value={view.code ? `${view.code}${view.codeExpired ? " (hết hạn)" : ""}` : "Chưa phát hành"} />}
             {!partner && <Info label="Phát hành lúc" value={view.codeIssuedAt ? new Date(view.codeIssuedAt).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }) : null} />}
             <Info label="Nhà cung cấp nộp lúc" value={view.submittedAt ? new Date(view.submittedAt).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }) : null} />
             <Info label="Vị trí trình duyệt báo" value={view.deviceLat != null ? `${view.deviceLat.toFixed(5)}, ${view.deviceLng?.toFixed(5)}${view.deviceAccuracy != null ? ` (±${Math.round(view.deviceAccuracy)} m)` : ""}` : "Không có"} />
@@ -181,7 +181,7 @@ function EvidenceCard({ index, spec, rows, level }: { index: number; spec: { key
   return <Card className="overflow-hidden">
     <div className="flex items-start justify-between gap-2 border-b border-ink-100 p-3">
       <div>
-        <h3 className="text-sm font-bold text-ink-900">{index}. {spec.label} {spec.requiresCode && <span title="Cần tờ giấy viết tay mã xác minh">🔖</span>}</h3>
+        <h3 className="text-sm font-bold text-ink-900">{index}. {spec.label} {spec.requiresCode && <span title="Cần tờ giấy viết tay mã xác thực">🔖</span>}</h3>
         <p className="mt-0.5 text-[11px] text-ink-500">{spec.requirement ?? ""}</p>
       </div>
       <Badge className="bg-ink-100 text-ink-600">{latest ? "Đã tải" : "Chưa có bằng chứng"}</Badge>

@@ -15,8 +15,8 @@ export interface GuideTopic {
 export const GUIDE_TOPICS: GuideTopic[] = [
   { slug: "bat-dau", icon: "account", label: { vi: "Bắt đầu", en: "Getting started" },
     description: { vi: "Tạo tài khoản, điền hồ sơ và những việc cần làm trong tuần đầu.", en: "Your account, your profile and what to do in the first week." } },
-  { slug: "ho-so-xac-minh", icon: "inspection", label: { vi: "Hồ sơ & xác minh", en: "Profile & verification" },
-    description: { vi: "Hoàn thiện hồ sơ doanh nghiệp, chuẩn bị giấy tờ và các bước xác minh.", en: "Complete your company profile, prepare documents and get verified." } },
+  { slug: "ho-so-xac-minh", icon: "inspection", label: { vi: "Hồ sơ & xác thực", en: "Profile & verification" },
+    description: { vi: "Hoàn thiện hồ sơ doanh nghiệp, chuẩn bị giấy tờ và xác thực.", en: "Complete your company profile, prepare documents and get verified." } },
   { slug: "san-pham", icon: "samples", label: { vi: "Đăng sản phẩm", en: "Listing products" },
     description: { vi: "Đăng sản phẩm, ảnh, quy cách, giá và nội dung A+.", en: "Products, photos, specifications, prices and A+ content." } },
   { slug: "bao-gia", icon: "sourcing-request", label: { vi: "Yêu cầu báo giá", en: "Quote requests" },

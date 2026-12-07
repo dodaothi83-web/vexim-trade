@@ -90,14 +90,14 @@ export default async function VerificationsPage({
     <div className="min-w-0">
       <Breadcrumbs items={[
         { label: "Tổng quan", href: "/crm/dashboard" },
-        { label: "Xác minh nhà cung cấp" },
+        { label: "Xác thực nhà cung cấp" },
       ]} />
       <PageHeader
-        title="Hàng đợi xác minh nhà cung cấp"
-        sub="Kiểm giấy tờ, nhà máy và lịch sử giao hàng. L2/L3 do nhân viên đối chiếu thủ công."
+        title="Hàng đợi xác thực nhà cung cấp"
+        sub="Xác thực doanh nghiệp, lịch sử xuất khẩu và nhà máy. Nhân viên đối chiếu thủ công."
       />
 
-      <nav aria-label="Hàng đợi xác minh" className="mt-4 flex gap-1 overflow-x-auto border-b border-ink-200">
+      <nav aria-label="Hàng đợi xác thực" className="mt-4 flex gap-1 overflow-x-auto border-b border-ink-200">
         {tabs.map((t) => (
           <Link
             key={t.key}
@@ -118,7 +118,7 @@ export default async function VerificationsPage({
 
       {active.key === "self" && (
         pendingSubmissions.length === 0
-          ? <EmptyState icon={<Inbox className="h-5 w-5" />} title="Chưa có hồ sơ tự gửi nào chờ xét" sub="Hồ sơ L2/L3 nhà cung cấp gửi qua cổng sẽ hiện ở đây." />
+          ? <EmptyState icon={<Inbox className="h-5 w-5" />} title="Chưa có hồ sơ tự gửi nào chờ xét" sub="Hồ sơ xác thực nhà cung cấp gửi qua cổng sẽ hiện ở đây." />
           : <div className="card mt-4 overflow-hidden">
               <p className="border-b border-ink-100 bg-ink-50 px-4 py-2 text-[12px] text-ink-600">
                 Nhân viên tự đối chiếu ảnh, hợp đồng, chứng từ rồi đưa vào đợt kiểm.{" "}
@@ -130,7 +130,7 @@ export default async function VerificationsPage({
                     <Link href={`/crm/verifications/submissions/${sub.id}`} className={row}>
                       <span className="min-w-0 flex-1 basis-full truncate text-[14px] font-semibold text-ink-900 sm:basis-0">{supplierName(sub.supplier_id)}</span>
                       <Badge className={LEVEL_BADGE[sub.target_level] ?? LEVEL_BADGE[1]}>
-                        {isPartnerL2(sub) ? "L3 · nhà máy đối tác" : sub.target_level === 2 ? "L3 · nhà máy" : "L2 · xuất khẩu"}
+                        {isPartnerL2(sub) ? "Nhà máy đối tác" : sub.target_level === 2 ? "Nhà máy" : "Lịch sử xuất khẩu"}
                       </Badge>
                       <Badge className={sub.status === "returned" ? STATUS_BADGE.returned.tone : STATUS_BADGE.submitted.tone}>
                         {sub.status === "returned" ? "Cần bổ sung" : "Chờ xét"}
@@ -145,7 +145,7 @@ export default async function VerificationsPage({
 
       {active.key === "requests" && (
         openRequests.length === 0
-          ? <EmptyState icon={<Inbox className="h-5 w-5" />} title="Chưa có yêu cầu cần xử lý" sub="Khi nhà cung cấp nhờ Vexim liên hệ để xác minh thêm, yêu cầu sẽ hiện ở đây." />
+          ? <EmptyState icon={<Inbox className="h-5 w-5" />} title="Chưa có yêu cầu cần xử lý" sub="Khi nhà cung cấp nhờ Vexim liên hệ để xác thực thêm, yêu cầu sẽ hiện ở đây." />
           : <div className="card mt-4 overflow-hidden">
               <p className="border-b border-ink-100 bg-ink-50 px-4 py-2 text-[12px] text-ink-600">
                 Nhà cung cấp chỉ chọn nhu cầu. Nhân viên liên hệ và tự thu thập bằng chứng, không tự duyệt hay cấp nhãn.

@@ -136,12 +136,12 @@ function partnerHolderRule(context: CertificateHolderContext, holderName: string
   }
   const partnerName = context.partnerFactoryName?.trim();
   if (!partnerName) {
-    return { ok: false, reason: "hồ sơ L3 nhà máy đối tác chưa ghi tên nhà máy" };
+    return { ok: false, reason: "hồ sơ xác thực nhà máy đối tác chưa ghi tên nhà máy" };
   }
   if (!partnerFactoryNameMatches(holderName, partnerName)) {
-    return { ok: false, reason: `giấy không đứng tên nhà máy đối tác ${partnerName} đã xác thực ở L3` };
+    return { ok: false, reason: `giấy không đứng tên nhà máy đối tác ${partnerName} đã xác thực` };
   }
-  return { ok: true, reason: `trùng nhà máy đối tác ${partnerName} trong hợp đồng L3` };
+  return { ok: true, reason: `trùng nhà máy đối tác ${partnerName} trong hợp đồng đã xác thực` };
 }
 
 export function decideCertificatePublication(
