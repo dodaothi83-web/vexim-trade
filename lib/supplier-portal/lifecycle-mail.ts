@@ -166,7 +166,7 @@ export function buildPublishedEmail(input: { supplier: Named & Pick<Supplier, "i
       "Một vài việc nên làm ngay:",
     ],
     list,
-    after: ["Các dấu xác minh trên hồ sơ chỉ hiện theo từng bước Vexim đã duyệt. Muốn có thêm dấu, bạn có thể bổ sung hồ sơ xác minh trong cổng."],
+    after: ["Mỗi mục xác thực chỉ hiện trên hồ sơ sau khi được duyệt. Muốn có thêm, vào mục Xác thực trong cổng."],
     links: [
       { label: "Xem hồ sơ công khai", href: publicUrl },
       ...(input.liveProducts === 0 ? [{ label: "Đăng sản phẩm", href: `${input.origin}/supplier/portal/products/new` }] : []),

@@ -10,7 +10,7 @@ const en = {
   unlock: [
     "Publish products and photos to your storefront.",
     "Receive purchase requests and send quotes.",
-    "A public company page with the verified badge.",
+    "A public company page that shows the Verified label once approved.",
     "Add quality certificates to your profile.",
   ],
   docs: {
@@ -70,13 +70,13 @@ const en = {
     ],
     extraTitle: "More verification (optional)",
     extraIntro:
-      "Tick what you want. Vexim will contact you to book the check. The badge is given only when the check passes.",
+      "Tick what you want. We will contact you to book it. Each one shows on your profile only after it passes.",
     factoryTitle: "Factory verification",
-    partnerTitle: "Partner factory review",
+    partnerTitle: "Partner factory verification",
     factoryHint:
       "Vexim checks your factory on a video call. Prepare photos and documents of your production site.",
     partnerHint: "For trading companies. Prepare your contract with the partner factory, plus factory photos if you have them.",
-    exportTitle: "Delivery history",
+    exportTitle: "Export history verification",
     exportHint:
       "Prepare documents from shipments you exported: customs declaration, bill of lading or commercial invoice.",
   },
@@ -211,7 +211,7 @@ const vi: OnboardingMessages = {
   unlock: [
     "Đăng sản phẩm và ảnh lên gian hàng của bạn.",
     "Nhận yêu cầu mua hàng và gửi báo giá.",
-    "Trang doanh nghiệp công khai, có huy hiệu đã kiểm.",
+    "Trang doanh nghiệp công khai, hiện nhãn Verified sau khi được duyệt.",
     "Tải chứng nhận chất lượng cho hồ sơ.",
   ],
   docs: {
@@ -269,15 +269,15 @@ const vi: OnboardingMessages = {
       "Tải Giấy chứng nhận đăng ký kinh doanh đứng tên doanh nghiệp bạn đã khai ở bước 1.",
       "Chứng nhận chất lượng (HACCP, ISO, BRC, Halal) tải sau khi tài khoản được duyệt.",
     ],
-    extraTitle: "Xác minh thêm (không bắt buộc)",
+    extraTitle: "Xác thực thêm (không bắt buộc)",
     extraIntro:
-      "Chọn mục bạn muốn. Vexim sẽ liên hệ để hẹn lịch kiểm tra. Huy hiệu chỉ cấp khi kiểm tra đạt.",
+      "Chọn mục bạn muốn. Chúng tôi sẽ liên hệ để hẹn lịch. Mỗi mục chỉ hiện trên hồ sơ khi kiểm tra đạt.",
     factoryTitle: "Xác thực nhà máy",
-    partnerTitle: "Đối chiếu nhà máy đối tác",
+    partnerTitle: "Xác thực nhà máy đối tác",
     factoryHint:
       "Vexim gọi video để xem nhà máy. Bạn chuẩn bị ảnh và giấy tờ về cơ sở sản xuất.",
     partnerHint: "Dành cho doanh nghiệp thương mại. Bạn chuẩn bị hợp đồng với nhà máy đối tác, thêm ảnh nhà máy nếu có.",
-    exportTitle: "Lịch sử giao hàng",
+    exportTitle: "Xác thực lịch sử xuất khẩu",
     exportHint:
       "Bạn chuẩn bị chứng từ lô hàng đã xuất: tờ khai hải quan, vận đơn hoặc hóa đơn thương mại.",
   },
@@ -389,7 +389,7 @@ const vi: OnboardingMessages = {
     afterTitle: "Sau khi hồ sơ được duyệt",
     afterHint: "Xác thực nhà máy được xét riêng. Giấy tờ không hiển thị công khai.",
     timingTitle: "Thời gian duyệt và hỗ trợ",
-    timing: "Hồ sơ được xác minh trong 1 ngày làm việc.",
+    timing: "Hồ sơ được xác thực trong 1 ngày làm việc.",
     timingEmail: "Kết quả duyệt gửi về email đăng nhập.",
     hotline: "Hotline:",
     email: "Email:",

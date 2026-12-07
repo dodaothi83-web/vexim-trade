@@ -68,7 +68,7 @@ export default async function SupplierPortal() {
         return [];
       })
     : [];
-  // Giấy xác minh đã có trong đợt kiểm trước thì không bắt NCC tải lại khi bổ sung hồ sơ.
+  // Giấy xác thực đã có trong đợt kiểm trước thì không bắt NCC tải lại khi bổ sung hồ sơ.
   const hasCoreDoc = !portalApproved(supplier) && canSubmitProfile(supplier) && !!review &&
     (await store.listMedia("verification", review.id)).some((m) => m.storage_path && isL1BusinessLicense(m.checklist_key));
   // Until Vexim explicitly approves this account, never query/render RFQs, reports or notices.
@@ -188,7 +188,7 @@ export default async function SupplierPortal() {
     async () => Object.fromEntries(await Promise.all(submissions.map(async (submission) =>
       [submission.id, await store.listSubmissionItems(submission.id)] as const))));
   const verification = buildVerificationProgress({
-    supplierId: supplier.id, supplierType: supplier.supplier_type, reviews, submissions, submissionItems, requests, documents: l1Media, userId: user.id,
+    supplierId: supplier.id, supplierType: supplier.supplier_type, reviews, submissions, submissionItems, requests, documents: l1Media, userId: user.id, certificates,
     // Câu của từng bước do mô hình sinh ra, nên ngôn ngữ phải truyền vào đây chứ không
     // chỉ đổi phần khung của khối.
     locale,

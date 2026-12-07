@@ -70,7 +70,7 @@ const NOW = new Date('2026-11-01T02:00:00.000Z');
   assert.equal(report.sent, 1);
   assert.equal(sent.length, 1);
   assert.deepEqual(JSON.parse(JSON.stringify(sent[0].to)), ['owner@example.com'], 'Chỉ gửi cho tài khoản NCC đang hoạt động');
-  assert.match(sent[0].subject, /Hồ sơ xác minh còn 1 bước: Giấy tờ doanh nghiệp/);
+  assert.match(sent[0].subject, /Còn 1 mục xác thực chưa xong: Xác thực doanh nghiệp/);
   assert.equal(sent[0].from, SERVICE_FROM, 'Thư dịch vụ gửi từ hello@, không phải hộp thư bán hàng');
   assert.match(sent[0].from, /hello@veximtrade\.com/);
   assert.ok(!/sales@/.test(sent[0].from));
@@ -153,7 +153,7 @@ const NOW = new Date('2026-11-01T02:00:00.000Z');
     supplier: trading.suppliers[0], reviews: trading.reviews, submissions: trading.submissions, requests: trading.requests,
   });
   assert.equal(itemsTrading.length, 1);
-  assert.equal(itemsTrading[0].title, 'Nhà máy đối tác');
+  assert.equal(itemsTrading[0].title, 'Xác thực nhà máy đối tác');
   assert.equal(itemsTrading[0].href, '/supplier/portal/verification/factory');
 
   const factory = base({
@@ -165,7 +165,7 @@ const NOW = new Date('2026-11-01T02:00:00.000Z');
     supplier: factory.suppliers[0], reviews: factory.reviews, submissions: factory.submissions, requests: factory.requests,
   });
   assert.equal(itemsFactory.length, 1);
-  assert.equal(itemsFactory[0].title, 'Lịch sử giao hàng');
+  assert.equal(itemsFactory[0].title, 'Xác thực lịch sử xuất khẩu');
   assert.equal(itemsFactory[0].href, '/supplier/portal/verification/export');
 
   const untouched = base({

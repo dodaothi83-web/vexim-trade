@@ -16,14 +16,14 @@ import { LevelTabs } from "./level-tabs";
 import { VerificationSubmissionPanel } from "./verification-panel";
 
 /**
- * Khung dùng chung cho HAI trang xác minh tự gửi:
+ * Khung dùng chung cho HAI trang xác thực tự gửi:
  *  - `/supplier/portal/verification/factory` - L2, 9 ảnh nhà máy
  *  - `/supplier/portal/verification/export`  - L3, chứng từ lịch sử xuất khẩu
  *
- * Mỗi trang chỉ tải hồ sơ của đúng cấp mình. Không gộp hai cấp vào một trang để menu,
- * tiến độ và hành động nộp của từng cấp không lẫn nhau. Dải tab ba bước dùng chung với
- * trang L1 (`level-tabs.tsx`) để ba cấp xác minh đọc như một quy trình. Bước 1 chỉ nộp
- * giấy tờ do nhân viên đối chiếu, nên không có nút nộp trong khung này.
+ * Mỗi trang chỉ tải hồ sơ của đúng mục mình. Không gộp hai mục vào một trang để menu,
+ * tiến độ và hành động nộp không lẫn nhau. Dải tab ba mục dùng chung với trang giấy tờ
+ * (`level-tabs.tsx`). Xác thực doanh nghiệp chỉ nộp giấy tờ do nhân viên đối chiếu, nên
+ * không có nút nộp trong khung này.
  *
  * Bố cục lấy nhịp từ trang sản phẩm của sàn TMĐT: tab chuyển cấp ở trên, dải tổng quan
  * (trạng thái + tiến độ), lưới thẻ bằng chứng có ảnh thu nhỏ, và cột tóm tắt dính bên
@@ -86,7 +86,7 @@ export async function VerificationLevelPage({ level }: { level: 2 | 3 }) {
       eyebrow={copy.eyebrow}
       title={copy.title}
       sub={copy.description}
-      actions={<Link href="/supplier/portal" className="btn btn-ghost btn-sm">
+      actions={<Link href="/supplier/portal/verification" className="btn btn-ghost btn-sm">
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />{m.verification.level.overview}
       </Link>}
     />

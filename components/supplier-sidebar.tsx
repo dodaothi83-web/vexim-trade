@@ -8,8 +8,6 @@ import {
   BriefcaseBusiness,
   Building2,
   ChartNoAxesColumn,
-  Factory,
-  FileText,
   FolderTree,
   MessageCircle,
   LayoutDashboard,
@@ -18,7 +16,6 @@ import {
   Menu,
   Package,
   ShieldCheck,
-  Ship,
   Store,
   X,
   BookOpen,
@@ -46,21 +43,23 @@ const NAV: {
   href: string;
   labelKey: keyof ShellMessages["nav"];
   icon: typeof LayoutDashboard;
-  group: "shop" | "work" | "verify" | "grow" | "account";
+  group: "shop" | "work" | "grow" | "account";
   /** Chỉ hiện khi cổng đã được Vexim mở quyền. */
   needsApproval?: boolean;
+  /** Trang con nằm ở đường dẫn khác nhưng vẫn thuộc mục này. */
+  alsoActive?: string[];
 }[] = [
   // Công việc hằng ngày lên đầu: tổng quan, tin nhắn người mua, RFQ cần báo giá.
   { href: "/supplier/portal", labelKey: "overview", icon: LayoutDashboard, group: "work" },
   { href: "/supplier/portal/messages", labelKey: "messages", icon: MessageCircle, group: "work", needsApproval: true },
   { href: "/supplier/portal/rfqs", labelKey: "rfqs", icon: Mail, group: "work", needsApproval: true },
   { href: "/supplier/portal/storefront", labelKey: "storefront", icon: Store, group: "shop", needsApproval: true },
+  // Trung tâm xác thực gom giấy tờ, chứng nhận, lịch sử xuất khẩu và nhà máy; từng mục mở bằng tab trong trang.
+  { href: "/supplier/portal/verification", labelKey: "verificationCenter", icon: ShieldCheck, group: "shop", needsApproval: true,
+    alsoActive: ["/supplier/portal/documents"] },
   { href: "/supplier/portal/products", labelKey: "products", icon: Package, group: "shop", needsApproval: true },
   { href: "/supplier/portal/categories", labelKey: "categories", icon: FolderTree, group: "shop", needsApproval: true },
   { href: "/supplier/portal/traffic", labelKey: "traffic", icon: ChartNoAxesColumn, group: "shop", needsApproval: true },
-  { href: "/supplier/portal/documents", labelKey: "documents", icon: FileText, group: "verify", needsApproval: true },
-  { href: "/supplier/portal/verification/export", labelKey: "exportHistory", icon: Ship, group: "verify", needsApproval: true },
-  { href: "/supplier/portal/verification/factory", labelKey: "factory", icon: Factory, group: "verify", needsApproval: true },
   // Dịch vụ tư vấn của Vexim nằm sau việc hằng ngày để không chen vào phần làm việc chính.
   { href: "/supplier/portal/services", labelKey: "services", icon: BriefcaseBusiness, group: "grow", needsApproval: true },
   { href: "/supplier/portal/profile", labelKey: "profile", icon: Building2, group: "account", needsApproval: true },
@@ -68,7 +67,7 @@ const NAV: {
   { href: "/supplier/portal/huong-dan", labelKey: "guides", icon: BookOpen, group: "account" },
 ];
 
-const NAV_GROUPS = ["work", "shop", "verify", "grow", "account"] as const;
+const NAV_GROUPS = ["work", "shop", "grow", "account"] as const;
 
 export function SupplierSidebar({
   supplierName,
@@ -76,7 +75,6 @@ export function SupplierSidebar({
   userName,
   approved,
   publicUrl,
-  partner = false,
   messages,
   lang,
 }: {
@@ -119,9 +117,10 @@ export function SupplierSidebar({
     return () => { alive = false; window.clearInterval(timer); window.removeEventListener("vexim:chat-unread", onUnread); };
   }, [approved, pathname]);
   // Mỗi mục là một trang thật; mục dài nhất khớp tiền tố đường dẫn sẽ được chọn.
-  const activeHref = NAV.map((item) => item.href)
-    .filter((href) => href !== "/supplier/portal" && (pathname === href || pathname.startsWith(`${href}/`)))
-    .sort((a, b) => b.length - a.length)[0] ?? (pathname === "/supplier/portal" ? "/supplier/portal" : undefined);
+  const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const activeHref = NAV.flatMap((item) => [item.href, ...(item.alsoActive ?? [])].filter((href) => href !== "/supplier/portal" && under(href))
+      .map((href) => ({ item: item.href, length: href.length })))
+    .sort((a, b) => b.length - a.length)[0]?.item ?? (pathname === "/supplier/portal" ? "/supplier/portal" : undefined);
 
   const body = (
     <>
@@ -157,9 +156,7 @@ export function SupplierSidebar({
                     >
                       <Icon className="h-4 w-4 shrink-0" />
                       <span className="flex-1 truncate">
-                        {partner && item.href === "/supplier/portal/verification/factory"
-                          ? messages.nav.factoryPartner
-                          : messages.nav[item.labelKey]}
+                        {messages.nav[item.labelKey]}
                       </span>
                       {approved && item.href === "/supplier/portal/messages" && unreadChats > 0 &&
                         <span className="rounded-full bg-rose-500 px-1.5 text-[11px] font-bold text-white">{unreadChats > 99 ? "99+" : unreadChats}</span>}

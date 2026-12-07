@@ -1134,7 +1134,7 @@ const vi: ProductEditorMessages = {
       valuePlaceholder: "Giá trị thực tế",
       hiddenWarn: "Thông số {label} đang ẩn nhưng vẫn có giá trị: {value}. Hãy xóa giá trị hoặc chọn lại điều kiện hiển thị.",
       clearValue: "Xóa giá trị {label}",
-      note: "Giá trị tự thêm không tạo nhãn xác minh.",
+      note: "Giá trị tự thêm không tạo nhãn xác thực.",
     },
     description: {
       aria: "Mô tả chi tiết sản phẩm",

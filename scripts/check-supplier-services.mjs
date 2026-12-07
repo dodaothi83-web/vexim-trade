@@ -48,7 +48,9 @@ assert.match(read("components/sidebar.tsx"), /\/crm\/service-requests/, "CRM có
 // 6. Menu cổng có nhóm Phát triển với mục Dịch vụ Vexim, chỉ khi đã được duyệt.
 const sidebar = read("components/supplier-sidebar.tsx");
 assert.match(sidebar, /href: "\/supplier\/portal\/services", labelKey: "services", icon: BriefcaseBusiness, group: "grow", needsApproval: true/);
-assert.match(sidebar, /NAV_GROUPS = \["work", "shop", "verify", "grow", "account"\]/);
+assert.match(sidebar, /NAV_GROUPS = \["work", "shop", "grow", "account"\]/);
+assert.match(sidebar, /href: "\/supplier\/portal\/verification", labelKey: "verificationCenter"/, "Một mục Trung tâm xác thực thay cho ba mục riêng");
+assert.doesNotMatch(sidebar, /labelKey: "(documents|factory|exportHistory)"/, "Không còn mục xác thực riêng trên menu");
 
 // 7. Văn phong: không ghi giá, đủ chuỗi hai ngôn ngữ cho mỗi dịch vụ.
 for (const lang of ["en", "vi"]) {
@@ -60,7 +62,7 @@ for (const lang of ["en", "vi"]) {
 
 console.log("✅ Dịch vụ Vexim trong cổng: 3 dịch vụ tư vấn, chặn gửi trùng, danh tính từ phiên, CRM đổi trạng thái theo quyền.");
 
-// "Đăng ký nâng gói" ở trang Dịch vụ mở bảng chọn gói (cùng bảng với "Trang của tôi"), không phải ô
+// "Đăng ký nâng gói" ở trang Dịch vụ mở bảng chọn gói (cùng bảng với "Hồ sơ doanh nghiệp"), không phải ô
 // ghi chú như dịch vụ tư vấn; quyền lợi viết theo gói thật, không còn "Đăng đến 20 sản phẩm".
 {
   const cards = read("app/supplier/portal/services/service-cards.tsx");

@@ -232,7 +232,7 @@ const preCodeUpload = rules.readiness({
     : i),
 });
 assert.equal(preCodeUpload.ready, false);
-assert.match(preCodeUpload.blockers.join(' '), /Tờ mã xác minh chưa đúng ở: Cổng nhà máy/);
+assert.match(preCodeUpload.blockers.join(' '), /Tờ mã xác thực chưa đúng ở: Cổng nhà máy/);
 const oldGpsHard = rules.readiness({ submission: l2base, items: allItems(rules.requiredPhotoKeys(), [{ flag: 'no_gps', severity: 'hard', source: 'gps', detail: 'Ảnh thiếu GPS cũ' }]) });
 assert.equal(oldGpsHard.ready, true);
 assert.equal(oldGpsHard.blockers.length, 0, 'Cờ kỹ thuật cũ không hiển thị là việc bắt buộc');
@@ -858,11 +858,11 @@ assert.ok(panel.includes('downloadCodeSheet') && panel.includes('toBlob'), 'Tờ
 assert.ok(panel.includes('copy.gps.title') && panel.includes('copy.gps.optional'), 'Định vị không còn là bước bắt buộc');
 assert.match(viPanel.gps.title, /Vị trí khi chụp/, 'Khối định vị giữ đúng tiêu đề');
 assert.equal(viPanel.gps.optional, 'Không bắt buộc', 'Định vị là tuỳ chọn');
-assert.match(viPanel.code.title + viPanel.code.statusRequired, /Tờ mã xác minh.*Bắt buộc/s, 'Tờ mã vẫn là bước bắt buộc');
+assert.match(viPanel.code.title + viPanel.code.statusRequired, /Tờ mã xác thực.*Bắt buộc/s, 'Tờ mã vẫn là bước bắt buộc');
 assert.match(viLevel.factoryGuideBodies.join(' '), /khung giờ/, 'Trang NCC hướng dẫn đặt lịch gọi');
 assert.ok(!portalPage.includes('Gửi <strong>ảnh gốc'), 'Trang NCC không còn đòi ảnh gốc');
 assert.ok(!itemCard.includes('capture={level === 2'), 'Ô chọn tệp không ép mở camera, NCC chọn được ảnh từ thư viện');
-assert.match(viPanel.card.needsCodeHint, /bắt buộc có tờ mã xác minh đặt cạnh cảnh/, 'Ảnh 🔖 phải nhắc tờ mã ngay dưới nút tải');
+assert.match(viPanel.card.needsCodeHint, /bắt buộc có tờ mã xác thực đặt cạnh cảnh/, 'Ảnh 🔖 phải nhắc tờ mã ngay dưới nút tải');
 assert.match(itemCard, /copy\.needsCodeHint/, 'Thẻ bằng chứng đọc câu nhắc từ từ điển');
 
 /* ---------------- 10. FK: bằng chứng tự gửi không mượn verification_id ---------------- */

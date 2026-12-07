@@ -146,7 +146,7 @@ const productView = loadTs(read('lib/supplier-portal/product-view.ts'));
 const input = { supplierId, invites: rows, products, days: 30, language: 'vi' };
 const board = boardModule.buildSupplierRfqBoard(input);
 assert.equal(dictionary.vi.shell.nav.rfqs, 'Yêu cầu báo giá', 'The supplier menu uses the same plain-language title as the page');
-assert.equal(dictionary.vi.shell.nav.documents, 'Giấy tờ và chứng nhận', 'The document menu matches its updated page title');
+assert.equal(dictionary.vi.shell.nav.verificationCenter, 'Trung tâm xác thực', 'Giấy tờ, xuất khẩu và nhà máy gom vào một mục menu');
 assert.match(detailPageSource, /publicProductCategorySlug\(product, publicCategories\)/,
   'The RFQ detail page resolves the buyer-facing product category');
 assert.match(detailPageSource, /`\/products\/\$\{encodeURIComponent\(publicCategorySlug\)\}\/\$\{encodeURIComponent\(product\.id\)\}`/,

@@ -142,7 +142,7 @@ assert.doesNotMatch(
   "Tên soạn sẵn không được tự chứng minh cho danh mục",
 );
 
-// Thân hồ sơ dùng chung với Trang của tôi trong cổng NCC.
+// Thân hồ sơ dùng chung với Hồ sơ doanh nghiệp trong cổng NCC.
 const supplierPage = readFileSync(new URL("../app/(public)/suppliers/[slug]/page.tsx", import.meta.url), "utf8") +
   readFileSync(new URL("../components/public/supplier-storefront.tsx", import.meta.url), "utf8");
 assert.match(supplierPage, /publicProductTitle\(p\)/, "Thẻ sản phẩm trên hồ sơ NCC cũng đọc tên soạn sẵn");

@@ -17,7 +17,7 @@ const list = (form: FormData, key: string) => text(form, key, 800)
 
 /**
  * NCC được cập nhật nội dung vận hành của chính mình sau khi đã mở cổng.
- * Không nhận status, quyền truy cập, tên pháp nhân, mã số thuế hoặc kết quả xác minh từ form.
+ * Không nhận status, quyền truy cập, tên pháp nhân, mã số thuế hoặc kết quả xác thực từ form.
  *
  * Thông báo trả về đi theo ngôn ngữ đang chọn: đây là chữ người dùng đọc, không phải log.
  */

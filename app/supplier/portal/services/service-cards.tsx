@@ -20,7 +20,7 @@ const ICONS: Record<SupplierServiceKeyValue, typeof Globe2> = {
   plan_upgrade: Crown,
 };
 
-/** Dữ liệu cho bảng chọn gói (cùng bảng với nút "Nâng cấp gói" ở "Trang của tôi"). */
+/** Dữ liệu cho bảng chọn gói (cùng bảng với nút "Nâng cấp gói" ở "Hồ sơ doanh nghiệp"). */
 export type PlanPicker = {
   plan: SupplierPlan;
   catalog: SupplierPlanCatalog;

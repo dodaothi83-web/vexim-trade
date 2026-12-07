@@ -19,7 +19,7 @@ const en = {
     body: "Your profile for {company} has been sent and is waiting for review. The result goes to {email}.",
     timing: "Usually within 1 working day",
     disclaimer:
-      "This page updates on its own. Approval opens the portal; documents, factory and delivery history are verified separately later.",
+      "This page updates on its own. Approval opens the portal; business, export history and factory are verified separately later.",
     afterTitle: "Once approved, you can",
     helpTitle: "Need to change something or ask a question?",
     helpBody: "Contact our support team:",
@@ -48,13 +48,13 @@ const en = {
     aria: "Storefront status",
     published: "Profile is public",
     unpublished: "Profile is not public",
-    portalOpen: "Portal open",
+    portalOpen: "Storefront active",
     checks: {
-      business: "Documents check",
-      l2Partner: "Partner factory",
+      business: "Business verification",
+      l2Partner: "Partner factory verification",
       l2Factory: "Factory verification",
       l2Unknown: "Supplier type needed",
-      l3: "Delivery history",
+      l3: "Export history verification",
     },
     products: "{count} products",
     certificates: "{count} certificates",
@@ -92,17 +92,14 @@ const en = {
     viewsLink: "See traffic",
   },
   footer: "Direct RFQs show buyer contact only for a selected, invited supplier. General sourcing RFQs do not share buyer contact.",
-  levelChip: { approved: "Approved", pending: "Under review", off: "Not approved" },
+  levelChip: { approved: "Verified", pending: "In review", off: "Not verified" },
   pendingRefresh: "The status refreshes on its own while this page stays open.",
   verificationPanel: {
-    title: "Business verification",
-    sub: "Complete verification to earn buyer trust.",
-    counter: "{approved}/3 steps approved",
-    progressAria: "Number of verification steps approved",
-    step: "Step {level}",
-    here: "You are here",
-    footnote:
-      "Badges appear after each step is approved.",
+    title: "Verifications",
+    sub: "Each verification shows on your profile and lets buyers find you with the matching filter.",
+    counter: "{have}/{total} verified",
+    footnote: "A verification shows only after we approve it. It does not change where you rank.",
+    servicesLink: "Need help? See services",
   },
 };
 
@@ -131,7 +128,7 @@ const vi: OverviewMessages = {
     body: "Hồ sơ {company} đã gửi và đang chờ duyệt. Kết quả sẽ gửi về {email}.",
     timing: "Thường có kết quả trong 1 ngày làm việc",
     disclaimer:
-      "Trang tự cập nhật khi có kết quả. Duyệt hồ sơ để mở cổng; giấy tờ, nhà máy, giao hàng được xác minh riêng sau.",
+      "Trang tự cập nhật khi có kết quả. Duyệt hồ sơ để mở cổng; doanh nghiệp, xuất khẩu, nhà máy được xác thực riêng sau.",
     afterTitle: "Khi hồ sơ được duyệt, bạn có thể",
     helpTitle: "Cần sửa thông tin hoặc hỏi thêm?",
     helpBody: "Liên hệ bộ phận hỗ trợ:",
@@ -160,13 +157,13 @@ const vi: OverviewMessages = {
     aria: "Trạng thái gian hàng",
     published: "Hồ sơ đang công khai",
     unpublished: "Hồ sơ chưa công khai",
-    portalOpen: "Cổng đã mở",
+    portalOpen: "Gian hàng đang hoạt động",
     checks: {
-      business: "Kiểm tra giấy tờ",
-      l2Partner: "Nhà máy đối tác",
+      business: "Xác thực doanh nghiệp",
+      l2Partner: "Xác thực nhà máy đối tác",
       l2Factory: "Xác thực nhà máy",
       l2Unknown: "Chưa rõ loại hình",
-      l3: "Lịch sử giao hàng",
+      l3: "Xác thực lịch sử xuất khẩu",
     },
     products: "{count} sản phẩm",
     certificates: "{count} chứng nhận",
@@ -204,21 +201,18 @@ const vi: OverviewMessages = {
     viewsLink: "Xem lượt truy cập",
   },
   footer: "RFQ đích danh hiện liên hệ người mua cho nhà cung cấp được chọn và đã mời. RFQ tìm nguồn không chia sẻ liên hệ.",
-  levelChip: { approved: "Đã duyệt", pending: "Đang chờ xét", off: "Chưa duyệt" },
+  levelChip: { approved: "Đã xác thực", pending: "Đang kiểm tra", off: "Chưa xác thực" },
   pendingRefresh: "Trạng thái tự cập nhật khi trang đang mở.",
   verificationPanel: {
-    title: "Xác minh doanh nghiệp",
-    sub: "Hoàn tất xác minh để người mua tin tưởng hơn.",
-    counter: "{approved}/3 bước đã duyệt",
-    progressAria: "Số bước xác minh đã được duyệt",
-    step: "Bước {level}",
-    here: "Đang ở đây",
-    footnote:
-      "Huy hiệu hiển thị sau khi được duyệt.",
+    title: "Xác thực",
+    sub: "Mỗi mục xác thực hiện trên hồ sơ và giúp người mua tìm thấy bạn khi lọc.",
+    counter: "Đã xác thực {have}/{total}",
+    footnote: "Mục xác thực chỉ hiện sau khi được duyệt. Xác thực không thay đổi thứ hạng hiển thị.",
+    servicesLink: "Cần hỗ trợ? Xem dịch vụ",
   },
 };
 
 export const overviewMessages = { en, vi } as const;
 
-/** Nhãn trạng thái chip cấp xác minh, dùng cho `LevelChip` ở portal-ui. */
+/** Nhãn trạng thái chip xác thực, dùng cho `LevelChip` ở portal-ui. */
 export type LevelChipMessages = OverviewMessages["levelChip"];

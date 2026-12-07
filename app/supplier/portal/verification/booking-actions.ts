@@ -19,7 +19,7 @@ function clean(value: FormDataEntryValue | null, max: number): string | null {
 }
 
 /**
- * Nhà cung cấp lưu hoặc gửi lịch hẹn xác minh L2. Lịch hẹn không phải kết quả xác minh;
+ * Nhà cung cấp lưu hoặc gửi lịch hẹn xác thực L2. Lịch hẹn không phải kết quả xác thực;
  * chỉ trưởng kiểm duyệt/admin chốt giờ, gọi, ghi checklist và duyệt.
  */
 export async function saveBookingAction(fd: FormData): Promise<BookingActionResult> {

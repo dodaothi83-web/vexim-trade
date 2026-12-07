@@ -18,7 +18,7 @@ import { notificationOrigin } from "./notify";
 import { portalApproved } from "./onboarding";
 
 /**
- * Thư nhắc hoàn thiện hồ sơ xác minh cho tài khoản nhà cung cấp.
+ * Thư nhắc hoàn thiện hồ sơ xác thực cho tài khoản nhà cung cấp.
  *
  * Đây là **thư dịch vụ theo sự kiện**, không phải email quảng cáo: chỉ nhắc đúng
  * bước nhà cung cấp đã tự bắt đầu hoặc đã tự yêu cầu, không mời chào thêm cấp,
@@ -87,12 +87,12 @@ export function outstandingVerificationItems(input: {
     const returned = l1.some((row) => row.status === "returned");
     items.push({
       level: 1,
-      title: "Giấy tờ doanh nghiệp",
+      title: "Xác thực doanh nghiệp",
       detail: returned
-        ? "Hồ sơ giấy tờ đã được trả lại để bổ sung."
-        : "Chưa có giấy đăng ký doanh nghiệp nào được duyệt.",
+        ? "Giấy tờ cần bổ sung. Mở cổng để xem lý do."
+        : "Chưa có giấy đăng ký kinh doanh được duyệt.",
       href: "/supplier/portal/documents",
-      cta: returned ? "Bổ sung giấy tờ" : "Tải giấy tờ",
+      cta: returned ? "Tải lại giấy tờ" : "Tải giấy tờ",
     });
   }
 
@@ -113,12 +113,12 @@ export function outstandingVerificationItems(input: {
       const partner = scope === "partner_contract";
       items.push({
         level: 2,
-        title: partner ? "Nhà máy đối tác" : "Xác thực nhà máy",
+        title: partner ? "Xác thực nhà máy đối tác" : "Xác thực nhà máy",
         detail: partner
           ? "Tải hợp đồng với nhà máy đối tác và đặt lịch gọi video tại nhà máy đó."
-          : "Đặt lịch gọi video hoặc thực địa để xác minh nhà máy.",
+          : "Đặt lịch gọi video hoặc đến nhà máy.",
         href: "/supplier/portal/verification/factory",
-        cta: "Đặt lịch xác minh",
+        cta: partner ? "Tải hợp đồng" : "Đặt lịch gọi video",
       });
     }
   }
@@ -135,8 +135,8 @@ export function outstandingVerificationItems(input: {
   if (!approved3 && !waiting3 && (requested3 || started3)) {
     items.push({
       level: 3,
-      title: "Lịch sử giao hàng",
-      detail: "Cần ít nhất một chứng từ xuất khẩu phù hợp (ảnh hoặc PDF).",
+      title: "Xác thực lịch sử xuất khẩu",
+      detail: "Tải ít nhất một chứng từ của lô hàng đã xuất (ảnh hoặc PDF).",
       href: "/supplier/portal/verification/export",
       cta: "Tải chứng từ xuất khẩu",
     });
@@ -145,7 +145,7 @@ export function outstandingVerificationItems(input: {
   return items;
 }
 
-/** Nội dung thư — tách riêng để kiểm thử offline không cần gửi thật. */
+/** Nội dung thư, tách riêng để kiểm thử offline không cần gửi thật. */
 export function buildSupplierReminderEmail(input: {
   supplier: Pick<Supplier, "name" | "contact_name" | "email">;
   items: readonly ReminderItem[];
@@ -153,7 +153,7 @@ export function buildSupplierReminderEmail(input: {
 }): { subject: string; html: string; text: string } {
   const company = input.supplier.name?.trim() || "doanh nghiệp của bạn";
   const greeting = input.supplier.contact_name?.trim() ? `Chào ${escapeHtml(input.supplier.contact_name.trim())},` : "Chào bạn,";
-  const subject = `Hồ sơ xác minh còn ${input.items.length} bước: ${input.items.map((item) => item.title).join(", ")}`;
+  const subject = `Còn ${input.items.length} mục xác thực chưa xong: ${input.items.map((item) => item.title).join(", ")}`;
   const rows = input.items
     .map(
       (item) =>
@@ -161,22 +161,20 @@ export function buildSupplierReminderEmail(input: {
     )
     .join("");
   const body = `<p>${greeting}</p>
-    <p>Hồ sơ xác minh của <strong>${escapeHtml(company)}</strong> trên Vexim Trade còn ${input.items.length} bước cần bổ sung:</p>
+    <p>Hồ sơ xác thực của <strong>${escapeHtml(company)}</strong> trên Vexim Trade còn ${input.items.length} mục cần làm tiếp:</p>
     <ul>${rows}</ul>
-    <p>Tải tệp lên không tự cấp huy hiệu.</p>
-    <p>Từng bước được kiểm tra và duyệt riêng; huy hiệu hiện trên hồ sơ công khai sau khi được duyệt.</p>
+    <p>Mỗi mục được kiểm tra riêng và chỉ hiện trên hồ sơ sau khi được duyệt.</p>
     <p>Thư này liên quan đến tài khoản nhà cung cấp của bạn.</p>
     <p>Nếu hồ sơ đã cập nhật hoặc bạn không muốn nhận thư nhắc, trả lời thư này.</p>
     <p><a href="${escapeHtml(`${input.origin}/supplier/portal`)}">Mở cổng nhà cung cấp</a></p>`;
   const text = [
     greeting,
     "",
-    `Hồ sơ xác minh của ${company} trên Vexim Trade còn ${input.items.length} bước cần bổ sung:`,
+    `Hồ sơ xác thực của ${company} trên Vexim Trade còn ${input.items.length} mục cần làm tiếp:`,
     "",
     ...input.items.map((item) => `- ${item.title}: ${item.detail} ${input.origin}${item.href}`),
     "",
-    "Tải tệp lên không tự cấp huy hiệu.",
-    "Từng bước được kiểm tra và duyệt riêng; huy hiệu hiện trên hồ sơ công khai sau khi được duyệt.",
+    "Mỗi mục được kiểm tra riêng và chỉ hiện trên hồ sơ sau khi được duyệt.",
     "Thư này liên quan đến tài khoản nhà cung cấp của bạn.",
     "Nếu hồ sơ đã cập nhật hoặc bạn không muốn nhận thư nhắc, trả lời thư này.",
     "",

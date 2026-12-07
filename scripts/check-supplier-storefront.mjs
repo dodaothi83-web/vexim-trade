@@ -1,5 +1,5 @@
 import { brandIcons } from './lib/vexim-icons.mjs';
-// node scripts/check-supplier-storefront.mjs — “Trang của tôi” là đúng giao diện buyer thấy:
+// node scripts/check-supplier-storefront.mjs — “Hồ sơ doanh nghiệp” là đúng giao diện buyer thấy:
 // dựng từ component dùng chung, không SEO, không đếm lượt xem, và không trắng trang khi
 // thiếu dữ liệu.
 import assert from 'node:assert/strict';
@@ -132,7 +132,7 @@ assert.ok(!source.includes('notFound('), 'Hồ sơ chưa publish không bị 404
 // 5. Hai nơi dùng chung một khung, nên nội dung không thể lệch nhau.
 const publicPage = read('app/(public)/suppliers/[slug]/page.tsx');
 assert.match(publicPage, /<SupplierStorefront/, 'Trang công khai dùng khung chung');
-assert.match(read('app/supplier/portal/storefront/page.tsx'), /<SupplierStorefront/, 'Trang của tôi dùng đúng khung đó');
+assert.match(read('app/supplier/portal/storefront/page.tsx'), /<SupplierStorefront/, 'Hồ sơ doanh nghiệp dùng đúng khung đó');
 const shared = read('components/public/supplier-storefront.tsx');
 for (const section of ['About this supplier', 'Business details', 'Supplier checks', 'Trade overview', 'Company details', 'Supplier catalogue'])
   assert.ok(shared.includes(section), `Khung chung có mục ${section}`);

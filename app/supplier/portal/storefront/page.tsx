@@ -32,7 +32,7 @@ export async function generateMetadata() {
 }
 
 /**
- * “Trang của tôi”: đúng giao diện buyer nhìn thấy, dựng từ cùng component với trang công
+ * “Hồ sơ doanh nghiệp”: đúng giao diện buyer nhìn thấy, dựng từ cùng component với trang công
  * khai nên hai nơi không thể lệch nhau.
  *
  * Khác trang công khai ở các điểm: badge gói + nút "Xem trang" cạnh tên, nút nâng cấp gói
@@ -73,7 +73,7 @@ export default async function SupplierStorefrontPreviewPage() {
       categories: categories.filter((c) => c.status === "published" && c.is_published),
       certificates: publicSupplierCertificates(supplier.id, rawCertificates, supplierMedia),
       progress: buildVerificationProgress({
-        supplierId: supplier.id, supplierType: supplier.supplier_type, reviews, submissions, submissionItems, requests, documents: l1Media, userId: user.id,
+        supplierId: supplier.id, supplierType: supplier.supplier_type, reviews, submissions, submissionItems, requests, documents: l1Media, userId: user.id, certificates: rawCertificates,
       }),
       upgradeRequestOpen: hasOpenServiceRequest(serviceRequests.filter((r) => r.supplier_id === supplier.id), "plan_upgrade"),
     };

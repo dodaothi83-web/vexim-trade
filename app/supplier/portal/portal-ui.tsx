@@ -73,7 +73,7 @@ export function EmptyRow({ children }: { children: ReactNode }) {
   return <p className="px-5 py-9 text-center text-[13px] text-ink-500">{children}</p>;
 }
 
-/** Trạng thái ba cấp xác minh, dùng lại ở trang tổng quan và trang hồ sơ. */
+/** Trạng thái ba cấp xác thực, dùng lại ở trang tổng quan và trang hồ sơ. */
 export function LevelChip({ label, on, pending, messages }: {
   label: string;
   on: boolean;
@@ -88,7 +88,7 @@ export function LevelChip({ label, on, pending, messages }: {
   </span>;
 }
 
-/** Một cấp xác minh kèm trạng thái đọc được, không dùng nhãn "đã xác minh" gộp. */
+/** Một cấp xác thực kèm trạng thái đọc được, không dùng nhãn "đã xác thực" gộp. */
 export function VerifyRow({ level, title, status, on, note }: { level: string; title: string; status: string; on: boolean; note?: string }) {
   return <div className="flex items-start gap-3 rounded-lg border border-ink-100 bg-ink-50/60 px-3 py-2.5">
     <span className={`mt-0.5 flex h-6 w-8 shrink-0 items-center justify-center rounded-md text-[11px] font-black ${on ? "bg-emerald-600 text-white" : "bg-ink-200 text-ink-700"}`}>{level}</span>

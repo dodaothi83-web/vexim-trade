@@ -63,4 +63,11 @@ const category = readFileSync(new URL('../app/(public)/products/[slug]/page.tsx'
 assert.match(category, /<VerifiedFacetChips slug=\{cat\.slug\}/, 'Trang danh mục có bộ lọc Verified by Vexim');
 const route = readFileSync(new URL('../lib/public/category-route.ts', import.meta.url), 'utf8');
 assert.match(route, /params\.has\("verified"\)/, 'Đang lọc xác thực thì dùng bản động');
-console.log('✅ Attribute verification: names, Verified condition, missing rows, filters; no L1/L2/L3 on public pages.');
+// Cổng nhà cung cấp (giai đoạn 3): từ điển không còn cấp, số bước, "xác minh" hay lời hứa thứ hạng.
+for (const name of ['verification', 'overview', 'shell', 'notices', 'profile', 'evidence', 'boost', 'documents', 'onboarding']) {
+  const source = readFileSync(new URL(`../lib/i18n/portal/${name}.ts`, import.meta.url), 'utf8')
+    .split('\n').filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line)).join('\n');
+  assert.doesNotMatch(source, /"[^"\n]*(\bL[123]\b|L\{level\}|Bước \{level\}|Step \{level\}|\d\/3 (bước|steps)|xác minh|Xác minh|xếp hạng danh mục|ranks above|more weight in category)[^"\n]*"/,
+    `lib/i18n/portal/${name}.ts: dùng tên thuộc tính, không cấp/bước/xếp hạng`);
+}
+console.log('✅ Attribute verification: names, Verified condition, missing rows, filters; no L1/L2/L3 on public pages or in portal copy.');

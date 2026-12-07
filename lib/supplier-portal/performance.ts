@@ -4,7 +4,7 @@ import { getSupabaseClient } from "@/lib/db/supabase";
 import { periodRanges } from "./traffic-report";
 
 /**
- * Số liệu hiệu quả cho nhà cung cấp (trang "Lượt xem gian hàng" và email báo cáo hằng tuần):
+ * Số liệu hiệu quả cho nhà cung cấp (trang "Thống kê" và email báo cáo hằng tuần):
  * lượt xem kỳ này và kỳ trước, RFQ nhận được, lượt bấm từ email marketing của Vexim, quốc gia xem
  * nhiều nhất. Chỉ số tổng; không có danh tính người xem hay người mua.
  */

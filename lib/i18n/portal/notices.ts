@@ -9,13 +9,13 @@
  */
 const en = {
   levels: {
-    documents: "Document check",
+    documents: "Business verification",
     factory: "Factory verification",
-    delivery: "Delivery history",
+    delivery: "Export history verification",
   },
   submissions: {
-    factory: "Factory verification (L3)",
-    export: "Export history (L2)",
+    factory: "Factory verification",
+    export: "Export history verification",
   },
   plan: {
     paidTitle: "Your {plan} plan is active",
@@ -56,7 +56,7 @@ const en = {
   },
   certificate: {
     published: "Certificate cleared for display: {name}",
-    publishedDetail: "A badge only appears on products in the right scope when eligible; the internal file stays private.",
+    publishedDetail: "It shows only on products it covers. The file itself stays private.",
     approved: "Copy reviewed: {name}",
     approvedDetail: "Not published yet. Showing it on the buyer page needs a separate decision.",
     changes: "Certificate needs more evidence: {name}",
@@ -74,7 +74,7 @@ const en = {
     returned: "Self-submitted evidence needs more: {label}",
     returnedFallback: "Open the self-verification step to see why and upload new evidence.",
     accepted: "Evidence accepted into the review round: {label}",
-    acceptedDetail: "This is not a verification result yet; an officer with approval rights still has to sign it off.",
+    acceptedDetail: "This is not the result yet. We will show it here once the check is done.",
   },
   contacted: {
     title: "Contact logged: {label}",
@@ -94,13 +94,13 @@ export type NoticesMessages = DeepStrings<typeof en>;
 
 const vi: NoticesMessages = {
   levels: {
-    documents: "Kiểm tra giấy tờ",
+    documents: "Xác thực doanh nghiệp",
     factory: "Xác thực nhà máy",
-    delivery: "Lịch sử giao hàng",
+    delivery: "Xác thực lịch sử xuất khẩu",
   },
   submissions: {
-    factory: "Xác thực nhà máy (L3)",
-    export: "Lịch sử xuất khẩu (L2)",
+    factory: "Xác thực nhà máy",
+    export: "Xác thực lịch sử xuất khẩu",
   },
   plan: {
     paidTitle: "Gói {plan} đã được kích hoạt",
@@ -113,7 +113,7 @@ const vi: NoticesMessages = {
   },
   onboardingApproved: {
     title: "Tài khoản nhà cung cấp đã được mở quyền",
-    detail: "Bạn có thể dùng cổng nhà cung cấp. Việc duyệt xác minh và công khai hồ sơ là quyết định riêng.",
+    detail: "Bạn có thể dùng cổng nhà cung cấp. Việc duyệt xác thực và công khai hồ sơ là quyết định riêng.",
   },
   rfqSent: {
     title: "Yêu cầu báo giá {code} đã được chuyển tới",
@@ -141,7 +141,7 @@ const vi: NoticesMessages = {
   },
   certificate: {
     published: "Chứng nhận được phép hiển thị: {name}",
-    publishedDetail: "Chỉ hiện nhãn trên sản phẩm đúng phạm vi nếu đủ điều kiện; tệp nội bộ vẫn riêng tư.",
+    publishedDetail: "Chỉ hiện trên sản phẩm mà chứng nhận bao phủ. Tệp gốc vẫn riêng tư.",
     approved: "Đã xét duyệt bản sao: {name}",
     approvedDetail: "Chưa công bố. Việc hiển thị trên trang người mua cần được quyết định riêng.",
     changes: "Chứng nhận cần bổ sung: {name}",
@@ -159,7 +159,7 @@ const vi: NoticesMessages = {
     returned: "Hồ sơ tự gửi cần bổ sung: {label}",
     returnedFallback: "Mở cổng tự xác thực để xem lý do và tải bằng chứng mới.",
     accepted: "Hồ sơ đã được nhận vào đợt kiểm: {label}",
-    acceptedDetail: "Đây chưa phải kết quả duyệt huy hiệu; đợt kiểm vẫn cần người có quyền duyệt phê.",
+    acceptedDetail: "Đây chưa phải kết quả. Kết quả sẽ hiện ở đây khi kiểm tra xong.",
   },
   contacted: {
     title: "Đã ghi nhận liên hệ: {label}",

@@ -190,7 +190,7 @@ const scenarios = {
 for (const [name, input] of Object.entries(scenarios)) {
   for (const locale of ["vi", "en"]) {
     const progress = buildVerificationProgress({ ...input, locale });
-    const texts = [progress.headline, ...progress.steps.flatMap((step) => [step.title, step.description, step.note, step.metric, step.status, step.action])];
+    const texts = [progress.headline, ...progress.steps.flatMap((step) => [step.title, step.description, step.note, ...(step.metric ? [step.metric] : []), step.status, step.action])];
     for (const text of texts) {
       assert.ok(String(text).trim().length > 0, `${name}/${locale}: câu rỗng`);
       if (locale === "en") {
@@ -202,7 +202,7 @@ for (const [name, input] of Object.entries(scenarios)) {
   }
 }
 // Mặc định vẫn là tiếng Việt: trang chưa chuyển không được đổi tiếng.
-assert.match(buildVerificationProgress(base).headline, /Bước tiếp theo/, "Mặc định giữ tiếng Việt");
+assert.match(buildVerificationProgress(base).headline, /Việc tiếp theo/, "Mặc định giữ tiếng Việt");
 
 /* 3b. Cụm 2: ngôn ngữ phải chảy tới tận biểu mẫu và thông báo của server action. */
 assert.match(
