@@ -61,7 +61,7 @@ export default async function SubmissionQueuePage({ searchParams }: { searchPara
     <Breadcrumbs items={[{ label: "Tổng quan", href: "/crm/dashboard" }, { label: "Xác thực nhà cung cấp", href: "/crm/verifications" }, { label: "Hồ sơ nhà cung cấp tự gửi" }]} />
     <PageHeader
       title="Hồ sơ bằng chứng nhà cung cấp tự gửi"
-      sub="Xác thực lịch sử xuất khẩu: chứng từ xuất khẩu. Xác thực nhà máy: lịch hẹn gọi video, kèm hợp đồng nếu là nhà máy đối tác. Nhân viên đối chiếu thủ công."
+      sub="Xuất khẩu: chứng từ. Nhà máy: lịch hẹn gọi video, kèm hợp đồng nếu là nhà máy đối tác. Nhân viên đối chiếu thủ công."
       actions={<Link href="/crm/verifications" className="btn btn-ghost">Hàng đợi xác thực <ArrowRight className="h-4 w-4" /></Link>}
     />
 
@@ -115,7 +115,7 @@ export default async function SubmissionQueuePage({ searchParams }: { searchPara
         </li>;
       })}
     </ul> : <EmptyState icon={<Factory className="h-5 w-5" />} title="Chưa có hồ sơ nào ở tab này"
-      sub="Nhà cung cấp tự gửi bằng chứng qua Trung tâm xác thực trong cổng nhà cung cấp. Hồ sơ nộp xong sẽ vào đây để nhân viên đối chiếu." />}
+      sub="Nhà cung cấp tự gửi bằng chứng qua Trung tâm xác thực. Hồ sơ nộp xong sẽ vào đây để nhân viên đối chiếu." />}
 
     <Card className="mt-6 bg-ink-50 p-4 text-xs text-ink-600">
       <strong className="text-ink-900">Xét duyệt thủ công:</strong> Không cần AI cho xác thực nhà máy và lịch sử xuất khẩu. Nhân viên có thể tự tạo đợt kiểm và tải ảnh, hợp đồng hoặc chứng từ trực tiếp.

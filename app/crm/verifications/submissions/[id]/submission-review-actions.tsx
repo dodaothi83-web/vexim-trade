@@ -43,7 +43,7 @@ export function SubmissionReviewActions({ submissionId, level, partner = false, 
     }
     if (decision === "accept" && !window.confirm(booking
       ? `Chốt lịch ${scheduledAt.replace("T", " ")} (giờ Việt Nam) và tạo đợt kiểm qua cuộc gọi do bạn thực hiện?`
-      : `Nhận hồ sơ xác thực lịch sử xuất khẩu này vào đợt kiểm của bạn? Hệ thống sẽ tạo đợt kiểm mới và sao toàn bộ bằng chứng sang. Nhân sự có quyền vẫn phải đối chiếu và quyết định duyệt riêng.`,
+      : `Nhận hồ sơ xuất khẩu này vào đợt kiểm của bạn? Hệ thống tạo đợt kiểm và sao bằng chứng sang; việc duyệt làm riêng.`,
     )) return;
     setBusy(decision); setMessage(null);
     try {

@@ -247,7 +247,7 @@ export async function approveVerificationAction(fd: FormData): Promise<{ ok: boo
     console.error("[verification] approve action failed", error);
     const reason = briefReason(error);
     if (!committed && /L1_AUTO_PUBLICATION_PORTAL_NOT_APPROVED/i.test(reason)) return { ok: false, message: "Chưa duyệt xác thực doanh nghiệp: cần mở quyền cổng nhà cung cấp trước khi công khai hồ sơ mới. Sau đó duyệt lại." };
-    if (!committed && /L1_AUTO_PUBLICATION_PROFILE_INCOMPLETE/i.test(reason)) return { ok: false, message: "Chưa duyệt xác thực doanh nghiệp: hồ sơ cần đủ tên, số điện thoại, mã số thuế, sản phẩm và loại hình, tài khoản phải hoạt động." + " Kiểm tra rồi duyệt lại." };
+    if (!committed && /L1_AUTO_PUBLICATION_PROFILE_INCOMPLETE/i.test(reason)) return { ok: false, message: "Chưa xác thực doanh nghiệp: hồ sơ cần đủ tên, số điện thoại, mã số thuế, sản phẩm, loại hình và tài khoản hoạt động." + " Kiểm tra rồi duyệt lại." };
     if (!committed && /L1_AUTO_PUBLICATION_TEST_PROFILE/i.test(reason)) return { ok: false, message: "Chưa duyệt xác thực doanh nghiệp: hồ sơ demo hoặc thử nghiệm không được tự công khai. Hãy kiểm tra lại hồ sơ." };
     return committed
       ? { ok: true, message: "Đã duyệt bước kiểm tra. Trang chưa tự cập nhật; tải lại trang để thấy kết quả và mở bước tiếp theo." }
@@ -365,7 +365,7 @@ async function approveReview(fd: FormData, markCommitted: () => void) {
   const message = publication ? "Đã duyệt bước kiểm tra và công khai tóm tắt cho người mua."
     : before.target_level === 1 ? supplier?.status === "published"
       ? "Đã xác thực doanh nghiệp. Hồ sơ đang công khai. Sản phẩm vẫn cần xét duyệt riêng."
-      : supplier ? "Đã xác thực doanh nghiệp. Hồ sơ chưa công khai. Hồ sơ cũ hoặc đã ẩn cần người có quyền kiểm tra và quyết định công khai riêng."
+      : supplier ? "Đã xác thực doanh nghiệp. Hồ sơ chưa công khai: hồ sơ cũ hoặc đã ẩn cần người có quyền quyết định công khai."
       : "Đã xác thực doanh nghiệp. Chưa đọc lại được trạng thái công khai, hãy tải lại hồ sơ để kiểm tra."
     : "Đã duyệt bước kiểm tra.";
   return { ok: true, message: message + (mail === "sent" ? "" : " Email nhà cung cấp chưa gửi được; kết quả vẫn lưu trên cổng.") };

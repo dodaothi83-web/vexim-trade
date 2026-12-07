@@ -686,7 +686,7 @@ export async function acceptSubmissionIntoVerification(store: DataStore, input: 
   if (submission.target_level === 2) {
     const supplier = await store.getSupplier(submission.supplier_id);
     if (!supplier || !l2ScopeMatchesSupplier(submission, supplier.supplier_type)) {
-      throw new Error("Loại hình doanh nghiệp không khớp phạm vi hồ sơ xác thực nhà máy. Kiểm tra và cập nhật loại hình trước khi tiếp tục; giữ hồ sơ cũ.");
+      throw new Error("Loại hình doanh nghiệp không khớp phạm vi xác thực nhà máy. Cập nhật loại hình trước khi tiếp tục; giữ hồ sơ cũ.");
     }
     if (isPartnerL2(submission) && !readiness({ submission, items: bundle.items }).ready) {
       throw new Error("Chưa có hợp đồng với nhà máy đối tác trong hồ sơ. Hãy yêu cầu nhà cung cấp bổ sung.");

@@ -236,7 +236,7 @@ export function SupplierForm({ supplier, categories, products = [], aiEnabled = 
       return;
     }
     const typeChanged = Boolean(supplier && (form.supplier_type ?? null) !== (saved.supplier_type ?? null));
-    if (typeChanged && !window.confirm("Bạn đã đối chiếu loại hình của đúng doanh nghiệp? Kết quả xác thực nhà máy cũ giữ nguyên phạm vi, không tự chuyển sang loại hình mới.")) return;
+    if (typeChanged && !window.confirm("Bạn đã đối chiếu loại hình của đúng doanh nghiệp? Kết quả xác thực nhà máy cũ giữ phạm vi cũ.")) return;
     setBusy(true);
     const summary_en = str("summary_en").trim();
     const next = { ...form, status: (saved.status as SupplierStatus) ?? "draft" };

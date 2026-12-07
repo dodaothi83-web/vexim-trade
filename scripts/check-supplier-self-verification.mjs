@@ -577,7 +577,7 @@ stored = await store.getSubmission(submission.id);
 assert.equal(stored.status, 'accepted');
 assert.equal(stored.verification_id, verification.id);
 assert.ok(auditRows.some((a) => a.action === 'staff.submission.accepted.l2'), 'Phải ghi audit log quyết định của nhân viên');
-assert.match(verification.internal_notes, /Lịch hẹn xác minh/, 'Đợt kiểm ghi rõ nguồn là lịch hẹn của nhà cung cấp');
+assert.match(verification.internal_notes, /Lịch hẹn xác thực/, 'Đợt kiểm ghi rõ nguồn là lịch hẹn của nhà cung cấp');
 
 /* ------------------------------ 9. L3: chứng từ + link nguồn ------------------------------ */
 
