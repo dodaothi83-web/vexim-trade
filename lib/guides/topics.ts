@@ -14,15 +14,15 @@ export interface GuideTopic {
 
 export const GUIDE_TOPICS: GuideTopic[] = [
   { slug: "bat-dau", icon: "account", label: { vi: "Bắt đầu", en: "Getting started" },
-    description: { vi: "Tạo tài khoản, điền hồ sơ và những việc cần làm trong tuần đầu.", en: "Your account, your profile and what to do in the first week." } },
-  { slug: "ho-so-xac-minh", icon: "inspection", label: { vi: "Hồ sơ & xác thực", en: "Profile & verification" },
-    description: { vi: "Hoàn thiện hồ sơ doanh nghiệp, chuẩn bị giấy tờ và xác thực.", en: "Complete your company profile, prepare documents and get verified." } },
+    description: { vi: "Điền hồ sơ doanh nghiệp và những việc nên làm trong tuần đầu.", en: "Your company profile and what to do in the first week." } },
+  { slug: "ho-so-xac-minh", icon: "inspection", label: { vi: "Xác thực", en: "Verification" },
+    description: { vi: "Xác thực doanh nghiệp, lịch sử xuất khẩu, nhà máy và chứng nhận.", en: "Business, export history, factory and certificate verification." } },
   { slug: "san-pham", icon: "samples", label: { vi: "Đăng sản phẩm", en: "Listing products" },
-    description: { vi: "Đăng sản phẩm, ảnh, quy cách, giá và nội dung A+.", en: "Products, photos, specifications, prices and A+ content." } },
+    description: { vi: "Đăng sản phẩm, chụp ảnh, nhập bảng giá và làm nội dung A+.", en: "List products, take photos, set prices and build A+ content." } },
   { slug: "bao-gia", icon: "sourcing-request", label: { vi: "Yêu cầu báo giá", en: "Quote requests" },
-    description: { vi: "Nhận, trả lời yêu cầu báo giá và trao đổi với người mua.", en: "Receive and answer quote requests and talk with buyers." } },
+    description: { vi: "Đọc yêu cầu, gửi báo giá và trao đổi với người mua.", en: "Read requests, send quotes and talk with buyers." } },
   { slug: "goi-dich-vu", icon: "platform-support", label: { vi: "Gói dịch vụ & quảng bá", en: "Plans & promotion" },
-    description: { vi: "Quyền lợi các gói, đẩy sản phẩm và tăng lượt xem gian hàng.", en: "Plan benefits, product boosts and more storefront views." } },
+    description: { vi: "Quyền lợi từng gói, đẩy sản phẩm và số liệu lượt xem.", en: "Plan benefits, product boosts and view statistics." } },
 ];
 
 export const GUIDE_TOPIC_SLUGS = GUIDE_TOPICS.map((topic) => topic.slug);
@@ -31,3 +31,8 @@ export const DEFAULT_GUIDE_TOPIC = GUIDE_TOPICS[0].slug;
 export function guideTopic(slug: string): GuideTopic | null {
   return GUIDE_TOPICS.find((topic) => topic.slug === slug) ?? null;
 }
+
+/** Slug các bài gắn với từng trang xác thực, để dòng "Hướng dẫn:" đưa đúng bài lên đầu. */
+export const DOCUMENTS_GUIDE = "chuan-bi-giay-to-xac-minh";
+export const FACTORY_GUIDE = "dat-lich-xac-minh-nha-may";
+export const EXPORT_GUIDE = "xac-thuc-lich-su-xuat-khau";

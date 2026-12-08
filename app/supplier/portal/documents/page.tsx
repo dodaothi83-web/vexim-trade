@@ -4,6 +4,7 @@ import { ArrowLeft, BadgeCheck, CheckCircle2, Clock, FileText } from "lucide-rea
 
 import { PageHeader } from "@/components/page-header";
 import { GuideHint } from "@/components/guides/guide-hint";
+import { DOCUMENTS_GUIDE } from "@/lib/guides/topics";
 import { FilePicker } from "@/components/file-picker";
 import { supplierPortalAccess } from "@/lib/supplier-portal/access";
 import { visibleLegacyCertificateFiles } from "@/lib/supplier-portal/legacy-certificate-files";
@@ -120,7 +121,7 @@ export default async function SupplierDocumentsPage({ searchParams }: { searchPa
   });
 
   return <>
-    <PageHeader help={<GuideHint topic="ho-so-xac-minh" />} eyebrow={copy.eyebrow} title={certView ? copy.views.certificates.title : copy.views.business.title} sub={certView ? copy.views.certificates.sub : copy.views.business.sub}
+    <PageHeader help={<GuideHint topic="ho-so-xac-minh" prefer={DOCUMENTS_GUIDE} />} eyebrow={copy.eyebrow} title={certView ? copy.views.certificates.title : copy.views.business.title} sub={certView ? copy.views.certificates.sub : copy.views.business.sub}
       actions={<Link href="/supplier/portal/verification" className="btn btn-ghost btn-sm">
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />{copy.back}
       </Link>} />

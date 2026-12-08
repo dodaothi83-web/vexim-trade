@@ -12,10 +12,12 @@ const BASE = "/supplier/portal/huong-dan";
 /**
  * Dòng "Hướng dẫn:" dưới tiêu đề trang trong cổng nhà cung cấp (giai đoạn 2, 27/11/2026).
  * Lấy bài đã xuất bản của chủ đề gắn với trang; chưa có bài thì không hiện gì, nên Vexim
- * đăng bài mới là trang tự có gợi ý, không cần sửa code.
+ * đăng bài mới là trang tự có gợi ý, không cần sửa code. `prefer` đưa bài đúng với trang
+ * (ví dụ bài xác thực lịch sử xuất khẩu trên trang đó) lên đầu khi chủ đề có nhiều bài.
  */
-export async function GuideHint({ topic }: { topic: string }) {
-  const guides = await guidesForTopic(topic);
+export async function GuideHint({ topic, prefer }: { topic: string; prefer?: string }) {
+  const all = await guidesForTopic(topic);
+  const guides = prefer ? [...all.filter((guide) => guide.slug === prefer), ...all.filter((guide) => guide.slug !== prefer)] : all;
   if (!guides.length) return null;
   const { m } = await getPortalMessages();
   const copy = m.guides.hint;
