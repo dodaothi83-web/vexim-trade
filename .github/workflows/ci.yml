@@ -63,6 +63,8 @@ jobs:
             command: check:category-tree
           - label: Tìm kiếm sản phẩm và nhà cung cấp
             command: check:search-results
+          - label: Gói đẩy sản phẩm
+            command: check:sponsored-requests
     steps:
       - uses: actions/checkout@v4
 

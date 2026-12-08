@@ -5,12 +5,13 @@ import { supabaseConfigured, supabaseStore } from "@/lib/db/supabase";
 import type { DataStore } from "@/lib/db/types";
 import type { Category, Supplier, SupplierProduct } from "@/lib/types";
 import { productReadiness } from "@/lib/media/readiness";
-import { shareableProductImages } from "@/lib/public/product-catalog";
+import { projectPublicCategoryProduct, projectPublicProductPrices, shareableProductImages, type PublicProductRecord } from "@/lib/public/product-catalog";
+import type { PublicSupplierCard } from "@/lib/public/catalog";
 import { publicProductTitle } from "@/lib/public/display-name";
 import { isSyntheticSupplier } from "@/lib/public/supplier-seo";
 import { isTestOnlyProduct, productReviewApproved, publicProductCategorySlug, withoutDirectContacts } from "@/lib/public/product-selection";
 import type { PushCandidate } from "@/lib/sponsored/eligibility";
-import { sponsoredVerificationGate, type SponsoredVerificationGate } from "@/lib/sponsored/verification-gate";
+import { sponsoredOfferReady, sponsoredVerificationGate, type SponsoredVerificationGate } from "@/lib/sponsored/verification-gate";
 import { approvedVerificationSteps } from "@/lib/verification-status";
 
 /**
@@ -35,7 +36,7 @@ export async function eligibleSupplierPushProducts(
   source?: { products: SupplierProduct[]; categories: Category[] },
 ): Promise<PushCandidate[]> {
   if (supplier.status !== "published" || isSyntheticSupplier(supplier)) return [];
-  // Chưa đủ L1 + L2/L3 thì không có sản phẩm nào được chọn. Lỗi đọc vẫn ném ra,
+  // Chưa xác thực doanh nghiệp (L1) thì không có sản phẩm nào được chọn. Lỗi đọc vẫn ném ra,
   // không bao giờ biến thành "không đủ điều kiện".
   if (await supplierSponsoredGate(store, supplier.id) !== "ok") return [];
   const [products, categories] = source ? [source.products, source.categories] : await Promise.all([
@@ -52,12 +53,24 @@ export async function eligibleSupplierPushProducts(
     rows.push(item);
     byProduct.set(item.product_id, rows);
   }
-  const candidates: PushCandidate[] = [];
+  // Chỉ các trường cổng giá cần đến; phần trưng bày gian hàng không dùng ở đây.
+  const publicCard: PublicSupplierCard = {
+    ...supplier, categories: [], primary_category: null, main_products: [], gallery_images: [],
+    product_image_paths: {}, product_card_image_paths: {}, public_review_summaries: {}, approved_verification_steps: [],
+  };
+  const records: PublicProductRecord[] = [];
   for (const p of own) {
     const slug = publicProductCategorySlug(p, categories);
     const category = categories.find((c) => c.slug === slug && c.status === "published" && c.is_published);
     const files = byProduct.get(p.id) ?? [];
     if (!category || !productReadiness(files).ready) continue;
+    records.push({ product: p, supplier: publicCard, category, media: files, card: projectPublicCategoryProduct(p, publicCard, category, files) });
+  }
+  // Giá công khai và MOQ đọc từ đúng phép chiếu thẻ danh mục người mua thấy, kể cả giá theo
+  // số lượng đã duyệt. Lỗi đọc giá vẫn ném ra, không biến thành "không đủ điều kiện".
+  const candidates: PushCandidate[] = [];
+  for (const { product: p, category, media: files = [], card } of await projectPublicProductPrices(records)) {
+    if (!sponsoredOfferReady(card)) continue;
     candidates.push({
       productId: p.id,
       name: withoutDirectContacts(publicProductTitle(p)).trim() || "Sản phẩm",

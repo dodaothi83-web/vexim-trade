@@ -57,14 +57,21 @@ export default async function SupplierBoostPage() {
 
   // The feature is deliberately closed during setup. Do not make this an
   // environment toggle: reopening requires review of purchase and payment gates.
-  // Trang đóng không đọc dữ liệu, chỉ báo trước điều kiện để nhà cung cấp chuẩn bị.
-  if (supplierBoostClosed()) return <>
-    <PageHeader help={<GuideHint topic="goi-dich-vu" />} title={copy.title} sub={copy.closed.sub} />
-    <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
-      {copy.closed.body}
-    </div>
-    <EligibilityNotice copy={copy.eligibility} gate={null} />
-  </>;
+  // Trang đóng chỉ đọc điều kiện xác thực để nhà cung cấp biết mình đã đạt chưa và chuẩn bị.
+  if (supplierBoostClosed()) {
+    let closedGate: SponsoredVerificationGate | null = null;
+    if (strictStore) {
+      try { closedGate = await supplierSponsoredGate(strictStore, access.supplier.id); }
+      catch (error) { console.error("[supplier-sponsored] verification gate unavailable", error); }
+    }
+    return <>
+      <PageHeader help={<GuideHint topic="goi-dich-vu" />} title={copy.title} sub={copy.closed.sub} />
+      <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
+        {copy.closed.body}
+      </div>
+      <EligibilityNotice copy={copy.eligibility} gate={closedGate} />
+    </>;
+  }
 
   let offer: OfferSettings | null = null;
   try { offer = await readOfferSettings(); }
@@ -195,16 +202,19 @@ export default async function SupplierBoostPage() {
   </>;
 }
 
-/** Điều kiện xác thực của gói đẩy. `gate` null: chỉ nêu điều kiện, không nói bạn thiếu gì. */
+/** Điều kiện của gói đẩy. `gate` null: chỉ nêu điều kiện, không nói bạn đã đạt hay chưa. */
 function EligibilityNotice({ copy, gate }: {
   copy: Awaited<ReturnType<typeof getPortalMessages>>["m"]["boost"]["eligibility"];
-  gate: Exclude<SponsoredVerificationGate, "ok"> | null;
+  gate: SponsoredVerificationGate | null;
 }) {
   return <section aria-labelledby="boost-eligibility-title" className="mb-5 mt-4 rounded-xl border border-ink-200 bg-white p-5 shadow-sm">
     <h2 id="boost-eligibility-title" className="text-[15px] font-bold text-ink-900">{copy.title}</h2>
     <p className="mt-1 text-sm leading-6 text-ink-700">{copy.body}</p>
     <p className="mt-1 text-xs leading-5 text-ink-500">{copy.why}</p>
-    {gate && <p role="status" className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{gate === "needs_l1" ? copy.needsL1 : copy.needsL2OrL3}</p>}
-    <Link href="/supplier/portal/verification" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline">{copy.cta} <ArrowRight className="size-4" aria-hidden="true" /></Link>
+    {gate === "needs_l1" && <p role="status" className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{copy.needsL1}</p>}
+    {gate === "ok" && <p role="status" className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{copy.supplierOk}</p>}
+    {gate === "ok"
+      ? <Link href="/supplier/portal/products" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline">{copy.ctaProducts} <ArrowRight className="size-4" aria-hidden="true" /></Link>
+      : <Link href="/supplier/portal/verification" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline">{copy.cta} <ArrowRight className="size-4" aria-hidden="true" /></Link>}
   </section>;
 }
