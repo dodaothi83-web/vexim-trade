@@ -20,6 +20,7 @@ export const en = {
       l1: "Business verification",
       l2: "Factory verification",
       l3: "Export history verification",
+      certificate: "Certificate verification",
     },
   },
   benefits: {
@@ -429,6 +430,7 @@ const vi: VerificationMessages = {
       l1: "Xác thực doanh nghiệp",
       l2: "Xác thực nhà máy",
       l3: "Xác thực lịch sử xuất khẩu",
+      certificate: "Xác thực chứng nhận",
     },
   },
   benefits: {

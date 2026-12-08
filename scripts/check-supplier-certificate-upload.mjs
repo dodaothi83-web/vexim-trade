@@ -70,8 +70,8 @@ assert.ok(!/AI quét/.test(evidenceRoute), 'Thông báo tải giấy tờ L1 kh�
 assert.ok(evidenceRoute.includes('Đã tải giấy tờ để Vexim đối chiếu.'));
 assert.ok(!/AI sẽ tự quét lại/.test(notify), 'Email nhắc hạn không được nhắc AI quét');
 assert.ok(!/AI sẽ tự quét lại/.test(dashboard), 'Việc trên bảng điều khiển không được nhắc AI quét');
-assert.ok(notify.includes('Tải bản gia hạn ở mục Giấy tờ và chứng nhận'), 'Email nhắc hạn chỉ đúng mục trên cổng');
-assert.ok(portalCopy.vi.notices.certificate.expiringDetail.includes('Tải bản gia hạn ở mục Giấy tờ và chứng nhận'),
+assert.ok(notify.includes('Tải bản gia hạn ở mục Xác thực chứng nhận'), 'Email nhắc hạn chỉ đúng mục trên cổng');
+assert.ok(portalCopy.vi.notices.certificate.expiringDetail.includes('Tải bản gia hạn ở mục Xác thực chứng nhận'),
   'Câu nhắc gia hạn chứng nhận nằm trong từ điển thông báo');
 assert.ok(!/AI/.test(portalCopy.vi.notices.certificate.expiredDetail), 'Câu báo hết hạn không nhắc AI');
 
@@ -92,7 +92,11 @@ assert.equal(portalCopy.vi.documents.status.businessDocuments, 'Giấy tờ doan
 assert.match(portalCopy.vi.documents.status.approvedNote, /Đã xong xác thực doanh nghiệp/);
 assert.match(portalCopy.vi.documents.certs.title, /Chứng nhận và giấy tờ bổ sung/);
 assert.match(portalCopy.vi.documents.approved.counts, /Đã duyệt: \{approved\} · Chờ duyệt: \{pending\}/);
-assert.match(page, /title=\{copy\.title\}/, 'Tiêu đề trang đọc từ từ điển');
+assert.match(page, /title=\{certView \? copy\.views\.certificates\.title : copy\.views\.business\.title\}/, 'Tiêu đề trang đọc từ từ điển, riêng cho từng mục');
+assert.equal(portalCopy.vi.documents.views.business.title, 'Xác thực doanh nghiệp');
+assert.equal(portalCopy.vi.documents.views.certificates.title, 'Xác thực chứng nhận');
+assert.match(page, /\{certView && <section id="chung-nhan"/, 'Mục chứng nhận chỉ hiện ở trang Xác thực chứng nhận');
+assert.match(page, /\{!certView && <>/, 'Giấy tờ doanh nghiệp chỉ hiện ở trang Xác thực doanh nghiệp');
 assert.match(page, /pendingCerts\.map\(\(certificate\) =>/,
   'Danh sách chứng nhận chờ duyệt được hiển thị thay vì chỉ hiện số lượng');
 assert.match(page, /copy\.approved\.openFile/,

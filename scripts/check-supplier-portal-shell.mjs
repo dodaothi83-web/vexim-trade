@@ -51,7 +51,7 @@ assert.deepEqual(hrefs, [
   '/supplier/portal/traffic', '/supplier/portal/rfqs', '/supplier/portal/documents',
   '/supplier/portal/verification/export', '/supplier/portal/verification/factory', '/supplier/portal/profile',
 ], 'Menu xếp theo tính năng: gian hàng, công việc, xác minh (L2 và L3 tách riêng), tài khoản');
-assert.ok(!hrefs.includes('/supplier/portal/boost'), 'Gói đẩy sản phẩm chưa mở nên không hiện trong menu NCC');
+assert.ok(hrefs.includes('/supplier/portal/boost'), 'Menu NCC có lối vào Đẩy sản phẩm; trang vẫn đóng mua gói');
 assert.doesNotMatch(sidebarSource, /href: "[^"]*#/, 'Menu không trỏ vào neo trong trang tổng quan');
 assert.doesNotMatch(sidebarSource, /href="\/crm/, 'Cổng NCC không hiện đường dẫn CRM');
 

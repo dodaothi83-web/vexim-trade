@@ -282,7 +282,7 @@ export function buildSupplierNotices(input: NoticeInput): PortalNotice[] {
   const levelHref = (level: number) => level === 1 ? "/supplier/portal/documents"
     : level === 2 ? "/supplier/portal/verification/factory" : "/supplier/portal/verification/export";
   const levelLabel = (level: number) => level === 1 ? t.levels.documents : level === 2 ? t.levels.factory : t.levels.delivery;
-  const CERT_HREF = "/supplier/portal/documents#chung-nhan";
+  const CERT_HREF = "/supplier/portal/documents?view=certificates#chung-nhan";
   if (input.supplier?.id === supplierId && input.supplier.onboarding_status === "approved") {
     add(`onboarding-approved:${supplierId}`, t.onboardingApproved.title, t.onboardingApproved.detail, input.supplier.updated_at, "verification", "/supplier/portal");
   }
@@ -332,7 +332,7 @@ export function buildSupplierNotices(input: NoticeInput): PortalNotice[] {
     if (c.review_status === "changes_requested") add(`cert-changes:${c.id}`, fill(t.certificate.changes, { name: c.name }), t.certificate.changesFallback, c.updated_at, "certificate", CERT_HREF);
     if (c.review_status === "rejected") add(`cert-rejected:${c.id}`, fill(t.certificate.rejected, { name: c.name }),
       c.rejection_reason ? supplierRejectionMessage(c.rejection_reason, input.language ?? "vi") : t.certificate.rejectedFallback,
-      c.updated_at, "certificate", `/supplier/portal/documents?replace=${encodeURIComponent(c.id)}#chung-nhan`);
+      c.updated_at, "certificate", `/supplier/portal/documents?view=certificates&replace=${encodeURIComponent(c.id)}#chung-nhan`);
     // Bản cũ đã có bản gia hạn thay thế thì không nhắc hạn nữa.
     if (c.review_status !== "rejected" && !c.superseded_by_certificate_id && c.valid_until && /^\d{4}-\d{2}-\d{2}$/.test(c.valid_until)) {
       const endMs = Date.parse(`${c.valid_until}T00:00:00Z`);

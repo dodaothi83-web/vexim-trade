@@ -74,8 +74,8 @@ const en = {
     factoryTitle: "Factory verification",
     partnerTitle: "Partner factory verification",
     factoryHint:
-      "Vexim checks your factory on a video call. Prepare photos and documents of your production site.",
-    partnerHint: "For trading companies. Prepare your contract with the partner factory, plus factory photos if you have them.",
+      "Vexim reviews your factory with you on a video call. You do not need to take or upload photos.",
+    partnerHint: "For trading companies. Prepare your contract with the partner factory. The video call takes place at that factory.",
     exportTitle: "Export history verification",
     exportHint:
       "Prepare documents from shipments you exported: customs declaration, bill of lading or commercial invoice.",
@@ -188,7 +188,7 @@ const en = {
     afterTitle: "Once the profile is approved",
     afterHint: "Approval does not mean factory verification, and your documents are not made public.",
     timingTitle: "Review time and support",
-    timing: "Your profile is verified within 1 working day.",
+    timing: "Your profile is reviewed within 1 working day.",
     timingEmail: "The result goes to the sign-in email.",
     hotline: "Hotline:",
     email: "Email:",
@@ -275,8 +275,8 @@ const vi: OnboardingMessages = {
     factoryTitle: "Xác thực nhà máy",
     partnerTitle: "Xác thực nhà máy đối tác",
     factoryHint:
-      "Vexim gọi video để xem nhà máy. Bạn chuẩn bị ảnh và giấy tờ về cơ sở sản xuất.",
-    partnerHint: "Dành cho doanh nghiệp thương mại. Bạn chuẩn bị hợp đồng với nhà máy đối tác, thêm ảnh nhà máy nếu có.",
+      "Vexim cùng bạn xem nhà máy qua cuộc gọi video. Bạn không cần tự chụp hay tải ảnh.",
+    partnerHint: "Dành cho công ty thương mại. Bạn chuẩn bị hợp đồng với nhà máy đối tác. Cuộc gọi video diễn ra tại chính nhà máy đó.",
     exportTitle: "Xác thực lịch sử xuất khẩu",
     exportHint:
       "Bạn chuẩn bị chứng từ lô hàng đã xuất: tờ khai hải quan, vận đơn hoặc hóa đơn thương mại.",
@@ -389,7 +389,7 @@ const vi: OnboardingMessages = {
     afterTitle: "Sau khi hồ sơ được duyệt",
     afterHint: "Xác thực nhà máy được xét riêng. Giấy tờ không hiển thị công khai.",
     timingTitle: "Thời gian duyệt và hỗ trợ",
-    timing: "Hồ sơ được xác thực trong 1 ngày làm việc.",
+    timing: "Hồ sơ được duyệt trong 1 ngày làm việc.",
     timingEmail: "Kết quả duyệt gửi về email đăng nhập.",
     hotline: "Hotline:",
     email: "Email:",

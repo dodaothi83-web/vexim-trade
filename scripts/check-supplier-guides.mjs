@@ -126,7 +126,7 @@ const pageTopics = {
 };
 for (const [topic, files] of Object.entries(pageTopics)) {
   assert.ok(topics.GUIDE_TOPIC_SLUGS.includes(topic));
-  for (const f of files) assert.ok(read(`app/supplier/portal/${f}`).includes(`<GuideHint topic="${topic}" />`), `${f} shows ${topic} guides`);
+  for (const f of files) assert.ok(read(`app/supplier/portal/${f}`).includes(`<GuideHint topic="${topic}"`), `${f} shows ${topic} guides`);
 }
 assert.match(read('app/supplier/portal/products/product-storefront.tsx'), /\{guideHint\}/);
 const overview = read('app/supplier/portal/page.tsx');
