@@ -691,7 +691,11 @@ let orderedMixed = ids(html);
 const supplierOf = (id) => id.split("-")[0];
 assert.deepEqual(new Set(orderedMixed.slice(0, 3).map(supplierOf)), new Set(["a", "b", "d"]),
   "Each supplier gets a turn across categories before any supplier repeats");
-assert.ok(orderedMixed.slice(0, 3).some((id) => id.startsWith("a-w320")), "The alpha card in the first round is its actual W320");
+// Các offer W320 của alpha ngang độ khớp và ngang điểm nên luân phiên theo khung giờ
+// (categoryTieWindow): thẻ đầu của alpha có thể là bất kỳ offer W320 nào, kể cả thẻ ghi
+// "W240 W320" trong tên. Kiểm đúng tập offer khớp thay vì một id cố định (test từng đỏ theo giờ chạy).
+const alphaW320 = new Set(["a-w320", "a-w320b", "a-w320c", "a-w320d", "a-multigrade"]);
+assert.ok(orderedMixed.slice(0, 3).some((id) => alphaW320.has(id)), "The alpha card in the first round is one of its W320 offers");
 assert.ok(!orderedMixed.includes("a-w240"), "A structured W240 is not a W320 result just because the supplier is named W320 Export");
 assert.ok(!orderedMixed.includes("a-misleading"), "Structured W240 excludes a product whose title also mentions W320");
 assert.ok(orderedMixed.includes("a-multigrade"), "An inferred grade does not suppress another grade explicitly listed in the name");
