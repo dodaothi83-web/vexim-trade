@@ -15,7 +15,7 @@ function load(path,mocks){
  vm.runInNewContext(js,{module,exports:module.exports,console,Date,Intl,FormData,Set,Map,Promise,require(id){assert.ok(id in mocks,`Unexpected ${id}`);return mocks[id];}});
  return module.exports;
 }
-let access={supplier:{id:'s1'}},approved=true, reads=0;
+let access={supplier:{id:'s1'}},approved=true, reads=0, gate='ok', gateReads=[];
 const forbiddenRead=()=>{reads++;throw Error('Locked page must not read or write package data');};
 const store=new Proxy({mode:'supabase'},{get(target,key){return key in target?target[key]:forbiddenRead;}});
 const page=load('app/supplier/portal/boost/page.tsx',{
@@ -25,7 +25,10 @@ const page=load('app/supplier/portal/boost/page.tsx',{
  '@/components/page-header':{PageHeader:({title})=>React.createElement('h1',null,title)},
  '@/lib/supplier-portal/access':{supplierPortalAccess:async()=>access},
  '@/lib/supplier-portal/onboarding':{portalApproved:()=>approved},
- '@/lib/sponsored/admin':{},'@/lib/sponsored/requests':{sponsoredRequestStore:()=>store,eligibleSupplierPushProducts:forbiddenRead},
+ '@/components/guides/guide-hint':{GuideHint:()=>null},
+ '@/lib/sponsored/admin':{},'@/lib/sponsored/requests':{sponsoredRequestStore:()=>store,eligibleSupplierPushProducts:forbiddenRead,
+  // Trang đóng chỉ được đọc điều kiện xác thực của chính nhà cung cấp.
+  supplierSponsoredGate:async(_store,id)=>{gateReads.push(id);if(gate instanceof Error)throw gate;return gate;}},
  '@/lib/sponsored/supplier-view':{},'@/lib/public/display-name':{},'@/lib/public/product-selection':{},
  '@/lib/sponsored/offer-settings':{readOfferSettings:forbiddenRead},'./request-form':{RequestForm:()=>{throw Error('Form must not render');}},
  '@/lib/i18n/server':{getPortalMessages:async()=>({locale:'vi',intl:'vi-VN',m:portalDictionary.vi})},
@@ -34,9 +37,21 @@ const page=load('app/supplier/portal/boost/page.tsx',{
 const html=renderToStaticMarkup(await page.default());
 assert.match(html,/chưa mở/i);assert.match(html,/chưa thể đăng ký hoặc mua gói/);
 assert.doesNotMatch(html,/<form|<button|Gửi yêu cầu|Chọn sản phẩm|Giá chưa được cấu hình/);
-assert.match(html,/Điều kiện mua gói đẩy sản phẩm/,'Trang đóng vẫn báo trước điều kiện xác minh');
-assert.match(html,/xác thực doanh nghiệp \(L1\) và có thêm lịch sử giao hàng \(L2\) hoặc xác minh nhà máy \(L3\)/);
-assert.match(html,/Đi tới xác minh/);
+assert.match(html,/Điều kiện mua gói đẩy sản phẩm/,'Trang đóng vẫn báo trước điều kiện');
+// Điều kiện 08/12/2026: chỉ cần xác thực doanh nghiệp; sản phẩm cần giá công khai và MOQ.
+assert.match(html,/Doanh nghiệp đã được xác thực\. Sản phẩm muốn đẩy đã được duyệt, có ảnh, giá công khai và MOQ\./);
+assert.doesNotMatch(html,/nhà máy|lịch sử xuất khẩu|L1|L2|L3|xác minh/,'Không còn đòi xác thực nhà máy hay xuất khẩu; không có nhãn cấp');
+assert.match(html,/Doanh nghiệp của bạn đã đạt điều kiện/);assert.match(html,/Kiểm tra sản phẩm/);
+assert.deepEqual(gateReads,['s1'],'Only the signed-in supplier gate is read');
+gate='needs_l1';
+const needsHtml=renderToStaticMarkup(await page.default());
+assert.match(needsHtml,/Hoàn tất xác thực doanh nghiệp để mua gói đẩy sản phẩm\./);assert.match(needsHtml,/Đi tới xác thực/);
+assert.doesNotMatch(needsHtml,/đã đạt điều kiện/);
+gate=Error('network');
+const unknownHtml=renderToStaticMarkup(await page.default());
+assert.doesNotMatch(unknownHtml,/đã đạt điều kiện|Hoàn tất xác thực/,'A read error never claims either status');
+assert.match(unknownHtml,/Điều kiện mua gói đẩy sản phẩm/);
+gate='ok';
 assert.equal(reads,0,'No offer, products, historical package or request read while locked');
 access=null;await assert.rejects(page.default(),/redirect:\/login/);
 access={supplier:{id:'s1'}};approved=false;await assert.rejects(page.default(),/redirect:\/supplier\/portal/);
@@ -52,4 +67,4 @@ assert.equal(reads,0);
 const sidebar=readFileSync(new URL('../components/supplier-sidebar.tsx',import.meta.url),'utf8');
 // Menu có lối vào để NCC xem điều kiện; khóa mua gói nằm ở trang và action, không ở menu.
 assert.match(sidebar,/href:\s*"\/supplier\/portal\/boost", labelKey: "boost", icon: Megaphone, group: "grow", needsApproval: true/);
-console.log('✅ Supplier boost setup lock: menu entry for approved suppliers, page closed, stale submission rejected (SSR/action mocks).');
+console.log('✅ Supplier boost setup lock: menu entry, page closed, business verification is the only verification condition, real gate shown, stale submission rejected (SSR/action mocks).');

@@ -36,6 +36,16 @@ async function quantityPriceProjectionEnabled(): Promise<boolean> {
   return process.env.VEXIM_QUANTITY_BUYER_PREVIEW !== "false";
 }
 
+/**
+ * Áp giá theo số lượng đã duyệt lên thẻ, đúng như danh mục công khai. Dùng ở nơi khác
+ * cần đọc giá/MOQ người mua thấy (ví dụ điều kiện gói đẩy) mà không dựng cả danh mục.
+ */
+export async function projectPublicProductPrices(records: PublicProductRecord[]): Promise<PublicProductRecord[]> {
+  return await quantityPriceProjectionEnabled()
+    ? (await import("@/lib/public/quantity-catalog-legacy-preview")).projectQuantityCatalogPreview(records)
+    : records;
+}
+
 /** The client receives only a public projection — never supplier contacts, private media or internal notes. */
 export interface PublicCategoryProduct {
   id: string;

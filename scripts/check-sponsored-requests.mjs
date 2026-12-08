@@ -23,16 +23,19 @@ function load(file, mocks, globals={}) {
   return module.exports;
 }
 const selection=load('lib/public/product-selection.ts',{'@/lib/public/category-assignment':{assignProductCategory},'../products/price-display.ts':priceDisplay});
-const supplier={id:'s1',name:'Real Supplier',slug:'real',status:'published',is_demo:false,summary_i18n:{},onboarding_status:'approved'};
+const supplier={id:'s1',name:'Real Supplier',slug:'real',status:'published',is_demo:false,summary_i18n:{},onboarding_status:'approved',fob_publicly_visible:true,fob_updated_at:'2026-12-01T00:00:00Z'};
 const categories=[{slug:'cashew',name_i18n:{en:'Cashew',vi:'Hạt điều'},status:'published',is_published:true},
   {slug:'rice',name_i18n:{en:'Rice',vi:'Gạo'},status:'published',is_published:true},
   {slug:'archived',name_i18n:{en:'Archived'},status:'draft',is_published:false}];
-const base={supplier_id:'s1',name:'Cashew W320',category:'cashew',ready_for_buyer:true,supplier_review_status:'approved',spec:null,description:null,featured_media_id:null,specs:{}};
+// Giá công khai + MOQ cụ thể là điều kiện của gói đẩy (08/12/2026); thiếu một trong hai thì không được chọn.
+const base={supplier_id:'s1',name:'Cashew W320',category:'cashew',ready_for_buyer:true,supplier_review_status:'approved',spec:null,description:null,featured_media_id:null,specs:{},
+  price_publicly_visible:true,ref_price:6500,currency:'USD',unit:'mt',moq_qty:5,moq_unit:'mt'};
 let products=[{...base,id:'ok'},{...base,id:'catalogue'}, {...base,id:'private'}, {...base,id:'expired'}, {...base,id:'unready',ready_for_buyer:false},
   {...base,id:'pending',supplier_review_status:'submitted'}, {...base,id:'test',name:'TEST ONLY cashew'},
   {...base,id:'foreign',supplier_id:'s2'}, {...base,id:'missing-scope',supplier_originated:true},
   {...base,id:'archived',supplier_originated:true,reviewed_category_slug:'archived'},
-  {...base,id:'rice',name:'Jasmine Rice',supplier_originated:true,reviewed_category_slug:'rice'}];
+  {...base,id:'rice',name:'Jasmine Rice',supplier_originated:true,reviewed_category_slug:'rice'},
+  {...base,id:'no-price',price_publicly_visible:false}, {...base,id:'no-moq',moq_qty:null,moq_unit:null}];
 const media=products.map(p=>({id:`media-${p.id}`,owner_type:'product',product_id:p.id,supplier_id:p.supplier_id,kind:p.id==='catalogue'?'catalogue':'image',audience:p.id==='private'?'internal':'buyer',status:p.id==='expired'?'expired':'checked',expires_on:null,storage_path:`${p.id}.jpg`,thumb_path:null,sort_order:0,created_at:'2026-01-01T00:00:00Z'}));
 let calls=[];
 const store={mode:'supabase',async listProductsBySupplier(id){calls.push(['products',id]);return products;},async listCategories(){calls.push(['categories']);return categories;},
@@ -50,9 +53,15 @@ const categoryCatalog=load('lib/public/product-catalog.ts',{
   '@/lib/public/grade-resolution':{resolveGrade:()=>({value:null})},'@/lib/products/grade-pricing':gradePricing,
   '@/lib/public/ranking':{evidenceValidVerificationSteps:()=>0,rankMarketplaceProducts:(x)=>x,categoryTieWindow:()=>0},
   '@/lib/public/display-name':display,'@/lib/public/supplier-english':{supplierProvinceDisplay:()=>null},
-  '@/lib/public/product-detail-display':{publicProductMoqDisplay:()=>null,publicProductPlaceDisplay:()=>null},
+  '@/lib/public/product-detail-display':{publicProductMoqDisplay:()=>null,publicProductPlaceDisplay:()=>null,publicProductPriceDisplay:(v)=>v??'',UNSPECIFIED_SOURCING_REGION:'Vietnam'},
   // Giá số lượng đã duyệt được chiếu cho người mua; ở đây không có revision nên giữ nguyên thẻ cũ.
   '@/lib/public/quantity-catalog-legacy-preview':{projectQuantityCatalogPreview:async (records)=>records},
+  // Nhãn chứng nhận và bộ nhớ đệm danh mục không thuộc điều kiện gói đẩy: thay bằng bản rỗng.
+  '@/lib/public/certificate-badges':{categoryPathOf:()=>[],certificateLabelsForProducts:async()=>new Map()},
+  '@/lib/public/category-certificate-data':{readCategoryCertificateData:async()=>({})},
+  'next/cache':{unstable_cache:(fn)=>fn},'@sentry/nextjs':{captureMessage(){}},
+  '@/lib/public/catalog-cache-codec':{packCatalogBase:(x)=>x,unpackCatalogBase:(x)=>x,encodeCachePayload:(x)=>x,decodeCachePayload:(x)=>x,slimSupplierCards:(x)=>x,cacheSizeAlert:()=>null},
+  '@/lib/media/public-image-path':{publicImagePath:(m)=>m.storage_path?`/public-media/${m.storage_path}`:null,publicSupplierImagePath:()=>null},
 });
 let configured=false;
 const local={mode:'local'}, remote={mode:'supabase'};
@@ -78,23 +87,27 @@ const publicSupplier={...supplier,approved_verification_steps:[],categories:[],m
 const snapshot={suppliers:[publicSupplier],products:products.filter(p=>p.supplier_id==='s1'),categories,categoryByProduct:new Map(),mediaByProduct:new Map(),certificatesBySupplier:new Map()};
 const live=[];
 for (const cat of categories.filter(c=>c.status==='published'&&c.is_published)) live.push(...await categoryCatalog.listPublicCategoryProducts(cat,{snapshot}));
-assert.deepEqual([...got].map(x=>x.productId).sort(),live.map(x=>x.id).sort(),'Supplier choices match public category gates');
+assert.deepEqual([...got].map(x=>x.productId).sort(),live.filter(verificationGate.sponsoredOfferReady).map(x=>x.id).sort(),'Supplier choices match public category gates plus public price and MOQ');
+assert.ok(live.some(x=>x.id==='no-price')&&live.some(x=>x.id==='no-moq'),'Products without price or MOQ stay public; they just cannot be boosted');
 assert.equal((await requestLib.eligibleSupplierPushProducts(store,{...supplier,status:'draft'})).length,0);
 assert.equal((await requestLib.eligibleSupplierPushProducts(store,{...supplier,is_demo:true})).length,0);
 assert.equal((await requestLib.eligibleSupplierPushProducts(store,{...supplier,slug:'test-supplier'})).length,0);
-// Điều kiện xác minh: L1 + (L2 hoặc L3). Chỉ L1, hoặc L2 + L3 thiếu L1, không được chọn sản phẩm nào.
+// Điều kiện xác thực (08/12/2026): chỉ cần xác thực doanh nghiệp (L1). L2 + L3 thiếu L1 vẫn không đủ.
+assert.equal(verificationGate.sponsoredVerificationGate([1]),'ok','Xác thực doanh nghiệp là đủ, không cần nhà máy hay lịch sử xuất khẩu');
 assert.equal(verificationGate.sponsoredVerificationGate([1,2]),'ok');
 assert.equal(verificationGate.sponsoredVerificationGate([1,3]),'ok');
 assert.equal(verificationGate.sponsoredVerificationGate([1,2,3]),'ok');
-assert.equal(verificationGate.sponsoredVerificationGate([1]),'needs_l2_or_l3');
+assert.equal(verificationGate.sponsoredOfferReady({price:'USD 6,500/MT',moq:'5 MT'}),true);
+assert.equal(verificationGate.sponsoredOfferReady({price:null,moq:'5 MT'}),false,'Thiếu giá công khai thì không đẩy');
+assert.equal(verificationGate.sponsoredOfferReady({price:'USD 6,500/MT',moq:'On request'}),false,'MOQ phải cụ thể');
 assert.equal(verificationGate.sponsoredVerificationGate([2,3]),'needs_l1','L2 + L3 mà thiếu L1 vẫn không được quảng cáo');
 assert.equal(verificationGate.sponsoredVerificationGate([]),'needs_l1');
 const savedVerifications=verifications;
 verifications=[{supplier_id:'s1',target_level:1,status:'approved'}];
-assert.equal((await requestLib.eligibleSupplierPushProducts(store,supplier)).length,0,'Chỉ có L1 thì không có sản phẩm để đẩy');
-assert.equal(await requestLib.supplierSponsoredGate(store,'s1'),'needs_l2_or_l3');
-verifications=[{supplier_id:'s1',target_level:1,status:'approved'},{supplier_id:'s1',target_level:3,status:'submitted'}];
-assert.equal((await requestLib.eligibleSupplierPushProducts(store,supplier)).length,0,'L3 chưa duyệt không được tính');
+assert.equal((await requestLib.eligibleSupplierPushProducts(store,supplier)).length,3,'Chỉ có L1 đã đủ điều kiện');
+assert.equal(await requestLib.supplierSponsoredGate(store,'s1'),'ok');
+verifications=[{supplier_id:'s1',target_level:1,status:'submitted'}];
+assert.equal((await requestLib.eligibleSupplierPushProducts(store,supplier)).length,0,'L1 chưa duyệt thì không có sản phẩm để đẩy');
 verifications=[{supplier_id:'s1',target_level:2,status:'approved'},{supplier_id:'s1',target_level:3,status:'approved'}];
 assert.equal(await requestLib.supplierSponsoredGate(store,'s1'),'needs_l1');
 verifications=[{supplier_id:'s1',target_level:1,status:'approved'},{supplier_id:'s1',target_level:3,status:'approved'},{supplier_id:'s2',target_level:2,status:'approved'}];
@@ -118,7 +131,9 @@ for(const role of ['supplier','viewer','sourcing']) assert.equal(hasPermission(r
 assert.equal(hasPermission('sale','sponsored.manage'),false,'Request permission does not approve packages');
 
 // Legacy consultation submission is retired, including calls from stale clients.
-const actions=load('app/supplier/portal/boost/actions.ts',{'@/lib/auth/session':{getSession:async()=>({role:'supplier'})}});
+const { boostMessages } = await import('../lib/i18n/portal/boost.ts');
+const actions=load('app/supplier/portal/boost/actions.ts',{'@/lib/auth/session':{getSession:async()=>({role:'supplier'})},
+  '@/lib/i18n/server':{getPortalMessages:async()=>({m:{boost:boostMessages.vi},locale:'vi',intl:'vi-VN'})}});
 for (const product of ['ok','foreign','']) {
   const form = new FormData(); form.set('product',product);
   const result = await actions.submitSponsoredRequestAction({ok:false,message:''}, form);
