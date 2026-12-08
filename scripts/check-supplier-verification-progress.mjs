@@ -187,7 +187,7 @@ const cert = (over = {}) => ({ id: 'c1', supplier_id: supplierId, name: 'HACCP',
   valid_until: '2027-12-31', superseded_by_certificate_id: null, staff_hidden: false, ...over });
 const noCert = buildVerificationProgress({ ...empty, certificates: [], today: '2026-12-07' });
 assert.equal(noCert.certificate.status, 'Chưa gửi hồ sơ');
-assert.equal(noCert.certificate.href, '/supplier/portal/documents#chung-nhan');
+assert.equal(noCert.certificate.href, '/supplier/portal/documents?view=certificates#chung-nhan');
 assert.equal(noCert.total, 4);
 const liveCert = buildVerificationProgress({ ...empty, today: '2026-12-07',
   certificates: [cert(), cert({ id: 'c2', name: 'ISO 22000' }), cert({ id: 'c3', name: 'Expired', valid_until: '2026-01-01' }),

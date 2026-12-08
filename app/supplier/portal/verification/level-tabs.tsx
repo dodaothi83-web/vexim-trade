@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BadgeCheck } from "lucide-react";
 import { VeximInspectionIcon as Factory, VeximDocumentIcon as FileCheck2, VeximDeliveryIcon as Ship } from "@/components/brand/vexim-icons";
 
 import type { VerificationMessages } from "@/lib/i18n/portal/verification";
@@ -14,13 +15,14 @@ export const VERIFICATION_STEPS = [
   // Thứ tự hiển thị: doanh nghiệp, xuất khẩu, nhà máy (mã level giữ nguyên).
   { level: 3, titleKey: "l3", href: "/supplier/portal/verification/export", icon: Ship },
   { level: 2, titleKey: "l2", href: "/supplier/portal/verification/factory", icon: Factory },
+  { level: "certificate", titleKey: "certificate", href: "/supplier/portal/documents?view=certificates", icon: BadgeCheck },
 ] as const;
 
 /** Dải tab dùng chung cho ba mục; nhãn đọc từ `portal.verification.tabs`. */
 export function LevelTabs({ current, partner = false, copy }: {
-  current: 1 | 2 | 3; partner?: boolean; copy: VerificationMessages["tabs"];
+  current: 1 | 2 | 3 | "certificate"; partner?: boolean; copy: VerificationMessages["tabs"];
 }) {
-  return <nav aria-label={copy.aria} className="mt-4 grid gap-2.5 sm:grid-cols-3">
+  return <nav aria-label={copy.aria} className="mt-4 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
     {VERIFICATION_STEPS.map((step) => {
       const Icon = step.icon;
       const title = step.level === 2 && partner ? copy.partnerFactory : copy.titles[step.titleKey];

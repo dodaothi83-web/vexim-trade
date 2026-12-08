@@ -302,11 +302,11 @@ console.log('✅ Supplier dashboard: recipient-scoped contact consent, no intern
   assert.match(rejectedNotice.title, /Chứng nhận chưa được duyệt: FDA/);
   assert.match(rejectedNotice.detail, /Tải kèm hợp đồng hoặc giấy ủy quyền/, 'Chuông hiện lý do từ chối cho nhà cung cấp');
   assert.doesNotMatch(rejectedNotice.detail, /nội bộ/, 'Không lộ ghi chú nội bộ');
-  assert.match(rejectedNotice.href, /documents\?replace=c-rej#chung-nhan/, 'Bấm chuông mở đúng ô tải lại');
+  assert.match(rejectedNotice.href, /documents\?view=certificates&replace=c-rej#chung-nhan/, 'Bấm chuông mở đúng ô tải lại');
   const expired = notices.find((n) => n.key === 'cert-expired:c-exp');
   assert.ok(expired, 'Giấy đã hết hạn có thông báo trên chuông');
   assert.match(expired.detail, /Hết hạn ngày 06\/11\/2025/);
-  assert.match(expired.detail, /Giấy tờ và chứng nhận/);
+  assert.match(expired.detail, /Xác thực chứng nhận/);
   assert.ok(!notices.some((n) => n.key.endsWith(':c-old')), 'Bản cũ đã có bản gia hạn thì không nhắc hạn');
   const changes = notices.find((n) => n.key === 'cert-changes:c-chg');
   assert.ok(changes && !/Chưa tự công bố/.test(changes.detail), 'Ghi chú nội bộ không lên chuông');

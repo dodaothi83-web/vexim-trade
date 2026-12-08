@@ -150,14 +150,14 @@ export async function notifySupplierCertificateExpiry(input: {
       .map((u) => u.email.trim().toLowerCase()).filter(Boolean))];
     if (!recipients.length) return "failed";
     const name = (input.certificateName || "Chứng nhận").replace(/[\r\n]/g, " ").slice(0, 140);
-    const url = `${notificationOrigin()}/supplier/portal/documents`;
+    const url = `${notificationOrigin()}/supplier/portal/documents?view=certificates`;
     const date = formatCertificateDate(input.validUntil, "vi");
     const expired = input.threshold === 0;
     const title = expired ? `Chứng nhận đã hết hạn: ${name}` : `Chứng nhận sắp hết hạn (còn ${input.daysLeft} ngày): ${name}`;
     const explanation = expired
       ? `Chứng nhận "${name}" đã hết hạn ngày ${date} và tạm không hiện với người mua. Tải bản đã gia hạn để hiện lại.`
       : `Chứng nhận "${name}" sẽ hết hạn ngày ${date}. Sau ngày này, chứng nhận tạm không hiện với người mua cho tới khi bạn tải bản gia hạn.`;
-    const body = `<p>${escapeHtml(explanation)}</p><p><a href="${url}">Tải bản gia hạn ở mục Giấy tờ và chứng nhận</a></p>`;
+    const body = `<p>${escapeHtml(explanation)}</p><p><a href="${url}">Tải bản gia hạn ở mục Xác thực chứng nhận</a></p>`;
     const res = await transport({
       to: recipients,
       from: SERVICE_FROM_ADDRESS,

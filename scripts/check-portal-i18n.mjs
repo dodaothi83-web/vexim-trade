@@ -283,7 +283,7 @@ const panel = read("app/supplier/portal/verification/verification-panel.tsx");
 assert.match(panel, /<html lang="\$\{lang\}"/, "Tờ mã in ra khai đúng ngôn ngữ");
 assert.doesNotMatch(panel, /toLocaleString\("vi-VN"/, "Bảng điều khiển không khoá cứng vi-VN");
 const documentsPage = read("app/supplier/portal/documents/page.tsx");
-assert.match(documentsPage, /<LevelTabs current=\{1\} partner=\{[^}]+\} copy=\{m\.verification\.tabs\} \/>/, "Bước 1 dùng chung dải tab có chuỗi từ từ điển");
+assert.match(documentsPage, /<LevelTabs current=\{certView \? "certificate" : 1\} partner=\{[^}]+\} copy=\{m\.verification\.tabs\} \/>/, "Bước 1 dùng chung dải tab có chuỗi từ từ điển");
 assert.match(documentsPage, /copy=\{copy\.l1Upload\}/, "Ô tải giấy đăng ký kinh doanh nhận chuỗi từ từ điển");
 assert.match(documentsPage, /copy=\{copy\.certUpload\}/, "Ô tải chứng nhận nhận chuỗi từ từ điển");
 assert.match(documentsPage, /supplierCertificateNote\(original, undefined, locale\)/, "Câu trạng thái chứng nhận theo ngôn ngữ đang xem");

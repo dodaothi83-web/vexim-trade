@@ -231,7 +231,7 @@ export default async function SupplierPortal() {
     { show: changesCount, href: "/supplier/portal/products", label: copy.work.rows.changes, value: changesCount, tone: "rose" },
     { show: pendingCount, href: "/supplier/portal/products", label: copy.work.rows.pending, value: pendingCount, tone: "amber" },
     { show: board.tasks.length, href: "/supplier/portal/rfqs", label: copy.work.rows.rfqs, value: board.tasks.length, tone: "amber" },
-    { show: expiringCerts, href: "/supplier/portal/documents", label: copy.work.rows.expiring, value: expiringCerts, tone: "amber" },
+    { show: expiringCerts, href: "/supplier/portal/documents?view=certificates", label: copy.work.rows.expiring, value: expiringCerts, tone: "amber" },
     { show: queuedSubmissions, href: "/supplier/portal/verification", label: copy.work.rows.submissions, value: queuedSubmissions, tone: "brand" },
   ].filter((row) => row.show > 0);
 

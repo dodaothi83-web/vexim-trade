@@ -40,8 +40,11 @@ function mediaHref(file: Pick<MediaAsset, "storage_path">): string | null {
   return `/api/media/file/${file.storage_path.split("/").map(encodeURIComponent).join("/")}`;
 }
 
-export default async function SupplierDocumentsPage({ searchParams }: { searchParams?: Promise<{ replace?: string }> }) {
-  const replaceId = (await searchParams)?.replace ?? null;
+export default async function SupplierDocumentsPage({ searchParams }: { searchParams?: Promise<{ replace?: string; view?: string }> }) {
+  const params = await searchParams;
+  const replaceId = params?.replace ?? null;
+  // Hai mục riêng trong Trung tâm xác thực: giấy tờ doanh nghiệp và chứng nhận (link tải lại chứng nhận cũng mở mục chứng nhận).
+  const certView = params?.view === "certificates" || Boolean(replaceId);
   const access = await supplierPortalAccess();
   if (!access) redirect("/login");
   if (!portalApproved(access.supplier)) redirect("/supplier/portal");
@@ -117,12 +120,12 @@ export default async function SupplierDocumentsPage({ searchParams }: { searchPa
   });
 
   return <>
-    <PageHeader help={<GuideHint topic="ho-so-xac-minh" />} eyebrow={copy.eyebrow} title={copy.title} sub={copy.sub}
+    <PageHeader help={<GuideHint topic="ho-so-xac-minh" />} eyebrow={copy.eyebrow} title={certView ? copy.views.certificates.title : copy.views.business.title} sub={certView ? copy.views.certificates.sub : copy.views.business.sub}
       actions={<Link href="/supplier/portal/verification" className="btn btn-ghost btn-sm">
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />{copy.back}
       </Link>} />
 
-    <LevelTabs current={1} partner={trading} copy={m.verification.tabs} />
+    <LevelTabs current={certView ? "certificate" : 1} partner={trading} copy={m.verification.tabs} />
 
     {degraded.length > 0 && <div role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
       <p className="font-bold">{copy.degraded.title}</p>
@@ -132,6 +135,7 @@ export default async function SupplierDocumentsPage({ searchParams }: { searchPa
 
     <div className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_330px]">
       <div className="min-w-0 space-y-4">
+        {!certView && <>
         <section aria-labelledby="business-status-title" className="overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-sm">
           <div className="bg-gradient-to-r from-brand-50 via-white to-white p-4 sm:p-5">
             <p className="text-[10px] font-bold tracking-[0.14em] text-brand-700 uppercase">{copy.status.title}</p>
@@ -185,7 +189,9 @@ export default async function SupplierDocumentsPage({ searchParams }: { searchPa
           </section>;
         })}
 
-        <section id="chung-nhan" aria-labelledby="certs-title" className="scroll-mt-24 rounded-2xl border border-ink-200 bg-white p-4 shadow-sm sm:p-5">
+        </>}
+
+        {certView && <section id="chung-nhan" aria-labelledby="certs-title" className="scroll-mt-24 rounded-2xl border border-ink-200 bg-white p-4 shadow-sm sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <h2 id="certs-title" className="text-[14px] font-bold text-ink-900">{copy.certs.title}</h2>
             {awaitingCerts.length > 0 && <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-900">
@@ -217,11 +223,11 @@ export default async function SupplierDocumentsPage({ searchParams }: { searchPa
             .map((certificate) => ({ id: certificate.id, name: certificate.name, valid_until: certificate.valid_until }))}
             trading={trading} copy={copy.certUpload}
             initialCertificateId={replaceId && rejectedCerts.some((certificate) => certificate.id === replaceId) ? replaceId : null} />
-        </section>
+        </section>}
       </div>
 
       <aside className="space-y-4 lg:sticky lg:top-20">
-        <section aria-labelledby="approved-title" className="rounded-2xl border border-ink-200 bg-white p-4 shadow-sm sm:p-5">
+        {certView && <section aria-labelledby="approved-title" className="rounded-2xl border border-ink-200 bg-white p-4 shadow-sm sm:p-5">
           <div>
             <h2 id="approved-title" className="text-[15px] font-bold text-ink-900">{copy.approved.title}</h2>
             <p className="mt-1 text-xs leading-5 text-ink-500">{copy.approved.sub}</p>
@@ -272,7 +278,7 @@ export default async function SupplierDocumentsPage({ searchParams }: { searchPa
                   <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-rose-800">{copy.approved.rejectedPill}</span>
                 </div>
                 <p className="mt-1 text-[11.5px] leading-4 text-rose-900">{supplierCertificateNote(certificate, undefined, locale)}</p>
-                <a href={`?replace=${encodeURIComponent(certificate.id)}#chung-nhan`} className="mt-2 inline-flex text-[11px] font-bold text-brand-800 underline underline-offset-2">
+                <a href={`?view=certificates&replace=${encodeURIComponent(certificate.id)}#chung-nhan`} className="mt-2 inline-flex text-[11px] font-bold text-brand-800 underline underline-offset-2">
                   {copy.approved.replaceLink}
                 </a>
               </li>)}
@@ -312,7 +318,7 @@ export default async function SupplierDocumentsPage({ searchParams }: { searchPa
           </>}
           {(awaitingCerts.length > 0 || changesRequestedCerts.length > 0) && <p className="mt-3 text-xs leading-5 text-ink-600">{copy.approved.reviewAfterApproval}</p>}
           <p className="mt-3 border-t border-ink-100 pt-2 text-[11px] leading-5 text-ink-500">{copy.approved.taxNote}</p>
-        </section>
+        </section>}
 
         <VerificationBenefits items={copy.benefits.items} title={copy.benefits.title} />
         <section aria-labelledby="tips-title" className="rounded-2xl border border-brand-100 bg-brand-50/60 p-4">

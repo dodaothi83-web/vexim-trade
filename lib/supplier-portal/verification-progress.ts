@@ -197,7 +197,7 @@ function buildCertificateRow(input: VerificationProgressInput, pick: (vi: string
       "Kiểm tra HACCP, ISO, FSSC và các chứng nhận khác: đúng tên doanh nghiệp, còn hạn, đúng sản phẩm.",
       "We check HACCP, ISO, FSSC and other certificates: right company name, still valid, right products.",
     ),
-    href: "/supplier/portal/documents#chung-nhan",
+    href: "/supplier/portal/documents?view=certificates#chung-nhan",
   };
   const shown = names.slice(0, 3).join(", ") + (names.length > 3 ? ` +${names.length - 3}` : "");
   if (names.length) return { ...base, state: "approved", tone: "emerald",
