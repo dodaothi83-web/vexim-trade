@@ -17,6 +17,7 @@ const en = {
     verificationCenter: "Verification center",
     profile: "Company details",
     services: "Vexim services",
+    boost: "Boost products",
     guides: "Guides",
   },
   groups: {
@@ -78,6 +79,7 @@ const vi: ShellMessages = {
     verificationCenter: "Trung tâm xác thực",
     profile: "Thông tin doanh nghiệp",
     services: "Dịch vụ Vexim",
+    boost: "Đẩy sản phẩm",
     guides: "Hướng dẫn",
   },
   groups: {

@@ -50,5 +50,6 @@ for(const role of [null,'admin','supplier']){
 }
 assert.equal(reads,0);
 const sidebar=readFileSync(new URL('../components/supplier-sidebar.tsx',import.meta.url),'utf8');
-assert.doesNotMatch(sidebar,/href:\s*["']\/supplier\/portal\/boost["']/);
-console.log('✅ Supplier boost setup lock: hidden menu, direct URL closed, stale submission rejected (SSR/action mocks).');
+// Menu có lối vào để NCC xem điều kiện; khóa mua gói nằm ở trang và action, không ở menu.
+assert.match(sidebar,/href:\s*"\/supplier\/portal\/boost", labelKey: "boost", icon: Megaphone, group: "grow", needsApproval: true/);
+console.log('✅ Supplier boost setup lock: menu entry for approved suppliers, page closed, stale submission rejected (SSR/action mocks).');

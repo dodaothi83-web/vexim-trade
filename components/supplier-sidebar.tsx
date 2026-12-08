@@ -19,6 +19,7 @@ import {
   Store,
   X,
   BookOpen,
+  Megaphone,
 } from "lucide-react";
 
 import { logoutAction } from "@/app/auth-actions";
@@ -62,6 +63,8 @@ const NAV: {
   { href: "/supplier/portal/traffic", labelKey: "traffic", icon: ChartNoAxesColumn, group: "shop", needsApproval: true },
   // Dịch vụ tư vấn của Vexim nằm sau việc hằng ngày để không chen vào phần làm việc chính.
   { href: "/supplier/portal/services", labelKey: "services", icon: BriefcaseBusiness, group: "grow", needsApproval: true },
+  // Lối vào trang Đẩy sản phẩm (8/12/2026). Trang vẫn đóng mua gói; menu chỉ giúp NCC xem điều kiện để chuẩn bị.
+  { href: "/supplier/portal/boost", labelKey: "boost", icon: Megaphone, group: "grow", needsApproval: true },
   { href: "/supplier/portal/profile", labelKey: "profile", icon: Building2, group: "account", needsApproval: true },
   // Hướng dẫn mở cả khi hồ sơ đang chờ duyệt: bài "Bắt đầu" giúp điền hồ sơ đúng ngay lần đầu.
   { href: "/supplier/portal/huong-dan", labelKey: "guides", icon: BookOpen, group: "account" },
