@@ -24,14 +24,27 @@ const en = {
     shop: "STOREFRONT",
     work: "WORK",
     grow: "GROW",
-    account: "ACCOUNT",
+    account: "HELP",
   },
   sidebar: {
     openMenu: "Open menu",
     closeMenu: "Close menu",
+  },
+  /** Thanh trên: doanh nghiệp đang quản lý (trái) và tài khoản (phải). */
+  header: {
     viewPublicPage: "View public page",
-    portalOpen: "STOREFRONT ACTIVE",
-    awaitingReview: "AWAITING REVIEW",
+    status: {
+      noProfile: "No company profile yet",
+      notStarted: "Profile not submitted",
+      pending: "Profile awaiting review",
+      changesRequested: "Profile needs updates",
+      live: "Storefront active",
+      notPublic: "Storefront not public yet",
+      suspended: "Storefront paused",
+    },
+  },
+  account: {
+    open: "Account menu",
     signOut: "Sign out",
   },
   topbar: {
@@ -86,14 +99,26 @@ const vi: ShellMessages = {
     shop: "GIAN HÀNG",
     work: "CÔNG VIỆC",
     grow: "PHÁT TRIỂN",
-    account: "TÀI KHOẢN",
+    account: "HỖ TRỢ",
   },
   sidebar: {
     openMenu: "Mở menu",
     closeMenu: "Đóng menu",
+  },
+  header: {
     viewPublicPage: "Xem trang công khai",
-    portalOpen: "GIAN HÀNG ĐANG HOẠT ĐỘNG",
-    awaitingReview: "ĐANG CHỜ XÁC NHẬN",
+    status: {
+      noProfile: "Chưa có hồ sơ doanh nghiệp",
+      notStarted: "Chưa gửi hồ sơ",
+      pending: "Hồ sơ đang chờ duyệt",
+      changesRequested: "Hồ sơ cần cập nhật",
+      live: "Gian hàng đang hoạt động",
+      notPublic: "Gian hàng chưa công khai",
+      suspended: "Gian hàng tạm ngừng công khai",
+    },
+  },
+  account: {
+    open: "Menu tài khoản",
     signOut: "Đăng xuất",
   },
   topbar: {

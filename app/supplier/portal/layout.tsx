@@ -5,6 +5,7 @@ import { requireSession } from "@/lib/auth/session";
 import { getStore } from "@/lib/db";
 import { portalApproved } from "@/lib/supplier-portal/onboarding";
 import { isSyntheticSupplier } from "@/lib/public/supplier-seo";
+import { storefrontStatus } from "@/lib/supplier-portal/storefront-status";
 import { SupplierSidebar } from "@/components/supplier-sidebar";
 import { SupplierTopbar } from "@/components/supplier-topbar";
 import { getPortalMessages } from "@/lib/i18n/server";
@@ -37,7 +38,7 @@ export default async function SupplierPortalLayout({ children }: { children: Rea
   } catch (error) {
     identityFailed = true;
     // Log cho người vận hành, không phải người dùng: giữ tiếng Anh như log máy chủ.
-    console.error("[supplier-portal] could not read the company name for the sidebar", error);
+    console.error("[supplier-portal] could not read the company name for the header", error);
   }
 
   if (!identityFailed && (!user || !user.is_active || user.role !== "supplier")) redirect("/login");
@@ -49,18 +50,15 @@ export default async function SupplierPortalLayout({ children }: { children: Rea
 
   return (
     <>
-      <SupplierSidebar
-        supplierName={supplier?.display_name || supplier?.trade_name || supplier?.name || m.shell.layout.noCompany}
-        email={user?.email || session.email}
-        userName={user?.name ?? session.name}
-        approved={approved}
-        partner={supplier?.supplier_type === "trading"}
-        publicUrl={publicUrl}
-        messages={m.shell}
-        lang={locale}
-      />
+      <SupplierSidebar approved={approved} messages={m.shell} lang={locale} />
       <div className="lg:pl-60">
-        <SupplierTopbar messages={m.shell} lang={locale} intl={intl} />
+        <SupplierTopbar messages={m.shell} lang={locale} intl={intl}
+          company={identityFailed ? undefined : {
+            name: supplier?.display_name || supplier?.trade_name || supplier?.name || m.shell.layout.noCompany,
+            status: storefrontStatus(supplier),
+            publicUrl,
+          }}
+          account={{ name: user?.name ?? session.name ?? null, email: user?.email || session.email, showCompanyDetails: approved }} />
         <main className="mx-auto min-h-screen w-full max-w-[1500px] px-4 pt-6 pb-16 sm:px-6 lg:px-8">
           {children}
         </main>

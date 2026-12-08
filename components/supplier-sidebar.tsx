@@ -4,14 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  ArrowUpRight,
   BriefcaseBusiness,
-  Building2,
   ChartNoAxesColumn,
   FolderTree,
   MessageCircle,
   LayoutDashboard,
-  LogOut,
   Mail,
   Menu,
   Package,
@@ -22,10 +19,8 @@ import {
   Megaphone,
 } from "lucide-react";
 
-import { logoutAction } from "@/app/auth-actions";
 import { cx } from "@/components/ui";
 import { Logo } from "@/components/brand-logo";
-import type { AuthMessages } from "@/lib/i18n/auth";
 import type { ShellMessages } from "@/lib/i18n/portal/shell";
 import type { Locale } from "@/lib/i18n/config";
 
@@ -35,6 +30,10 @@ import type { Locale } from "@/lib/i18n/config";
  *
  * Tài khoản chưa nộp hồ sơ hoặc chưa được mở quyền chỉ thấy mục Hồ sơ doanh nghiệp:
  * hiện các mục còn lại rồi bấm vào bị đá về trang chờ là trải nghiệm tệ.
+ *
+ * Từ 8/12/2026 menu chỉ còn logo và điều hướng nghiệp vụ. Tên doanh nghiệp, trạng thái
+ * gian hàng và tài khoản (Thông tin doanh nghiệp, đăng xuất) nằm ở thanh trên
+ * (`components/supplier-topbar.tsx`), nên vùng menu có trọn chiều cao để cuộn.
  */
 /**
  * Menu đọc nhãn từ từ điển (`shell.nav.*`) nên không còn chuỗi viết cứng ở đây: thêm một
@@ -65,7 +64,6 @@ const NAV: {
   { href: "/supplier/portal/services", labelKey: "services", icon: BriefcaseBusiness, group: "grow", needsApproval: true },
   // Lối vào trang Đẩy sản phẩm (8/12/2026). Trang vẫn đóng mua gói; menu chỉ giúp NCC xem điều kiện để chuẩn bị.
   { href: "/supplier/portal/boost", labelKey: "boost", icon: Megaphone, group: "grow", needsApproval: true },
-  { href: "/supplier/portal/profile", labelKey: "profile", icon: Building2, group: "account", needsApproval: true },
   // Hướng dẫn mở cả khi hồ sơ đang chờ duyệt: bài "Bắt đầu" giúp điền hồ sơ đúng ngay lần đầu.
   { href: "/supplier/portal/huong-dan", labelKey: "guides", icon: BookOpen, group: "account" },
 ];
@@ -73,20 +71,11 @@ const NAV: {
 const NAV_GROUPS = ["work", "shop", "grow", "account"] as const;
 
 export function SupplierSidebar({
-  supplierName,
-  email,
-  userName,
   approved,
-  publicUrl,
   messages,
   lang,
 }: {
-  supplierName: string;
-  email: string;
-  userName?: string | null;
   approved: boolean;
-  publicUrl?: string | null;
-  partner?: boolean;
   /** Nhãn menu và khung, do layout đọc từ từ điển theo cookie ngôn ngữ. */
   messages: ShellMessages;
   lang: Locale;
@@ -127,7 +116,7 @@ export function SupplierSidebar({
 
   const body = (
     <>
-      <div className="flex items-center gap-2.5 px-5 py-5">
+      <div className="flex shrink-0 items-center gap-2.5 px-5 py-5">
         <Logo tone="white" className="h-[68px] w-[68px]" />
         <div className="min-w-0">
           <p className="truncate text-[15px] leading-tight font-black tracking-tight text-white">VEXIM TRADE</p>
@@ -135,7 +124,7 @@ export function SupplierSidebar({
         </div>
       </div>
 
-      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-1">
+      <nav className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 pt-1 pb-6">
         {NAV_GROUPS.map((group) => {
           const items = NAV.filter((item) => item.group === group && (!item.needsApproval || approved));
           if (!items.length) return null;
@@ -175,46 +164,6 @@ export function SupplierSidebar({
         })}
       </nav>
 
-      <div className="border-t border-white/10 p-3">
-        {publicUrl && (
-          <Link prefetch={false}
-            href={publicUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mb-2 flex items-center gap-2 rounded-lg bg-white/5 px-2.5 py-2 text-[11.5px] font-semibold text-brand-100 transition hover:bg-white/10 hover:text-white"
-          >
-            <ArrowUpRight className="h-3.5 w-3.5" />
-            {messages.sidebar.viewPublicPage}
-          </Link>
-        )}
-        <div className="mb-2 rounded-lg bg-white/5 px-2.5 py-2">
-          <p className="flex items-center gap-1.5 text-[10.5px] font-semibold tracking-wide text-brand-200/80">
-            <ShieldCheck className="h-3 w-3" />
-            {approved ? messages.sidebar.portalOpen : messages.sidebar.awaitingReview}
-          </p>
-          <p className="mt-0.5 truncate text-[12.5px] font-semibold text-white" title={supplierName}>
-            {supplierName}
-          </p>
-        </div>
-        <div className="flex items-center gap-2 rounded-lg bg-white/5 px-2 py-2">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-600 text-[12px] font-bold text-white">
-            {initials(userName || email)}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[12.5px] font-semibold text-white">{userName || email}</span>
-            <span className="mt-0.5 block truncate text-[10.5px] text-brand-200/80">{email}</span>
-          </span>
-          <form action={logoutAction}>
-            <button
-              type="submit"
-              title={messages.sidebar.signOut}
-              className="rounded-md p-1.5 text-brand-200/70 transition hover:bg-white/10 hover:text-white"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-            </button>
-          </form>
-        </div>
-      </div>
     </>
   );
 
@@ -251,12 +200,4 @@ export function SupplierSidebar({
       )}
     </div>
   );
-}
-
-function initials(text: string): string {
-  const parts = text.trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return "?";
-  const first = parts[0][0] ?? "";
-  const last = parts.length > 1 ? (parts[parts.length - 1][0] ?? "") : "";
-  return (first + last).toUpperCase();
 }

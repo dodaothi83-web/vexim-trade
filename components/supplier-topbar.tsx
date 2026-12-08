@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Bell, BellRing, CheckCheck } from "lucide-react";
+import { ArrowUpRight, Bell, BellRing, Building2, CheckCheck, ChevronDown, LogOut } from "lucide-react";
 
 import { fill } from "@/lib/i18n/format";
 import { markAllSupplierNoticesReadAction, markSupplierNoticeReadAction } from "@/app/supplier/portal/notice-actions";
+import { logoutAction } from "@/app/auth-actions";
 import { LocaleSwitch } from "@/components/locale-switch";
+import type { StorefrontStatus } from "@/lib/supplier-portal/storefront-status";
 import type { ShellMessages } from "@/lib/i18n/portal/shell";
 import type { Locale } from "@/lib/i18n/config";
 
@@ -42,6 +44,36 @@ function NoticeIcon({ kind, unread }: { kind?: string; unread: boolean }) {
   </span>;
 }
 
+/** Doanh nghiệp đang quản lý, hiện ở bên trái thanh trên. */
+export interface TopbarCompany {
+  name: string;
+  status: StorefrontStatus;
+  /** Chỉ có khi gian hàng đang công khai. */
+  publicUrl: string | null;
+}
+
+/** Tài khoản đang đăng nhập, chỉ hiện trong menu thả xuống. */
+export interface TopbarAccount {
+  name: string | null;
+  email: string;
+  /** Mục Thông tin doanh nghiệp cần cổng đã được mở, như menu trái. */
+  showCompanyDetails: boolean;
+}
+
+const DOT: Record<StorefrontStatus["tone"], string> = {
+  success: "bg-emerald-500",
+  warning: "bg-amber-500",
+  muted: "bg-ink-400",
+};
+
+function initials(text: string): string {
+  const parts = text.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "?";
+  const first = parts[0][0] ?? "";
+  const last = parts.length > 1 ? (parts[parts.length - 1][0] ?? "") : "";
+  return (first + last).toUpperCase();
+}
+
 /**
  * Thanh trên của cổng nhà cung cấp. Thông báo nằm gọn trong chuông: huy hiệu số chưa đọc
  * và danh sách mở ra tại chỗ. Không có trang thông báo riêng, không có dải trạng thái
@@ -50,17 +82,25 @@ function NoticeIcon({ kind, unread }: { kind?: string; unread: boolean }) {
  * Chuông tự làm mới (20 giây một lần khi tab đang hiện, và ngay khi quay lại tab), nên
  * quyết định mới hiện ra mà nhà cung cấp không phải tải lại trang. Tiêu đề thông báo
  * mở đúng trang cần xử lý; bấm ra ngoài hoặc nhấn Esc thì danh sách tự đóng.
+ *
+ * Từ 8/12/2026 thanh trên tách hai vùng: bên trái là doanh nghiệp đang quản lý (tên, chấm
+ * trạng thái gian hàng, nút mở trang công khai), bên phải là ngôn ngữ, chuông và menu tài
+ * khoản. Tên và email người dùng chỉ hiện khi mở menu tài khoản.
  */
 export function SupplierTopbar({
   messages,
   lang,
   intl,
+  company,
+  account,
 }: {
   /** Nhãn chuông và công tắc ngôn ngữ; layout đọc từ từ điển theo cookie. */
   messages: ShellMessages;
   lang: Locale;
   /** Mã ngôn ngữ cho `Intl` (ngày tháng của thông báo). */
   intl: string;
+  company?: TopbarCompany;
+  account?: TopbarAccount;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -175,9 +215,26 @@ export function SupplierTopbar({
     if (next) await load();
   }
 
-  return <div lang={lang} className="sticky top-0 z-30 border-b border-ink-200 bg-white/95 backdrop-blur">
-    <div className="mx-auto flex h-14 w-full max-w-[1500px] items-center justify-end gap-2 pr-4 pl-16 sm:pr-6 lg:pr-8 lg:pl-8">
-      <LocaleSwitch locale={lang} label={messages.topbar.language} />
+  return <header lang={lang} className="sticky top-0 z-30 border-b border-ink-200 bg-white/95 backdrop-blur">
+    <div className="mx-auto flex h-[60px] w-full max-w-[1500px] items-center gap-3 pr-3 pl-16 sm:pr-6 lg:h-16 lg:pr-8 lg:pl-8">
+      <div className="min-w-0 flex-1">
+        {company && <>
+          <div className="flex min-w-0 items-center gap-1">
+            <p className="truncate text-[15px] leading-5 font-semibold text-ink-900" title={company.name}>{company.name}</p>
+            {company.publicUrl && <Link prefetch={false} href={company.publicUrl} target="_blank" rel="noopener noreferrer"
+              aria-label={messages.header.viewPublicPage} title={messages.header.viewPublicPage}
+              className="shrink-0 rounded-md p-1 text-ink-400 transition hover:bg-ink-100 hover:text-brand-700">
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </Link>}
+          </div>
+          <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] leading-4 text-ink-500">
+            <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOT[company.status.tone]}`} aria-hidden="true" />
+            <span className="truncate">{messages.header.status[company.status.key]}</span>
+          </p>
+        </>}
+      </div>
+      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+      <div className="hidden sm:block"><LocaleSwitch locale={lang} label={messages.topbar.language} /></div>
       <div className="relative">
         <button type="button" onClick={() => void toggle()} aria-expanded={open}
           aria-label={
@@ -194,7 +251,7 @@ export function SupplierTopbar({
 
         {open && <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} aria-hidden="true" />
-          <div ref={panelRef} className="fixed inset-x-3 top-14 z-20 overflow-hidden rounded-xl border border-ink-200 bg-white shadow-xl sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-[380px]">
+          <div ref={panelRef} className="fixed inset-x-3 top-[60px] z-20 overflow-hidden rounded-xl border border-ink-200 bg-white shadow-xl sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-[380px]">
             <div className="flex items-center justify-between gap-2 border-b border-ink-200 px-4 py-3">
               <span className="text-[13px] font-bold text-ink-900">{messages.topbar.notifications}</span>
               <div className="flex items-center gap-2">
@@ -251,6 +308,68 @@ export function SupplierTopbar({
           </div>
         </>}
       </div>
+      {account && <AccountMenu account={account} messages={messages} lang={lang} />}
+      </div>
     </div>
+  </header>;
+}
+
+/**
+ * Menu tài khoản: avatar chữ cái đầu và mũi tên. Mở ra mới thấy tên, email, Thông tin
+ * doanh nghiệp, ngôn ngữ (trên điện thoại, nơi thanh trên không đủ chỗ) và đăng xuất.
+ * Chỉ dùng các chức năng đã có; không thêm trang cài đặt mới.
+ */
+function AccountMenu({ account, messages, lang }: { account: TopbarAccount; messages: ShellMessages; lang: Locale }) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const display = account.name || account.email;
+
+  useEffect(() => { setOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    const onPointer = (event: PointerEvent) => {
+      if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [open]);
+
+  return <div ref={ref} className="relative">
+    <button type="button" onClick={() => setOpen((value) => !value)} aria-haspopup="menu" aria-expanded={open}
+      aria-label={messages.account.open}
+      className={`flex h-9 items-center gap-1 rounded-lg pr-1 pl-0.5 transition hover:bg-ink-100 ${open ? "bg-ink-100" : ""}`}>
+      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-700 text-[12px] font-semibold text-white" aria-hidden="true">
+        {initials(display)}
+      </span>
+      <ChevronDown className={`h-4 w-4 text-ink-500 transition ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+    </button>
+
+    {open && <div role="menu" aria-label={messages.account.open}
+      className="absolute right-0 z-20 mt-2 w-[min(18rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-ink-200 bg-white py-1 shadow-xl">
+      <div className="border-b border-ink-100 px-4 py-3">
+        <p className="truncate text-[13px] font-semibold text-ink-900" title={display}>{display}</p>
+        {account.name && <p className="mt-0.5 truncate text-[12px] text-ink-500" title={account.email}>{account.email}</p>}
+      </div>
+      {account.showCompanyDetails && <Link role="menuitem" href="/supplier/portal/profile" onClick={() => setOpen(false)}
+        className="flex items-center gap-2.5 px-4 py-2.5 text-[13px] font-medium text-ink-700 hover:bg-ink-50 hover:text-ink-900">
+        <Building2 className="h-4 w-4 text-ink-400" aria-hidden="true" />{messages.nav.profile}
+      </Link>}
+      <div className="flex items-center justify-between gap-3 px-4 py-2 sm:hidden">
+        <span className="text-[13px] font-medium text-ink-700">{messages.topbar.language}</span>
+        <LocaleSwitch locale={lang} label={messages.topbar.language} />
+      </div>
+      <form action={logoutAction} className="mt-1 border-t border-ink-100 pt-1">
+        <button type="submit" role="menuitem"
+          className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[13px] font-medium text-ink-700 hover:bg-ink-50 hover:text-ink-900">
+          <LogOut className="h-4 w-4 text-ink-400" aria-hidden="true" />{messages.account.signOut}
+        </button>
+      </form>
+    </div>}
   </div>;
 }

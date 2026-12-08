@@ -36,6 +36,7 @@ const { SupplierSidebar } = load('components/supplier-sidebar.tsx', { ...common,
 });
 const { SupplierTopbar } = load('components/supplier-topbar.tsx', { ...common,
   '@/lib/i18n/format': loadFormat(), '@/components/locale-switch': { LocaleSwitch: () => null },
+  '@/app/auth-actions': { logoutAction: async () => {} },
   '@/app/supplier/portal/notice-actions': { markAllSupplierNoticesReadAction: async () => ({}), markSupplierNoticeReadAction: async () => ({}) },
 });
 let response = { pendingRfqs: 1, rfqsKnown: true, readsKnown: true, unread: 1,
@@ -43,7 +44,7 @@ let response = { pendingRfqs: 1, rfqsKnown: true, readsKnown: true, unread: 1,
 const messages = loadPortalDictionary().en.shell;
 const root = createRoot(document.getElementById('root'));
 await act(async () => root.render(React.createElement(React.Fragment, null,
-  React.createElement(SupplierSidebar, { supplierName: 'Supplier', email: 's@example.com', approved: true, messages, lang: 'en' }),
+  React.createElement(SupplierSidebar, { approved: true, messages, lang: 'en' }),
   React.createElement(SupplierTopbar, { messages, lang: 'en', intl: 'en-GB' }))));
 const nav = () => document.querySelector('a[href="/supplier/portal/rfqs"]');
 assert.match(nav().textContent, /1/);
