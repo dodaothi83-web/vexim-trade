@@ -2,13 +2,19 @@ import Link from "next/link";
 import { ChevronRight, CircleCheckBig } from "lucide-react";
 
 import { VeximIcon, type VeximIconName } from "@/components/brand/vexim-icons";
+import { CONTACT_DUE_WORKDAYS, CONTACT_SOON_WORKDAYS, workdaysSince } from "@/lib/crm/contact-requests";
+import { ContactDoneButton } from "./contact-done-button";
 
 /**
  * Danh sách "Việc cần làm" của CRM: thanh tổng quan theo loại việc (bấm để lọc), một danh sách gọn sắp
  * theo việc chờ lâu nhất, nhãn thời gian chờ có màu theo mức gấp. Cả dòng bấm được để làm việc đó.
  */
 export type TaskType = "buyer" | "export" | "factory" | "documents" | "contact";
-export interface Task { key: string; type: TaskType; who: string; what: string; since: string; href: string; action: string }
+export interface Task {
+  key: string; type: TaskType; who: string; what: string; since: string; href: string; action: string;
+  /** Việc "Nhờ Vexim liên hệ": hiện nút "Đã liên hệ" ngay trên dòng. */
+  contact?: { supplierId: string; level: 2 | 3 };
+}
 
 export const TASK_TYPES: Record<TaskType, { label: string; icon: VeximIconName }> = {
   buyer: { label: "Người mua chờ trả lời", icon: "messages" },
@@ -19,7 +25,7 @@ export const TASK_TYPES: Record<TaskType, { label: string; icon: VeximIconName }
 };
 export const TASK_ORDER: TaskType[] = ["buyer", "export", "factory", "documents", "contact"];
 
-/** Quá 2 ngày là quá hạn; 1–2 ngày là sắp quá hạn. */
+/** Quá 2 ngày là quá hạn; 1–2 ngày là sắp quá hạn. Riêng "Nhờ Vexim liên hệ" tính 3 ngày làm việc. */
 const OVERDUE_HOURS = 48;
 const SOON_HOURS = 24;
 
@@ -27,14 +33,26 @@ export function waitedHours(iso: string, now = Date.now()): number | null {
   const ms = now - Date.parse(iso);
   return Number.isFinite(ms) && ms >= 0 ? ms / 3_600_000 : null;
 }
-export const isOverdue = (task: Task, now = Date.now()) => (waitedHours(task.since, now) ?? 0) >= OVERDUE_HOURS;
+type Urgency = "overdue" | "soon" | "ok";
+function urgency(task: Pick<Task, "type" | "since">, now: number): Urgency | null {
+  if (task.type === "contact") {
+    const days = workdaysSince(task.since, now);
+    if (days === null) return null;
+    return days >= CONTACT_DUE_WORKDAYS ? "overdue" : days >= CONTACT_SOON_WORKDAYS ? "soon" : "ok";
+  }
+  const hours = waitedHours(task.since, now);
+  if (hours === null) return null;
+  return hours >= OVERDUE_HOURS ? "overdue" : hours >= SOON_HOURS ? "soon" : "ok";
+}
+export const isOverdue = (task: Pick<Task, "type" | "since">, now = Date.now()) => urgency(task, now) === "overdue";
 
-function waitLabel(iso: string, now: number): { text: string; tone: string } {
-  const hours = waitedHours(iso, now);
-  if (hours === null) return { text: "", tone: "" };
+function waitLabel(task: Task, now: number): { text: string; tone: string } {
+  const hours = waitedHours(task.since, now);
+  const level = urgency(task, now);
+  if (hours === null || level === null) return { text: "", tone: "" };
   const text = hours < 1 ? "Vừa gửi" : hours < 24 ? `Chờ ${Math.floor(hours)} giờ` : `Chờ ${Math.floor(hours / 24)} ngày`;
-  if (hours >= OVERDUE_HOURS) return { text: `Quá hạn · ${text.toLowerCase()}`, tone: "bg-rose-50 text-rose-700 ring-rose-200" };
-  if (hours >= SOON_HOURS) return { text, tone: "bg-amber-50 text-amber-800 ring-amber-200" };
+  if (level === "overdue") return { text: `Quá hạn · ${text.toLowerCase()}`, tone: "bg-rose-50 text-rose-700 ring-rose-200" };
+  if (level === "soon") return { text, tone: "bg-amber-50 text-amber-800 ring-amber-200" };
   return { text, tone: "bg-emerald-50 text-emerald-700 ring-emerald-200" };
 }
 
@@ -88,7 +106,7 @@ export function TaskList({ tasks, type, overdueOnly, now = Date.now() }: { tasks
 
     {shown.length ? <ul className="mt-3 overflow-hidden rounded-2xl border border-ink-200 bg-white">
       {shown.map((task) => {
-        const wait = waitLabel(task.since, now);
+        const wait = waitLabel(task, now);
         return <li key={task.key} className="border-b border-ink-100 last:border-0">
           <Link href={task.href} className="group flex items-center gap-3.5 px-4 py-3.5 transition hover:bg-brand-50/40 sm:px-5">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><VeximIcon name={TASK_TYPES[task.type].icon} className="size-5" aria-hidden="true" /></span>
@@ -102,9 +120,10 @@ export function TaskList({ tasks, type, overdueOnly, now = Date.now() }: { tasks
             <ChevronRight className="size-5 shrink-0 text-ink-300 md:hidden" aria-hidden="true" />
           </Link>
           <span className={`mx-4 mb-3 -mt-1.5 inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1 sm:hidden ${wait.tone} ml-[4.4rem]`}>{wait.text}</span>
+          {task.contact && <div className="-mt-1 flex px-4 pb-3.5 pl-[4.4rem] sm:px-5 sm:pl-[4.6rem]"><ContactDoneButton supplierId={task.contact.supplierId} level={task.contact.level} /></div>}
         </li>;
       })}
     </ul> : <p className="mt-3 rounded-2xl border border-dashed border-ink-200 bg-white px-5 py-8 text-center text-sm text-ink-500">Không có việc nào khớp bộ lọc.</p>}
-    <p className="mt-3 text-xs text-ink-500">Việc chờ lâu nhất ở trên cùng. Quá 2 ngày là quá hạn.</p>
+    <p className="mt-3 text-xs text-ink-500">Việc chờ lâu nhất ở trên cùng. Quá 2 ngày là quá hạn; riêng Nhờ Vexim liên hệ là quá 3 ngày làm việc.</p>
   </div>;
 }

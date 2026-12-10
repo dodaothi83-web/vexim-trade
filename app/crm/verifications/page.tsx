@@ -8,6 +8,7 @@ import { requirePagePermission } from "@/lib/auth/session";
 import { isPartnerL2, l2ScopeMatchesSupplier } from "@/lib/l2-scope";
 import { inVnBounds } from "@/lib/verification";
 import type { AppUser, Verification } from "@/lib/types";
+import { contactRequestNeedsCall } from "@/lib/crm/contact-requests";
 import { auditHref, auditItems, auditStep } from "@/lib/verification";
 import { filterBySupplierIds, filterOwnedSuppliers, supplierOwnerScope } from "@/lib/auth/supplier-scope";
 
@@ -77,7 +78,7 @@ export default async function VerificationsPage({
   const tabs = [
     { key: "submitted", label: "Chờ duyệt", count: auditCounts.submitted, urgent: true },
     { key: "self", label: "Hồ sơ tự gửi", count: pendingSubmissions.length, urgent: true },
-    { key: "requests", label: "Yêu cầu liên hệ", count: openRequests.length, urgent: true },
+    { key: "requests", label: "Yêu cầu liên hệ", count: openRequests.filter((r) => contactRequestNeedsCall(r, { verifications: vers, submissions, supplierType: supMap.get(r.supplier_id)?.supplier_type })).length, urgent: true },
     ...AUDIT_TABS.slice(1).map((t) => ({ key: t.key, label: t.label, count: auditCounts[t.key], urgent: false })),
   ];
   const active = tabs.find((t) => t.key === tabKey) ?? tabs[0];

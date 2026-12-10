@@ -1266,6 +1266,14 @@ export const localStore: DataStore = {
       return row;
     });
   },
+  async markSupplierVerificationRequestContacted(supplierId, level, input) {
+    return mutate((db) => {
+      const row = db.supplier_verification_requests.find((r) => r.supplier_id === supplierId && r.target_level === level && r.status === "requested");
+      if (!row) return null;
+      Object.assign(row, { status: "contacted", contacted_at: new Date().toISOString(), contacted_by: input.staffId, contact_note: input.note });
+      return { ...row };
+    });
+  },
 
   async listProducts() {
     return [...load().products].sort((a, b) => a.name.localeCompare(b.name, "vi"));

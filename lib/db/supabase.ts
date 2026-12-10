@@ -417,6 +417,14 @@ export const supabaseStore: DataStore = {
     if (error) fail("createSupplierVerificationRequest", error);
     return data as SupplierVerificationRequest;
   },
+  async markSupplierVerificationRequestContacted(supplierId, level, input) {
+    const { data, error } = await must().from("supplier_verification_requests")
+      .update({ status: "contacted", contacted_at: new Date().toISOString(), contacted_by: input.staffId, contact_note: input.note })
+      .eq("supplier_id", supplierId).eq("target_level", level).eq("status", "requested")
+      .select().maybeSingle();
+    if (error) fail("markSupplierVerificationRequestContacted", error);
+    return (data ?? null) as SupplierVerificationRequest | null;
+  },
   async listProducts() {
     const rows = await readAllById<SupplierProduct>("listProducts", (after) => {
       let query = must().from("supplier_products").select("*").order("id", { ascending: true }).limit(READ_PAGE_SIZE);

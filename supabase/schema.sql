@@ -1110,6 +1110,7 @@ create table if not exists public.supplier_verification_requests (
   requested_at timestamptz not null default now(),
   contacted_at timestamptz,
   contacted_by uuid references public.app_users(id) on delete set null,
+  contact_note text check (contact_note is null or char_length(contact_note) <= 500),
   primary key (supplier_id, target_level)
 );
 create index if not exists supplier_verification_requests_queue_idx

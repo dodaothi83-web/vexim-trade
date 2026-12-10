@@ -3,7 +3,8 @@ import { hasPermission } from "@/lib/auth/permissions";
 import { requirePagePermission } from "@/lib/auth/session";
 import { unansweredNeedsStaff } from "@/lib/chat/core";
 import { getStore } from "@/lib/db";
-import { isPartnerL2, l2ScopeMatchesSupplier } from "@/lib/l2-scope";
+import { isPartnerL2 } from "@/lib/l2-scope";
+import { contactRequestNeedsCall } from "@/lib/crm/contact-requests";
 import { auditHref } from "@/lib/verification";
 import { isOverdue, TASK_ORDER, TaskList, type Task, type TaskType } from "./task-list";
 import { filterBySupplierIds, filterOwnedSuppliers, supplierOwnerScope } from "@/lib/auth/supplier-scope";
@@ -67,12 +68,15 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
     since: v.updated_at, href: auditHref(v.supplier_id, 1, v.id), action: "Mở giấy tờ",
   })).sort(oldestFirst);
 
-  const contactTasks: Task[] = requests.filter((r) => r.status !== "contacted" && !verifications.some((v) =>
-    v.supplier_id === r.supplier_id && v.target_level === r.target_level && v.status === "approved" &&
-    l2ScopeMatchesSupplier(v, supplierById.get(r.supplier_id)?.supplier_type))).map((r) => ({
+  // Đã liên hệ, đã duyệt, hoặc nhà cung cấp đã tự gửi chứng từ / đặt lịch thì không cần gọi nữa.
+  const canMarkContacted = hasPermission(session.role, "verifications.inspect");
+  const contactTasks: Task[] = requests.filter((r) => contactRequestNeedsCall(r, {
+    verifications, submissions, supplierType: supplierById.get(r.supplier_id)?.supplier_type,
+  })).map((r) => ({
     key: `r-${r.supplier_id}-${r.target_level}`, type: "contact" as const, who: name(r.supplier_id),
     what: r.target_level === 2 ? "Nhờ Vexim liên hệ để xác thực nhà máy" : "Nhờ Vexim liên hệ về chứng từ xuất khẩu",
-    since: r.requested_at, href: `/crm/suppliers/${r.supplier_id}`, action: "Gọi cho nhà cung cấp",
+    since: r.requested_at, href: `/crm/suppliers/${r.supplier_id}`, action: "Xem nhà cung cấp",
+    ...(canMarkContacted ? { contact: { supplierId: r.supplier_id, level: r.target_level } } : {}),
   })).sort(oldestFirst);
 
   // Người mua nhắn quá 48 giờ không được trả lời: gọi nhà cung cấp, rồi ghi "đã liên hệ".
