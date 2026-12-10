@@ -114,4 +114,9 @@ const page = readFileSync(new URL('../app/supplier/portal/traffic/page.tsx', imp
 assert.match(page, /supplierPortalAccess\(\)/);
 assert.match(page, /portalApproved\(access\.supplier\)/);
 assert.match(page, /readSupplierTraffic\(supplier\.id, days\)/);
+// Sản phẩm được xem nhiều: tên mở trang sửa trong cổng; biểu tượng ↗ chỉ khi sản phẩm đã duyệt và hồ sơ công khai.
+assert.match(page, /href=\{`\/supplier\/portal\/products\/\$\{encodeURIComponent\(item\.id\)\}`\}/);
+assert.match(page, /own\.filter\(productReviewApproved\)/);
+assert.match(page, /supplier\.status === "published" && !isSyntheticSupplier\(supplier\)/);
+assert.match(page, /publicHrefs\.get\(item\.id\) && <Link[^>]*target="_blank" rel="noopener noreferrer"/);
 console.log('✅ Supplier traffic: scoped report, signed browser views, public-only gate and portal authorization.');
