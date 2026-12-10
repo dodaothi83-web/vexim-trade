@@ -65,6 +65,8 @@ jobs:
             command: check:search-results
           - label: Gói đẩy sản phẩm
             command: check:sponsored-requests
+          - label: Việc cần làm, yêu cầu liên hệ xác thực
+            command: check:contact-requests
     steps:
       - uses: actions/checkout@v4
 

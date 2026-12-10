@@ -14,6 +14,7 @@ import { canSelfApproveVerification } from "@/lib/verification-policy";
 import type { Verification } from "@/lib/types";
 import { approveVerificationAction, returnVerificationAction } from "../suppliers/[slug]/verification-actions";
 import { supplierGate } from "@/lib/auth/supplier-access";
+import { cleanContactNote } from "@/lib/crm/contact-requests";
 
 /**
  * Xét nhanh chứng từ xuất khẩu (cấp L2 hiển thị, mã target_level = 3) trong một trang.
@@ -155,5 +156,36 @@ export async function quickReturnExportAction(fd: FormData): Promise<Result> {
   } catch (error) {
     console.error("[quick-review] return failed", error);
     return { ok: false, message: "Chưa trả lại được. Tải lại trang và thử lại; nếu vẫn lỗi, báo người phụ trách kỹ thuật." };
+  }
+}
+
+/**
+ * Nhân viên đã gọi nhà cung cấp theo yêu cầu "Nhờ Vexim liên hệ": ghi người gọi, thời điểm và một dòng
+ * ghi chú, rồi việc rời danh sách. Không duyệt, không cấp nhãn, không đổi trạng thái xác thực.
+ */
+export async function markContactRequestDoneAction(fd: FormData): Promise<Result> {
+  try {
+    const session = await getSession();
+    if (!session) return { ok: false, message: "Phiên đăng nhập đã hết. Vui lòng đăng nhập lại." };
+    if (!hasPermission(session.role, "verifications.inspect")) return { ok: false, message: "Tài khoản của bạn không được đánh dấu đã liên hệ." };
+    const supplierId = String(fd.get("supplier_id") ?? "");
+    const level = Number(fd.get("level"));
+    if (!supplierId || supplierId.length > 100 || (level !== 2 && level !== 3)) return { ok: false, message: "Yêu cầu không hợp lệ. Tải lại trang và thử lại." };
+    const denied = await supplierGate(supplierId);
+    if (denied) return { ok: false, message: denied.message };
+    const note = cleanContactNote(fd.get("note"));
+    const store = getStore();
+    const row = await store.markSupplierVerificationRequestContacted(supplierId, level, { staffId: session.uid, note });
+    if (!row) return { ok: false, message: "Yêu cầu này đã được đánh dấu trước đó. Tải lại trang." };
+    await store.addAuditLog({
+      actor_id: session.uid, actor_email: session.email, entity: "supplier", entity_id: supplierId,
+      action: "verification_request.contacted", before: { target_level: level, status: "requested" },
+      after: { target_level: level, status: "contacted", note },
+    }).catch((error) => console.error("[contact-request] audit log failed", error));
+    refresh(supplierId);
+    return { ok: true, message: "Đã ghi nhận đã liên hệ." };
+  } catch (error) {
+    console.error("[contact-request] mark contacted failed", error);
+    return { ok: false, message: "Chưa lưu được. Tải lại trang và thử lại; nếu vẫn lỗi, báo người phụ trách kỹ thuật." };
   }
 }

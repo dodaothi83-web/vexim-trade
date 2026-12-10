@@ -86,6 +86,8 @@ export interface DataStore {
   deleteSupplier(id: string): Promise<void>;
   listSupplierVerificationRequests(supplierId?: string): Promise<SupplierVerificationRequest[]>;
   createSupplierVerificationRequest(supplierId: string, level: 2 | 3): Promise<SupplierVerificationRequest>;
+  /** Đánh dấu đã liên hệ một yêu cầu còn chờ; trả null nếu không có yêu cầu hoặc đã đánh dấu trước đó. */
+  markSupplierVerificationRequestContacted(supplierId: string, level: 2 | 3, input: { staffId: string; note: string | null }): Promise<SupplierVerificationRequest | null>;
 
   listProducts(): Promise<SupplierProduct[]>;
   getProduct(id: string): Promise<SupplierProduct | null>;

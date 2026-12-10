@@ -8,6 +8,7 @@ import { statusMeta } from "@/lib/supplier";
 import { Card } from "@/components/ui";
 import { SupplierWorkflowControls } from "@/components/supplier-actions";
 import { StartVerificationButton } from "./start-verification-button";
+import { ContactDoneButton } from "../../tasks/contact-done-button";
 import { OnboardingControls } from "./onboarding-controls";
 
 const ONBOARDING_META = {
@@ -100,7 +101,9 @@ export function VerificationPanel({
               <div className="min-w-0 flex-1">
                 <h3 className="font-bold text-ink-900">{level === 2 && scope === "partner_contract" ? "Nhà máy đối tác" : step.title}</h3>
                 <p className="mt-0.5 text-xs leading-relaxed text-ink-500">{level === 2 && scope === "partner_contract" ? "Đối chiếu hợp đồng với nhà máy đối tác; không suy ra sở hữu hay kiểm thực địa." : step.description}</p>
-                {request && !approved && <p className="mt-1 text-xs font-semibold text-amber-800">Nhà cung cấp đã yêu cầu · {request.status === "contacted" ? "Đã liên hệ" : "Cần liên hệ để lên kế hoạch"}</p>}
+                {request && !approved && <p className="mt-1 text-xs font-semibold text-amber-800">Nhà cung cấp đã yêu cầu · {request.status === "contacted" ? `Đã liên hệ${request.contacted_at ? ` ngày ${new Date(request.contacted_at).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}` : ""}` : "Cần liên hệ để lên kế hoạch"}</p>}
+                {request?.status === "contacted" && request.contact_note && !approved && <p className="mt-0.5 text-xs text-ink-600">Ghi chú: {request.contact_note}</p>}
+                {request?.status === "requested" && !approved && canInspect && <div className="mt-2"><ContactDoneButton supplierId={supplierId} level={level as 2 | 3} /></div>}
                 <p className="mt-1 text-xs font-medium text-ink-600">{approved ? "Đã duyệt" : latest ? `${latest.status === "submitted" ? "Chờ duyệt" : latest.status === "returned" ? "Cần bổ sung" : "Đang kiểm"} · ${done}/${auditItems(level, latest?.l2_scope).length} mục` : "Chưa bắt đầu"}</p>
               </div>
               {latest && canViewReviews ? <Link href={auditHref(supplierId, level, latest.id)} className="btn btn-soft shrink-0"><ClipboardCheck className="h-4 w-4" /> Mở trang <ArrowRight className="h-4 w-4" /></Link>

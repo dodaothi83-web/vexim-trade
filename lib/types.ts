@@ -941,6 +941,8 @@ export interface SupplierVerificationRequest {
   requested_at: string;
   contacted_at: string | null;
   contacted_by: string | null;
+  /** Ghi chú cuộc gọi khi đánh dấu "Đã liên hệ"; có thể chưa có cột ở CSDL cũ. */
+  contact_note?: string | null;
 }
 
 export interface Verification {
