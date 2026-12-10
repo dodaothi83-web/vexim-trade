@@ -63,6 +63,9 @@ const en = {
     title: "Most viewed products",
     sub: "In the last {days} days · your products only",
     removed: "Product removed",
+    editAria: "Open {name} to edit",
+    viewPublic: "View public page",
+    viewPublicAria: "View public page of {name} in a new tab",
     empty: "No product views yet. Profile views are counted separately.",
   },
   note: {
@@ -146,6 +149,9 @@ const vi: TrafficMessages = {
     title: "Sản phẩm được xem nhiều",
     sub: "Trong {days} ngày qua · chỉ sản phẩm của bạn",
     removed: "Sản phẩm đã gỡ",
+    editAria: "Mở {name} để chỉnh sửa",
+    viewPublic: "Xem trang công khai",
+    viewPublicAria: "Xem trang công khai của {name} trong tab mới",
     empty: "Chưa có lượt xem sản phẩm. Lượt xem hồ sơ được thống kê riêng.",
   },
   note: {

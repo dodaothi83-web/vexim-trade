@@ -11,7 +11,7 @@ import { readSupplierTraffic } from "@/lib/traffic/server";
 import { buildTrafficReport } from "@/lib/supplier-portal/traffic-report";
 import { TrafficCountries, TrafficSummary } from "./summary";
 import { readSupplierPerformance } from "@/lib/supplier-portal/performance";
-import { withoutDirectContacts } from "@/lib/public/product-selection";
+import { productReviewApproved, publicProductCategorySlug, withoutDirectContacts } from "@/lib/public/product-selection";
 import { isSyntheticSupplier } from "@/lib/public/supplier-seo";
 import { getPortalMessages } from "@/lib/i18n/server";
 import { fill } from "@/lib/i18n/format";
@@ -40,7 +40,15 @@ export default async function SupplierTrafficPage({ searchParams }: { searchPara
   const performance = rows ? await readSupplierPerformance(supplier.id, days).catch((error) => { console.error("supplier performance unavailable", error); return null; }) : null;
 
   const products = report?.products.length ? await store.listProductsBySupplier(supplier.id) : [];
-  const names = new Map(products.filter((p) => p.supplier_id === supplier.id).map((p) => [p.id, withoutDirectContacts(p.name)]));
+  const own = products.filter((p) => p.supplier_id === supplier.id);
+  const names = new Map(own.map((p) => [p.id, withoutDirectContacts(p.name)]));
+  // Trang công khai chỉ khi hồ sơ đang công khai và sản phẩm đã duyệt, có danh mục công khai.
+  const categories = supplier.status === "published" && !isSyntheticSupplier(supplier) && own.some(productReviewApproved)
+    ? await store.listCategories({ publishedOnly: true }).catch(() => []) : [];
+  const publicHrefs = new Map(own.filter(productReviewApproved).flatMap((p) => {
+    const slug = publicProductCategorySlug(p, categories);
+    return slug ? [[p.id, `/products/${encodeURIComponent(slug)}/${encodeURIComponent(p.id)}`] as const] : [];
+  }));
   const chunk = days === 7 ? 1 : days === 30 ? 5 : 10;
   const bars = report ? Array.from({ length: Math.ceil(days / chunk) }, (_, i) => {
     const part = report.trend.slice(i * chunk, (i + 1) * chunk);
@@ -102,7 +110,13 @@ export default async function SupplierTrafficPage({ searchParams }: { searchPara
           {report.products.length ? <ol className="mt-5 divide-y divide-ink-100">
             {report.products.slice(0, 5).map((item, i) => <li key={item.id} className="flex items-center gap-3 py-3">
               <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-ink-100 text-xs font-bold text-ink-500">{i + 1}</span>
-              <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink-800">{names.get(item.id) || copy.top.removed}</span>
+              {names.get(item.id)
+                ? <Link href={`/supplier/portal/products/${encodeURIComponent(item.id)}`} title={names.get(item.id)} aria-label={fill(copy.top.editAria, { name: names.get(item.id)! })}
+                  className="min-w-0 flex-1 truncate text-sm font-semibold text-ink-800 hover:text-brand-700 hover:underline">{names.get(item.id)}</Link>
+                : <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink-500">{copy.top.removed}</span>}
+              {publicHrefs.get(item.id) && <Link prefetch={false} href={publicHrefs.get(item.id)!} target="_blank" rel="noopener noreferrer" title={copy.top.viewPublic}
+                aria-label={fill(copy.top.viewPublicAria, { name: names.get(item.id) ?? "" })}
+                className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-ink-400 hover:bg-brand-50 hover:text-brand-700"><ArrowUpRight className="size-4" aria-hidden="true" /></Link>}
               <span className="shrink-0 text-sm font-bold tabular-nums text-brand-800">{format(item.views)}</span>
             </li>)}
           </ol> : <p className="mt-8 text-sm text-ink-500">{copy.top.empty}</p>}
