@@ -28,6 +28,7 @@ import type {
   ProspectActivity,
   ProspectActivityChannel,
   EmailAttachment,
+  MailBlockedSender,
   EmailMessage,
   MediaAsset,
   MediaInput,
@@ -120,6 +121,7 @@ interface LocalShape {
   posts: Post[];
   supplier_guides?: SupplierGuide[];
   attachments: EmailAttachment[];
+  mail_blocked_senders?: MailBlockedSender[];
   // RFQ FOUNDATION
   categories: Category[];
   supplier_categories: SupplierCategory[];
@@ -1969,6 +1971,27 @@ export const localStore: DataStore = {
     });
   },
 
+  async listMailBlockedSenders() {
+    return [...(load().mail_blocked_senders ?? [])].sort((a, b) => b.blocked_at.localeCompare(a.blocked_at));
+  },
+  async blockMailSender(input) {
+    return mutate((db) => {
+      const list = (db.mail_blocked_senders ??= []);
+      const found = list.find((r) => r.pattern === input.pattern);
+      if (found) return { ...found };
+      const row: MailBlockedSender = { pattern: input.pattern, sample_from: input.sampleFrom, blocked_by: input.staffId, blocked_at: new Date().toISOString() };
+      list.push(row);
+      return { ...row };
+    });
+  },
+  async unblockMailSender(pattern) {
+    return mutate((db) => {
+      const list = db.mail_blocked_senders ?? [];
+      const before = list.length;
+      db.mail_blocked_senders = list.filter((r) => r.pattern !== pattern);
+      return db.mail_blocked_senders.length < before;
+    });
+  },
   async listMessages(limit = 200) {
     const rows = [...load().messages].sort(
       (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),

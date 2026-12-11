@@ -12,11 +12,13 @@ import {
   Minus,
   Pencil,
   Send,
+  ShieldBan,
   Trash2,
   X,
 } from "lucide-react";
 
 import { deleteMessageAction, markThreadReadAction, sendMailAction } from "@/app/actions";
+import { blockMailSenderAction, unblockMailSenderAction } from "@/app/crm/mail/actions";
 import { htmlToText } from "@/lib/email/privacy";
 import { RichEditor } from "@/components/rich-editor";
 import { SafeHtml } from "@/components/safe-html";
@@ -42,6 +44,11 @@ export interface ThreadSummary {
   label: string;
   email: string;
   direction: "buyer" | "supplier";
+  /** known = liên hệ đã biết; unknown = người gửi lạ; blocked = đã đánh dấu rác */
+  trust: "known" | "unknown" | "blocked";
+  contactKind: "buyer" | "prospect" | "supplier" | null;
+  /** Tên miền (hoặc địa chỉ hộp thư miễn phí) dùng để chặn / bỏ chặn; null với liên hệ đã biết */
+  blockKey: string | null;
   buyerId: string | null;
   supplierId: string | null;
   prospectId?: string | null;
@@ -93,21 +100,52 @@ function Avatar({ name, inbound, small }: { name: string; inbound?: boolean; sma
  * - Đáy mạch thư: hai nút pill [Trả lời] / [Chuyển tiếp]; bấm Trả lời mới mở khung soạn.
  * - Soạn thư mới / chuyển tiếp: cửa sổ nổi góc phải dưới giống Gmail.
  */
+type MailView = ThreadSummary["trust"];
+const VIEWS: { key: MailView; label: string }[] = [
+  { key: "known", label: "Đã biết" },
+  { key: "unknown", label: "Chưa xác định" },
+  { key: "blocked", label: "Rác" },
+];
+const EMPTY_VIEW: Record<MailView, string> = {
+  known: "Chưa có thư từ người mua, khách hàng mục tiêu hay địa chỉ Vexim đã gửi thư.",
+  unknown: "Không có thư từ người gửi lạ.",
+  blocked: "Chưa chặn người gửi nào.",
+};
+
+function contactBadge(t: ThreadSummary): { text: string; tone: string } {
+  if (t.trust === "blocked") return { text: "Rác", tone: "bg-rose-50 text-rose-700" };
+  if (t.trust === "unknown") return { text: "Chưa xác định", tone: "bg-ink-100 text-ink-600" };
+  if (t.contactKind === "supplier") return { text: "Nhà cung cấp", tone: "bg-amber-50 text-amber-700" };
+  if (t.contactKind === "buyer") return { text: "Người mua", tone: "bg-brand-50 text-brand-700" };
+  if (t.contactKind === "prospect") return { text: "Khách hàng mục tiêu", tone: "bg-brand-50 text-brand-700" };
+  return { text: "Đã trao đổi", tone: "bg-brand-50 text-brand-700" };
+}
+
 export function MailThreads({
-  threads,
+  threads: allThreads,
   canSend,
+  canBlock = false,
   contacts = [],
   signature = "",
 }: {
   threads: ThreadSummary[];
   canSend: boolean;
+  /** Quản trị viên: được đánh dấu rác / bỏ chặn */
+  canBlock?: boolean;
   contacts?: QuickContact[];
   /** Chữ ký của người đang đăng nhập — chèn sẵn vào khung trả lời / thư chuyển tiếp */
   signature?: string;
 }) {
   const router = useRouter();
   const toast = useToast();
-  const [selected, setSelected] = useState<string | null>(threads[0]?.threadId ?? null);
+  const [view, setView] = useState<MailView>("known");
+  const counts = useMemo(() => Object.fromEntries(VIEWS.map((v) => [v.key, {
+    total: allThreads.filter((t) => t.trust === v.key).length,
+    unread: allThreads.filter((t) => t.trust === v.key && t.unread > 0).length,
+  }])) as Record<MailView, { total: number; unread: number }>, [allThreads]);
+  const threads = useMemo(() => allThreads.filter((t) => t.trust === view), [allThreads, view]);
+  const [blocking, setBlocking] = useState(false);
+  const [selected, setSelected] = useState<string | null>(() => allThreads.find((t) => t.trust === "known")?.threadId ?? null);
   const [replyOpen, setReplyOpen] = useState(false);
   const [reply, setReply] = useState("");
   const [busy, setBusy] = useState(false);
@@ -123,6 +161,22 @@ export function MailThreads({
     () => threads.find((t) => t.threadId === selected) ?? null,
     [threads, selected],
   );
+
+  function changeView(next: MailView) {
+    setView(next);
+    setSelected(allThreads.find((t) => t.trust === next)?.threadId ?? null);
+  }
+
+  async function toggleBlock(t: ThreadSummary) {
+    if (!t.blockKey) return;
+    const target = t.blockKey.includes("@") ? t.blockKey : `@${t.blockKey}`;
+    if (t.trust === "unknown" && !window.confirm(`Chặn mọi thư từ ${target}? Thư vẫn được lưu ở mục Rác, đội ngũ không nhận thông báo nữa.`)) return;
+    setBlocking(true);
+    const res = t.trust === "blocked" ? await unblockMailSenderAction(t.blockKey) : await blockMailSenderAction(t.email);
+    setBlocking(false);
+    toast.push({ kind: res.ok ? "success" : "error", title: res.message });
+    if (res.ok) router.refresh();
+  }
 
   // Đổi hội thoại => đánh dấu đã đọc (một lần mỗi mạch) + đóng khung trả lời.
   // Chỉ chạy khi đổi threadId — router.refresh() sau khi gửi không ảnh hưởng UI.
@@ -212,7 +266,7 @@ export function MailThreads({
     }
   }
 
-  if (!threads.length) {
+  if (!allThreads.length) {
     return (
       <div className="rounded-2xl border border-ink-200 bg-white p-10 text-center text-[13px] text-ink-500">
         <Inbox className="mx-auto mb-2 h-6 w-6 text-ink-300" />
@@ -224,8 +278,30 @@ export function MailThreads({
 
   return (
     <div className="grid h-full min-h-0 grid-rows-[minmax(0,2fr)_minmax(0,3fr)] gap-4 overflow-hidden lg:grid-cols-[340px_1fr] lg:grid-rows-1">
-      {/* ------- Cột trái: danh sách hội thoại kiểu Gmail ------- */}
-      <div className="min-h-0 overflow-y-auto rounded-2xl border border-ink-200 bg-white">
+      {/* ------- Cột trái: bộ lọc người gửi + danh sách hội thoại kiểu Gmail ------- */}
+      <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-ink-200 bg-white">
+        <div role="tablist" aria-label="Lọc theo người gửi" className="flex shrink-0 gap-1 border-b border-ink-100 p-1.5">
+          {VIEWS.filter((v) => v.key !== "blocked" || counts.blocked.total > 0 || canBlock).map((v) => (
+            <button key={v.key} type="button" role="tab" aria-selected={view === v.key} onClick={() => changeView(v.key)}
+              className={cx("flex min-w-0 flex-auto items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[12px] font-semibold transition",
+                view === v.key ? "bg-brand-50 text-brand-800" : "text-ink-500 hover:bg-ink-50")}>
+              <span className="truncate">{v.label}</span>
+              <span className={cx("shrink-0 rounded-full px-1.5 text-[10.5px] tabular-nums",
+                v.key === "known" && counts.known.unread ? "bg-amber-400 text-ink-900" : "bg-ink-100 text-ink-500")}>
+                {v.key === "known" && counts.known.unread ? counts.known.unread : counts[v.key].total}
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+        {view !== "known" && threads.length > 0 && (
+          <p className="border-b border-ink-100 bg-ink-50 px-3 py-2 text-[11.5px] leading-5 text-ink-500">
+            {view === "unknown"
+              ? "Người gửi không có trong hệ thống và Vexim chưa từng gửi thư cho họ. Đội ngũ không nhận thông báo cho các thư này."
+              : "Thư từ người gửi đã chặn vẫn được lưu để tra cứu, không hiện ở hộp chính và không gửi thông báo."}
+          </p>
+        )}
+        {!threads.length && <p className="px-4 py-8 text-center text-[12.5px] text-ink-500">{EMPTY_VIEW[view]}</p>}
         {threads.map((t) => (
           <button
             key={t.threadId}
@@ -266,6 +342,7 @@ export function MailThreads({
             )}
           </button>
         ))}
+        </div>
       </div>
 
       {/* ------- Cột phải: header/footer ghim cố định, vùng thư cuộn độc lập ------- */}
@@ -277,9 +354,7 @@ export function MailThreads({
             {/* Đầu mạch thư: ghim cố định, không trôi theo nội dung */}
             <div className="flex shrink-0 flex-wrap items-baseline gap-2 border-b border-ink-100 px-3 pb-2.5 pt-3">
               <h2 className="text-[16px] font-bold text-ink-900">{current.lastSubject}</h2>
-              <Badge className={current.direction === "buyer" ? "bg-brand-50 text-brand-700" : "bg-amber-50 text-amber-700"}>
-                {current.direction === "buyer" ? "Buyer" : "Nhà cung cấp"}
-              </Badge>
+              <Badge className={contactBadge(current).tone}>{contactBadge(current).text}</Badge>
               <span className="text-[12px] text-ink-400">
                 {current.label} · {current.email} · {current.messages.length} thư
               </span>
@@ -288,8 +363,16 @@ export function MailThreads({
                   Mở hồ sơ đầu mối
                 </Link>
               )}
+              {canBlock && current.trust !== "known" && current.blockKey && (
+                <button type="button" onClick={() => void toggleBlock(current)} disabled={blocking}
+                  className={cx("btn btn-ghost ml-auto px-2.5 disabled:opacity-60", current.trust === "unknown" && "text-rose-700")}
+                  title={current.trust === "blocked" ? "Thư từ người gửi này sẽ hiện lại ở mục Chưa xác định" : "Chặn theo tên miền; với Gmail, Yahoo… chỉ chặn đúng địa chỉ này"}>
+                  {blocking ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ShieldBan className="h-3.5 w-3.5" />}
+                  {current.trust === "blocked" ? "Bỏ chặn" : "Đánh dấu rác"}
+                </button>
+              )}
               {canSend && (
-                <Link href="/crm/mail/compose" className="btn btn-ghost ml-auto px-2.5" title="Trình soạn đầy đủ: đính kèm tệp, kiểm tra rò rỉ">
+                <Link href="/crm/mail/compose" className={cx("btn btn-ghost px-2.5", !(canBlock && current.trust !== "known" && current.blockKey) && "ml-auto")} title="Trình soạn đầy đủ: đính kèm tệp, kiểm tra rò rỉ">
                   <Pencil className="h-3.5 w-3.5" />
                   Soạn đầy đủ
                 </Link>

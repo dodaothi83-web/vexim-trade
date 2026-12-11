@@ -934,6 +934,14 @@ export type SubmissionKey = FactoryPhotoKey | PartnerEvidenceKey | ExportDocKey;
 export type AuditEvidenceKey = L1DocKey | L2VisitKey | DeliveryKey | FactoryPhotoKey | PartnerEvidenceKey | ExportDocKey | "partner_identity_confirmed" | "partner_scope_confirmed" | L2CallKey;
 
 /** Yêu cầu Vexim liên hệ để kiểm tra nhà máy / lịch sử giao hàng; không phải kết quả xác minh. */
+/** Người gửi bị đánh dấu rác trong Hộp thư CRM (xem lib/mail/sender-trust.ts). */
+export interface MailBlockedSender {
+  pattern: string;
+  sample_from: string | null;
+  blocked_by: string | null;
+  blocked_at: string;
+}
+
 export interface SupplierVerificationRequest {
   supplier_id: string;
   target_level: 2 | 3;

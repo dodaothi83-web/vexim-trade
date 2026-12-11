@@ -7,6 +7,7 @@ import { escapeHtml, wrapPlainEmail } from "@/lib/email/templates";
 import { transport, threadId } from "@/lib/email/send";
 import { parseRfqRoute, parseSourcingRoute } from "@/lib/rfq/reply-routing";
 import type { EmailMessage } from "@/lib/types";
+import { bareMailAddress, senderBlocked } from "@/lib/mail/sender-trust";
 
 /**
  * Xử lý sự kiện email.received từ Resend Inbound.
@@ -44,6 +45,8 @@ export interface InboundOutcome {
   messageId?: string | null;
   threadId?: string | null;
   notified?: number;
+  /** Người gửi: liên hệ đã biết (báo ngay), lạ hoặc đã chặn (chỉ lưu, đếm trong báo cáo hằng ngày). */
+  trust?: "known" | "unknown" | "blocked";
 }
 
 function sameEmail(a: string, b: string): boolean {
@@ -230,6 +233,18 @@ export async function processInboundEvent(
   }
 
   // ---- Báo cho đội ngũ (email tóm tắt) ----
+  // Chỉ báo ngay thư từ liên hệ đã biết: người mua, khách hàng mục tiêu, nhà cung cấp có trong hệ thống,
+  // hoặc địa chỉ Vexim đã từng gửi thư. Người gửi lạ (thư rác, chào hàng) vẫn được lưu trong Hộp thư
+  // ở mục "Chưa xác định" và được đếm trong báo cáo hằng ngày; người gửi đã chặn thì không báo.
+  const sender = bareMailAddress(from);
+  const wroteBefore = existing.some((m) => m.kind !== "inbound" &&
+    [...(m.to_emails ?? []), ...(m.cc_emails ?? [])].some((addr) => bareMailAddress(addr) === sender));
+  const known = Boolean(buyer || prospect || supplier || wroteBefore);
+  const blocked = !known && senderBlocked(from, new Set(
+    (await Promise.resolve().then(() => store.listMailBlockedSenders()).catch(() => [])).map((row) => row.pattern)));
+  const trust = known ? "known" as const : blocked ? "blocked" as const : "unknown" as const;
+  if (!known) return { saved: true, messageId: saved.id, threadId: tid, notified: 0, trust };
+
   const recipients = await notifyRecipients(
     from,
     buyer?.owner ?? prospect?.owner ?? recipientOwnerName,
@@ -256,7 +271,7 @@ export async function processInboundEvent(
     notified = res?.ok ? recipients.length : 0;
   }
 
-  return { saved: true, messageId: saved.id, threadId: tid, notified };
+  return { saved: true, messageId: saved.id, threadId: tid, notified, trust };
 }
 
 /** Hàm kéo nội dung thật từ Resend Receiving API (dùng ở production). */

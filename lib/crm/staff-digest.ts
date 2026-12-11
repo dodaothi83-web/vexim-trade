@@ -1,5 +1,6 @@
 import "server-only";
 
+import { threadKeyOf, trustByThread } from "@/lib/mail/sender-trust";
 import { isOwnedBy, ownerScopeOf } from "@/lib/auth/scope";
 import { presenceKey, readPresence } from "@/lib/chat/presence";
 import { unansweredNeedsStaff } from "@/lib/chat/core";
@@ -103,6 +104,14 @@ async function adminContent(store: DataStore, shared: Shared, now: number): Prom
   const failed = await safe("failed emails", 0, async () =>
     (await store.listMessages(500)).filter((m) => m.status === "failed" && Date.parse(m.created_at) >= now - DAY).length);
   if (failed) watch.push({ label: "Email gửi lỗi trong 24 giờ qua", count: failed, href: "/crm/mail" });
+  // Thư từ người gửi lạ không báo ngay (thường là rác, chào hàng): gom lại một dòng mỗi ngày để không sót người mua thật.
+  const strangers = await safe("unknown inbound mail", 0, async () => {
+    const [messages, blocked] = await Promise.all([store.listMessages(500), Promise.resolve().then(() => store.listMailBlockedSenders()).catch(() => [])]);
+    const trust = trustByThread(messages.filter((m) => m.direction === "buyer"), new Set(blocked.map((b) => b.pattern)));
+    return messages.filter((m) => m.kind === "inbound" && m.direction === "buyer" && Date.parse(m.created_at) >= now - DAY &&
+      trust.get(threadKeyOf(m)) === "unknown").length;
+  });
+  if (strangers) watch.push({ label: "Thư từ người gửi lạ trong 24 giờ qua", count: strangers, href: "/crm/mail", detail: "mở mục Chưa xác định để xem có người mua thật không" });
   // Đang chờ phía nhà cung cấp (hệ thống tự gửi email nhắc), nên nằm ở mục theo dõi, không phải việc cần làm.
   const signups = await safe("supplier logins without profile", 0, () => store.countSupplierLoginsWithoutProfile());
   if (signups) watch.push({ label: "Tài khoản nhà cung cấp đã đăng ký, chưa nộp hồ sơ", count: signups, href: "/crm/settings/users" });
