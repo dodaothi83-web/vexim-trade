@@ -284,6 +284,16 @@ create table if not exists public.email_messages (
 
 create index if not exists email_messages_buyer_idx on public.email_messages (buyer_id, created_at desc);
 create index if not exists email_messages_kind_idx  on public.email_messages (kind, created_at desc);
+
+-- Hộp thư CRM: người gửi bị đánh dấu rác (tên miền, hoặc địa chỉ với hộp thư miễn phí). Thư vẫn lưu.
+create table if not exists public.mail_blocked_senders (
+  pattern text primary key check (char_length(pattern) between 3 and 254 and pattern = lower(pattern)),
+  sample_from text,
+  blocked_by uuid references public.app_users(id) on delete set null,
+  blocked_at timestamptz not null default now()
+);
+alter table public.mail_blocked_senders enable row level security;
+revoke all on public.mail_blocked_senders from anon, authenticated;
 create index if not exists email_messages_created_idx on public.email_messages (created_at desc);
 
 -- Thư ĐẾN qua Resend Inbound (webhook email.received): mở rộng kind/status + 2 cột mới.

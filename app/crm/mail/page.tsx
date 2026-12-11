@@ -12,6 +12,7 @@ import { MailThreads, type QuickContact, type ThreadSummary } from "@/components
 import { MailLiveSync } from "@/components/mail-live-sync";
 import { mailSyncVersion } from "@/lib/mail/sync-version";
 import { AlertTriangle } from "lucide-react";
+import { blockKeyFor } from "@/lib/mail/sender-trust";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,8 @@ export const metadata = { title: "Hộp thư" };
 export default async function MailPage() {
   const session = await requirePagePermission("mail.view", "/crm/dashboard");
   const canSend = hasPermission(session.role, "mail.send");
+  // Đánh dấu rác áp cho cả đội nên chỉ quản trị viên được bấm.
+  const canBlock = canSend && session.role === "admin";
 
   const store = getStore();
   // Thư + buyer + đầu mối + tài khoản + phạm vi nhìn: lấy từ cùng một chỗ với trang chi tiết,
@@ -104,11 +107,15 @@ export default async function MailPage() {
         (direction === "buyer" ? buyer?.company : supplier?.name) || prospect?.company ||
         (counterpart ? counterpart.split("@")[0] : "Không rõ người nhận");
       const nonDraft = sorted.filter((m) => m.status !== "draft");
+      const trust = mailbox.threadTrust.get(threadId) ?? "unknown";
       return {
         threadId,
         label,
         email: counterpart,
         direction,
+        trust,
+        contactKind: first.supplier_id ? "supplier" : first.buyer_id ? "buyer" : first.prospect_id ? "prospect" : null,
+        blockKey: trust === "known" ? null : blockKeyFor(counterpart),
         buyerId: first.buyer_id ?? null,
         supplierId: first.supplier_id ?? null,
         prospectId: canManageProspects ? first.prospect_id ?? null : null,
@@ -137,7 +144,7 @@ export default async function MailPage() {
     .sort((a, b) => (a.lastAt < b.lastAt ? 1 : -1));
 
   // Ưu tiên mở mạch có thư chưa đọc
-  const firstUnread = threads.find((t) => t.unread > 0);
+  const firstUnread = threads.find((t) => t.unread > 0 && t.trust === "known");
   if (firstUnread) {
     const i = threads.indexOf(firstUnread);
     threads.splice(i, 1);
@@ -151,7 +158,7 @@ export default async function MailPage() {
       <div className="shrink-0">
       <PageHeader
         title="Hộp thư"
-        sub="Hội thoại với người mua: thư tự động, thư đội ngũ soạn và thư trả lời gửi vào hệ thống (Resend Inbound)."
+        sub="Thư với người mua và khách hàng mục tiêu. Thư từ người gửi lạ nằm ở mục Chưa xác định."
       />
 
       {emailMode() === "local" && (
@@ -164,7 +171,7 @@ export default async function MailPage() {
       </div>
 
       <div className="min-h-0 flex-1">
-        <MailThreads threads={threads} canSend={canSend} contacts={contacts} signature={mySig} />
+        <MailThreads threads={threads} canSend={canSend} canBlock={canBlock} contacts={contacts} signature={mySig} />
       <MailLiveSync version={mailSyncVersion(messages)} />
       </div>
     </div>

@@ -36,9 +36,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   // danh sách trống — lỗi từng xảy ra vì badge đếm thư của cả đội, còn danh sách thì lọc theo người phụ trách.
   const canViewMail = permissionsFor(session.role).includes("mail.view");
   const mailbox = canViewMail ? await loadMailboxData(session).catch(() => null) : null;
-  const unreadMail = mailbox
-    ? mailbox.mailMessages.filter((m) => m.kind === "inbound" && !m.read_at).length
-    : 0;
+  // Chỉ đếm thư của liên hệ đã biết; thư người gửi lạ nằm ở mục "Chưa xác định" và báo cáo hằng ngày.
+  const unreadMail = mailbox ? mailbox.unreadKnown : 0;
 
   // Buyer mới (giai đoạn lead) trong phạm vi của người dùng — badge ở menu Buyer
   let newBuyers = 0;

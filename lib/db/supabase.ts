@@ -26,6 +26,7 @@ import type {
   ProspectActivityChannel,
   ProspectOutreachTemplate,
   EmailAttachment,
+  MailBlockedSender,
   EmailMessage,
   MediaAsset,
   MediaInput,
@@ -1204,6 +1205,26 @@ export const supabaseStore: DataStore = {
       .limit(limit);
     if (error) fail("listMessages", error);
     return (data ?? []) as EmailMessage[];
+  },
+  async listMailBlockedSenders() {
+    const { data, error } = await must().from("mail_blocked_senders").select("*").order("blocked_at", { ascending: false });
+    if (error) fail("listMailBlockedSenders", error);
+    return (data ?? []) as MailBlockedSender[];
+  },
+  async blockMailSender(input) {
+    const { data, error } = await must().from("mail_blocked_senders")
+      .upsert({ pattern: input.pattern, sample_from: input.sampleFrom, blocked_by: input.staffId }, { onConflict: "pattern", ignoreDuplicates: true })
+      .select().maybeSingle();
+    if (error) fail("blockMailSender", error);
+    if (data) return data as MailBlockedSender;
+    const existing = await must().from("mail_blocked_senders").select("*").eq("pattern", input.pattern).single();
+    if (existing.error) fail("blockMailSender", existing.error);
+    return existing.data as MailBlockedSender;
+  },
+  async unblockMailSender(pattern) {
+    const { data, error } = await must().from("mail_blocked_senders").delete().eq("pattern", pattern).select("pattern");
+    if (error) fail("unblockMailSender", error);
+    return (data ?? []).length > 0;
   },
   async listMessagesOfKind(kind) {
     const { data, error } = await must()

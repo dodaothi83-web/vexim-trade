@@ -6,6 +6,7 @@ import type {
   AppUserInput,
   AppUserRecord,
   AuditLogEntry,
+  MailBlockedSender,
   Buyer,
   BuyerInput,
   BuyerRfqOutreach,
@@ -277,6 +278,11 @@ export interface DataStore {
   }): Promise<Activity>;
 
   listMessages(limit?: number): Promise<EmailMessage[]>;
+  listMailBlockedSenders(): Promise<MailBlockedSender[]>;
+  /** Thêm người gửi vào danh sách rác; đã có thì giữ nguyên. */
+  blockMailSender(input: { pattern: string; sampleFrom: string | null; staffId: string }): Promise<MailBlockedSender>;
+  /** Bỏ chặn; trả false nếu không có. */
+  unblockMailSender(pattern: string): Promise<boolean>;
   /** Thư đã ghi theo đúng kind — dùng để chống gửi trùng (ví dụ nhắc NCC). */
   listMessagesOfKind(kind: MessageKind): Promise<EmailMessage[]>;
   listMessagesForRfq(rfqId: string): Promise<EmailMessage[]>;

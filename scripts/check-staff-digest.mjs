@@ -66,6 +66,7 @@ const mod = load('../lib/crm/staff-digest.ts', {
   '@/lib/auth/scope': { ownerScopeOf: (u) => (u.role === 'sale' ? (u.name ?? '').trim() || '__no_owner__' : null), isOwnedBy: (o, s) => s === null || (o ?? '').toLowerCase() === s.toLowerCase() },
   '@/lib/chat/presence': { presenceKey: { supplier: (id) => `supplier:${id}` }, readPresence: async (_s, keys) => Object.fromEntries(keys.filter((k) => presence[k]).map((k) => [k, presence[k]])) },
   '@/lib/chat/core': { unansweredNeedsStaff: (c) => !!c.needs_staff },
+  '@/lib/mail/sender-trust': load('../lib/mail/sender-trust.ts', {}),
   '@/lib/chat/support-core': { supportHasUnread: (c) => !!c.unread },
   '@/lib/config': { SERVICE_FROM_ADDRESS: 'Vexim Trade <hello@veximtrade.com>' },
   '@/lib/db': { getStore: () => { throw new Error('inject'); } },

@@ -86,6 +86,7 @@ const inbound = load('../lib/mail/inbound.ts', {
   ...common, resend: { Resend: class {} },
   '@/lib/email/sender': { bareAddress, findUserByAddress: () => null, isOwnMailAddress: () => false },
   '@/lib/rfq/reply-routing': routing,
+  '@/lib/mail/sender-trust': load('../lib/mail/sender-trust.ts'),
 });
 const receive = (id, to, from) => inbound.processInboundEvent({ email_id: id, from, to: [to], subject: 'Quote 6.25 USD' },
   async () => ({ from, to: [to], cc: [], subject: 'Quote 6.25 USD', html: null, text: 'PRICE 6.25 USD',

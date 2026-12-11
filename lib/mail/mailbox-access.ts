@@ -5,8 +5,9 @@ import type { SessionUser } from "@/lib/auth/session";
 import { assignSenderEmails } from "@/lib/email/sender";
 import { isBuyerMailMessage } from "@/lib/mail/buyer-only";
 import { MAIL_SYNC_LIMIT } from "@/lib/mail/sync-version";
+import { threadKeyOf, trustByThread, type SenderTrust } from "@/lib/mail/sender-trust";
 import { ownedIdSets, visibleMailMessages, type MailViewer } from "@/lib/mail/visibility";
-import type { AppUser, Buyer, EmailMessage, Prospect } from "@/lib/types";
+import type { AppUser, Buyer, EmailMessage, MailBlockedSender, Prospect } from "@/lib/types";
 
 /**
  * "Hộp thư của tôi" — nạp và lọc MỘT LẦN cho mọi nơi cần hỏi câu hỏi đó:
@@ -34,6 +35,11 @@ export type MailboxData = {
   buyers: Buyer[];
   prospects: Prospect[];
   users: AppUser[];
+  /** Phân loại người gửi của từng mạch thư (khoá = thread_id hoặc msg:id) */
+  threadTrust: Map<string, SenderTrust>;
+  /** Thư đến chưa đọc trong mạch của liên hệ đã biết: con số cho badge ở menu */
+  unreadKnown: number;
+  blockedSenders: MailBlockedSender[];
 };
 
 export async function loadMailboxData(
@@ -51,7 +57,7 @@ export async function loadMailboxData(
   const keep = <T,>(promise: Promise<T>, fallback: T): Promise<T> =>
     tolerateErrors ? promise.catch(() => fallback) : promise;
 
-  const [messages, buyers, prospects, users] = await Promise.all([
+  const [messages, buyers, prospects, users, blockedSenders] = await Promise.all([
     keep(store.listMessages(MAIL_SYNC_LIMIT), [] as EmailMessage[]),
     keep(store.listBuyers(), [] as Buyer[]),
     // Danh sách đầu mối chỉ cần cho người có quyền, nhưng phải nạp NHƯ NHAU ở mọi trang
@@ -61,6 +67,8 @@ export async function loadMailboxData(
       : Promise.resolve([] as Prospect[]),
     // Bảng tài khoản rất nhỏ; cần để suy ra địa chỉ gửi riêng (sender_email) của người xem.
     keep(store.listUsers(), [] as AppUser[]),
+    // Bảng mới: thiếu bảng (chưa chạy migration) thì coi như chưa chặn ai, không làm hỏng Hộp thư.
+    Promise.resolve().then(() => store.listMailBlockedSenders()).catch(() => [] as MailBlockedSender[]),
   ]);
 
   const assigned = assignSenderEmails(users);
@@ -77,14 +85,21 @@ export async function loadMailboxData(
     prospectIds: ownedIdSets(prospects, scope),
   });
 
+  const mailMessages = visibleMessages.filter(isBuyerMailMessage);
+  const threadTrust = trustByThread(mailMessages, new Set(blockedSenders.map((b) => b.pattern)));
+  const unreadKnown = mailMessages.filter((m) => m.kind === "inbound" && !m.read_at && threadTrust.get(threadKeyOf(m)) === "known").length;
+
   return {
     scope,
     canManageProspects,
     viewer,
     visibleMessages,
-    mailMessages: visibleMessages.filter(isBuyerMailMessage),
+    mailMessages,
     buyers,
     prospects,
     users,
+    threadTrust,
+    unreadKnown,
+    blockedSenders,
   };
 }
