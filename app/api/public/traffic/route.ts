@@ -4,7 +4,8 @@ import { getSession } from "@/lib/auth/session";
 import { isSyntheticSupplier } from "@/lib/public/supplier-seo";
 import { listPublicCategoryFamilyProducts } from "@/lib/public/product-catalog";
 import { getStore } from "@/lib/db";
-import { recordCountryView, recordPageView, verifyTrafficToken } from "@/lib/traffic/server";
+import { recordCountryView, recordPageView, recordSourceView, verifyTrafficToken } from "@/lib/traffic/server";
+import { classifyReferrer } from "@/lib/traffic/source";
 
 export const runtime = "nodejs";
 
@@ -39,7 +40,7 @@ export async function POST(request: NextRequest) {
   const ua = request.headers.get("user-agent") || "";
   if (!ua || /bot|crawler|spider|preview|lighthouse|headless|curl|wget/i.test(ua)) return new NextResponse(null, { status: 204 });
   if (await getSession()) return new NextResponse(null, { status: 204 }); // exclude staff/supplier self-views
-  let parsed: { token?: unknown; product?: unknown; profile?: unknown };
+  let parsed: { token?: unknown; product?: unknown; profile?: unknown; ref?: unknown };
   try {
     const body = await request.text();
     if (body.length > 1200) return new NextResponse(null, { status: 413 });
@@ -85,6 +86,8 @@ export async function POST(request: NextRequest) {
     await recordPageView(page);
     // Quốc gia người xem: chỉ mã quốc gia Vercel gắn sẵn, không đọc hay lưu IP.
     await recordCountryView(page.supplierId, request.headers.get("x-vercel-ip-country")).catch(() => null);
+    // Nguồn truy cập theo nhóm, từ tên miền trang đến; cộng cả vào số toàn sàn.
+    await recordSourceView(page.supplierId, classifyReferrer(parsed.ref, request.headers.get("host"))).catch(() => null);
     return new NextResponse(null, { status: 204 });
   } catch (error) {
     console.error("supplier traffic collection unavailable", error);

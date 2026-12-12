@@ -9,7 +9,7 @@ import { supplierPortalAccess } from "@/lib/supplier-portal/access";
 import { portalApproved } from "@/lib/supplier-portal/onboarding";
 import { readSupplierTraffic } from "@/lib/traffic/server";
 import { buildTrafficReport } from "@/lib/supplier-portal/traffic-report";
-import { TrafficCountries, TrafficSummary } from "./summary";
+import { TrafficCountries, TrafficSources, TrafficSummary } from "./summary";
 import { readSupplierPerformance } from "@/lib/supplier-portal/performance";
 import { productReviewApproved, publicProductCategorySlug, withoutDirectContacts } from "@/lib/public/product-selection";
 import { isSyntheticSupplier } from "@/lib/public/supplier-seo";
@@ -123,6 +123,7 @@ export default async function SupplierTrafficPage({ searchParams }: { searchPara
         </section>
       </div>}
       {report.total > 0 && <TrafficCountries performance={performance} copy={copy} days={days} intl={intl} />}
+      {report.total > 0 && <TrafficSources performance={performance} copy={copy} days={days} intl={intl} />}
     </>}
     <aside className="mt-6 flex items-start gap-3 rounded-xl border border-ink-200 bg-ink-50 p-5 text-sm leading-6 text-ink-600">
       <ShieldCheck className="mt-0.5 size-5 shrink-0 text-brand-700" aria-hidden="true" />

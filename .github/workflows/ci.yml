@@ -69,6 +69,8 @@ jobs:
             command: check:contact-requests
           - label: Hộp thư, phân loại người gửi
             command: check:mail-trust
+          - label: Nguồn truy cập
+            command: check:traffic-source
     steps:
       - uses: actions/checkout@v4
 

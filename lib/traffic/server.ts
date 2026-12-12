@@ -4,6 +4,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { getAuthSecret } from "@/lib/auth/secret";
 import { getSupabaseClient } from "@/lib/db/supabase";
 import type { TrafficRow } from "@/lib/supplier-portal/traffic-report";
+import { TRAFFIC_SOURCES, type TrafficSource } from "@/lib/traffic/source";
 
 type TrafficPage = { kind: "profile" | "product"; supplierId: string; resourceId: string; slug: string; exp: number };
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -45,6 +46,17 @@ export async function recordCountryView(supplierId: string, country: string | nu
   if (!db || !/^[A-Z]{2}$/.test(code) || code === "XX" || code === "T1") return;
   const { error } = await db.rpc("record_supplier_country_view", { p_supplier_id: supplierId, p_country: code });
   if (error) console.error("supplier country view", error.message);
+}
+
+/**
+ * Nguồn truy cập theo nhóm (xem lib/traffic/source.ts). null = trang chung của sàn; có id = trang của nhà cung cấp
+ * (RPC cộng cả số toàn sàn). Lỗi ở đây không làm hỏng việc đếm lượt xem chính.
+ */
+export async function recordSourceView(supplierId: string | null, source: TrafficSource): Promise<void> {
+  const db = getSupabaseClient();
+  if (!db || !TRAFFIC_SOURCES.includes(source)) return;
+  const { error } = await db.rpc("record_traffic_source_view", { p_supplier_id: supplierId, p_source: source });
+  if (error) console.error("traffic source view", error.message);
 }
 
 export async function recordPageView(page: TrafficPage): Promise<void> {

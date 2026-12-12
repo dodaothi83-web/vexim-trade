@@ -62,8 +62,10 @@ const route = load("app/api/public/traffic/route.ts", {
   "@/lib/traffic/server": {
     recordPageView: async (pageView) => { recorded.push(pageView); },
     recordCountryView: async () => {},
+    recordSourceView: async () => {},
     verifyTrafficToken: (token) => (token === "valid-profile" ? { kind: "profile", supplierId: SUPPLIER, resourceId: SUPPLIER, slug: SUPPLIER, exp: Date.now() + 1000 } : null),
   },
+  "@/lib/traffic/source": { classifyReferrer: () => "direct" },
 });
 const post = (body) => route.POST(new Request("https://www.veximtrade.com/api/public/traffic", {
   method: "POST", body: JSON.stringify(body),
