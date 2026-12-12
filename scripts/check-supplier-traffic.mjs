@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import crypto from 'node:crypto';
 import { buildTrafficReport } from '../lib/supplier-portal/traffic-report.ts';
+import * as trafficSource from '../lib/traffic/source.ts';
 
 const supplierId = '5f6b1b4a-d6ba-4d6b-9222-3a5dbd13f2c9';
 const productId = '17f51ecd-725e-48a0-b8f0-f1d6716598b2';
@@ -54,6 +55,7 @@ const traffic = load('../lib/traffic/server.ts', {
   'server-only': {}, 'node:crypto': crypto,
   '@/lib/auth/secret': { getAuthSecret: () => 'test-secret-is-long-enough' },
   '@/lib/db/supabase': { getSupabaseClient: () => db },
+  '@/lib/traffic/source': trafficSource,
 });
 const profile = traffic.createTrafficToken({ kind: 'profile', supplierId, resourceId: supplierId, slug: 'supplier-slug' });
 assert.equal(traffic.verifyTrafficToken(profile).supplierId, supplierId);
@@ -79,14 +81,17 @@ const route = load('../app/api/public/traffic/route.ts', {
   '@/lib/public/supplier-seo': { isSyntheticSupplier: (s) => !!s.is_demo },
   '@/lib/public/product-catalog': { listPublicCategoryFamilyProducts: async () => cards },
   '@/lib/db': { getStore: () => ({ getCategoryBySlug: async () => category, getSupplier: async () => currentSupplier }) },
-  '@/lib/traffic/server': traffic,
+  '@/lib/traffic/server': { ...traffic, recordSourceView: async (id, source) => { sourceViews.push([id, source]); } },
+  '@/lib/traffic/source': trafficSource,
 });
+const sourceViews = [];
 const request = (token, origin = 'https://example.com') => ({ headers: { get: (name) => ({
   origin, host: 'example.com', 'content-type': 'application/json', 'content-length': '300',
   'user-agent': 'Mozilla/5.0',
 })[name] ?? null }, text: async () => JSON.stringify({ token }) });
 assert.equal((await route.POST(request(profile))).status, 204);
 assert.equal(writes.length, 2, 'Public profile counted');
+assert.deepEqual(sourceViews, [[supplierId, 'direct']], 'Source recorded with the supplier');
 assert.equal((await route.POST(request(profile, 'https://evil.com'))).status, 403);
 assert.equal(writes.length, 2, 'Cross-origin request not counted');
 session = { role: 'supplier' };

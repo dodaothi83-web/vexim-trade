@@ -2,6 +2,8 @@ import "server-only";
 
 import { getSupabaseClient } from "@/lib/db/supabase";
 import { periodRanges } from "./traffic-report";
+import type { TrafficSource } from "@/lib/traffic/source";
+import { totalsBySource } from "@/lib/traffic/site";
 
 /**
  * Số liệu hiệu quả cho nhà cung cấp (trang "Thống kê" và email báo cáo hằng tuần):
@@ -13,6 +15,8 @@ export type SupplierPerformance = {
   rfqs: { current: number; previous: number };
   emailClicks: number;
   countries: Array<{ code: string; views: number }>;
+  /** Nguồn truy cập theo nhóm (Google, trực tiếp, trong sàn…); rỗng khi chưa có số. */
+  sources: Array<{ source: TrafficSource; views: number }>;
 };
 
 type Range = { from: string; to: string };
@@ -57,12 +61,20 @@ async function countries(supplierId: string, range: Range): Promise<Array<{ code
   return [...totals].map(([code, views]) => ({ code, views })).sort((a, b) => b.views - a.views || a.code.localeCompare(b.code));
 }
 
+async function sources(supplierId: string, range: Range): Promise<Array<{ source: TrafficSource; views: number }>> {
+  const db = getSupabaseClient()!;
+  const { data, error } = await db.from("supplier_traffic_source_daily").select("source, views").eq("supplier_id", supplierId)
+    .gte("day", range.from).lte("day", range.to);
+  if (error) { console.error("[performance] sources", error.message); return []; }
+  return totalsBySource(data ?? []);
+}
+
 export async function readSupplierPerformance(supplierId: string, days: number, now = new Date()): Promise<SupplierPerformance | null> {
   if (!getSupabaseClient()) return null;
   const { current, previous } = periodRanges(days, now);
-  const [viewsNow, viewsBefore, rfqNow, rfqBefore, clicks, byCountry] = await Promise.all([
+  const [viewsNow, viewsBefore, rfqNow, rfqBefore, clicks, byCountry, bySource] = await Promise.all([
     sumViews(supplierId, current), sumViews(supplierId, previous), countRfqs(supplierId, current), countRfqs(supplierId, previous),
-    emailClicks(supplierId, current), countries(supplierId, current),
+    emailClicks(supplierId, current), countries(supplierId, current), sources(supplierId, current),
   ]);
-  return { views: { current: viewsNow, previous: viewsBefore }, rfqs: { current: rfqNow, previous: rfqBefore }, emailClicks: clicks, countries: byCountry };
+  return { views: { current: viewsNow, previous: viewsBefore }, rfqs: { current: rfqNow, previous: rfqBefore }, emailClicks: clicks, countries: byCountry, sources: bySource };
 }

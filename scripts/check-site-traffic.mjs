@@ -7,6 +7,7 @@ import ts from 'typescript';
 import { publicSitePageKey } from '../lib/traffic/site-path.ts';
 import { buildSiteTrafficReport } from '../lib/traffic/site-report.ts';
 import { hasPermission } from '../lib/auth/permissions.ts';
+import * as trafficSource from '../lib/traffic/source.ts';
 
 assert.equal(publicSitePageKey('/'), 'home');
 assert.equal(publicSitePageKey('/how-it-works'), 'how-it-works');
@@ -61,6 +62,7 @@ const db = { rpc(name, args) {
 } };
 const traffic = load('../lib/traffic/site.ts', {
   'server-only': {}, '@/lib/db/supabase': { getSupabaseClient: () => configured ? db : null },
+  '@/lib/traffic/source': trafficSource,
 });
 assert.equal((await traffic.readSiteTraffic(7)).length, rows.length);
 await traffic.recordSitePage('home');
@@ -75,10 +77,14 @@ const route = load('../app/api/public/site-traffic/route.ts', {
   'next/server': { NextResponse: class { constructor(body, options) { this.status = options.status; } } },
   '@/lib/auth/session': { getSession: async () => session },
   '@/lib/db': { getStore: () => ({ getCategoryBySlug: async () => category }) },
-  '@/lib/blog/queries': { getPublishedNewsBySlug: async () => article },
+  '@/lib/blog/queries': { getPublishedNewsBySlug: async () => article, getPublishedPostBySlug: async () => null },
   '@/lib/traffic/site-path': { publicSitePageKey },
   '@/lib/traffic/site': traffic,
+  '@/lib/traffic/server': { recordSourceView: async (id, source) => { sourceViews.push([id, source]); } },
+  '@/lib/traffic/source': trafficSource,
+  '@/lib/blog/blog-categories': { VI_EXPORT_BLOG_CATEGORY: 'xuat-khau' },
 });
+const sourceViews = [];
 const request = (path, origin = 'https://example.com') => ({ headers: { get: (name) => ({
   origin, host: 'example.com', 'content-type': 'application/json', 'content-length': '150',
   'user-agent': 'Mozilla/5.0',
@@ -99,6 +105,8 @@ assert.equal(writes.length, 3, 'Cross-origin view never counted');
 session = { role: 'admin' };
 assert.equal((await route.POST(request('/'))).status, 204);
 assert.equal(writes.length, 3, 'Staff self-views never counted');
+assert.equal(sourceViews.length, 2, 'Source counted once per counted route view');
+assert.ok(sourceViews.every(([id, source]) => id === null && source === 'direct'), 'Site pages without referrer count as direct');
 const sql = readFileSync(new URL('../supabase/migrations/20261018_vexim_site_traffic.sql', import.meta.url), 'utf8');
 assert.match(sql, /union all[\s\S]*supplier_traffic_daily/, 'Supplier views counted from existing table, not double-written');
 assert.match(sql, /revoke all on function public\.read_vexim_site_traffic\(integer\) from public, anon, authenticated/);

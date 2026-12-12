@@ -294,6 +294,49 @@ create table if not exists public.mail_blocked_senders (
 );
 alter table public.mail_blocked_senders enable row level security;
 revoke all on public.mail_blocked_senders from anon, authenticated;
+
+-- Nguồn truy cập theo nhóm cho trang công khai (chỉ nhóm nguồn + số theo ngày, không lưu referrer).
+create table if not exists public.supplier_traffic_source_daily (
+  supplier_id uuid not null references public.suppliers(id) on delete cascade,
+  day date not null,
+  source text not null check (source in ('google','search','ai','social','email','internal','direct','other')),
+  views bigint not null default 0 check (views >= 0),
+  primary key (supplier_id, day, source)
+);
+create index if not exists supplier_traffic_source_daily_day_idx on public.supplier_traffic_source_daily (day);
+alter table public.supplier_traffic_source_daily enable row level security;
+revoke all on public.supplier_traffic_source_daily from public, anon, authenticated;
+grant select, insert, update, delete on public.supplier_traffic_source_daily to service_role;
+
+create table if not exists public.vexim_site_traffic_source_daily (
+  day date not null,
+  source text not null check (source in ('google','search','ai','social','email','internal','direct','other')),
+  views bigint not null default 0 check (views >= 0),
+  primary key (day, source)
+);
+alter table public.vexim_site_traffic_source_daily enable row level security;
+revoke all on public.vexim_site_traffic_source_daily from public, anon, authenticated;
+grant select, insert, update, delete on public.vexim_site_traffic_source_daily to service_role;
+
+-- p_supplier_id null = lượt xem trang chung của sàn; có giá trị = trang hồ sơ / sản phẩm của nhà cung cấp
+-- (cộng vào cả bảng của nhà cung cấp lẫn bảng toàn sàn).
+create or replace function public.record_traffic_source_view(p_supplier_id uuid, p_source text)
+returns void language plpgsql security invoker set search_path = public as $$
+declare d date := (now() at time zone 'UTC')::date;
+begin
+  if p_source is null or p_source not in ('google','search','ai','social','email','internal','direct','other') then
+    raise exception 'Invalid traffic source';
+  end if;
+  insert into public.vexim_site_traffic_source_daily (day, source, views) values (d, p_source, 1)
+  on conflict (day, source) do update set views = public.vexim_site_traffic_source_daily.views + 1;
+  if p_supplier_id is not null then
+    insert into public.supplier_traffic_source_daily (supplier_id, day, source, views) values (p_supplier_id, d, p_source, 1)
+    on conflict (supplier_id, day, source) do update set views = public.supplier_traffic_source_daily.views + 1;
+  end if;
+end;
+$$;
+revoke all on function public.record_traffic_source_view(uuid, text) from public, anon, authenticated;
+grant execute on function public.record_traffic_source_view(uuid, text) to service_role;
 create index if not exists email_messages_created_idx on public.email_messages (created_at desc);
 
 -- Thư ĐẾN qua Resend Inbound (webhook email.received): mở rộng kind/status + 2 cột mới.

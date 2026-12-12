@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Activity, FileQuestion, Package, Store } from "lucide-react";
 
 import { requirePagePermission } from "@/lib/auth/session";
-import { readSiteTraffic } from "@/lib/traffic/site";
+import { readSiteTraffic, readSiteTrafficSources } from "@/lib/traffic/site";
+import { trafficMessages } from "@/lib/i18n/portal/traffic";
 import { buildSiteTrafficReport } from "@/lib/traffic/site-report";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui";
@@ -16,7 +17,8 @@ export default async function TrafficPage({ searchParams }: { searchParams: Prom
   const range = (await searchParams).range;
   const days: 7 | 30 | 90 = range === "7" ? 7 : range === "90" ? 90 : 30;
   let rows = null;
-  try { rows = await readSiteTraffic(days); }
+  let sources: Awaited<ReturnType<typeof readSiteTrafficSources>> = null;
+  try { [rows, sources] = await Promise.all([readSiteTraffic(days), readSiteTrafficSources(days).catch(() => null)]); }
   catch (error) { console.error("[crm/traffic] report unavailable", error); }
   const report = rows ? buildSiteTrafficReport(rows, days) : null;
   const max = Math.max(1, ...(report?.trend.map((row) => row.views) ?? []));
@@ -64,15 +66,31 @@ export default async function TrafficPage({ searchParams }: { searchParams: Prom
           </li>)}</ul>
         </Card>
       </div>
+      <SourceCard sources={sources} days={days} />
       <div className="mt-5 grid gap-5 md:grid-cols-2">
         <TopList title="Danh mục được mở nhiều" rows={report.topCategories} />
         <TopList title="Bài viết được mở nhiều" rows={report.topArticles} />
       </div>
       <Card className="mt-5 p-5 text-xs leading-6 text-ink-600">
-        <strong className="text-ink-900">Cách tính:</strong> Chỉ tính lượt mở trang từ trình duyệt có JavaScript, tối đa một lượt cho cùng trang trong một tab mỗi 30 phút.<br />Phiên đăng nhập và bot thông dụng bị loại trừ. Không lưu IP, nguồn truy cập hay URL chứa tham số.<br />Hồ sơ nhà cung cấp và chi tiết sản phẩm lấy từ bộ đếm hiện có, không cộng lặp.<br />Số liệu có thể thiếu do chặn JavaScript và không phải khách truy cập duy nhất.<br /><Link href="/crm/rfqs" className="font-semibold text-brand-700 hover:underline">RFQ</Link> là yêu cầu báo giá riêng, không suy ra tỷ lệ chuyển đổi từ các số này.
+        <strong className="text-ink-900">Cách tính:</strong> Chỉ tính lượt mở trang từ trình duyệt có JavaScript, tối đa một lượt cho cùng trang trong một tab mỗi 30 phút.<br />Phiên đăng nhập và bot thông dụng bị loại trừ. Không lưu IP hay URL chứa tham số.<br />Nguồn truy cập chỉ ghi nhóm (Google, mạng xã hội…) theo tên miền trang đến, bắt đầu từ ngày bật.<br />Hồ sơ nhà cung cấp và chi tiết sản phẩm lấy từ bộ đếm hiện có, không cộng lặp.<br />Số liệu có thể thiếu do chặn JavaScript và không phải khách truy cập duy nhất.<br /><Link href="/crm/rfqs" className="font-semibold text-brand-700 hover:underline">RFQ</Link> là yêu cầu báo giá riêng, không suy ra tỷ lệ chuyển đổi từ các số này.
       </Card>
     </>}
   </>;
+}
+
+function SourceCard({ sources, days }: { sources: Awaited<ReturnType<typeof readSiteTrafficSources>>; days: number }) {
+  const labels = trafficMessages.vi.sources.labels;
+  const total = Math.max(1, (sources ?? []).reduce((n, s) => n + s.views, 0));
+  return <Card className="mt-5 p-5 sm:p-6">
+    <h2 className="text-base font-bold text-ink-900">Nguồn truy cập · {days} ngày</h2>
+    <p className="mt-1 text-xs text-ink-500">Toàn sàn, gồm cả hồ sơ nhà cung cấp và trang sản phẩm.</p>
+    {sources?.length ? <ul className="mt-4 grid gap-x-8 gap-y-1 sm:grid-cols-2">{sources.map((s) => <li key={s.source} className="border-b border-ink-100 py-2 text-sm">
+      <div className="flex items-center gap-3"><span className="min-w-0 flex-1 truncate text-ink-700">{labels[s.source]}</span>
+        <span className="text-xs tabular-nums text-ink-500">{Math.round((s.views / total) * 100)}%</span>
+        <strong className="w-12 text-right tabular-nums text-ink-900">{format(s.views)}</strong></div>
+      <div className="mt-1.5 h-1.5 rounded-full bg-ink-100"><div className="h-1.5 rounded-full bg-brand-600" style={{ width: `${Math.round((s.views / total) * 100)}%` }} /></div>
+    </li>)}</ul> : <p className="mt-4 text-sm text-ink-500">{sources ? "Chưa có số liệu nguồn trong khoảng này. Nguồn được ghi từ ngày bật tính năng." : "Chưa đọc được số liệu nguồn."}</p>}
+  </Card>;
 }
 
 function Stat({ label, value, icon }: { label: string; value: number; icon: React.ReactNode }) {

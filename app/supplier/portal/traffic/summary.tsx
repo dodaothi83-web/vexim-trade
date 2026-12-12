@@ -78,3 +78,23 @@ export function TrafficCountries({ performance, copy, days, intl }: { performanc
     <p className="mt-3 text-xs text-ink-500">{copy.countries.note}</p>
   </section>;
 }
+
+export function TrafficSources({ performance, copy, days, intl }: { performance: SupplierPerformance | null; copy: TrafficMessages; days: number; intl: string }) {
+  const format = (n: number) => new Intl.NumberFormat(intl).format(n);
+  const list = performance?.sources ?? [];
+  const total = Math.max(1, list.reduce((n, x) => n + x.views, 0));
+  return <section className="mt-5 rounded-xl border border-ink-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="traffic-sources">
+    <h2 id="traffic-sources" className="text-lg font-bold text-ink-900">{copy.sources.title}</h2>
+    <p className="mt-1 text-xs text-ink-500">{fill(copy.sources.sub, { days })}</p>
+    {list.length ? <ul className="mt-4 grid gap-x-8 sm:grid-cols-2">
+      {list.map((s) => <li key={s.source} className="border-b border-ink-100 py-2.5">
+        <div className="flex items-center gap-3 text-sm">
+          <span className="min-w-0 flex-1 truncate font-semibold text-ink-800">{copy.sources.labels[s.source]}</span>
+          <span className="text-xs tabular-nums text-ink-500">{Math.round((s.views / total) * 100)}%</span>
+          <span className="w-10 text-right font-bold tabular-nums text-brand-800">{format(s.views)}</span></div>
+        <div className="mt-1.5 h-1.5 rounded-full bg-ink-100"><div className="h-1.5 rounded-full bg-brand-600" style={{ width: `${Math.round((s.views / total) * 100)}%` }} /></div>
+      </li>)}
+    </ul> : <p className="mt-4 text-sm text-ink-500">{copy.sources.empty}</p>}
+    <p className="mt-3 text-xs text-ink-500">{copy.sources.note}</p>
+  </section>;
+}

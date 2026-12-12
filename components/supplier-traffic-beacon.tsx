@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 
 import { useCookieConsent } from "@/components/cookie-consent";
+import { sessionReferrerHost } from "@/lib/traffic/source";
 
 /**
  * Count actual browser page loads, not crawler SSR/prefetch; no cookie or visitor ID.
@@ -38,7 +39,7 @@ export function SupplierTrafficBeacon({ token, product, profile, pageKey }: {
       sessionStorage.setItem(key, String(Date.now()));
       fetch("/api/public/traffic", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload), credentials: "same-origin", keepalive: true,
+        body: JSON.stringify({ ...payload, ref: sessionReferrerHost() }), credentials: "same-origin", keepalive: true,
       }).then((res) => { if (!res.ok) sessionStorage.removeItem(key); })
         .catch(() => sessionStorage.removeItem(key));
     } catch { /* Tracking must never interrupt the public page, including private browsing. */ }
