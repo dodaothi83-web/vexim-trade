@@ -191,7 +191,7 @@ export default async function SupplierProfile({ params }: PageProps) {
           className="flex h-full flex-col rounded-xl border border-ink-200 bg-white p-4 text-left transition hover:border-brand-200 hover:shadow-card">
           <div className="flex items-start gap-3">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-ink-100 bg-white text-lg font-bold text-brand-700">
-              {relatedLogoUrl ? <>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={relatedLogoUrl} alt="" loading="lazy" className="h-full w-full object-contain p-1" /></> : relatedName.charAt(0).toUpperCase() || "S"}
+              {relatedLogoUrl ? <>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={relatedLogoUrl} alt={`${relatedName} logo`} loading="lazy" className="h-full w-full object-contain p-1" /></> : relatedName.charAt(0).toUpperCase() || "S"}
             </div>
             <div className="min-w-0 flex-1">
               <p title={relatedName} className="line-clamp-2 break-words text-left text-base font-semibold leading-6 text-ink-900">{relatedName}</p>

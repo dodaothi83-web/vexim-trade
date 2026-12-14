@@ -45,7 +45,7 @@ export const COMPANY = {
    * tại thật (khớp các liên kết ở components/social-links.tsx).
    */
   socialProfiles: [
-    "https://www.linkedin.com/company/143976436/",
+    "https://www.linkedin.com/company/vexim-global/",
     "https://www.facebook.com/profile.php?id=61568290953268",
   ] as const,
 };

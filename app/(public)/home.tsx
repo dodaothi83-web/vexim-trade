@@ -174,12 +174,12 @@ export default async function HomeContent({
             logo-vexim-white-mark.png, không vẽ lại, giữ tỉ lệ) phóng to, mờ ở hai mép. */}
         <div aria-hidden="true" className="absolute inset-0 -z-20 bg-[linear-gradient(115deg,var(--color-brand-950)_0%,var(--color-brand-900)_38%,var(--color-brand-700)_100%)]" />
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_60%_70%_at_72%_35%,rgba(68,113,172,0.38),transparent_70%)]" />
-        <Image src="/brand/vexim-v-mark-white.png" alt="" aria-hidden="true" width={365} height={233} priority
-          className="pointer-events-none absolute -bottom-24 -left-40 -z-10 hidden w-[560px] max-w-none opacity-[0.06] select-none md:block lg:w-[680px]" />
-        <Image src="/brand/vexim-v-mark-white.png" alt="" aria-hidden="true" width={365} height={233}
-          className="pointer-events-none absolute -right-28 -top-10 -z-10 w-[300px] max-w-none opacity-[0.09] select-none sm:w-[460px] lg:-right-20 lg:w-[620px]" />
-        <Image src="/brand/vexim-v-mark-white.png" alt="" aria-hidden="true" width={365} height={233}
-          className="pointer-events-none absolute -z-10 hidden w-[220px] max-w-none opacity-[0.05] select-none lg:bottom-10 lg:right-[28%] lg:block" />
+        <div aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 -left-40 -z-10 hidden w-[560px] max-w-none opacity-[0.06] md:block lg:w-[680px] aspect-[365/233] bg-[url(/brand/vexim-v-mark-white.png)] bg-contain bg-no-repeat select-none" />
+        <div aria-hidden="true"
+          className="pointer-events-none absolute -right-28 -top-10 -z-10 w-[300px] max-w-none opacity-[0.09] sm:w-[460px] lg:-right-20 lg:w-[620px] aspect-[365/233] bg-[url(/brand/vexim-v-mark-white.png)] bg-contain bg-no-repeat select-none" />
+        <div aria-hidden="true"
+          className="pointer-events-none absolute -z-10 hidden w-[220px] max-w-none opacity-[0.05] lg:bottom-10 lg:right-[28%] lg:block aspect-[365/233] bg-[url(/brand/vexim-v-mark-white.png)] bg-contain bg-no-repeat select-none" />
         <div className="mx-auto max-w-7xl px-5 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
           <h1 id="home-hero-title" className="max-w-[920px] text-3xl font-bold leading-[1.1] tracking-tight text-white sm:text-4xl lg:text-[48px]">
             {isVi
@@ -594,7 +594,7 @@ async function HomeNewsList({ isVi, lang }: { isVi: boolean; lang: HomeLocale })
                           /^\/blog-media\/blog\/[\w-]+\.(?:jpe?g|png|webp|avif)$/i.test(post.featured_image) ? (
                             <Image
                               src={post.featured_image}
-                              alt={post.featured_image_alt || ""}
+                              alt={post.featured_image_alt || post.title}
                               fill
                               sizes="(max-width: 639px) calc(34vw - 14px), (max-width: 1023px) calc(50vw - 36px), (max-width: 1279px) calc(25vw - 32px), 320px"
                               className="object-cover transition duration-500 group-hover:scale-105"
@@ -602,7 +602,7 @@ async function HomeNewsList({ isVi, lang }: { isVi: boolean; lang: HomeLocale })
                           ) : (
                             <img
                               src={post.featured_image}
-                              alt={post.featured_image_alt || ""}
+                              alt={post.featured_image_alt || post.title}
                               loading="lazy"
                               className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
                             />

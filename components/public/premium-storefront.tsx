@@ -114,7 +114,7 @@ const NOT_EVIDENCE = "Images and text shared by the supplier. They are not evide
 function Avatar({ avatarUrl, name, className }: { avatarUrl: string | null; name: string; className: string }) {
   return <div className={className}>
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    {avatarUrl ? <img src={avatarUrl} alt="" className="h-full w-full object-cover" /> : name.slice(0, 1).toUpperCase()}
+    {avatarUrl ? <img src={avatarUrl} alt={`${name} logo`} className="h-full w-full object-cover" /> : name.slice(0, 1).toUpperCase()}
   </div>;
 }
 
@@ -130,7 +130,7 @@ function Modern(p: Shared) {
   return <section className="mt-5" aria-labelledby="supplier-name">
     <div className="relative overflow-hidden rounded-2xl bg-[var(--sf-dark)] text-white">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {heroImage && <img src={heroImage} alt="" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover" />}
+      {heroImage && <img src={heroImage} alt={`${p.name}, company cover photo`} fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover" />}
       {!heroImage && <span aria-hidden="true" className="pointer-events-none absolute -right-6 -top-16 select-none text-[16rem] font-black leading-none text-white/[0.06] sm:text-[22rem]">{p.name.slice(0, 1).toUpperCase()}</span>}
       {/* Lớp phủ tối dần xuống dưới (nơi có tên công ty và nút) để chữ trắng luôn nổi trên ảnh bìa. */}
       <div className={`absolute inset-0 ${heroImage ? "bg-gradient-to-b from-black/35 via-black/50 to-black/80" : "bg-gradient-to-br from-transparent to-black/30"}`} aria-hidden="true" />

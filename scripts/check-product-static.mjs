@@ -363,7 +363,7 @@ assert.equal(res.headers.get("cache-control"), "public, max-age=604800, immutabl
 const gallery = read("components/product-media-gallery.tsx");
 assert.match(gallery, /<img \{\.\.\.productHeroImage\(shown\)\}/, "The hero uses srcset/sizes");
 assert.match(gallery, /loading="eager" fetchPriority=\{shown === images\[0\] \? "high" : undefined\}/, "The first photo (LCP) loads with high priority");
-assert.match(gallery, /\{\.\.\.productThumbImage\(thumbnails\?\.\[photoIndex\] \?\? path\)\} alt="" loading="lazy" width=\{64\} height=\{64\}/,
+assert.match(gallery, /\{\.\.\.productThumbImage\(thumbnails\?\.\[photoIndex\] \?\? path\)\} alt=\{`\$\{name\}, photo \$\{photoIndex \+ 1\} of \$\{images\.length\}`\} loading="lazy" width=\{64\} height=\{64\}/,
   "Thumbnails use 64/128px versions");
 assert.match(gallery, /<img src=\{publicPhotoUrl\(selected\)\}/, "The enlarged lightbox still shows the original");
 

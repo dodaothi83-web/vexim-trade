@@ -311,7 +311,7 @@ export function RfqForm({
             <div className="flex items-start gap-4">
               {contextProduct.imageUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={contextProduct.imageUrl} alt="" className="h-16 w-16 shrink-0 rounded-lg border border-ink-200 object-cover" />
+                <img src={contextProduct.imageUrl} alt={contextProduct.name} className="h-16 w-16 shrink-0 rounded-lg border border-ink-200 object-cover" />
               ) : (
                 <span aria-hidden="true" className="h-16 w-16 shrink-0 rounded-lg border border-ink-200 bg-ink-50" />
               )}

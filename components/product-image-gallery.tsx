@@ -84,7 +84,7 @@ export function ProductImageGallery({ images }: { images: GalleryImage[] }) {
                 )}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={img.thumb} alt="" className="aspect-square w-full object-cover" />
+                <img src={img.thumb} alt={img.alt} className="aspect-square w-full object-cover" />
               </button>
             </li>
           ))}

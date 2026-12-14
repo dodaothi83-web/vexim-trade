@@ -79,7 +79,7 @@ function ProductComparisonTrayInner() {
                 <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-white text-ink-300 ring-1 ring-ink-100">
                   {item.imagePath ? <>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={publicMediaUrlAt(item.imagePath, 400)} alt="" className="h-full w-full object-cover" />
+                    <img src={publicMediaUrlAt(item.imagePath, 400)} alt={item.name} className="h-full w-full object-cover" />
                   </> : <ImageIcon className="size-4" aria-hidden="true" />}
                 </span>
                 <Link prefetch={false} href={item.href} target="_blank" rel="noopener noreferrer" title={item.name}
