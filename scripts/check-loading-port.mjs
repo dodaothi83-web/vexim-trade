@@ -10,6 +10,7 @@ import { prerender } from 'react-dom/static';
 import ts from 'typescript';
 import * as display from '../lib/public/product-detail-display.ts';
 import * as priceDisplay from '../lib/products/price-display.ts';
+import * as productSeo from '../lib/seo/product-title.ts';
 import { publicSupplierWebsite } from '../lib/public/supplier-website.ts';
 import * as publicUrl from '../lib/media/public-url.ts';
 import { loadProductDescription } from './product-description-test-utils.mjs';
@@ -180,6 +181,7 @@ const detailPage = compile('../app/(public)/products/[slug]/[productId]/page.tsx
   '@/lib/traffic/server': { createTrafficToken: () => 'token' },
   '@/components/supplier-traffic-beacon': { SupplierTrafficBeacon: Null },
   '@/lib/site': { SITE_URL: 'https://example.com' },
+  '@/lib/seo/product-title': productSeo,
   '@/lib/public/supplier-seo': { safeJsonLd: JSON.stringify },
   '@/lib/public/product-comparison': { hasProductComparisonPeer: () => false },
 });
