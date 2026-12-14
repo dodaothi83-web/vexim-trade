@@ -234,7 +234,7 @@ export function ProductMediaGallery({ name, images, thumbnails, video, streamVid
               aria-label={`Play product video of ${name}`} aria-pressed={onVideo}
               className={`relative aspect-square w-16 shrink-0 overflow-hidden rounded-lg border-2 bg-ink-900 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 sm:w-full ${onVideo ? "border-brand-700" : "border-ink-200 hover:border-brand-400"}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={aplusVideoThumbnailUrl(streamVideo.uid, 240)} alt="" loading="lazy" className="h-full w-full object-cover opacity-80" />
+              <img src={aplusVideoThumbnailUrl(streamVideo.uid, 240)} alt={`${name}, product video`} loading="lazy" className="h-full w-full object-cover opacity-80" />
               <span className="absolute inset-0 flex items-center justify-center">
                 <span className="flex size-7 items-center justify-center rounded-full bg-white/90 text-brand-800 shadow"><Play className="ml-0.5 size-3.5 fill-current" aria-hidden="true" /></span>
               </span>
@@ -244,7 +244,7 @@ export function ProductMediaGallery({ name, images, thumbnails, video, streamVid
               aria-label={`Show photo ${photoIndex + 1} of ${name}`} aria-pressed={index === photoIndex}
               className={`aspect-square w-16 shrink-0 overflow-hidden rounded-lg border-2 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 sm:w-full ${index === photoIndex ? "border-brand-700" : "border-ink-200 hover:border-brand-400"}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img {...productThumbImage(thumbnails?.[photoIndex] ?? path)} alt="" loading="lazy" width={64} height={64} className="h-full w-full object-cover" />
+              <img {...productThumbImage(thumbnails?.[photoIndex] ?? path)} alt={`${name}, photo ${photoIndex + 1} of ${images.length}`} loading="lazy" width={64} height={64} className="h-full w-full object-cover" />
             </button>)}
           </div>
         </div>

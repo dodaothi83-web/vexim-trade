@@ -23,7 +23,7 @@ export function ConnectionOverview({ isVi }: { isVi: boolean }) {
         <Link href={isVi ? "/how-it-works?lang=vi" : "/how-it-works"} className="mt-6 inline-flex items-center gap-2 rounded-md py-2 text-sm font-semibold text-brand-700 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-700">{isVi ? "Tìm hiểu cách hoạt động" : "See how it works"}<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
       </div>
       <div className="mx-auto w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
-        <Image src="/images/vexim-buyer-supplier-connection.webp" alt="" width={1200} height={805} sizes="(max-width: 639px) calc(100vw - 40px), (max-width: 1023px) 576px, 50vw" className="h-auto w-full object-contain" />
+        <Image src="/images/vexim-buyer-supplier-connection.webp" alt={isVi ? "Vexim kết nối người mua quốc tế với nhà cung cấp thực phẩm Việt Nam" : "Vexim Trade connects global food buyers with Vietnamese suppliers"} width={1200} height={805} sizes="(max-width: 639px) calc(100vw - 40px), (max-width: 1023px) 576px, 50vw" className="h-auto w-full object-contain" />
       </div>
     </div>
   </section>;

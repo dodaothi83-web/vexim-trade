@@ -46,7 +46,7 @@ export async function AuthSplitShell({
           {/* Ảnh có sẵn của site: đội Vexim dẫn người mua tham quan xưởng. */}
           <img
             src="/images/hero-scene.jpg"
-            alt=""
+            alt="Vexim team showing a buyer around a Vietnamese food factory"
             className="absolute inset-0 h-full w-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-ink-900/85 via-ink-900/35 to-ink-900/10" />

@@ -119,7 +119,7 @@ export default async function RfqPage({
               className="flex h-full items-center gap-3 rounded-lg border border-ink-200 p-2.5 transition hover:border-brand-400 hover:bg-brand-50/40">
               {choice.imagePath
                 // eslint-disable-next-line @next/next/no-img-element
-                ? <img src={publicMediaUrlAt(choice.imagePath, 400)} alt="" loading="lazy" className="size-14 shrink-0 rounded-md border border-ink-100 object-cover" />
+                ? <img src={publicMediaUrlAt(choice.imagePath, 400)} alt={choice.name} loading="lazy" className="size-14 shrink-0 rounded-md border border-ink-100 object-cover" />
                 : <span aria-hidden="true" className="size-14 shrink-0 rounded-md bg-ink-100" />}
               <span className="line-clamp-2 min-w-0 text-[13px] font-semibold leading-snug text-ink-900">{choice.name}</span>
             </Link>

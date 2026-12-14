@@ -71,6 +71,8 @@ jobs:
             command: check:mail-trust
           - label: Nguồn truy cập
             command: check:traffic-source
+          - label: ALT ảnh trang công khai
+            command: check:image-alt
     steps:
       - uses: actions/checkout@v4
 

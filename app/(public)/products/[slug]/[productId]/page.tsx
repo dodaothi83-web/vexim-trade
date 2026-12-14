@@ -391,7 +391,7 @@ export default async function PublicProductDetail({ params }: Props) {
                 className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-brand-100 bg-white text-brand-700 shadow-sm">
                 {supplierImageUrl ? <>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={supplierImageUrl} alt="" className="h-full w-full object-cover" />
+                  <img src={supplierImageUrl} alt={`${card.supplierName} logo`} className="h-full w-full object-cover" />
                 </> : <VeximTradeIcon className="h-6 w-6" aria-hidden="true" />}
               </Link>
               <div className="min-w-0 flex-1">

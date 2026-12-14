@@ -75,7 +75,7 @@ export function SearchSupplierCard({ supplier, offers, offerCount, lang }: {
     <div className="flex flex-col gap-4 px-4 py-5 sm:px-5 xl:flex-row xl:items-start xl:justify-between">
       <div className="flex min-w-0 items-start gap-3.5">
         <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-ink-200 bg-brand-50 text-xl font-bold text-brand-700 sm:h-16 sm:w-16">
-          {avatar ? <>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={avatar} alt="" loading="lazy" className="h-full w-full object-contain" /></> : name.charAt(0).toUpperCase()}
+          {avatar ? <>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={avatar} alt={`${name} logo`} loading="lazy" className="h-full w-full object-contain" /></> : name.charAt(0).toUpperCase()}
         </div>
         <div className="min-w-0">
           <h3 className="break-words text-lg font-bold leading-snug tracking-tight text-ink-900 sm:text-xl">

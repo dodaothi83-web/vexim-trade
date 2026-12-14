@@ -323,7 +323,7 @@ export function SupplierStorefront({
     /> : <>
     <section className="mt-5 overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-card" aria-labelledby="supplier-name">
       {(coverUrl || coverAction) && <div className={`relative bg-ink-50 ${coverUrl ? "h-32 sm:h-44" : "h-16"}`}>
-        {coverUrl && <img src={coverUrl} alt="" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover" />}
+        {coverUrl && <img src={coverUrl} alt={`${name}, company cover photo`} fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover" />}
         {coverAction}
       </div>}
       <div className="relative flex flex-col gap-5 p-5 sm:flex-row sm:items-start sm:gap-6 sm:p-8">
@@ -332,7 +332,7 @@ export function SupplierStorefront({
           <div className="flex items-center gap-3 sm:gap-4">
             <div className="relative w-fit shrink-0">
               <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-lg border border-ink-200 bg-ink-50 text-lg font-semibold text-ink-400 sm:h-14 sm:w-14 sm:rounded-xl sm:text-xl">
-                {avatarUrl ? <img src={avatarUrl} alt="" className="h-full w-full object-cover" /> : name.slice(0, 1).toUpperCase()}
+                {avatarUrl ? <img src={avatarUrl} alt={`${name} logo`} className="h-full w-full object-cover" /> : name.slice(0, 1).toUpperCase()}
               </div>
               {avatarAction}
             </div>
