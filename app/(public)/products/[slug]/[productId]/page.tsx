@@ -52,6 +52,7 @@ import { absolutePublicMediaUrl, cdnVariant, publicMediaUrl, publicMediaUrlAt } 
 import { SupplierActivityBadge } from "@/components/public/supplier-activity";
 import { DownloadPagePdf } from "@/components/download-page-pdf";
 import { MobileActionBar } from "@/components/public/mobile-action-bar";
+import { productSeoDescription, productSeoTitle } from "@/lib/seo/product-title";
 
 /**
  * Trang dựng sẵn (ISR) phục vụ từ CDN thay vì render lại mỗi lượt xem (từng là force-dynamic).
@@ -146,12 +147,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, productId } = await params;
   const detail = await getDetailOrRedirect(slug, productId);
   if (!detail) return { title: "Product not found | Vexim Trade", robots: { index: false } };
-  const categoryName = detail.category.name_i18n.en || slug;
-  // Tiêu đề đặt tên sản phẩm trước rồi mới tới quốc gia + danh mục: tên sản phẩm
-  // của nhà cung cấp thường rất dài (60–110 ký tự), nên ghép thêm hậu tố dài sẽ
-  // bị Google cắt giữa từ. pageTitle() cũng chặn việc lặp "· Vexim Trade".
-  const title = pageTitle(`${detail.card.name} – ${categoryName}, Vietnam`);
-  const description = `${detail.card.name}. MOQ ${detail.card.moq}. Supplied in ${publicProductLocationDisplay(detail.card.province)}. Request a quote from ${SITE_NAME}.`;
+  // Tên nhà cung cấp nhập thường dài 60–110 ký tự và nhồi từ quảng cáo; Google chỉ hiện ~60 ký tự.
+  // Tiêu đề/mô tả dùng bản rút gọn (bỏ "Premium", "Wholesale", tên công ty, xuất xứ lặp),
+  // không sửa tên sản phẩm. Google tự hiện tên site phía trên nên tiêu đề không kèm thương hiệu.
+  const title = pageTitle(productSeoTitle(detail.card.name, detail.card.supplierName), { brand: false });
+  const description = productSeoDescription({
+    name: detail.card.name, supplierName: detail.card.supplierName, moq: detail.card.moq,
+    location: publicProductLocationDisplay(detail.card.province), siteName: SITE_NAME,
+  });
   const ogImagePath = detail.card.cardImagePath ?? detail.card.imagePaths[0];
   const ogImage = ogImagePath ? absolutePublicMediaUrl(cdnVariant(ogImagePath, 1024) ?? ogImagePath, SITE_URL) : null;
   return {
