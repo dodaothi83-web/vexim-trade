@@ -23,8 +23,27 @@ export function canSupplierChatAboutRfq(rfq: Rfq, match: RfqMatch): boolean {
     !["won", "lost", "spam"].includes(rfq.status);
 }
 
-/** A named supplier may auto-publish only if THIS supplier has the buyer's RFQ grant. */
-export function canDirectPublishRfqQuote(rfq: Rfq, match: RfqMatch): boolean {
+/**
+ * RFQ chung theo chính sách mở: lượt mời đến từ việc nhà cung cấp tự giữ chỗ. Chỉ còn hiệu lực khi
+ * chỗ chưa bị trả (quá hạn, người mua từ chối, Vexim gỡ) và chưa quá 48 giờ nếu chưa báo giá.
+ */
+export function openSlotActive(rfq: Rfq, match: RfqMatch, now = new Date()): boolean {
+  if (!isOpenRfq(rfq) || match.rfq_id !== rfq.id || !match.sent_to_supplier_at || !match.slot_claimed_at || match.slot_released_at) return false;
+  // Cùng quy tắc với holdsSlot (lib/rfq/slots.ts); scripts/check-rfq-slots.mjs kiểm hai hàm cho cùng kết quả.
+  if (["quoted", "presented_to_buyer", "selected"].includes(match.status)) return true;
+  const due = Date.parse(match.response_due_at ?? "");
+  return match.status === "sent_to_supplier" && Number.isFinite(due) && due > now.getTime();
+}
+
+/** Bằng RFQ_OPEN_POLICY_VERSION (lib/rfq/buyer-contact.ts); viết thẳng để file này không kéo thêm phụ thuộc. */
+function isOpenRfq(rfq: Pick<Rfq, "specs">): boolean {
+  return rfq.specs?.buyer_contact_policy_version === "rfq_open_v1";
+}
+
+/** A named supplier may auto-publish only if THIS supplier has the buyer's RFQ grant.
+ * RFQ chung theo chính sách mở: báo giá của nhà cung cấp đang giữ chỗ cũng đến thẳng người mua. */
+export function canDirectPublishRfqQuote(rfq: Rfq, match: RfqMatch, now = new Date()): boolean {
+  if (match.rfq_id === rfq.id && isOpenRfq(rfq)) return openSlotActive(rfq, match, now);
   return match.rfq_id === rfq.id && rfqChannel(rfq) === "direct" &&
     !!match.sent_to_supplier_at && !!rfqBuyerContact(rfq, match.supplier_id);
 }

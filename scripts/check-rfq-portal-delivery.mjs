@@ -27,6 +27,7 @@ assert.doesNotMatch(read('app/crm/layout.tsx'), /pendingRfqs|rfqChannel\(r\) ===
 assert.match(read('components/confirm-submit-button.tsx'), /window\.confirm\(message\)/);
 
 const contact = load('lib/rfq/buyer-contact.ts');
+const slots = load('lib/rfq/slots.ts');
 const channel = load('lib/rfq/channel.ts');
 const onboarding = load('lib/supplier-portal/onboarding.ts');
 const core = load('lib/rfq/portal-core.ts', {
@@ -37,7 +38,7 @@ const dictionary = loadPortalDictionary();
 const certificateRejection = load('lib/certificate-rejection.ts');
 const certificateCopy = load('lib/certificate-supplier-copy.ts', { './certificate-rejection.ts': certificateRejection });
 const dashboard = load('lib/supplier-portal/dashboard.ts', {
-  '@/lib/rfq/buyer-contact': contact, '@/lib/rfq/channel': channel,
+  '@/lib/rfq/buyer-contact': contact, '@/lib/rfq/slots': slots, '@/lib/rfq/channel': channel,
   '@/lib/rfq/shipping': rfqShippingModule,
   '@/lib/rfq/mediated': { deskHasNewReply: () => false }, '@/lib/rfq/portal-core': core,
   '@/lib/public/display-name': load('lib/public/display-name.ts'),

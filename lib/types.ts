@@ -1303,7 +1303,7 @@ export type SupplierRfqInvitation = Pick<RfqMatch,
   "quote_price" | "quote_currency" | "quote_unit" | "created_at" | "updated_at"> &
   Partial<Pick<RfqMatch, "quote_incoterm" | "quote_lead_time_days" | "quote_valid_until" | "sent_to_buyer_at" |
     "quote_buyer_note" | "buyer_last_read_at" | "supplier_last_read_at" | "last_thread_message_at" | "last_thread_sender" |
-    "last_buyer_message_at" | "last_supplier_message_at">> & {
+    "last_buyer_message_at" | "last_supplier_message_at" | "slot_claimed_at" | "slot_released_at" | "slot_release_reason">> & {
   rfq: Pick<Rfq, "code" | "product_text" | "quantity" | "unit" | "frequency" | "destination_country" |
     "incoterm" | "needed_by" | "wants_samples" | "wants_inspection" | "wants_video_call" |
     "source_product_id" | "source_page"> & Partial<Pick<Rfq, "status" | "preferred_supplier_ids" | "target_price" | "target_price_currency">> & {
@@ -1325,6 +1325,8 @@ export type SupplierRfqInvitation = Pick<RfqMatch,
       buyer_contact_consent_at?: unknown;
       buyer_contact_consent_source?: unknown;
       buyer_contact_supplier_ids?: unknown;
+      /** RFQ chung theo chính sách mở: danh sách nhà cung cấp người mua đã chia sẻ liên hệ. */
+      buyer_contact_shares?: unknown;
     };
 };
 

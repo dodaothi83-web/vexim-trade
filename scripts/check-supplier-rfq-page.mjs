@@ -30,6 +30,7 @@ function loadTs(source, mocks = {}, extras = {}, jsxMode = false) {
 }
 const dictionary = loadPortalDictionary();
 const contact = loadTs(read('lib/rfq/buyer-contact.ts'));
+const slots = loadTs(read('lib/rfq/slots.ts'));
 const channel = loadTs(read('lib/rfq/channel.ts'));
 const displayName = loadTs(read('lib/public/display-name.ts'));
 // Bảng RFQ của cổng NCC nay đọc thêm phần chữ của chứng nhận để hiện ngày/hết hạn.
@@ -44,7 +45,7 @@ const core = loadTs(read('lib/rfq/portal-core.ts'), {
   './buyer-contact': contact, './channel': channel,
 });
 const boardModule = loadTs(read('lib/supplier-portal/dashboard.ts'), {
-  '@/lib/rfq/buyer-contact': contact,
+  '@/lib/rfq/buyer-contact': contact, '@/lib/rfq/slots': slots,
   '@/lib/rfq/channel': channel,
   '@/lib/rfq/shipping': rfqShippingModule,
   '@/lib/rfq/mediated': { deskHasNewReply: (thread, side) => !!thread && !!(side === 'staff' ? thread.last_party_message_at : thread.last_staff_message_at) },

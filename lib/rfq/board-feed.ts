@@ -1,8 +1,14 @@
 import type { DataStore } from "@/lib/db/types";
 import type { RfqBoardPost } from "@/lib/types";
 import { boardPostOpen } from "@/lib/rfq/board";
+import { isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
+import { RFQ_QUOTE_SLOTS, slotsLeft } from "@/lib/rfq/slots";
 
-export type BoardFeedPost = RfqBoardPost & { interestCount: number };
+/**
+ * `slots` chỉ có ở RFQ chung theo chính sách mở (giữ chỗ báo giá): số chỗ còn trống trên 8.
+ * Bài cũ (Vexim mời báo giá) giữ `slots: null` và đếm lượt quan tâm như trước.
+ */
+export type BoardFeedPost = RfqBoardPost & { interestCount: number; slots: { left: number; total: number } | null };
 
 /**
  * Bài đang mở trên bảng, mới đăng trước. Thứ tự chỉ theo thời gian đăng (không theo gói hay xác thực).
@@ -10,14 +16,17 @@ export type BoardFeedPost = RfqBoardPost & { interestCount: number };
  */
 export async function listOpenBoardPosts(store: DataStore, now = Date.now()): Promise<BoardFeedPost[]> {
   const posts = (await store.listRfqBoardPosts({ status: "published" })).slice(0, 300);
-  const statuses = new Map(await Promise.all(posts.map(async (post) =>
-    [post.rfq_id, (await store.getRfq(post.rfq_id).catch(() => null))?.status ?? null] as const)));
-  const open = posts.filter((post) => statuses.get(post.rfq_id) && boardPostOpen(post, statuses.get(post.rfq_id), now));
+  const rfqs = new Map(await Promise.all(posts.map(async (post) =>
+    [post.rfq_id, await store.getRfq(post.rfq_id).catch(() => null)] as const)));
+  const open = posts.filter((post) => rfqs.get(post.rfq_id) && boardPostOpen(post, rfqs.get(post.rfq_id)?.status, now));
   const responses = await store.listRfqBoardResponses({ postIds: open.map((p) => p.id) });
   const counts = new Map<string, number>();
   for (const r of responses) if (r.kind === "interest") counts.set(r.post_id, (counts.get(r.post_id) ?? 0) + 1);
+  const at = new Date(now);
+  const slots = new Map(await Promise.all(open.filter((post) => isOpenPolicyRfq(rfqs.get(post.rfq_id)!)).map(async (post) =>
+    [post.id, { left: slotsLeft(await store.listRfqMatches(post.rfq_id), at), total: RFQ_QUOTE_SLOTS }] as const)));
   return open
-    .map((post) => ({ ...post, interestCount: counts.get(post.id) ?? 0 }))
+    .map((post) => ({ ...post, interestCount: counts.get(post.id) ?? 0, slots: slots.get(post.id) ?? null }))
     .sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""));
 }
 

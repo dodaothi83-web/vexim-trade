@@ -33,6 +33,7 @@ import { runBuyerAlerts } from "@/lib/buyer/alerts-server";
 import { runSupplierWeeklyReport } from "@/lib/supplier-portal/weekly-report";
 import { runPlanExpiry } from "@/lib/supplier-portal/plan-expiry-server";
 import { runBoardDigest } from "@/lib/rfq/board-mail";
+import { runSlotReminders } from "@/lib/rfq/slot-reminders";
 
 export const dynamic = "force-dynamic";
 
@@ -233,6 +234,14 @@ export async function GET(req: Request) {
     slotsReleased = { error: err instanceof Error ? err.message : String(err) };
     console.error("[cron] quote slot release failed", err);
   }
+  // Nhắc một lần khi chỗ còn dưới 12 giờ mà chưa gửi báo giá.
+  let slotReminders: Awaited<ReturnType<typeof runSlotReminders>> | { error: string };
+  try {
+    slotReminders = await runSlotReminders(store);
+  } catch (err) {
+    slotReminders = { error: err instanceof Error ? err.message : String(err) };
+    console.error("[cron] quote slot reminders failed", err);
+  }
 
   // Yêu cầu mua hàng mới theo ngành hàng nhà cung cấp theo dõi (tối đa một thư mỗi ngày mỗi NCC).
   let boardDigest: Awaited<ReturnType<typeof runBoardDigest>> | { error: string };
@@ -281,6 +290,7 @@ export async function GET(req: Request) {
     supplierWeeklyReport,
     boardDigest,
     slotsReleased,
+    slotReminders,
     planExpiry,
     staffDigest,
     pendingMedia,

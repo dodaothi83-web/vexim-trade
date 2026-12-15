@@ -9,7 +9,7 @@ import type { RfqsMessages } from "@/lib/i18n/portal/rfqs";
 const INITIAL: SupplierQuoteState = { error: null };
 
 /** One clear action: open the form, then send the quote. Validation and ownership stay on the server. */
-export function SupplierQuoteForm({ matchId, code, defaults, currencies, incoterms, editing, direct = false, copy }: {
+export function SupplierQuoteForm({ matchId, code, defaults, currencies, incoterms, editing, direct = false, openSlot = false, copy }: {
   matchId: string;
   code: string;
   defaults: { price: string; currency: string; unit: string; incoterm: string; leadTimeDays: string; validUntil: string; buyerNote?: string };
@@ -18,6 +18,8 @@ export function SupplierQuoteForm({ matchId, code, defaults, currencies, incoter
   editing: boolean;
   /** A consented direct RFQ is published in the buyer account after the quote is saved. */
   direct?: boolean;
+  /** RFQ chung theo chính sách mở: nhà cung cấp tự giữ chỗ, báo giá đến thẳng người mua. */
+  openSlot?: boolean;
   copy: RfqsMessages["quote"];
 }) {
   const [state, action, pending] = useActionState(submitSupplierQuoteAction, INITIAL);
@@ -70,7 +72,7 @@ export function SupplierQuoteForm({ matchId, code, defaults, currencies, incoter
         </label>
         {state.error && <p role="alert" className="mt-3 text-sm font-semibold text-rose-700">{state.error}</p>}
         <div className="mt-5 flex flex-col gap-3 border-t border-ink-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[13px] leading-5 text-ink-600">{direct ? copy.privacyDirect : copy.privacy}</p>
+          <p className="text-[13px] leading-5 text-ink-600">{openSlot ? copy.privacyOpen : direct ? copy.privacyDirect : copy.privacy}</p>
           <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
             {!editing && (
               <button type="submit" name="intent" value="decline" formNoValidate disabled={pending} className="btn btn-ghost min-h-11"

@@ -538,6 +538,8 @@ export interface DataStore {
     Promise<{ status: "ok"; matchId: string } | { status: "not_open" | "closed" | "already" | "full" | "quota" }>;
   /** Trả các chỗ đã quá hạn 48 giờ mà chưa báo giá (status sent_to_supplier → no_response). */
   releaseExpiredRfqSlots(nowIso: string): Promise<RfqMatch[]>;
+  /** Chỗ đang giữ, chưa báo giá, hạn trước `dueBeforeIso` (để nhắc trước 12 giờ). */
+  listHeldRfqSlotsDueBefore(dueBeforeIso: string): Promise<RfqMatch[]>;
   /** Lần giữ chỗ của một nhà cung cấp từ mốc `sinceIso` (đếm lượt tháng, kể cả lượt được hoàn). */
   listSupplierSlotClaims(supplierId: string, sinceIso: string): Promise<Pick<RfqMatch, "id" | "rfq_id" | "supplier_id" | "slot_claimed_at" | "slot_refunded_at">[]>;
   /** Atomic publication of exactly the reviewed draft revision, immutable snapshot + mail outbox. */

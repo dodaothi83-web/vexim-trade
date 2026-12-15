@@ -36,8 +36,9 @@ export async function submitSupplierQuoteAction(_prev: SupplierQuoteState, fd: F
     });
   } catch (error) {
     const key = error instanceof Error ? error.message : "";
-    if (key !== "notFound" && key !== "closed") console.error("[supplier-portal] quote not saved", error);
-    return { error: key === "notFound" || key === "closed" ? errors[key] : errors.unknown, values: keep(fd) };
+    const known = key === "notFound" || key === "closed" || key === "expired";
+    if (!known) console.error("[supplier-portal] quote not saved", error);
+    return { error: known ? errors[key] : errors.unknown, values: keep(fd) };
   }
   // Direct RFQs publish the supplier's own snapshot immediately. Email is an independent
   // alert queued in the same publication transaction: an email failure cannot hide it.

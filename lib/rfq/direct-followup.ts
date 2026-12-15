@@ -62,7 +62,7 @@ function followable(rfq: Rfq, match: RfqMatch): boolean {
 
 /** One durable row per RFQ + stage reserves the send before talking to the mail
  * provider. Buyer notices use `buyer_status_update`, which has a unique index. */
-async function sendOnce(store: DataStore, input: {
+export async function sendRfqNoticeOnce(store: DataStore, input: {
   rfq: Rfq; match: RfqMatch; kind: EmailMessage["kind"]; stage: string; direction: "buyer" | "supplier";
   to: string; mail: Mail; history?: EmailMessage[];
 }): Promise<"sent" | "already" | "failed"> {
@@ -109,7 +109,7 @@ export async function notifyBuyerDirectMatch(store: DataStore, rfq: Rfq, match: 
   const buyer = await store.getBuyer(rfq.buyer_id).catch(() => null);
   const to = buyer?.email?.trim();
   if (!to) return "skipped";
-  return sendOnce(store, { rfq, match, kind: "buyer_status_update", stage: `direct_${kind}:${match.id}`,
+  return sendRfqNoticeOnce(store, { rfq, match, kind: "buyer_status_update", stage: `direct_${kind}:${match.id}`,
     direction: "buyer", to, mail: buildDirectBuyerNotice(kind, rfq), history });
 }
 
@@ -117,7 +117,7 @@ async function remindSupplier(store: DataStore, rfq: Rfq, match: RfqMatch, histo
   // Same recipient rule as the invitation: the active portal account, never a legacy address.
   const account = await store.getUserBySupplierId(match.supplier_id);
   if (!account?.is_active || account.role !== "supplier" || account.supplier_id !== match.supplier_id) return "skipped";
-  return sendOnce(store, { rfq, match, kind: "rfq_followup", stage: `direct_due:${match.id}`,
+  return sendRfqNoticeOnce(store, { rfq, match, kind: "rfq_followup", stage: `direct_due:${match.id}`,
     direction: "supplier", to: account.email.trim(), mail: buildDirectSupplierReminder(rfq, match.id), history });
 }
 
@@ -134,7 +134,7 @@ async function resendFailedInvite(store: DataStore, rfq: Rfq, match: RfqMatch, h
   if (!supplier || !account?.is_active || account.role !== "supplier" || account.supplier_id !== match.supplier_id) return "skipped";
   const mail = buildRfqSupplierEmail({ rfq, supplier, deadline: new Date(match.response_due_at!),
     portalUrl: `${SITE_URL}/supplier/portal/rfqs/${encodeURIComponent(match.id)}` });
-  return sendOnce(store, { rfq, match, kind: "rfq_outreach", stage, direction: "supplier",
+  return sendRfqNoticeOnce(store, { rfq, match, kind: "rfq_outreach", stage, direction: "supplier",
     to: account.email.trim(), mail, history });
 }
 
