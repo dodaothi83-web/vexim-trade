@@ -18,6 +18,8 @@ export function canReadRfqThread(rfq: Rfq, match: RfqMatch): boolean {
  * RFQ đã chốt, bị từ chối hay spam thì không.
  */
 export function canSupplierChatAboutRfq(rfq: Rfq, match: RfqMatch): boolean {
+  // RFQ chung theo chính sách mở: nhắn được khi đang giữ chỗ (hoặc đã được chọn), không cần liên hệ.
+  if (isOpenRfq(rfq)) return openSlotActive(rfq, match) && (match.status === "selected" || !["won", "lost", "spam"].includes(rfq.status));
   return rfqChannel(rfq) === "direct" && canReadRfqThread(rfq, match) &&
     !["proposed", "declined", "not_selected"].includes(match.status) &&
     !["won", "lost", "spam"].includes(rfq.status);

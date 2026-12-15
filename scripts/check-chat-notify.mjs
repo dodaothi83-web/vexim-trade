@@ -62,7 +62,7 @@ const notify = load('../lib/chat/notify.ts', {
   './core': core,
   './translate': { translateChatMessage: async () => null }, './translate-core': translateCore, '@/lib/public/supplier-activity': { SHOW_SUPPLIER_ACTIVITY_TO_BUYERS: false }, 
   './presence': load('../lib/chat/presence.ts', {}),
-  './service': { buyerLabel: async () => 'Acme GmbH', supplierName: (s) => s.display_name },
+  './service': { buyerLabel: async () => 'Acme GmbH', supplierSideBuyerLabel: async () => 'Acme GmbH', supplierName: (s) => s.display_name },
   './support': { deskInbox: () => 'hello@veximtrade.com' },
 });
 const chat = (id, extra) => ({ id, buyer_email: 'buyer@acme.de', supplier_id: 's1', product_name: 'Cashew W320', last_message_preview: 'Price for 1 container? <b>',

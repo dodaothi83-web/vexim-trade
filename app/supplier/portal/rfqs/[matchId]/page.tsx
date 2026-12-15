@@ -67,10 +67,14 @@ export default async function SupplierOfferPage({ params, searchParams }: {
   // RFQ trực tiếp có đồng ý chia sẻ liên hệ: hỏi đáp với người mua đi qua Tin nhắn. Có sẵn cuộc
   // trò chuyện với người mua này thì mở lại đúng cuộc đó.
   const readable = !sourcing && canReadRfqThread(rfq, match);
-  const buyerChat = readable ? await (async () => {
+  const openChat = !!item.openSlot && canSupplierChatAboutRfq(rfq, match);
+  const buyerChat = readable || openChat ? await (async () => {
     const buyer = rfq.buyer_id ? await store.getBuyer(rfq.buyer_id).catch(() => null) : null;
-    const email = buyer?.email?.trim().toLowerCase() || item.buyerContact?.email?.trim().toLowerCase() || "";
-    return email ? await store.findChatConversation(email, supplier.id).catch(() => null) : null;
+    const snapshot = (rfq.specs as Record<string, unknown> | null)?.buyer_contact as { email?: unknown } | undefined;
+    const email = buyer?.email?.trim().toLowerCase() || item.buyerContact?.email?.trim().toLowerCase()
+      || (openChat && typeof snapshot?.email === "string" ? snapshot.email.trim().toLowerCase() : "");
+    // RFQ chung: chỉ cuộc riêng của RFQ này (cuộc chung hiện tên công ty người mua).
+    return email ? await store.findChatConversation(email, supplier.id, item.openSlot ? rfq.id : null).catch(() => null) : null;
   })() : null;
   // RFQ chung theo chính sách mở: không có bàn Vexim; người mua nhắn trực tiếp qua Tin nhắn.
   const slot = item.openSlot;
@@ -164,7 +168,11 @@ export default async function SupplierOfferPage({ params, searchParams }: {
         {slot ? <div className="flex items-start gap-3 rounded-2xl border border-ink-200 bg-white p-5 text-[13px] leading-6 text-ink-700 shadow-sm">
           <MessageCircle className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" aria-hidden="true" />
           <div><h2 className="font-bold text-ink-900">{copy.slot.howTitle}</h2><p className="mt-1">{copy.slot.how}</p></div>
-        </div> : sourcing ? <>
+        </div> : null}
+        {slot && (openChat || buyerChat) && <RfqChatStart matchId={match.id} canStart={openChat} action={supplierRfqChatAction}
+          labels={{ ...copy.chat, title: copy.slot.chatTitle, body: copy.slot.chatBody }}
+          conversationHref={buyerChat ? `/supplier/portal/messages?c=${encodeURIComponent(buyerChat.id)}` : null} />}
+        {slot ? null : sourcing ? <>
           {deskReadable ? <RfqMediatedThread rfqId={rfq.id} matchId={match.id} side="supplier" messages={deskMessages}
             lastVisibleAt={deskMessages.at(-1)?.created_at ?? null} canPost={canUseMediatedDesk(rfq, match)} locale={locale}
             sendAction={supplierVeximMessageAction} markRead={supplierVeximReadAction.bind(null, match.id)} />

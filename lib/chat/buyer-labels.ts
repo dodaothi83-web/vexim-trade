@@ -15,6 +15,7 @@ export const BUYER_CHAT_LABELS: Record<"en" | "vi", ChatLabels> = {
     newConversation: "New conversation", newMessages: "New messages", productUnavailable: "This product cannot receive messages right now.",
     followUp: "No reply from this supplier yet. Vexim is contacting them for you, and you will get an email when they answer.",
     followUpAction: "Need it sooner? Send a sourcing request",
+    contactBlocked: "Remove the email, phone number or website. Use Share contact on the quote when you want this supplier to reach you.",
     translated: "Translated automatically", seeOriginal: "See original", seeTranslation: "See translation",
   },
   vi: {
@@ -30,6 +31,7 @@ export const BUYER_CHAT_LABELS: Record<"en" | "vi", ChatLabels> = {
     newConversation: "Cuộc trò chuyện mới", newMessages: "Tin nhắn mới", productUnavailable: "Sản phẩm này hiện chưa nhận tin nhắn.",
     followUp: "Nhà cung cấp chưa trả lời. Vexim đang liên hệ họ giúp bạn, bạn sẽ nhận email khi họ trả lời.",
     followUpAction: "Cần sớm hơn? Gửi yêu cầu tìm nguồn",
+    contactBlocked: "Hãy bỏ email, số điện thoại hoặc website. Bấm Chia sẻ liên hệ trên báo giá khi bạn muốn nhà cung cấp liên hệ.",
     translated: "Đã dịch tự động", seeOriginal: "Xem bản gốc", seeTranslation: "Xem bản dịch",
   },
 };

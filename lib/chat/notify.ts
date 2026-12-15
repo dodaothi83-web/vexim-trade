@@ -12,7 +12,7 @@ import type { ChatConversation, ChatSender, SupportConversation } from "@/lib/ty
 import { chatPreview, notificationDue, unansweredEscalationDue, type NotifyKind } from "./core";
 import { messageTextFor } from "./translate-core";
 import { isOnline, presenceKey, readPresence } from "./presence";
-import { buyerLabel, supplierName } from "./service";
+import { buyerLabel, supplierName, supplierSideBuyerLabel } from "./service";
 import { deskInbox } from "./support";
 
 /**
@@ -119,7 +119,7 @@ export async function runChatNotifications(store: DataStore, nowMs = Date.now())
       const portal = users.filter((u) => u.is_active && u.role === "supplier" && u.supplier_id === d.chat!.supplier_id).map((u) => u.email.trim().toLowerCase());
       to = [...new Set(portal.length ? portal : supplier?.email ? [supplier.email.trim().toLowerCase()] : [])].filter(Boolean);
       key = `supplier:${d.chat.supplier_id}`;
-      entry = { from: await buyerLabel(store, d.chat.buyer_email), product: d.chat.product_name, preview: await previewFor(store, d.chat, "supplier"),
+      entry = { from: await supplierSideBuyerLabel(store, d.chat), product: d.chat.product_name, preview: await previewFor(store, d.chat, "supplier"),
         href: `${notificationOrigin()}/supplier/portal/messages?c=${encodeURIComponent(d.id)}`, kind: d.kind };
     } else if (d.audience === "staff" && d.support) {
       const assignee = d.support.assigned_to ? users.find((u) => u.id === d.support!.assigned_to) : null;

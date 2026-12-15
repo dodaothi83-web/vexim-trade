@@ -469,7 +469,7 @@ async function submitRfqChecked(input: SubmitRfqInput): Promise<SubmitRfqResult>
         company: raw.company, contact_name: raw.contact_name, email: session.email,
         phone: raw.phone ?? null, country: raw.country ?? null, website: web,
         business_type: raw.business_type ?? null,
-      }, new Date().toISOString(), "rfq_form", !direct),
+      }, new Date().toISOString(), "rfq_form", direct ? false : "open"),
     },
     quantity: raw.quantity ?? null,
     unit: raw.unit ?? null,

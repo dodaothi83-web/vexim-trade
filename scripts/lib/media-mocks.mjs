@@ -32,10 +32,21 @@ export const mediaCdn = {
 };
 export const revalidatePublic = { PUBLIC_CATALOG_TAG: 'public-catalog', revalidatePublicCatalog() {}, revalidateProductEdit() {} };
 
+// Chat gắn RFQ chung (lib/chat/service.ts): quy tắc liên hệ thật, nhãn ẩn danh và bộ lọc liên hệ.
+export const buyerContact = load('../../lib/rfq/buyer-contact.ts');
+export const rfqBoard = { boardBuyerLabel: (type, country) => country ? `Người mua tại ${country}` : 'Người mua' };
+export const productSelection = { withoutDirectContacts: (v) => String(v)
+  .replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi, '[contact via Vexim]')
+  .replace(/(?:https?:\/\/|www\.)[^\s<>]+|\b[a-z\d-]+(?:\.[a-z\d-]+)*\.(?:com|vn|net|org|co|io|biz)(?:\/[^\s<>]*)?/gi, '[contact via Vexim]')
+  .replace(/(?:\+?\d[\s().-]?){9,15}\d/g, '[contact via Vexim]') };
+
 /** Gộp vào bảng mock: `{ ...mediaMocks, ...mocks }`. */
 export const mediaMocks = {
   '@/lib/media/public-url': publicUrl,
   '@/lib/media/public-image-path': publicImagePath,
   '@/lib/media/cdn': mediaCdn,
   '@/lib/public/revalidate-public': revalidatePublic,
+  '@/lib/rfq/buyer-contact': buyerContact,
+  '@/lib/rfq/board': rfqBoard,
+  '@/lib/public/product-selection': productSelection,
 };

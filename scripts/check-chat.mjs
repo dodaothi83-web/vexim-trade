@@ -36,9 +36,12 @@ function load(file, mocks) {
   return module.exports;
 }
 const conversations = [], messages = [], sent = [];
+const rfqs = { 'r-open': { id: 'r-open', status: 'matching', destination_country: 'DE', specs: { buyer_contact_policy_version: 'rfq_open_v1', buyer_contact_shares: [] } } };
 let seq = 0;
 const store = {
-  findChatConversation: async (email, sid) => conversations.find((c) => c.buyer_email === email && c.supplier_id === sid) ?? null,
+  findChatConversation: async (email, sid, rfqId) => conversations.find((c) => c.buyer_email === email && c.supplier_id === sid && (c.rfq_id ?? null) === (rfqId ?? null)) ?? null,
+  getRfq: async (id) => rfqs[id] ?? null,
+  getRfqBoardPostByRfq: async (id) => id === 'r-open' ? { buyer_label: 'Nhà nhập khẩu tại Đức' } : null,
   getChatConversation: async (id) => conversations.find((c) => c.id === id) ?? null,
   createChatConversation: async (input) => { const c = { ...input, id: `00000000-0000-4000-8000-${String(++seq).padStart(12, '0')}`, created_at: new Date().toISOString(), last_message_at: null, last_sender: null, buyer_last_read_at: null, supplier_last_read_at: null, buyer_notified_at: null, supplier_notified_at: null }; conversations.push(c); return c; },
   updateChatConversation: async (id, patch) => Object.assign(conversations.find((c) => c.id === id), patch),
@@ -169,4 +172,25 @@ assert.match(read('components/supplier-sidebar.tsx'), /\/supplier\/portal\/messa
 const migration = read('supabase/migrations/20261110_supplier_chat.sql');
 assert.match(migration, /chat_conversations_pair_key/);
 assert.match(migration, /revoke all on table public\.chat_messages from public, anon, authenticated/);
+// RFQ chung (chính sách mở): cuộc riêng cho từng RFQ, người mua ẩn danh, chặn liên hệ hai chiều tới khi chia sẻ.
+const openChat = await chat.openBuyerRfqConversation({ store, buyerEmail: 'buyer@acme.de', supplierId: 's1', rfqId: 'r-open', label: 'RFQ-9 · Cashew' });
+assert.notEqual(openChat.id, conversations[0].id, 'Không dùng cuộc chung có tên công ty người mua');
+assert.equal(openChat.rfq_id, 'r-open');
+assert.equal((await chat.openBuyerRfqConversation({ store, buyerEmail: 'BUYER@acme.de', supplierId: 's1', rfqId: 'r-open', label: 'x' })).id, openChat.id, 'Bấm lại mở đúng cuộc RFQ');
+const anon = (await chat.conversationViews(store, [openChat], 'supplier'))[0];
+assert.equal(anon.counterpart, 'Nhà nhập khẩu tại Đức', 'NCC chỉ thấy nhãn ẩn danh của bài đăng');
+assert.doesNotMatch(JSON.stringify(anon), /Acme|acme\.de/);
+assert.equal(await chat.supplierSideBuyerLabel(store, openChat), 'Nhà nhập khẩu tại Đức', 'Email báo tin cũng ẩn danh');
+for (const [sender, body] of [['buyer', 'Mail me at buyer@acme.de'], ['supplier', 'Call +84 912 345 678'], ['supplier', 'See www.mekong.vn']]) {
+  await assert.rejects(chat.postMessage({ store, conversation: openChat, sender, senderEmail: 'x@y.z', body }), /contact/, `Chặn liên hệ (${sender})`);
+}
+await chat.postMessage({ store, conversation: openChat, sender: 'supplier', senderEmail: 'owner@mekong.vn', body: 'Which grade do you need?' });
+const fromSupplier = await chat.startSupplierRfqConversation({ store, supplierId: 's1', supplierEmail: 'owner@mekong.vn', buyerEmail: 'buyer@acme.de', label: 'RFQ-9', body: 'W320 or W240?', rfqId: 'r-open' });
+assert.equal(fromSupplier.id, openChat.id, 'NCC hỏi từ trang RFQ vào đúng cuộc RFQ');
+rfqs['r-open'].specs.buyer_contact_shares = [{ supplier_id: 's1', at: '2026-12-20T00:00:00Z', by: 'buyer' }];
+assert.equal((await chat.conversationViews(store, [openChat], 'supplier'))[0].counterpart, 'Acme GmbH', 'Đã chia sẻ: hiện tên công ty');
+await chat.postMessage({ store, conversation: openChat, sender: 'buyer', senderEmail: 'buyer@acme.de', body: 'Mail me at buyer@acme.de' });
+assert.equal(await chat.rfqChatPrivacy(store, { rfq_id: 'missing', supplier_id: 's1' }).then((p) => p?.label), 'Người mua ẩn danh', 'Không đọc được RFQ: vẫn ẩn danh');
+assert.equal(await chat.rfqChatPrivacy(store, { rfq_id: null, supplier_id: 's1' }), null);
+
 console.log('✅ Chat: body/limits/unread/notify rules, one thread per buyer-supplier, scoped access, no buyer email to supplier, API guards, migration.');

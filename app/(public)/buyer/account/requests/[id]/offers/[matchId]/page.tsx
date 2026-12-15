@@ -6,19 +6,26 @@ import { RfqSupplierChatButton } from "@/components/rfq-supplier-chat-button";
 import { getLocale } from "@/lib/i18n/server";
 import { buyerOfferAccess } from "@/lib/rfq/portal-access";
 import { lastPublishedQuote } from "@/lib/rfq/portal-core";
-import { quotePortalCopy } from "@/lib/rfq/portal-copy";
+import { quotePortalCopy, type RfqPortalCopy } from "@/lib/rfq/portal-copy";
 import { rfqChannel } from "@/lib/rfq/channel";
 import { rfqProductParts } from "@/lib/rfq/product-text";
 import type { RfqQuoteVersion } from "@/lib/types";
 import { buyerRfqReadAction } from "../actions";
+import { buyerOpenRfqAction } from "../../actions";
+import { contactSharedWith, isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
+import { openBuyerActions } from "@/lib/rfq/open-rules";
 import { buyerRfqChatHref } from "@/lib/rfq/chat-link";
 import { supplierChatAvailable } from "@/lib/chat/service";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Supplier quote | Vexim Trade", robots: { index: false, follow: false } };
 
-export default async function BuyerOfferPage({ params }: { params: Promise<{ id: string; matchId: string }> }) {
+export default async function BuyerOfferPage({ params, searchParams }: {
+  params: Promise<{ id: string; matchId: string }>;
+  searchParams: Promise<{ done?: string; error?: string }>;
+}) {
   const { id, matchId } = await params;
+  const { done, error } = await searchParams;
   const { store, rfq, match, supplier } = await buyerOfferAccess(id, matchId);
   const locale = await getLocale();
   const copy = quotePortalCopy[locale];
@@ -27,6 +34,15 @@ export default async function BuyerOfferPage({ params }: { params: Promise<{ id:
   const versions = await store.listRfqQuoteVersions([match.id]);
   const quote = lastPublishedQuote(versions, match);
   // Hỏi đáp với nhà cung cấp đi qua Tin nhắn (một kênh duy nhất); RFQ tìm nguồn thì qua Vexim.
+  // RFQ chung theo chính sách mở: người mua tự thao tác trên báo giá, không qua bàn Vexim.
+  const open = isOpenPolicyRfq(rfq);
+  const openActions = open ? openBuyerActions(rfq, match) : [];
+  const openShared = open && contactSharedWith(rfq.specs, match.supplier_id);
+  const openState = !open ? null : match.status === "selected" ? copy.open.selected
+    : match.slot_release_reason === "rejected" ? copy.open.rejected
+    : rfq.status === "won" ? copy.open.closedOther
+    : ["lost", "spam"].includes(rfq.status) ? copy.open.closed : null;
+  const doneText = open && (done === "shared" || done === "selected" || done === "rejected") ? copy.open.done[done] : null;
   const chatHref = !sourcing && supplier && await supplierChatAvailable(store, supplier.id) ? buyerRfqChatHref(supplier.id, rfq.code) : null;
   const markRead = buyerRfqReadAction.bind(null, rfq.id, match.id);
   const supplierName = supplier?.display_name ?? supplier?.trade_name ?? supplier?.name ?? (locale === "vi" ? "Nhà cung cấp" : "Supplier");
@@ -76,7 +92,9 @@ export default async function BuyerOfferPage({ params }: { params: Promise<{ id:
             <p className="mt-4 flex items-start gap-2 text-[12px] leading-5 text-ink-500"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{copy.quoteProtected}</p>
           </div> : <div className="px-5 py-6 sm:px-6"><p className="text-sm text-ink-700">{copy.noQuote}</p><p className="mt-2 text-[13px] leading-6 text-ink-600">{sourcing ? copy.sourcingOfferUnavailable : copy.pendingDirect}</p></div>}
         </section>
-        {sourcing && <Link href={`${requestUrl}#vexim-conversation`} className="block rounded-xl border border-brand-200 bg-brand-50 p-4 text-[13px] font-semibold leading-6 text-brand-900 hover:border-brand-400">
+        {open && <OpenQuoteActions rfqId={rfq.id} matchId={match.id} actions={openActions} shared={openShared} state={openState}
+          done={doneText} error={error ? copy.open.error : null} copy={copy.open} />}
+        {sourcing && !open && <Link href={`${requestUrl}#vexim-conversation`} className="block rounded-xl border border-brand-200 bg-brand-50 p-4 text-[13px] font-semibold leading-6 text-brand-900 hover:border-brand-400">
           {locale === "vi" ? "Trao đổi về tất cả báo giá trong nhóm này với Vexim. Nhà cung cấp không đọc được các tin nhắn này." : "Discuss all quotes in this group with Vexim. Suppliers cannot read these messages."} <ArrowRight className="inline h-4 w-4" aria-hidden="true" />
         </Link>}
         {chatHref && <section aria-labelledby="supplier-chat-title" data-testid="buyer-rfq-chat" className="flex flex-col gap-4 rounded-2xl border border-ink-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:p-6">
@@ -107,4 +125,44 @@ export default async function BuyerOfferPage({ params }: { params: Promise<{ id:
       </aside>
     </div>
   </div>;
+}
+
+type OpenCopy = RfqPortalCopy["open"];
+
+/** Khung thao tác của người mua trên một báo giá RFQ chung; mọi nút là form gửi lên máy chủ. */
+function OpenQuoteActions({ rfqId, matchId, actions, shared, state, done, error, copy }: {
+  rfqId: string; matchId: string; actions: ReturnType<typeof openBuyerActions>; shared: boolean;
+  state: string | null; done: string | null; error: string | null; copy: OpenCopy;
+}) {
+  const hidden = <><input type="hidden" name="rfq_id" value={rfqId} /><input type="hidden" name="match_id" value={matchId} /></>;
+  return <section aria-labelledby="open-actions-title" data-testid="buyer-open-actions" className="rounded-2xl border border-ink-200 bg-white p-5 shadow-sm sm:p-6">
+    {done && <p role="status" className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-[13px] font-semibold text-emerald-900">{done}</p>}
+    {error && <p role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[13px] font-semibold text-rose-800">{error}</p>}
+    <div className="flex items-start gap-3">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700"><MessageCircle className="h-5 w-5" aria-hidden="true" /></span>
+      <div className="min-w-0">
+        <h2 id="open-actions-title" className="text-[15px] font-bold text-ink-900">{copy.title}</h2>
+        <p className="mt-1 text-[13px] leading-5 text-ink-600">{state ?? (shared ? copy.shared : copy.body)}</p>
+      </div>
+    </div>
+    {actions.length > 0 && <div className="mt-4 flex flex-col gap-3 border-t border-ink-100 pt-4">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        {actions.includes("message") && <form action={buyerOpenRfqAction}>{hidden}<input type="hidden" name="op" value="message" />
+          <button type="submit" className="btn btn-primary min-h-11 w-full justify-center sm:w-auto"><MessageCircle className="h-4 w-4" aria-hidden="true" />{copy.message}</button></form>}
+        {actions.includes("share") && <form action={buyerOpenRfqAction}>{hidden}<input type="hidden" name="op" value="share" />
+          <button type="submit" className="btn btn-secondary min-h-11 w-full justify-center sm:w-auto"><ShieldCheck className="h-4 w-4" aria-hidden="true" />{copy.share}</button></form>}
+      </div>
+      {actions.includes("share") && <p className="text-[12px] leading-5 text-ink-500">{copy.shareHint}</p>}
+      {actions.includes("select") && <details className="rounded-xl border border-brand-200 bg-brand-50/50 px-4 py-3">
+        <summary className="cursor-pointer text-[13.5px] font-bold text-brand-800">{copy.select}</summary>
+        <p className="mt-2 text-[13px] leading-5 text-ink-700">{copy.selectConfirm}</p>
+        <form action={buyerOpenRfqAction} className="mt-3">{hidden}<input type="hidden" name="op" value="select" />
+          <button type="submit" className="btn btn-primary min-h-11 w-full justify-center sm:w-auto">{copy.selectSubmit}</button></form>
+      </details>}
+      {actions.includes("reject") && <form action={buyerOpenRfqAction} className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">{hidden}<input type="hidden" name="op" value="reject" />
+        <button type="submit" className="min-h-10 self-start text-[13px] font-semibold text-ink-600 underline-offset-2 hover:text-ink-900 hover:underline">{copy.reject}</button>
+        <span className="text-[12px] leading-5 text-ink-500">{copy.rejectHint}</span></form>}
+      {actions.includes("message") && <p className="text-[12px] leading-5 text-ink-500">{copy.chatPrivacy}</p>}
+    </div>}
+  </section>;
 }

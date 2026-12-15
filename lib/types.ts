@@ -2051,6 +2051,11 @@ export interface ChatConversation {
   /** Nhân viên đã liên hệ nhà cung cấp cho lần chuyển gần nhất. */
   unanswered_handled_at?: string | null;
   unanswered_handled_by?: string | null;
+  /**
+   * RFQ chung (chính sách mở) mà cuộc trò chuyện được mở từ đó. Khi người mua chưa chia sẻ liên hệ
+   * với nhà cung cấp này, nhà cung cấp chỉ thấy nhãn ẩn danh và tin có liên hệ bị chặn hai chiều.
+   */
+  rfq_id?: string | null;
   created_at: string;
 }
 

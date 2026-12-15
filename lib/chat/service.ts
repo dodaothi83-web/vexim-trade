@@ -14,6 +14,9 @@ import { chatPreview, chatRateLimited, cleanChatBody, hasUnread, tooManyNewConve
 import { attachmentsByMessage, readyAttachmentsFor, type ChatAttachmentView } from "./attachments";
 import { attachmentsPreview, chatFileExpiresAt } from "./attachments-core";
 import { SHOW_SUPPLIER_ACTIVITY_TO_BUYERS } from "@/lib/public/supplier-activity";
+import { withoutDirectContacts } from "@/lib/public/product-selection";
+import { contactSharedWith, isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
+import { boardBuyerLabel } from "@/lib/rfq/board";
 
 /**
  * Chat người mua ↔ nhà cung cấp. Thay luồng email trực tiếp của "Ask supplier": cuộc trò
@@ -22,7 +25,28 @@ import { SHOW_SUPPLIER_ACTIVITY_TO_BUYERS } from "@/lib/public/supplier-activity
  */
 
 export class ChatError extends Error {
-  constructor(public code: "not_found" | "forbidden" | "empty" | "too_long" | "rate_limited" | "product_unavailable" | "supplier_unavailable") { super(code); }
+  constructor(public code: "not_found" | "forbidden" | "empty" | "too_long" | "rate_limited" | "product_unavailable" | "supplier_unavailable" | "contact") { super(code); }
+}
+
+/**
+ * Cuộc mở từ RFQ chung (chính sách mở) mà người mua chưa chia sẻ liên hệ với nhà cung cấp này:
+ * trả nhãn ẩn danh cho phía nhà cung cấp. Không đọc được RFQ thì vẫn coi là riêng tư (đóng an toàn).
+ * Cuộc không gắn RFQ, RFQ theo luồng cũ, hoặc đã chia sẻ liên hệ: null (giữ cách hiện tên như trước).
+ */
+export async function rfqChatPrivacy(store: DataStore, c: Pick<ChatConversation, "rfq_id" | "supplier_id">): Promise<{ label: string } | null> {
+  if (!c.rfq_id) return null;
+  const rfq = await store.getRfq(c.rfq_id).catch(() => null);
+  if (rfq && (!isOpenPolicyRfq(rfq) || contactSharedWith(rfq.specs, c.supplier_id))) return null;
+  const post = rfq ? await store.getRfqBoardPostByRfq(rfq.id).catch(() => null) : null;
+  const contact = ((rfq?.specs as Record<string, unknown> | undefined)?.buyer_contact ?? {}) as Record<string, unknown>;
+  const label = post?.buyer_label?.trim() || (rfq ? boardBuyerLabel(typeof contact.business_type === "string" ? contact.business_type : null, rfq.destination_country) : "");
+  return { label: label && label !== "Người mua" ? label : "Người mua ẩn danh" };
+}
+
+/** Tên người mua phía nhà cung cấp thấy trong cuộc này (danh sách, khung chat, email báo tin). */
+export async function supplierSideBuyerLabel(store: DataStore, c: Pick<ChatConversation, "rfq_id" | "supplier_id" | "buyer_email">): Promise<string> {
+  const hidden = await rfqChatPrivacy(store, c);
+  return hidden ? hidden.label : buyerLabel(store, c.buyer_email);
 }
 
 export interface ChatConversationView {
@@ -107,6 +131,8 @@ export function forgetChatLabels(): void { supplierLabels.clear(); buyerLabels.c
 
 async function counterpartOf(store: DataStore, c: ChatConversation, side: ChatSender): Promise<Counterpart> {
   if (side === "supplier") {
+    // Cuộc gắn RFQ: nhãn đổi khi người mua chia sẻ liên hệ, nên không dùng bộ nhớ theo email.
+    if (c.rfq_id) return { name: await supplierSideBuyerLabel(store, c), href: null };
     const name = await remember(buyerLabels, c.buyer_email.trim().toLowerCase(), () => buyerLabel(store, c.buyer_email), (v) => v !== "Người mua");
     return { name, href: null };
   }
@@ -265,16 +291,31 @@ export async function startSupplierConversation(input: { store: DataStore; buyer
  * mua chọn đích danh nhà cung cấp này và đồng ý chia sẻ liên hệ) kiểm ở nơi gọi; cuộc chat chỉ
  * hiện tên công ty người mua cho nhà cung cấp, không thêm thông tin liên hệ nào.
  */
-export async function startSupplierRfqConversation(input: { store: DataStore; supplierId: string; supplierEmail: string; buyerEmail: string; label: string; body: string }): Promise<ChatConversation> {
+export async function startSupplierRfqConversation(input: { store: DataStore; supplierId: string; supplierEmail: string; buyerEmail: string; label: string; body: string; rfqId?: string | null }): Promise<ChatConversation> {
   const checked = cleanChatBody(input.body);
   if (!checked.ok) throw new ChatError(checked.error);
   const buyerEmail = input.buyerEmail.trim().toLowerCase();
-  const existing = await input.store.findChatConversation(buyerEmail, input.supplierId);
+  // RFQ chung: cuộc riêng của RFQ này, để cuộc chung (có tên công ty người mua) không lộ danh tính.
+  const existing = await input.store.findChatConversation(buyerEmail, input.supplierId, input.rfqId ?? null);
   const conversation = existing ?? await input.store.createChatConversation({
     buyer_email: buyerEmail, supplier_id: input.supplierId, product_id: null, product_name: input.label.slice(0, 200) || null,
+    ...(input.rfqId ? { rfq_id: input.rfqId } : {}),
   });
   await postMessage({ store: input.store, conversation, sender: "supplier", senderEmail: input.supplierEmail, body: checked.body });
   return conversation;
+}
+
+/**
+ * Người mua bấm "Nhắn tin" trên một báo giá của RFQ chung: mở cuộc riêng của RFQ này với nhà cung cấp
+ * (chưa có thì tạo). Nhà cung cấp thấy nhãn ẩn danh cho tới khi người mua chia sẻ liên hệ; cuộc chung
+ * sẵn có giữa hai bên không được dùng, vì ở đó nhà cung cấp thấy tên công ty. Không gửi tin đầu: người mua viết trong khung chat. Quyền (RFQ của người mua, báo giá đã
+ * công bố) kiểm ở nơi gọi.
+ */
+export async function openBuyerRfqConversation(input: { store: DataStore; buyerEmail: string; supplierId: string; rfqId: string; label: string }): Promise<ChatConversation> {
+  const buyerEmail = input.buyerEmail.trim().toLowerCase();
+  return await input.store.findChatConversation(buyerEmail, input.supplierId, input.rfqId) ?? await input.store.createChatConversation({
+    buyer_email: buyerEmail, supplier_id: input.supplierId, product_id: null, product_name: input.label.slice(0, 200) || null, rfq_id: input.rfqId,
+  });
 }
 
 export async function existingConversationForSupplier(store: DataStore, buyerEmail: string, supplierId: string): Promise<string | null> {
@@ -331,6 +372,8 @@ export async function postMessage(input: {
   const checked = cleanChatBody(input.body);
   if (!checked.ok && !(checked.error === "empty" && files.length)) throw new ChatError(checked.error);
   const body = checked.ok ? checked.body : "";
+  // RFQ chung khi người mua chưa chia sẻ liên hệ: không bên nào gửi email, điện thoại hay website.
+  if (body && withoutDirectContacts(body) !== body && await rfqChatPrivacy(store, conversation)) throw new ChatError("contact");
   const recent = await store.listChatMessages(conversation.id, 60);
   if (chatRateLimited(recent, sender)) throw new ChatError("rate_limited");
   // Dịch trước khi lưu để bên nhận tải tin lần đầu đã có bản dịch. Lỗi dịch không chặn việc gửi.
