@@ -2005,6 +2005,8 @@ export interface SourcingRequest {
   buyer_contact_consent_at?: string | null;
   /** Only details supplied by the buyer when sending this request; no CRM notes. */
   buyer_contact?: import("@/lib/rfq/buyer-contact").RfqBuyerContact | null;
+  /** Người mua đồng ý đăng ẩn danh lên bảng Yêu cầu mua hàng. Null = không đồng ý hoặc yêu cầu cũ. */
+  board_opt_in_at?: string | null;
   status: SourcingStatus;
   assigned_to: string | null;
   internal_note: string | null;

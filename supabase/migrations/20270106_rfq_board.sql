@@ -66,6 +66,9 @@ create table if not exists public.rfq_board_digests (
   primary key (supplier_id, digest_date)
 );
 
+-- Hộp "Yêu cầu tìm nguồn" cũng hỏi đồng ý đăng bảng; giữ lại để mang sang RFQ khi nhân viên bắt đầu ghép.
+alter table public.sourcing_requests add column if not exists board_opt_in_at timestamptz;
+
 alter table public.rfq_board_posts enable row level security;
 alter table public.rfq_board_responses enable row level security;
 alter table public.supplier_board_follows enable row level security;

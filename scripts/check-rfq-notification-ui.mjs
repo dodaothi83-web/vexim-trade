@@ -33,6 +33,7 @@ const common = {
 const { SupplierSidebar } = load('components/supplier-sidebar.tsx', { ...common,
   '@/app/auth-actions': { logoutAction: async () => {} }, '@/components/ui': { cx: (...v) => v.filter(Boolean).join(' ') },
   '@/components/brand-logo': { Logo: () => null },
+  '@/lib/supplier-portal/board-seen': { BOARD_SEEN_EVENT: 'vexim:board-seen', countUnseen: () => 0, readBoardSeen: () => 0 },
 });
 const { SupplierTopbar } = load('components/supplier-topbar.tsx', { ...common,
   '@/lib/i18n/format': loadFormat(), '@/components/locale-switch': { LocaleSwitch: () => null },

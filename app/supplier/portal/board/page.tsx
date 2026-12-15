@@ -11,6 +11,7 @@ import { getPortalMessages } from "@/lib/i18n/server";
 import { fill } from "@/lib/i18n/format";
 import type { BoardMessages } from "@/lib/i18n/portal/board";
 import type { RfqBoardResponse } from "@/lib/types";
+import { MarkBoardSeen } from "./mark-seen";
 import { askBoardQuestionAction, saveBoardFollowsAction, sendBoardInterestAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -79,6 +80,7 @@ export default async function SupplierBoardPage({ searchParams }: {
     className={`shrink-0 rounded-full border px-3 py-1.5 text-[12.5px] font-semibold ${cat === value ? "border-brand-700 bg-brand-700 text-white" : "border-ink-200 bg-white text-ink-700 hover:border-brand-300"}`}>{label}</Link>;
 
   return <div className="space-y-4">
+    <MarkBoardSeen />
     <PageHeader title={copy.title} sub={copy.sub} />
 
     {notice && <div role="status" className={`rounded-xl border p-3 text-sm ${notice === "closed" || notice === "invalid" ? "border-amber-200 bg-amber-50 text-amber-900" : "border-emerald-200 bg-emerald-50 text-emerald-900"}`}>{copy.notice[notice]}</div>}

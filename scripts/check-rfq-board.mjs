@@ -106,4 +106,38 @@ assert.match(sql, /where kind = 'interest'/i, "Một lượt quan tâm mỗi NCC
 const submit = read("lib/rfq/submit.ts");
 assert.match(submit, /!direct && raw\.board_opt_in === true/, "RFQ gửi thẳng không lưu đồng ý đăng bảng");
 
+// Hộp "Yêu cầu tìm nguồn": hỏi đồng ý đăng bảng, giữ khi chuyển thành RFQ, có lối sang form chi tiết
+const composer = read("components/sourcing-composer.tsx");
+assert.match(composer, /useState\(true\)/, "Ô đăng ẩn danh bật sẵn");
+assert.match(composer, /fd\.set\("board_opt_in", boardOptIn \? "yes" : "no"\)/);
+assert.match(composer, /RFQ_HANDOFF_KEY/, "Lối sang form chi tiết mang theo nội dung");
+assert.match(read("app/api/buyer/sourcing/route.ts"), /board_opt_in_at: form\.get\("board_opt_in"\) === "yes" \? now : null/);
+assert.match(read("lib/sourcing/to-rfq.ts"), /request\.board_opt_in_at \? \{ board_opt_in: true/);
+assert.match(sql, /alter table public\.sourcing_requests add column if not exists board_opt_in_at/);
+const handoff = load("lib/rfq/handoff.ts", {});
+assert.equal(handoff.readRfqHandoff(JSON.stringify({ text: " Cashew W320 ", savedAt: now }), now), "Cashew W320");
+assert.equal(handoff.readRfqHandoff(JSON.stringify({ text: "x", savedAt: now - 31 * 60_000 }), now), null, "Hết hạn sau 30 phút");
+assert.equal(handoff.readRfqHandoff("{bad", now), null);
+assert.match(read("app/(public)/rfq/rfq-form.tsx"), /if \(directForm\) return;[\s\S]{0,200}readRfqHandoff/, "Chỉ điền sẵn cho RFQ chung");
+
+// Cổng NCC: thẻ Tổng quan, số đếm trên menu (chỉ mốc giờ, không nội dung)
+const recent = await feed.recentBoardPostsForSupplier({
+  listRfqBoardPosts: async () => [
+    { id: "a", rfq_id: "r1", status: "published", category_slug: "cashew", published_at: "2026-12-14T00:00:00Z", expires_at: "2027-01-13T00:00:00Z" },
+    { id: "b", rfq_id: "r2", status: "published", category_slug: "coffee", published_at: "2026-12-14T00:00:00Z", expires_at: "2027-01-13T00:00:00Z" },
+    { id: "c", rfq_id: "r3", status: "published", category_slug: "cashew", published_at: "2026-12-13T00:00:00Z", expires_at: "2027-01-12T00:00:00Z" },
+    { id: "d", rfq_id: "missing", status: "published", category_slug: "cashew", published_at: "2026-12-13T00:00:00Z", expires_at: "2027-01-12T00:00:00Z" },
+  ],
+  listSupplierBoardFollows: async () => [],
+  listRfqBoardResponses: async () => [{ post_id: "c", kind: "interest" }],
+  getRfq: async (id) => id === "missing" ? null : { id, status: "matching" },
+}, { id: "s1", requested_category_slugs: ["cashew"] }, now);
+assert.deepEqual([...recent.map((p) => p.id)], ["a"], "Chỉ ngành theo dõi, chưa phản hồi, RFQ còn tồn tại");
+const summaryApi = read("app/api/supplier/board/summary/route.ts");
+assert.match(summaryApi, /portalApproved/);
+assert.match(summaryApi, /published: posts\.map\(\(p\) => p\.published_at\)/, "API số đếm chỉ trả mốc giờ");
+assert.match(read("components/supplier-sidebar.tsx"), /\/api\/supplier\/board\/summary/);
+assert.match(read("app/supplier/portal/page.tsx"), /recentBoardPostsForSupplier\(store, supplier/);
+assert.match(read("app/supplier/portal/board/page.tsx"), /<MarkBoardSeen \/>/);
+
 console.log("✅ RFQ board: chỉ RFQ chung có đồng ý, bản nháp ẩn danh, chặn lộ liên hệ, số lượng theo khoảng, thứ tự theo ngày đăng, quan tâm riêng tư, email 1 thư/ngày.");

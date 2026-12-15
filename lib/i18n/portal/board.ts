@@ -89,6 +89,12 @@ const en = {
     save: "Save alerts",
     on: "On",
   },
+  dashboard: {
+    title: "New buying requests in your categories",
+    sub: "Anonymous requests reviewed by Vexim. Send interest to be invited to quote.",
+    view: "View all",
+    more: "{count} more",
+  },
   order: {
     title: "Display order",
     text: "Posts are listed by date posted. Plans and verification do not change the order.",
@@ -183,6 +189,12 @@ const vi: BoardMessages = {
     none: "Thêm ngành hàng vào hồ sơ để nhận thông báo.",
     save: "Lưu thông báo",
     on: "Bật",
+  },
+  dashboard: {
+    title: "Yêu cầu mua hàng mới trong ngành của bạn",
+    sub: "Yêu cầu ẩn danh do Vexim duyệt. Gửi quan tâm để được mời báo giá.",
+    view: "Xem tất cả",
+    more: "Còn {count} yêu cầu khác",
   },
   order: {
     title: "Thứ tự hiển thị",
