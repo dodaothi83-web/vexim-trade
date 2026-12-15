@@ -146,3 +146,11 @@ assert.match(read("components/public-header-controls.tsx"), /href: isVi \? "\/bu
 assert.match(read("app/sitemap.ts"), /\/buying-requests`/);
 
 console.log("✅ RFQ board: chỉ RFQ chung có đồng ý, bản nháp ẩn danh, chặn lộ liên hệ, số lượng theo khoảng, thứ tự theo ngày đăng, quan tâm riêng tư, email 1 thư/ngày.");
+
+/* Tổng quan cổng NCC: yêu cầu mua hàng là thẻ số thứ 5, bấm mở bảng; không còn danh sách bên dưới */
+{
+  const overview = read("app/supplier/portal/page.tsx");
+  assert.match(overview, /<Kpi href="\/supplier\/portal\/board"[\s\S]{0,160}label=\{boardCopy\.label\} value=\{boardPosts\.length\}/, "Thẻ số yêu cầu mua hàng mở trang bảng");
+  assert.match(overview, /xl:grid-cols-5/, "Hàng thẻ số có 5 cột trên màn hình rộng");
+  assert.doesNotMatch(overview, /boardPosts\.slice\(|boardCopy\.more|post-\$\{post\.id\}/, "Đã bỏ danh sách yêu cầu dưới hàng thẻ");
+}
