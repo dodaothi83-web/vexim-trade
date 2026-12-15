@@ -9,6 +9,7 @@ const publicPages = new Set([
   "/for-suppliers",
   "/how-it-works",
   "/how-we-verify",
+  "/buying-requests",
   "/rfq",
 ]);
 

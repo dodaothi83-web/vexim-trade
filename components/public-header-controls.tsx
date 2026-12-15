@@ -45,6 +45,7 @@ function primaryNavItems(pathname: string, isVi: boolean, buyer: boolean) {
     { href: isVi ? "/?lang=vi#categories" : "/#categories", label: isVi ? "Danh mục" : "Categories", active: pathname.startsWith("/products") },
     { href: isVi ? "/how-it-works?lang=vi" : "/how-it-works", label: isVi ? "Cách hoạt động" : "How it works", active: pathname.startsWith("/how-it-works") },
     { href: "/how-we-verify", label: isVi ? "Quy trình xác thực" : "How we verify", active: pathname.startsWith("/how-we-verify") || pathname.startsWith("/verify") },
+    { href: isVi ? "/buying-requests?lang=vi" : "/buying-requests", label: isVi ? "Yêu cầu mua hàng" : "Buying requests", active: pathname.startsWith("/buying-requests") },
     ...(buyer ? [] : [{ href: "/for-suppliers", label: isVi ? "Dành cho nhà cung cấp" : "For suppliers", active: pathname.startsWith("/for-suppliers") }]),
   ];
 }
