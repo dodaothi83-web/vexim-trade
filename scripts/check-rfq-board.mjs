@@ -134,6 +134,7 @@ assert.match(summaryApi, /published: posts\.map\(\(p\) => p\.published_at\)/, "A
 assert.match(read("components/supplier-sidebar.tsx"), /\/api\/supplier\/board\/summary/);
 assert.match(read("app/supplier/portal/page.tsx"), /recentBoardPostsForSupplier\(store, supplier/);
 assert.match(read("app/supplier/portal/board/page.tsx"), /<MarkBoardSeen \/>/);
+assert.match(read("app/supplier/portal/board/page.tsx"), /<GuideHint topic="bao-gia" prefer="yeu-cau-mua-hang" \/>/, "board page links its guide");
 
 // Trang công khai: chỉ tóm tắt, không đọc liên hệ, không lộ mô tả/giá/chứng nhận/phần làm rõ
 const pub = read("app/(public)/buying-requests/page.tsx").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");

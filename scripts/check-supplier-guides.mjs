@@ -121,7 +121,7 @@ assert.match(read('lib/guides/portal.ts'), /catch \(error\) \{ console\.error\("
 const pageTopics = {
   'san-pham': ['products/new/page.tsx', 'products/[id]/page.tsx', 'products/[id]/aplus/page.tsx', 'storefront/page.tsx', 'categories/page.tsx', 'products/page.tsx'],
   'ho-so-xac-minh': ['documents/page.tsx', 'profile/page.tsx', 'profile/edit/page.tsx', 'verification/page.tsx', 'verification/level-page.tsx', 'verification/factory/page.tsx', 'storefront/company/page.tsx'],
-  'bao-gia': ['rfqs/page.tsx', 'messages/page.tsx'],
+  'bao-gia': ['rfqs/page.tsx', 'messages/page.tsx', 'board/page.tsx'],
   'goi-dich-vu': ['boost/page.tsx', 'services/page.tsx', 'traffic/page.tsx'],
 };
 for (const [topic, files] of Object.entries(pageTopics)) {
