@@ -80,7 +80,7 @@ assert.match(form, /Suppliers are matched on your requirements only\. Paid listi
 // 15/12/2026 (chủ dự án): gộp hai ô đồng ý thành một. Ô duy nhất phải NÊU RÕ phạm vi chia sẻ
 // liên hệ (không suy ra từ đồng ý xử lý dữ liệu) và bật cả hai cờ mà server vẫn đòi riêng.
 assert.match(form, /Share my company, name, verified email, phone, country, website and business type with only the supplier\(s\) I selected\./, 'direct chỉ chia sẻ liên hệ cho NCC đã chọn, nói rõ trong ô đồng ý');
-assert.match(form, /Vexim uses my contact details to coordinate this request\. Invited suppliers do not see them\./, 'RFQ chung không chia sẻ liên hệ buyer cho NCC');
+assert.match(form, /They see my contact details only if I share them or choose their quote\./, 'RFQ chung chỉ chia sẻ liên hệ khi người mua chọn');
 assert.match(form, /id="rfq-consent"[^>]+checked=\{data\.consent && data\.share_contact_consent\}/, 'Ô đồng ý chỉ tick khi cả hai cờ đều bật');
 assert.match(form, /consent: e\.target\.checked, share_contact_consent: e\.target\.checked/, 'Ô đồng ý duy nhất bật cả hai cờ');
 assert.match(form, /share_contact_consent: data\.share_contact_consent/, 'Payload vẫn gửi cờ chia sẻ liên hệ riêng');

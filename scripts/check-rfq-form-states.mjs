@@ -96,7 +96,7 @@ for (const needle of ['Edit product', 'Edit quantity and delivery', 'Edit contac
 }
 assert.equal((step4.match(/type="checkbox"/g) ?? []).length, 2, 'Một ô đồng ý bắt buộc và một ô nhận tin tuỳ chọn');
 assert.ok(step4.includes('with only the supplier(s) I selected') && step4.includes('Terms of Service') && step4.includes('Privacy Policy'), 'Ô đồng ý của RFQ đích danh nêu phạm vi chia sẻ');
-assert.ok(menuSteps[3].includes('Invited suppliers do not see them.'), 'Ô đồng ý của RFQ chung: NCC không thấy liên hệ');
+assert.ok(menuSteps[3].includes('They see my contact details only if I share them or choose their quote.'), 'Ô đồng ý của RFQ chung: liên hệ chỉ chia sẻ khi người mua chọn');
 assert.ok(menuSteps[3].includes('>Files<') && !step4.includes('>Files<'), 'Chỉ RFQ chung tóm tắt tệp đính kèm');
 
 /* Chưa đăng nhập: nhập email ở bước 3, xác thực bằng mã 6 số ở bước 4 */

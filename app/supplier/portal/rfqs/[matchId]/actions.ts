@@ -4,13 +4,13 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { supplierOfferAccess } from "@/lib/rfq/portal-access";
 import { canSupplierChatAboutRfq } from "@/lib/rfq/portal-core";
-import { rfqBuyerContact } from "@/lib/rfq/buyer-contact";
+import { isOpenPolicyRfq, rfqBuyerContact } from "@/lib/rfq/buyer-contact";
 import { ChatError, startSupplierRfqConversation } from "@/lib/chat/service";
 import { canRateRfqLead, cleanLeadRating, type LeadRatingError } from "@/lib/rfq/lead-rating";
 import { migrationHint } from "@/lib/db/migration-hints";
 import { canReadMediatedDesk, markMediatedRfqRead, sendMediatedRfqMessage, type MediatedError } from "@/lib/rfq/mediated";
 
-export type RfqChatState = { error: "unavailable" | "empty" | "too_long" | "rate_limited" | "unknown" | null; body: string };
+export type RfqChatState = { error: "unavailable" | "empty" | "too_long" | "rate_limited" | "contact" | "unknown" | null; body: string };
 
 /**
  * Nhà cung cấp hỏi lại người mua trước khi báo giá: tin đi vào Tin nhắn (chat chung), không còn
@@ -25,13 +25,19 @@ export async function supplierRfqChatAction(_previous: RfqChatState, fd: FormDat
   let conversationId: string;
   try {
     const buyer = await access.store.getBuyer(access.rfq.buyer_id).catch(() => null);
-    const buyerEmail = buyer?.email?.trim() || rfqBuyerContact(access.rfq, access.supplier.id)?.email || "";
+    // RFQ chung theo chính sách mở: email chỉ dùng làm khoá cuộc trò chuyện phía máy chủ, không hiện
+    // cho nhà cung cấp; cuộc gắn RFQ nên nhà cung cấp chỉ thấy nhãn ẩn danh cho tới khi người mua chia sẻ.
+    const open = isOpenPolicyRfq(access.rfq);
+    const snapshot = (access.rfq.specs as Record<string, unknown> | null)?.buyer_contact as { email?: unknown } | undefined;
+    const buyerEmail = buyer?.email?.trim() || (open ? (typeof snapshot?.email === "string" ? snapshot.email.trim() : "")
+      : rfqBuyerContact(access.rfq, access.supplier.id)?.email) || "";
     if (!buyerEmail) return { error: "unavailable", body };
     const conversation = await startSupplierRfqConversation({ store: access.store, supplierId: access.supplier.id,
-      supplierEmail: access.user.email, buyerEmail, label: [access.rfq.code, access.rfq.product_text?.trim()].filter(Boolean).join(" · ").slice(0, 120), body });
+      supplierEmail: access.user.email, buyerEmail, label: [access.rfq.code, access.rfq.product_text?.trim()].filter(Boolean).join(" · ").slice(0, 120), body,
+      rfqId: open ? access.rfq.id : null });
     conversationId = conversation.id;
   } catch (error) {
-    if (error instanceof ChatError && (error.code === "empty" || error.code === "too_long" || error.code === "rate_limited")) return { error: error.code, body };
+    if (error instanceof ChatError && (error.code === "empty" || error.code === "too_long" || error.code === "rate_limited" || error.code === "contact")) return { error: error.code, body };
     console.error("[rfq-chat] supplier message not saved", error);
     return { error: "unknown", body };
   }

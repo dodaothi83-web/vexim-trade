@@ -32,6 +32,8 @@ export interface ChatLabels {
   quickTitle?: string;
   newConversation?: string;
   productUnavailable?: string;
+  /** Cuộc gắn RFQ chung khi người mua chưa chia sẻ liên hệ: tin có email, điện thoại, website bị chặn. */
+  contactBlocked?: string;
   /** Nút hiện khi có tin mới trong lúc người đọc đang kéo lên xem tin cũ. */
   newMessages?: string;
   /** Phía người mua: nhà cung cấp chưa trả lời quá 48 giờ, Vexim đang liên hệ. */
@@ -382,7 +384,7 @@ export function ChatWorkspace({ side, labels, locale, initialId = null, product 
       if (files.length) uploads.restore(files);
       const code = res?.status === 400 ? (await res.json().catch(() => ({})) as { error?: string }).error : undefined;
       setError(res?.status === 429 ? labels.rateLimited : code === "attachment" ? fileLabels.attachmentGone
-        : res?.status === 400 && withProduct ? labels.productUnavailable ?? labels.failed : labels.failed);
+        : code === "contact" ? labels.contactBlocked ?? labels.failed : res?.status === 400 && withProduct ? labels.productUnavailable ?? labels.failed : labels.failed);
       return;
     }
     // Thẻ sản phẩm chỉ đi kèm tin đầu tiên sau khi mở cửa sổ; các tin sau là chat thường.

@@ -2017,9 +2017,10 @@ export const localStore: DataStore = {
       .filter((m) => (m as unknown as { rfq_id?: string | null }).rfq_id === rfqId)
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
   },
-  async findChatConversation(buyerEmail, supplierId) {
+  async findChatConversation(buyerEmail, supplierId, rfqId) {
     const email = buyerEmail.trim().toLowerCase();
-    return (load().chat_conversations ?? []).find((c) => c.buyer_email === email && c.supplier_id === supplierId) ?? null;
+    return (load().chat_conversations ?? []).find((c) => c.buyer_email === email && c.supplier_id === supplierId &&
+      (c.rfq_id ?? null) === (rfqId ?? null)) ?? null;
   },
   async getChatConversation(id) {
     return (load().chat_conversations ?? []).find((c) => c.id === id) ?? null;
@@ -2029,12 +2030,13 @@ export const localStore: DataStore = {
       id: randomUUID(), buyer_email: input.buyer_email.trim().toLowerCase(), supplier_id: input.supplier_id,
       product_id: input.product_id, product_name: input.product_name, last_message_at: null, last_message_preview: null,
       last_sender: null, buyer_last_read_at: null, supplier_last_read_at: null, buyer_notified_at: null,
-      supplier_notified_at: null, created_at: new Date().toISOString(),
+      supplier_notified_at: null, rfq_id: input.rfq_id ?? null, created_at: new Date().toISOString(),
     };
     let saved = row;
     mutate((db) => {
       db.chat_conversations ??= [];
-      const existing = db.chat_conversations.find((c) => c.buyer_email === row.buyer_email && c.supplier_id === row.supplier_id);
+      const existing = db.chat_conversations.find((c) => c.buyer_email === row.buyer_email && c.supplier_id === row.supplier_id &&
+        (c.rfq_id ?? null) === (row.rfq_id ?? null));
       if (existing) saved = existing; else db.chat_conversations.push(row);
     });
     return saved;

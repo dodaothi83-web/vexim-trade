@@ -1249,9 +1249,10 @@ export const supabaseStore: DataStore = {
     if (error) fail("listMessagesForRfq", error);
     return (data ?? []) as EmailMessage[];
   },
-  async findChatConversation(buyerEmail, supplierId) {
-    const { data, error } = await must().from("chat_conversations").select("*")
-      .eq("buyer_email", buyerEmail.trim().toLowerCase()).eq("supplier_id", supplierId).maybeSingle();
+  async findChatConversation(buyerEmail, supplierId, rfqId) {
+    const query = must().from("chat_conversations").select("*")
+      .eq("buyer_email", buyerEmail.trim().toLowerCase()).eq("supplier_id", supplierId);
+    const { data, error } = await (rfqId ? query.eq("rfq_id", rfqId) : query.is("rfq_id", null)).maybeSingle();
     if (error) fail("findChatConversation", error);
     return (data ?? null) as ChatConversation | null;
   },
@@ -1261,14 +1262,14 @@ export const supabaseStore: DataStore = {
     return (data ?? null) as ChatConversation | null;
   },
   async createChatConversation(input) {
-    const row = { ...input, buyer_email: input.buyer_email.trim().toLowerCase() };
-    // Một cặp người mua + nhà cung cấp chỉ có một cuộc trò chuyện; bấm hỏi hai lần cùng lúc
-    // thì lần sau đọc lại cuộc đã có thay vì báo lỗi.
-    const { data, error } = await must().from("chat_conversations")
-      .upsert(row, { onConflict: "buyer_email,supplier_id", ignoreDuplicates: true }).select("*").maybeSingle();
-    if (error) fail("createChatConversation", error);
+    const { rfq_id: rfqId, ...rest } = input;
+    const row = { ...rest, buyer_email: input.buyer_email.trim().toLowerCase(), rfq_id: rfqId ?? null };
+    // Một cặp người mua + nhà cung cấp có một cuộc chung và một cuộc riêng cho mỗi RFQ chung (hai chỉ
+    // mục duy nhất có điều kiện, migration 20270108). Bấm hai lần cùng lúc thì lần sau đọc lại cuộc đã có.
+    const { data, error } = await must().from("chat_conversations").insert(row).select("*").maybeSingle();
+    if (error && error.code !== "23505") fail("createChatConversation", error);
     if (data) return data as ChatConversation;
-    const existing = await this.findChatConversation(row.buyer_email, row.supplier_id);
+    const existing = await this.findChatConversation(row.buyer_email, row.supplier_id, rfqId);
     if (!existing) throw new Error("createChatConversation: conversation not found after upsert");
     return existing;
   },

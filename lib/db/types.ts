@@ -291,9 +291,10 @@ export interface DataStore {
   listMessagesOfKind(kind: MessageKind): Promise<EmailMessage[]>;
   listMessagesForRfq(rfqId: string): Promise<EmailMessage[]>;
   /* Chat người mua ↔ nhà cung cấp. */
-  findChatConversation(buyerEmail: string, supplierId: string): Promise<ChatConversation | null>;
+  /** Cuộc chung của cặp người mua + nhà cung cấp; có `rfqId` thì là cuộc riêng của RFQ chung đó. */
+  findChatConversation(buyerEmail: string, supplierId: string, rfqId?: string | null): Promise<ChatConversation | null>;
   getChatConversation(id: string): Promise<ChatConversation | null>;
-  createChatConversation(input: Pick<ChatConversation, "buyer_email" | "supplier_id" | "product_id" | "product_name">): Promise<ChatConversation>;
+  createChatConversation(input: Pick<ChatConversation, "buyer_email" | "supplier_id" | "product_id" | "product_name"> & { rfq_id?: string | null }): Promise<ChatConversation>;
   updateChatConversation(id: string, patch: Partial<Omit<ChatConversation, "id" | "buyer_email" | "supplier_id" | "created_at">>): Promise<void>;
   /** Mới nhất trước. `buyerEmail` hoặc `supplierId`; bỏ trống cả hai là toàn bộ (CRM). */
   listChatConversations(filter: { buyerEmail?: string; supplierId?: string; limit?: number }): Promise<ChatConversation[]>;

@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import Link from "next/link";
 import { ArrowRight, MessageCircle, Send } from "lucide-react";
 
-type State = { error: "unavailable" | "empty" | "too_long" | "rate_limited" | "unknown" | null; body: string };
+type State = { error: "unavailable" | "empty" | "too_long" | "rate_limited" | "contact" | "unknown" | null; body: string };
 const INITIAL: State = { error: null, body: "" };
 
 export interface RfqChatLabels {

@@ -13,6 +13,8 @@ import { IntroPrompt } from "@/components/buyer-introductions";
 import { getBuyerSession } from "@/lib/auth/buyer-session";
 import { canPromptIntroductions } from "@/lib/buyer/introductions";
 import { topCategoryOf } from "@/lib/buyer/introductions-server";
+import { contactSharedWith, isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
+import { openRfqSummary } from "@/lib/rfq/open-rules";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "My enquiry | Vexim Trade", robots: { index: false, follow: false } };
@@ -25,6 +27,9 @@ export default async function BuyerEnquiryPage({ params }: { params: Promise<{ i
   const store = getStore();
   const locale = await getLocale();
   const sourcing = rfqChannel(rfq) === "sourcing";
+  // RFQ chung theo chính sách mở: không có bàn Vexim; người mua thao tác trên từng báo giá.
+  const openRfq = isOpenPolicyRfq(rfq);
+  let open: { quoted: number; total: number } | null = null;
   let quotesUnavailable = false;
   let quotes: BuyerQuote[] = [];
   // Nhà cung cấp trực tiếp chưa báo giá: người mua hỏi thêm qua Tin nhắn (không còn khung riêng theo RFQ).
@@ -34,6 +39,7 @@ export default async function BuyerEnquiryPage({ params }: { params: Promise<{ i
   let directOutcome: "declined" | "no_response" | null = null;
   try {
     const matches = await store.listRfqMatches(rfq.id);
+    if (openRfq) { const summary = openRfqSummary(matches, new Date()); open = { quoted: summary.quoted, total: summary.total }; }
     // Only the suppliers on this request, not the whole directory.
     const suppliers = (await Promise.all([...new Set(matches.map((m) => m.supplier_id))].map((sid) => store.getSupplier(sid))))
       .filter((s): s is NonNullable<typeof s> => !!s);
@@ -67,14 +73,16 @@ export default async function BuyerEnquiryPage({ params }: { params: Promise<{ i
       quotes.push({ ...details, newQuote: buyerMatchHasNewQuote(match), version: offer.version, note: offer.buyer_note,
         price: `${offer.quote_price} ${offer.quote_currency} / ${offer.quote_unit}`,
         incoterm: offer.quote_incoterm, leadTimeDays: offer.quote_lead_time_days,
-        validUntil: offer.quote_valid_until ? offer.quote_valid_until.slice(0, 10) : null });
+        validUntil: offer.quote_valid_until ? offer.quote_valid_until.slice(0, 10) : null,
+        tag: !openRfq ? null : match.status === "selected" ? "selected" : match.slot_release_reason === "rejected" ? "rejected"
+          : contactSharedWith(rfq.specs, match.supplier_id) ? "shared" : null });
     }
   } catch (error) {
     console.error("[buyer] quotes unavailable", error);
     quotesUnavailable = true;
   }
   let mediatedThread: React.ReactNode = null;
-  if (sourcing) {
+  if (sourcing && !openRfq) {
     try {
       const messages = safeMediatedMessages(await store.listRfqMediatedMessages(rfq.id));
       mediatedThread = <RfqMediatedThread rfqId={rfq.id} side="buyer" messages={messages}
@@ -96,5 +104,5 @@ export default async function BuyerEnquiryPage({ params }: { params: Promise<{ i
   } catch (error) { console.error("[buyer-intro] rfq prompt", error); }
   return <BuyerEnquiryDetail rfq={rfq} buyer={buyer} quotes={quotes} preQuoteSuppliers={preQuoteSuppliers}
     declined={declined} directOutcome={directOutcome} introPrompt={introPrompt}
-    quotesUnavailable={quotesUnavailable} locale={locale} mediatedThread={mediatedThread} />;
+    quotesUnavailable={quotesUnavailable} locale={locale} mediatedThread={mediatedThread} open={openRfq ? open ?? { quoted: 0, total: openRfqSummary([], new Date()).total } : null} />;
 }

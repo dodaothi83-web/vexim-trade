@@ -76,6 +76,8 @@ const detail = load('app/(public)/buyer/account/requests/[id]/page.tsx', {
   '@/lib/buyer/introductions-server': { topCategoryOf: async () => null, introCategories: async () => [] },
   '@/components/buyer-introductions': { IntroAccountCard: () => null, IntroOnboardingCard: () => null, IntroPrompt: () => null },
   '@/lib/auth/buyer-session': { getBuyerSession: async () => null },
+  '@/lib/rfq/buyer-contact': { isOpenPolicyRfq: () => false, contactSharedWith: () => false },
+  '@/lib/rfq/open-rules': { openRfqSummary: () => ({ quoted: 0, held: 0, total: 8 }) },
 });
 for (const [page, params, next] of [
   [legacy.default, { token: 'old-secret' }, '/rfq/status/old-secret'],
