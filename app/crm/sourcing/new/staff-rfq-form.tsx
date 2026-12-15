@@ -107,8 +107,8 @@ export function StaffRfqForm({ categories }: { categories: Array<{ slug: string;
         <Field label="Ghi chú nguồn"><input name="intake_note" maxLength={1000} className="input mt-1 w-full" placeholder="Gulfood 2027, gian B12" /></Field>
       </div>
       <label className="flex items-start gap-2 text-[13px] text-ink-800">
-        <input type="checkbox" name="board_opt_in" className="mt-0.5" />
-        <span>Cho phép đăng ẩn danh lên bảng yêu cầu mua hàng. Bài nháp vẫn qua bước duyệt đăng trong trang RFQ.</span>
+        <input type="checkbox" name="board_opt_in" defaultChecked className="mt-0.5" />
+        <span>Đăng ẩn danh lên bảng yêu cầu mua hàng. Nhà cung cấp chỉ giữ chỗ báo giá qua bảng, không đăng thì chưa ai báo giá được. Bài nháp vẫn qua bước duyệt đăng trong trang RFQ.</span>
       </label>
       <label className="flex items-start gap-2 text-[13px] text-ink-800">
         <input type="checkbox" name="send_ack" className="mt-0.5" />

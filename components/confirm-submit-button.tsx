@@ -5,8 +5,11 @@ import { useFormStatus } from "react-dom";
 import { Loader2 } from "lucide-react";
 
 /** Nút submit hỏi xác nhận trước các thao tác gửi email hoặc khó hoàn tác. Form và quyền vẫn xử lý ở server. */
-export function ConfirmSubmitButton({ message, className = "btn btn-soft btn-sm", title, children }: {
+export function ConfirmSubmitButton({ message, className = "btn btn-soft btn-sm", title, name, value, children }: {
   message: string;
+  /** Form có nhiều nút: tên và giá trị của nút được gửi kèm. */
+  name?: string;
+  value?: string;
   className?: string;
   title?: string;
   children: ReactNode;
@@ -18,6 +21,8 @@ export function ConfirmSubmitButton({ message, className = "btn btn-soft btn-sm"
       type="submit"
       className={`${className} disabled:cursor-wait disabled:opacity-70`}
       title={title}
+      name={name}
+      value={value}
       disabled={pending}
       aria-busy={pending}
       onClick={(event) => { if (!window.confirm(message)) event.preventDefault(); }}

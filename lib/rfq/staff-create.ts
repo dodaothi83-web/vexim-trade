@@ -109,12 +109,13 @@ export async function createStaffRfq(store: DataStore, input: StaffRfqInput, act
       share_target_price: false,
       marketing_opt_in: false,
       ...(input.board_opt_in ? { board_opt_in: true, board_opt_in_at: now } : {}),
-      // Ảnh chụp liên hệ theo chính sách điều phối: Vexim mời được NCC, liên hệ không bao giờ chia sẻ.
+      // RFQ chung theo chính sách mở, như RFQ người mua tự gửi: nhà cung cấp giữ chỗ trên bảng và báo
+      // giá thẳng; liên hệ chỉ chia sẻ khi nhân viên ghi kênh người mua đã đồng ý (CRM, open-actions.ts).
       // Bảng yêu cầu dùng ảnh chụp này để xoá tên công ty/người liên hệ khỏi bản nháp.
       ...buyerContactConsentSpec({
         company: clip(input.company, 200), contact_name: orNull(input.contact_name, 120), email,
         phone: orNull(input.phone, 40), country: orNull(input.country, 80), website: null, business_type: null,
-      }, now, "staff_entry", true),
+      }, now, "staff_entry", "open"),
       staff_intake: intake,
     },
     quantity, unit: input.unit,
