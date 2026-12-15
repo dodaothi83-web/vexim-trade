@@ -759,7 +759,9 @@ export default async function RfqDetailPage({
             {attachments.length > 0 ? (
               <ul className="mt-3 space-y-1 text-[13px]">
                 {attachments.map((a) => (
-                  <li key={a.id} className="truncate text-ink-700">📎 {a.file_name} <span className="text-[11px] text-ink-400">({Math.round(a.size_bytes / 1024)}KB · {fmtDate(a.created_at)})</span></li>
+                  <li key={a.id} className="truncate text-ink-700">📎 {a.bucket === "rfq-attachments"
+                    ? <a href={`/api/buyer/rfq/${rfq.id}/files/${a.id}`} className="font-semibold text-brand-700 underline">{a.file_name}</a>
+                    : a.file_name} <span className="text-[11px] text-ink-400">({Math.round(a.size_bytes / 1024)}KB · {fmtDate(a.created_at)}{a.uploaded_by === "buyer" ? " · người mua gửi" : ""})</span></li>
                 ))}
               </ul>
             ) : (

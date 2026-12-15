@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Check, Loader2, MailCheck, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Loader2, MailCheck, Paperclip, Pencil, ShieldCheck, X } from "lucide-react";
 
 import { submitRfqAction } from "./actions";
 import { FormChallenge } from "@/components/form-challenge";
@@ -51,11 +51,12 @@ interface Props {
   initialStep?: Step;
 }
 
-type Step = 1 | 2 | 3;
+type Step = 1 | 2 | 3 | 4;
 const STEPS: Array<{ step: Step; label: string }> = [
   { step: 1, label: "Product" },
   { step: 2, label: "Quantity and delivery" },
-  { step: 3, label: "Your company" },
+  { step: 3, label: "Contact" },
+  { step: 4, label: "Review" },
 ];
 /**
  * Ô bắt buộc nằm ở bước nào. Một nguồn duy nhất cho cả validate từng bước lẫn nhảy tới ô lỗi:
@@ -70,12 +71,16 @@ const FIELD_STEP: Record<string, Step> = {
   company: 3,
   contact_name: 3,
   email: 3,
-  consent: 3,
-  share_contact_consent: 3,
+  consent: 4,
 };
 /** Bản nháp giữ qua bước đăng nhập (kể cả khi Google chuyển trang); hết hạn sau 1 ngày. */
 const DRAFT_KEY = "vexim:rfq-draft";
 const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
+/** Tệp đính kèm RFQ chung: khớp giới hạn của /api/buyer/rfq/[id]/files (lib/rfq/buyer-files.ts). */
+const MAX_FILES = 3;
+const MAX_FILE_BYTES = 2 * 1024 * 1024;
+const FILE_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
+const FILE_ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp";
 
 // New enquiries use comparable weight units; packaging belongs in the request details.
 const UNITS = ["MT", "kg"];
@@ -93,16 +98,18 @@ const COUNTRY_NAMES = [
 const DEFAULT_CERTS = ["HACCP", "BRCGS", "ISO 22000", "FSSC 22000", "Halal", "Kosher", "Organic"];
 
 /**
- * Form RFQ: **3 bước**, hiện ngay cho cả khách chưa đăng nhập.
+ * Form RFQ: **4 bước**, hiện ngay cho cả khách chưa đăng nhập.
  *
- * (1) Sản phẩm và quy cách, (2) Số lượng, giá, giao hàng, chứng nhận, (3) Thông tin công ty.
+ * (1) Sản phẩm, quy cách, tệp đính kèm, (2) Số lượng, giá, giao hàng, chứng nhận, (3) Liên hệ,
+ * (4) Xem lại: tóm tắt có nút sửa từng phần, một ô đồng ý, xác thực email và gửi.
  * Mỗi bước chỉ hiện vài ô chính; phần còn lại nằm trong mục "Add details" của bước đó, LUÔN
  * đóng khi vào bước, chỉ mở khi người mua bấm (hoặc khi cần cuộn tới một ô lỗi bên trong).
  *
  * Gửi yêu cầu vẫn cần phiên người mua đã xác minh email (server kiểm, không đổi). Khách chưa
- * đăng nhập nhập email công việc ở bước 3, bấm "Send request" thì nhận mã 6 số; nhập mã ngay
- * trong form là đăng nhập và gửi luôn, không mở hộp đăng nhập. Google (chuyển trang) vẫn có:
- * lưu nháp, quay lại đúng URL thì khôi phục ở bước 3 để người mua bấm gửi.
+ * đăng nhập nhập email công việc ở bước 3, tới bước 4 bấm "Verify email and send" thì nhận mã
+ * 6 số; nhập mã ngay trong form là đăng nhập và gửi luôn, không mở hộp đăng nhập. Google
+ * (chuyển trang) vẫn có: lưu nháp, quay lại đúng URL thì khôi phục ở bước 4 để người mua bấm gửi.
+ * Tệp đính kèm không lưu được trong nháp: chỉ giữ tên tệp để nhắc người mua đính kèm lại.
  *
  * Hỏi về một sản phẩm cụ thể thì danh mục suy ra từ sản phẩm nên ô Category bị ẩn; sản phẩm đã
  * có grade thì ô Grade / spec cũng ẩn (grade vẫn được gửi). Chip grade gợi ý chỉ thuộc đúng
@@ -149,6 +156,14 @@ export function RfqForm({
   const [signInToken, setSignInToken] = useState<string | null>(null);
   // Challenge đăng nhập chỉ dùng một lần: đổi khoá sau mỗi lần xin mã để widget phát cái mới.
   const [signInRound, setSignInRound] = useState(0);
+  // Tệp quy cách (chỉ RFQ chung do Vexim điều phối): tải lên ngay sau khi RFQ được tạo.
+  const [attachments, setAttachments] = useState<File[]>([]);
+  const [fileError, setFileError] = useState<string | null>(null);
+  // Tên tệp trong bản nháp: tệp không qua được trang Google, nên nhắc đính kèm lại.
+  const [missingFiles, setMissingFiles] = useState<string[]>([]);
+  // RFQ đã gửi nhưng tệp không tải lên được: không chuyển trang, báo rõ và đưa link theo dõi.
+  const [uploadFailedUrl, setUploadFailedUrl] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
   // URL quay lại sau Google; đọc sau khi mount để HTML server và client khớp nhau.
   const [googleNext, setGoogleNext] = useState("/rfq");
@@ -229,7 +244,9 @@ export function RfqForm({
       }
       return next;
     });
-    setStep(3);
+    const names = draft.data.attachment_names;
+    if (Array.isArray(names)) setMissingFiles(names.filter((name): name is string => typeof name === "string").slice(0, MAX_FILES));
+    setStep(4);
     setRestoredMsg(true);
   }, []);
 
@@ -244,8 +261,8 @@ export function RfqForm({
     if (!data.company.trim()) e.company = "Enter your company name.";
     if (!data.contact_name.trim()) e.contact_name = "Enter your name.";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) e.email = "Enter a valid work email.";
-    if (!data.consent) e.consent = "Please agree to the use of your enquiry data.";
-    if (!data.share_contact_consent) e.share_contact_consent = "Please confirm how your contact details are used for this RFQ.";
+    // Một ô đồng ý duy nhất bật cả hai cờ; server vẫn đòi cả hai là true.
+    if (!data.consent || !data.share_contact_consent) e.consent = "Please tick the box to agree before sending.";
     return e;
   }
 
@@ -289,13 +306,13 @@ export function RfqForm({
       focusFirstError(found);
       return;
     }
-    if (step < 3) goTo((step + 1) as Step);
+    if (step < 4) goTo((step + 1) as Step);
   }
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    // Enter ở bước 1–2 nghĩa là "Continue", không gửi.
-    if (step < 3) { next(); return; }
+    // Enter ở bước 1–3 nghĩa là "Continue", không gửi.
+    if (step < 4) { next(); return; }
     const found = validateQuote();
     setErrors(found);
     if (Object.keys(found).length) {
@@ -311,9 +328,31 @@ export function RfqForm({
   }
 
   const currentPath = () => window.location.pathname + window.location.search;
+  // Nháp mang theo tên tệp (không mang tệp) để sau khi quay lại nhắc người mua đính kèm lại.
+  const draftData = () => ({ ...data, attachment_names: attachments.map((file) => file.name) });
+
+  function addFiles(list: FileList | null) {
+    const picked = Array.from(list ?? []);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    if (!picked.length) return;
+    if (picked.some((file) => !FILE_TYPES.includes(file.type))) { setFileError("Only PDF, JPG, PNG and WEBP files are supported."); return; }
+    if (picked.some((file) => file.size > MAX_FILE_BYTES)) { setFileError("Each file must be 2 MB or smaller."); return; }
+    if (attachments.length + picked.length > MAX_FILES) { setFileError("Attach up to 3 files."); return; }
+    setFileError(null);
+    setMissingFiles([]);
+    setAttachments((current) => [...current, ...picked]);
+  }
+
+  /** Tải tệp lên RFQ vừa tạo; route kiểm chủ RFQ, loại tệp và hạn 1 giờ. */
+  async function uploadFiles(rfqId: string) {
+    const body = new FormData();
+    for (const file of attachments) body.append("files", file);
+    const res = await fetch(`/api/buyer/rfq/${encodeURIComponent(rfqId)}/files`, { method: "POST", body }).catch(() => null);
+    return Boolean(res?.ok);
+  }
 
   function requestCode() {
-    saveDraft(data);
+    saveDraft(draftData());
     setAuthError(null);
     startAuth(async () => {
       const res = await requestBuyerSignInAction({ email: data.email, challengeToken: signInToken, next: currentPath() }).catch(() => null);
@@ -392,6 +431,10 @@ export function RfqForm({
         return;
       }
       clearDraft();
+      if (res.statusPageUrl && res.rfqId && attachments.length && !directForm) {
+        const uploaded = await uploadFiles(res.rfqId);
+        if (!uploaded) { setUploadFailedUrl(res.statusPageUrl); return; }
+      }
       if (res.statusPageUrl) {
         router.push(res.statusPageUrl);
       } else {
@@ -415,7 +458,7 @@ export function RfqForm({
   const capitalize = (text: string) => text.replace(/^./, (c) => c.toUpperCase());
   const listText = (items: string[]) => items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}` : items[0] ?? "";
   const productDetailTopics = [showCategory && "category", showGrade && "grade", "packing"].filter(Boolean) as string[];
-  const optionalTopics = [showCategory && "category", showGrade && "grade", "certificates", "incoterm", "shipment month"].filter(Boolean) as string[];
+  const optionalTopics = [showCategory && "category", showGrade && "grade", !directForm && "files", "target price", "incoterm", "certificates"].filter(Boolean) as string[];
   const optionalSummary = capitalize(listText(optionalTopics));
 
   // Tiến độ các ô bắt buộc — hiển thị ngay để người mua biết còn thiếu gì.
@@ -431,6 +474,57 @@ export function RfqForm({
     { key: "email", label: "Work email", done: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email) },
   ];
   const completed = requiredChecks.filter((c) => c.done).length;
+
+  // Bước 4: tóm tắt đúng những gì sẽ gửi. Ô bắt buộc luôn có dòng; ô tuỳ chọn chỉ hiện khi đã điền.
+  const certificateList = [
+    ...data.certifications,
+    ...data.certOther.split(/[,;]/).map((c) => c.trim()).filter(Boolean),
+  ];
+  const extrasList = [data.wants_samples && "Samples", data.wants_inspection && "Pre-shipment inspection", data.wants_video_call && "Video factory call"].filter(Boolean) as string[];
+  const categoryName = categories.find((c) => c.slug === data.category_slug)?.name;
+  const row = (label: string, value: string | null | undefined | false): Array<[string, string]> => (value ? [[label, value]] : []);
+  const reviewSections: Array<{ step: Step; title: string; rows: Array<[string, string]> }> = [
+    {
+      step: 1,
+      title: "Product",
+      rows: [
+        ...row("Product", contextProduct?.name),
+        ...(contextProduct ? row("Requirements", data.product_text.trim()) : [["What you need", data.product_text.trim() || "Not filled in"] as [string, string]]),
+        ...row("Category", showCategory && categoryName),
+        ...row("Grade / spec", showGrade && data.grade !== "__custom__" && data.grade),
+        ...row("Packaging", data.packaging),
+        ...(directForm ? [] : [["Files", attachments.length ? attachments.map((file) => file.name).join(", ") : "None"] as [string, string]]),
+      ],
+    },
+    {
+      step: 2,
+      title: "Quantity and delivery",
+      rows: [
+        ["Quantity", data.quantity ? `${data.quantity} ${data.unit}` : "Not filled in"],
+        ...row("Target price", data.target_price && `${data.target_price} ${data.target_price_basis}`),
+        ...row("Incoterm", data.incoterm),
+        ["Destination", [data.destination_country || "Not filled in", data.destination_port].filter(Boolean).join(", ")],
+        ...row("Shipping method", data.shipping_method && SHIPPING_METHOD_LABELS.en[data.shipping_method as keyof typeof SHIPPING_METHOD_LABELS.en]),
+        ...row("When needed", data.shipment_month && formatMonth(data.shipment_month)),
+        ...row("Certificates", certificateList.join(", ")),
+        ...row("Purchase frequency", data.frequency !== "One-time" && data.frequency),
+        ...row("Also needed", extrasList.join(", ")),
+      ],
+    },
+    {
+      step: 3,
+      title: "Contact",
+      rows: [
+        ["Company", data.company.trim() || "Not filled in"],
+        ["Name", data.contact_name.trim() || "Not filled in"],
+        ["Work email", data.email || "Not filled in"],
+        ...row("Phone / WhatsApp", data.phone),
+        ...row("Website", data.website),
+        ...row("Business type", data.business_type),
+        ...row("Notes for Vexim", !directForm && data.message.trim()),
+      ],
+    },
+  ];
   const authMessages = buyerAuthMessages.en;
   const honeypotControl = (
     <div aria-hidden className="pointer-events-none absolute left-[-9999px] top-auto h-0 w-0 overflow-hidden">
@@ -476,7 +570,7 @@ export function RfqForm({
           <ArrowLeft className="h-4 w-4" /> Back
         </button>
       ) : <span />}
-      {step < 3 && (
+      {step < 4 && (
         <button type="button" onClick={next} className="btn btn-primary min-h-11 px-6">
           Continue <ArrowRight className="h-4 w-4" />
         </button>
@@ -488,7 +582,7 @@ export function RfqForm({
     <form onSubmit={submit} noValidate className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1fr)_290px] lg:items-start">
       <div ref={topRef} className="min-w-0 scroll-mt-24 space-y-4">
         {/* Thanh bước: bước đã qua bấm được để quay lại, bước sau chỉ tới bằng Continue. */}
-        <ol aria-label="Request steps" className="grid grid-cols-3 gap-2">
+        <ol aria-label="Request steps" className="grid grid-cols-[auto_auto_auto_auto] justify-between gap-2 sm:grid-cols-4">
           {STEPS.map((item) => {
             const state = item.step === step ? "current" : item.step < step ? "done" : "todo";
             const content = (
@@ -499,7 +593,8 @@ export function RfqForm({
                 )}>
                   {state === "done" ? <Check className="h-3.5 w-3.5" /> : item.step}
                 </span>
-                <span className={cx("min-w-0 text-[12.5px] leading-tight sm:text-[13px]", state === "current" ? "font-semibold text-ink-900" : "text-ink-600")}>
+                {/* Điện thoại: chỉ bước đang làm có nhãn, các bước khác chỉ còn số để thanh bước không xuống dòng. */}
+                <span className={cx("min-w-0 text-[12.5px] leading-tight sm:text-[13px]", state === "current" ? "font-semibold text-ink-900" : "sr-only text-ink-600 sm:not-sr-only")}>
                   {item.label}
                 </span>
               </>
@@ -528,6 +623,12 @@ export function RfqForm({
           <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-[13.5px] text-red-800">{serverMsg}</div>
         )}
         {heldMsg && <div role="status" className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-[13.5px] text-amber-900">{heldMsg}</div>}
+        {uploadFailedUrl && (
+          <div role="status" className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-[13.5px] leading-relaxed text-amber-900">
+            Your request is sent, but your files could not be uploaded. Share them when Vexim contacts you.{" "}
+            <Link href={uploadFailedUrl} className="font-semibold underline">View your request</Link>
+          </div>
+        )}
 
         {/* Bước 1: sản phẩm và quy cách */}
         {step === 1 && (
@@ -624,6 +725,39 @@ export function RfqForm({
                 <span className="mt-1 flex justify-end text-[11px] tabular-nums text-ink-400">{data.product_text.length}/4000</span>
               </Field>
 
+              {/* Chỉ RFQ chung (Vexim xem trước) nhận tệp; RFQ gửi thẳng NCC không qua Vexim nên không có. */}
+              {!directForm && (
+                <Field label="Spec sheet or photos (optional)" error={fileError ?? undefined} id="rfq-files"
+                  hint="PDF, JPG, PNG or WEBP. Up to 3 files, 2 MB each. Vexim checks files before sharing them with suppliers.">
+                  <input ref={fileInputRef} id="rfq-files" type="file" multiple accept={FILE_ACCEPT} className="sr-only" onChange={(e) => addFiles(e.target.files)} />
+                  {attachments.length > 0 && (
+                    <ul className="mb-2 space-y-1.5">
+                      {attachments.map((file, index) => (
+                        <li key={`${file.name}-${index}`} className="flex items-center gap-2 rounded-lg border border-ink-200 px-3 py-2 text-[12.5px] text-ink-700">
+                          <Paperclip aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-ink-500" />
+                          <span className="min-w-0 flex-1 truncate">{file.name}</span>
+                          <span className="shrink-0 tabular-nums text-ink-500">{formatBytes(file.size)}</span>
+                          <button type="button" onClick={() => setAttachments((current) => current.filter((_, i) => i !== index))}
+                            aria-label={`Remove ${file.name}`} className="rounded p-1 text-ink-500 hover:bg-ink-100 hover:text-ink-900">
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {missingFiles.length > 0 && (
+                    <p className="mb-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[12.5px] leading-relaxed text-amber-900">
+                      Attach your files again: {missingFiles.join(", ")}.
+                    </p>
+                  )}
+                  {attachments.length < MAX_FILES && (
+                    <button type="button" onClick={() => fileInputRef.current?.click()} className="btn btn-ghost min-h-10 border border-dashed border-ink-300">
+                      <Paperclip className="h-4 w-4" /> Add files
+                    </button>
+                  )}
+                </Field>
+              )}
+
               {detailsSection(capitalize(productDetailTopics.join(", ")), null, (
                 <>
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -694,11 +828,11 @@ export function RfqForm({
             <h2 id="rfq-step-title" className="text-[16px] font-bold text-ink-900">Quantity and delivery</h2>
             {/*
               Container query thay cho 3 cột cố định: cột form hẹp thì mỗi ô một hàng. Khi
-              container ≥640px, hàng 1 là Quantity + Unit, hàng 2 là Destination | Port.
+              container ≥640px: Quantity | When, Target price | Incoterm, Destination | Shipping method.
             */}
             <div className="@container">
               <div className="grid gap-4 @min-[640px]:grid-cols-2">
-                <div className="max-w-[380px] @min-[640px]:col-span-2">
+                <div>
                   <Field
                     label="Quantity"
                     required
@@ -727,7 +861,12 @@ export function RfqForm({
                     </div>
                   </Field>
                 </div>
-                {/* Giá mục tiêu và phương thức vận chuyển: tuỳ chọn, cùng một hàng từ 640px. */}
+                <Field label="When do you need it? (optional)" id="rfq-shipment_month" hint="The month you want the goods shipped.">
+                  {/* Ô chọn tháng của trình duyệt. Placeholder ("---- month ----" / "---- năm ----")
+                      do ngôn ngữ máy người dùng quyết định, không do trang; giá trị vẫn là YYYY-MM. */}
+                  <input type="month" id="rfq-shipment_month" className="input" value={data.shipment_month} onChange={(e) => update("shipment_month", e.target.value)} />
+                </Field>
+                {/* Giá mục tiêu và Incoterm cùng một hàng: giá chỉ có nghĩa khi biết điều kiện giao. */}
                 <Field
                   label="Target price (optional)"
                   error={errors.target_price}
@@ -758,10 +897,16 @@ export function RfqForm({
                     </select>
                   </div>
                 </Field>
-                <Field label="Shipping method (optional)" id="rfq-shipping_method">
-                  <select id="rfq-shipping_method" className="input" value={data.shipping_method} onChange={(e) => update("shipping_method", e.target.value)}>
+                <Field
+                  label="Incoterm (optional)"
+                  id="rfq-incoterm"
+                  hint={contextProduct?.incoterm
+                    ? `Supplier's reference price is ${contextProduct.incoterm}. Choose CIF/CFR if you need freight included.`
+                    : "FOB: you arrange freight. CIF/CFR: supplier ships to your port."}
+                >
+                  <select id="rfq-incoterm" className="input" value={data.incoterm} onChange={(e) => update("incoterm", e.target.value)}>
                     <option value="">Not sure yet</option>
-                    {SHIPPING_METHODS.map((method) => <option key={method} value={method}>{SHIPPING_METHOD_LABELS.en[method]}</option>)}
+                    {INCOTERMS.map((i) => <option key={i}>{i}</option>)}
                   </select>
                 </Field>
                 <Field label="Destination" required error={errors.destination_country} id="rfq-destination_country">
@@ -779,19 +924,11 @@ export function RfqForm({
                     {COUNTRY_NAMES.map((c) => <option key={c} value={c} />)}
                   </datalist>
                 </Field>
-                <Field
-                  label="Port (optional)"
-                  hint={contextProduct?.exportPort
-                    ? `Your destination port. Supplier ships from ${contextProduct.exportPort}.`
-                    : undefined}
-                >
-                  <input
-                    className="input"
-                    value={data.destination_port}
-                    maxLength={LIMITS.destination_port}
-                    onChange={(e) => update("destination_port", e.target.value)}
-                    placeholder="e.g. Rotterdam"
-                  />
+                <Field label="Shipping method (optional)" id="rfq-shipping_method">
+                  <select id="rfq-shipping_method" className="input" value={data.shipping_method} onChange={(e) => update("shipping_method", e.target.value)}>
+                    <option value="">Not sure yet</option>
+                    {SHIPPING_METHODS.map((method) => <option key={method} value={method}>{SHIPPING_METHOD_LABELS.en[method]}</option>)}
+                  </select>
                 </Field>
               </div>
             </div>
@@ -821,26 +958,24 @@ export function RfqForm({
             </Field>
 
             {detailsSection(
-              "Incoterm, shipment month, purchase frequency, samples",
+              "Port, purchase frequency, samples",
               data.wants_samples ? <span className="mt-2 inline-block rounded-full border border-brand-200 bg-brand-50 px-2.5 py-0.5 text-[11.5px] font-semibold text-brand-700">Samples requested</span> : null,
               (
                 <>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <Field
-                      label="Incoterm"
-                      hint={contextProduct?.incoterm
-                        ? `Supplier's reference price is ${contextProduct.incoterm}. Choose CIF/CFR if you need freight included.`
+                      label="Destination port"
+                      hint={contextProduct?.exportPort
+                        ? `Your destination port. Supplier ships from ${contextProduct.exportPort}.`
                         : undefined}
                     >
-                      <select className="input" value={data.incoterm} onChange={(e) => update("incoterm", e.target.value)}>
-                        <option value="">Not sure yet</option>
-                        {INCOTERMS.map((i) => <option key={i}>{i}</option>)}
-                      </select>
-                    </Field>
-                    <Field label="Shipment month">
-                      {/* Ô chọn tháng của trình duyệt. Placeholder ("---- month ----" / "---- năm ----")
-                          do ngôn ngữ máy người dùng quyết định, không do trang; giá trị vẫn là YYYY-MM. */}
-                      <input type="month" className="input" value={data.shipment_month} onChange={(e) => update("shipment_month", e.target.value)} />
+                      <input
+                        className="input"
+                        value={data.destination_port}
+                        maxLength={LIMITS.destination_port}
+                        onChange={(e) => update("destination_port", e.target.value)}
+                        placeholder="e.g. Rotterdam"
+                      />
                     </Field>
                     <Field label="Purchase frequency">
                       <select className="input" value={data.frequency} onChange={(e) => update("frequency", e.target.value)}>
@@ -863,10 +998,10 @@ export function RfqForm({
           </section>
         )}
 
-        {/* Bước 3: thông tin công ty, đồng ý và gửi */}
+        {/* Bước 3: liên hệ */}
         {step === 3 && (
           <section aria-labelledby="rfq-step-title" className="card space-y-5 p-5 sm:p-6">
-            <h2 id="rfq-step-title" className="text-[16px] font-bold text-ink-900">Your company</h2>
+            <h2 id="rfq-step-title" className="text-[16px] font-bold text-ink-900">Your contact details</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Company" required error={errors.company} id="rfq-company">
                 <input id="rfq-company" autoComplete="organization" maxLength={LIMITS.company} className="input" value={data.company} onChange={(e) => update("company", e.target.value)} />
@@ -875,7 +1010,7 @@ export function RfqForm({
                 <input id="rfq-contact_name" autoComplete="name" maxLength={LIMITS.contact_name} className="input" value={data.contact_name} onChange={(e) => update("contact_name", e.target.value)} />
               </Field>
               <Field label="Work email" required error={errors.email} id="rfq-email"
-                hint={verifiedEmail ? "Signed in with this email." : "We email you a 6-digit code to confirm it. No password needed."}>
+                hint={verifiedEmail ? "Signed in with this email." : "At the last step we email you a 6-digit code to confirm it. No password needed."}>
                 {/* Có phiên hoặc đã gửi mã thì khoá ô: server chỉ nhận RFQ từ đúng email đã xác minh. */}
                 <input id="rfq-email" readOnly={Boolean(verifiedEmail) || codeSent} autoComplete="email" type="email" maxLength={LIMITS.email}
                   className={cx("input", (verifiedEmail || codeSent) && "bg-ink-50")} value={data.email} onChange={(e) => update("email", e.target.value)} placeholder="name@company.com" />
@@ -908,36 +1043,64 @@ export function RfqForm({
               </>
             ))}
 
-            <div className="space-y-3 border-t border-ink-100 pt-4">
-              <p className="text-[12.5px] leading-relaxed text-ink-600">
-                {directForm ? "Only the supplier(s) you selected receive the contact details you explicitly grant below. You communicate directly in your dashboard; Vexim is not responsible for the transaction."
-                  : "Vexim coordinates this sourcing request. Suppliers invited to quote see your requirements, not your contact details. All discussion goes through Vexim."} Internal CRM notes and your private access link are never shared. See our{" "}
-                <Link prefetch={false} href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-700 underline">Privacy Policy</Link> and{" "}
-                <Link prefetch={false} href="/terms-of-service" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-700 underline">Terms of Service</Link>.
+            {stepNav}
+          </section>
+        )}
+
+        {/* Bước 4: xem lại, đồng ý, xác thực email và gửi */}
+        {step === 4 && (
+          <section aria-labelledby="rfq-step-title" className="card space-y-5 p-5 sm:p-6">
+            <div>
+              <h2 id="rfq-step-title" className="text-[16px] font-bold text-ink-900">Review and send</h2>
+              <p className="mt-1 text-[13px] text-ink-600">Check your request. Suppliers quote from these details.</p>
+            </div>
+            {reviewSections.map((section) => (
+              <section key={section.step} aria-labelledby={`rfq-review-${section.step}`} className="rounded-xl border border-ink-200 p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <h3 id={`rfq-review-${section.step}`} className="text-[13.5px] font-bold text-ink-900">{section.title}</h3>
+                  <button type="button" onClick={() => goTo(section.step)} aria-label={`Edit ${section.title.toLowerCase()}`}
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 text-[12.5px] font-semibold text-brand-700 hover:bg-brand-50">
+                    <Pencil className="h-3.5 w-3.5" /> Edit
+                  </button>
+                </div>
+                <dl className="mt-2 grid gap-x-6 gap-y-1.5 text-[12.5px] sm:grid-cols-[150px_minmax(0,1fr)]">
+                  {section.rows.map(([label, value]) => (
+                    <div key={label} className="contents">
+                      <dt className="text-ink-500">{label}</dt>
+                      <dd className="whitespace-pre-line break-words text-ink-900">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            ))}
+            {missingFiles.length > 0 && attachments.length === 0 && (
+              <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[12.5px] leading-relaxed text-amber-900">
+                Your files were not kept when you left the page: {missingFiles.join(", ")}.{" "}
+                <button type="button" onClick={() => goTo(1)} className="font-semibold underline">Attach them again</button>
               </p>
+            )}
+
+            <div className="space-y-3 border-t border-ink-100 pt-4">
+              {/* Một ô đồng ý: nêu rõ cả xử lý dữ liệu lẫn phạm vi chia sẻ liên hệ, bật cả hai cờ server đòi. */}
               <label className="flex items-start gap-2 text-[12.5px] leading-relaxed text-ink-700">
-                <input id="rfq-consent" type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 rounded border-ink-300 text-brand-600 focus:ring-brand-500" checked={data.consent} onChange={(e) => update("consent", e.target.checked)} />
+                <input id="rfq-consent" type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 rounded border-ink-300 text-brand-600 focus:ring-brand-500"
+                  checked={data.consent && data.share_contact_consent}
+                  onChange={(e) => setData((d) => ({ ...d, consent: e.target.checked, share_contact_consent: e.target.checked }))} />
                 <span>
-                  I agree to Vexim Trade processing my RFQ and account data to respond to this enquiry.{" "}
+                  I agree to the{" "}
+                  <Link prefetch={false} href="/terms-of-service" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-700 underline">Terms of Service</Link> and{" "}
+                  <Link prefetch={false} href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-700 underline">Privacy Policy</Link>.{" "}
+                  {directForm
+                    ? "Share my company, name, verified email, phone, country, website and business type with only the supplier(s) I selected."
+                    : "Vexim uses my contact details to coordinate this request. Invited suppliers do not see them."}{" "}
                   <span className="text-red-500">*</span>
                 </span>
               </label>
               {errors.consent && <p className="pl-6 text-[12px] text-red-600">{errors.consent}</p>}
-              <label className="flex items-start gap-2 text-[12.5px] leading-relaxed text-ink-700">
-                <input id="rfq-share_contact_consent" type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 rounded border-ink-300 text-brand-600 focus:ring-brand-500" checked={data.share_contact_consent} onChange={(e) => update("share_contact_consent", e.target.checked)} />
-                <span>{directForm
-                  ? "I agree to share the company, contact name, verified email, phone, country, website and business type I provided with only the supplier(s) I selected for this RFQ (if supplied)."
-                  : "I agree to Vexim using my contact details to coordinate this sourcing request. Invited suppliers will not see my contact details; all messages go through Vexim."} <span className="text-red-500">*</span></span>
-              </label>
-              {errors.share_contact_consent && <p className="pl-6 text-[12px] text-red-600">{errors.share_contact_consent}</p>}
               <label className="flex items-start gap-2 text-[12.5px] text-ink-700">
                 <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 rounded border-ink-300 text-brand-600 focus:ring-brand-500" checked={data.marketing_opt_in} onChange={(e) => update("marketing_opt_in", e.target.checked)} />
                 <span>Send me occasional sourcing updates from Vexim (optional)</span>
               </label>
-              <p className="flex items-start gap-1.5 rounded-md bg-ink-50 p-3 text-[12px] leading-relaxed text-ink-600">
-                <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-700" />
-                <span>{directForm ? "Direct RFQs are between you and your chosen supplier(s). If none is suitable, create a NEW sourcing RFQ for Vexim." : "Vexim presents supplier quotes together in a separate account area. All sourcing correspondence stays with Vexim."} Email is for notifications only; sign in to view quotes and send messages.</span>
-              </p>
               {authError && (
                 <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-[12.5px] leading-relaxed text-red-800">
                   {authMessages.errors[authError]}
@@ -964,7 +1127,7 @@ export function RfqForm({
                   />
                   <p className="text-[11.5px] leading-relaxed text-ink-500">The code works once and expires in 15 minutes. Check your spam folder if it does not arrive.</p>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <button type="button" onClick={confirmCode} className="btn btn-primary min-h-12 justify-center px-6 text-base font-bold" disabled={authBusy || busy || code.length !== 6 || !challengeToken || !!heldMsg}>
+                    <button type="button" onClick={confirmCode} className="btn btn-primary min-h-12 justify-center px-6 text-base font-bold" disabled={authBusy || busy || code.length !== 6 || !challengeToken || !!heldMsg || !!uploadFailedUrl}>
                       {authBusy || busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <MailCheck className="h-4 w-4" />}
                       Confirm and send request
                     </button>
@@ -974,21 +1137,24 @@ export function RfqForm({
                 </div>
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <button type="button" onClick={() => goTo(2)} className="btn btn-ghost min-h-11">
+                  <button type="button" onClick={() => goTo(3)} className="btn btn-ghost min-h-11">
                     <ArrowLeft className="h-4 w-4" /> Back
                   </button>
                   <button type="submit" className="btn btn-primary min-h-12 justify-center px-8 text-base font-bold"
-                    disabled={busy || authBusy || !challengeToken || !!heldMsg || (!verifiedEmail && !signInToken)}>
+                    disabled={busy || authBusy || !challengeToken || !!heldMsg || !!uploadFailedUrl || (!verifiedEmail && !signInToken)}>
                     {busy || authBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <MailCheck className="h-4 w-4" />}
-                    Send request
+                    {verifiedEmail ? "Send request" : "Verify email and send"}
                   </button>
                 </div>
               )}
               {!verifiedEmail && !codeSent && (
+                <p className="text-right text-[12px] text-ink-500">We email you a 6-digit code. Your request is sent after you enter it.</p>
+              )}
+              {!verifiedEmail && !codeSent && (
                 <p className="flex flex-wrap items-center justify-end gap-1.5 text-[12.5px] text-ink-600">
                   <span>Prefer Google?</span>
-                  {/* Google chuyển trang: lưu nháp trước, quay lại đúng URL này thì form tự khôi phục ở bước 3. */}
-                  <a href={`/api/auth/google/buyer/start?next=${encodeURIComponent(googleNext)}`} rel="nofollow" onClick={() => saveDraft(data)}
+                  {/* Google chuyển trang: lưu nháp trước, quay lại đúng URL này thì form tự khôi phục ở bước 4. */}
+                  <a href={`/api/auth/google/buyer/start?next=${encodeURIComponent(googleNext)}`} rel="nofollow" onClick={() => saveDraft(draftData())}
                     className="inline-flex items-center gap-1.5 font-semibold text-brand-700 hover:underline">
                     <GoogleGIcon /> Confirm with Google
                   </a>
@@ -1006,7 +1172,7 @@ export function RfqForm({
       {/* Sidebar tiến độ: giúp người mua biết còn thiếu gì thay vì chỉ báo lỗi khi bấm gửi */}
       {/* Cột phải: tiến độ (luôn hiện, trên form ở điện thoại) và hướng dẫn quy trình (máy tính). */}
       <div className="order-first space-y-4 lg:order-none">
-      <aside aria-label="Request completeness" className="card p-5">
+      <aside aria-label="Request completeness" className="card p-4 lg:p-5">
         <p className="text-[14px] font-bold text-ink-900">Your request</p>
         <div className="mt-3 flex items-center gap-2">
           <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-ink-200">
@@ -1014,7 +1180,8 @@ export function RfqForm({
           </span>
           <span className="text-[11.5px] font-semibold tabular-nums text-ink-600">{completed}/{requiredChecks.length} required</span>
         </div>
-        <ul className="mt-3 space-y-2">
+        {/* Điện thoại: chỉ giữ thanh "x/6 required" cho gọn; danh sách hiện từ màn hình lớn. */}
+        <ul className="mt-3 hidden space-y-2 lg:block">
           {requiredChecks.map((check) => (
             <li key={check.key} className="flex items-center gap-2 text-[12.5px] text-ink-700">
               <span aria-hidden="true" className={cx(
@@ -1028,7 +1195,7 @@ export function RfqForm({
             </li>
           ))}
         </ul>
-        <p className="mt-4 border-t border-ink-100 pt-3 text-[11.5px] leading-relaxed text-ink-500">
+        <p className="mt-4 hidden border-t border-ink-100 pt-3 text-[11.5px] leading-relaxed text-ink-500 lg:block">
           {optionalSummary} are optional but lead to more accurate quotes.
         </p>
       </aside>
@@ -1045,7 +1212,7 @@ export function RfqForm({
  * - RFQ chung: Vexim xem trong 1 ngày làm việc (chủ dự án chọn mốc này; không hứa thời gian
  *   báo giá vì còn phụ thuộc nhà cung cấp).
  * - RFQ đích danh: gửi thẳng nhà cung cấp, Vexim không xem trước nên không có mốc của Vexim.
- * Liên hệ và miễn phí khớp trang How it works và các ô đồng ý ở bước 3.
+ * Liên hệ và miễn phí khớp trang How it works và ô đồng ý ở bước 4.
  */
 function RfqGuide({ directForm, className }: { directForm: boolean; className?: string }) {
   const steps = directForm
@@ -1136,6 +1303,16 @@ function saveDraft(data: DraftData) {
   } catch {
     // Trình duyệt chặn lưu trữ: đăng nhập bằng mã vẫn gửi tiếp tại chỗ, chỉ mất bản nháp khi đi qua Google.
   }
+}
+
+function formatBytes(bytes: number) {
+  return bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+/** "2027-03" → "March 2027"; múi giờ UTC để HTML server và client giống nhau. */
+function formatMonth(value: string) {
+  const date = new Date(`${value}-01T00:00:00Z`);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 }
 
 function clearDraft() {

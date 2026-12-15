@@ -2721,6 +2721,19 @@ export const localStore: DataStore = {
     if (!/^[a-f0-9-]{36}\/[a-f0-9-]{36}$/.test(key)) throw new Error("Invalid sourcing file key");
     fs.rmSync(path.join(process.cwd(), "data", "sourcing-files", key), { force: true });
   },
+  async putRfqFile(key, bytes) {
+    if (!/^[a-f0-9-]{36}\/[a-f0-9-]{36}$/.test(key)) throw new Error("Invalid RFQ file key");
+    const dest = path.join(process.cwd(), "data", "rfq-buyer-files", key);
+    fs.mkdirSync(path.dirname(dest), { recursive: true }); fs.writeFileSync(dest, bytes, { flag: "wx" });
+  },
+  async getRfqFile(key) {
+    if (!/^[a-f0-9-]{36}\/[a-f0-9-]{36}$/.test(key)) throw new Error("Invalid RFQ file key");
+    return new Uint8Array(fs.readFileSync(path.join(process.cwd(), "data", "rfq-buyer-files", key)));
+  },
+  async deleteRfqFile(key) {
+    if (!/^[a-f0-9-]{36}\/[a-f0-9-]{36}$/.test(key)) throw new Error("Invalid RFQ file key");
+    fs.rmSync(path.join(process.cwd(), "data", "rfq-buyer-files", key), { force: true });
+  },
   async countPendingRfqs() {
     return load().rfqs.filter((rfq) => ["new", "needs_review", "in_progress", "matching"].includes(rfq.status)).length;
   },
