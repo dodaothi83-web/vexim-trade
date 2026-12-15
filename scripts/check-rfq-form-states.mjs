@@ -27,6 +27,7 @@ const mocks = {
   'lucide-react': new Proxy({}, { get: () => Icon }),
   './actions': { submitRfqAction: async () => ({ ok: true }) },
   '@/components/form-challenge': { FormChallenge: () => null },
+  '@/components/buyer-enquiry-auth': { useBuyerEnquiryAuth: () => ({ email: null, requireBuyer() {} }) },
   '@/components/ui': { cx: (...parts) => parts.filter(Boolean).join(' ') },
   '@/lib/rfq/input-limits': await import('../lib/rfq/input-limits.ts'),
   '@/lib/rfq/grade-tags': await import('../lib/rfq/grade-tags.ts'),
@@ -58,9 +59,37 @@ const contextProduct = {
   certificates: ['HACCP', 'BRCGS'],
 };
 
-const withCard = renderToStaticMarkup(React.createElement(RfqForm, { ...baseProps, contextProduct }));
+// Form 3 bước: render từng bước bằng `initialStep` (trang thật luôn mở ở bước 1).
+const renderSteps = (props) => [1, 2, 3].map((initialStep) => renderToStaticMarkup(React.createElement(RfqForm, { ...props, initialStep })));
+const cardSteps = renderSteps({ ...baseProps, contextProduct });
+const withCard = cardSteps.join('\n');
 // Vào từ menu: không chỉ định nhà cung cấp, cũng không có sản phẩm nguồn.
-const menuOnly = renderToStaticMarkup(React.createElement(RfqForm, { ...baseProps, initialProductId: null, initialGrade: '', initialSupplierIds: [], initialSuppliers: [] }));
+const menuSteps = renderSteps({ ...baseProps, initialProductId: null, initialGrade: '', initialSupplierIds: [], initialSuppliers: [] });
+const menuOnly = menuSteps.join('\n');
+const signedIn = renderToStaticMarkup(React.createElement(RfqForm, { ...baseProps, contextProduct, buyerEmail: 'buyer@example.com', initialStep: 3 }));
+
+/* Bước nào hiện ô nào */
+const [step1, step2, step3] = cardSteps;
+assert.ok(step1.includes('Your requirements') && !step1.includes('id="rfq-quantity"') && !step1.includes('id="rfq-company"'), 'Bước 1 chỉ có sản phẩm và quy cách');
+assert.ok(step2.includes('Supplier MOQ: 1 MT') && step2.includes('Required certificates') && !step2.includes('id="rfq-product_text"') && !step2.includes('id="rfq-company"'), 'Bước 2: số lượng, giá, giao hàng, chứng nhận');
+assert.ok(step3.includes('id="rfq-company"') && step3.includes('Send request') && !step3.includes('Supplier MOQ'), 'Bước 3: thông tin công ty và gửi');
+for (const html of cardSteps) {
+  for (const label of ['Product', 'Quantity and delivery', 'Your company']) assert.ok(html.includes(label), `Thanh bước có "${label}"`);
+  assert.ok(html.includes('aria-current="step"'), 'Thanh bước đánh dấu bước hiện tại');
+}
+assert.ok(step1.includes('Continue') && !step1.includes(' Back</button>'), 'Bước 1 chỉ có Continue');
+assert.ok(step2.includes('Continue') && step2.includes(' Back</button>'), 'Bước 2 có Back và Continue');
+assert.ok(!step3.includes('Continue') && step3.includes(' Back</button>'), 'Bước 3 có Back và Send request');
+assert.ok(!step1.includes('Send request') && !step2.includes('Send request'), 'Chỉ bước 3 mới gửi');
+
+/* Chưa đăng nhập: không có ô email, báo rõ sẽ xác nhận email lúc gửi */
+assert.ok(!step3.includes('id="rfq-email"'), 'Khách chưa đăng nhập không phải gõ email trong form');
+assert.ok(step3.includes('When you send, confirm your work email with a one-time code or Google. Your answers stay saved.'), 'Báo trước bước xác nhận email');
+assert.ok(step3.includes('Work email (confirmed when you send)'), 'Checklist nói rõ email được xác nhận lúc gửi');
+/* Đã đăng nhập: email của phiên, chỉ đọc */
+assert.match(signedIn, /id="rfq-email"[^>]*readOnly|readonly[^>]*id="rfq-email"|id="rfq-email"[^>]*readonly/i, 'Email của phiên hiện ở dạng chỉ đọc');
+assert.ok(signedIn.includes('value="buyer@example.com"') && !signedIn.includes('confirm your work email'), 'Đã đăng nhập thì không nhắc xác nhận email');
+assert.ok(signedIn.includes('2/6 required'), 'Email của phiên được tính là đã điền');
 
 /* Trạng thái 1: mở từ trang sản phẩm */
 for (const needle of [
@@ -86,23 +115,25 @@ for (const needle of [
   assert.ok(withCard.includes(needle), `Thẻ sản phẩm phải render "${needle}"`);
 }
 assert.ok(!withCard.includes('1/3 approved'), 'Không được hiện "x/3 approved"');
-// Shipment month (ô type="month") nằm trong mục chi tiết đang đóng; check-rfq-form-compact kiểm nguồn.
 assert.ok(!withCard.includes('Only Vexim sees it'), 'Đã bỏ câu chú thích dưới ô chia sẻ giá mục tiêu');
 assert.ok(!withCard.includes('What do you need?'), 'Có thẻ sản phẩm thì không còn nhãn mô tả sản phẩm');
-assert.match(withCard, /Your requirements<\/label>|Your requirements/, 'Ô yêu cầu đổi nhãn');
 
-// Mục "Add details" đóng khi mở trang, kể cả khi URL đã có grade (W320).
-assert.ok(withCard.includes('aria-expanded="false"'), 'Mục chi tiết đóng mặc định');
-assert.ok(!withCard.includes('id="rfq-details"'), 'Nội dung chi tiết chưa render khi đang đóng');
-assert.ok(withCard.includes('Phone / WhatsApp (optional)'), 'Phone / WhatsApp hiện ngay trong YOUR DETAILS');
-assert.ok(withCard.includes('Target price (optional)') && withCard.includes('Shipping method (optional)'), 'Giá mục tiêu và phương thức vận chuyển ở form chính');
-assert.ok(withCard.includes('Express courier (DHL, FedEx, UPS)'), 'Danh sách phương thức vận chuyển');
+// Mục "Add details" của mỗi bước đóng khi vào bước, kể cả khi URL đã có grade (W320).
+for (const html of cardSteps) {
+  assert.ok(html.includes('aria-expanded="false"'), 'Mục chi tiết đóng mặc định');
+  assert.ok(!html.includes('id="rfq-details"'), 'Nội dung chi tiết chưa render khi đang đóng');
+}
+assert.ok(step3.includes('Phone / WhatsApp (optional)'), 'Phone / WhatsApp hiện ngay ở bước 3');
+assert.ok(step2.includes('Target price (optional)') && step2.includes('Shipping method (optional)'), 'Giá mục tiêu và phương thức vận chuyển ở bước 2');
+assert.ok(step2.includes('Express courier (DHL, FedEx, UPS)'), 'Danh sách phương thức vận chuyển');
 assert.ok(!withCard.includes('Private note'), 'Form gửi thẳng NCC không có ghi chú riêng cho Vexim');
-// Sản phẩm đã có danh mục + grade → tóm tắt mục chi tiết không nhắc Category/Grade.
-assert.ok(withCard.includes('Incoterm, shipment month, certificates, packing.'), 'Tóm tắt bỏ Category/Grade khi đã biết từ sản phẩm');
+// Sản phẩm đã có danh mục + grade → mục chi tiết bước 1 không nhắc Category/Grade.
+assert.ok(step1.includes('Packing. Helps suppliers quote accurately.'), 'Tóm tắt bước 1 bỏ Category/Grade khi đã biết từ sản phẩm');
+assert.ok(step2.includes('Incoterm, shipment month, purchase frequency, samples.'), 'Tóm tắt chi tiết bước 2');
+assert.ok(step3.includes('Website, business type. Helps'), 'Form gửi thẳng NCC: chi tiết bước 3 không có ghi chú cho Vexim');
 
 /* Trạng thái 2: vào từ menu */
-for (const needle of ['What do you need?', 'What you need', '0/6 required', 'Not sure which supplier fits?', 'Category, grade, incoterm, shipment month, certificates, packing.']) {
+for (const needle of ['What do you need?', 'What you need', '0/6 required', 'Not sure which supplier fits?', 'Category, grade, packing.', 'Website, business type, notes for Vexim.']) {
   assert.ok(menuOnly.includes(needle), `Trạng thái menu phải render "${needle}"`);
 }
 for (const absent of ['You are asking about', 'Your requirements', 'Supplier holds:', 'Supplier MOQ:']) {
@@ -131,4 +162,4 @@ assert.deepEqual(
 const cashew = ['W180', 'W240', 'W320', 'LP'];
 assert.deepEqual(relevantGradeTags(cashew, { categorySlug: 'cashew-kernels', context: 'Cashew kernels', strict: true }), cashew, 'Grade trung tính giữ nguyên');
 
-console.log('✅ RFQ form states: có thẻ sản phẩm thì "Your requirements" tuỳ chọn + Product tự tick; vào từ menu vẫn bắt buộc mô tả.');
+console.log('✅ RFQ form states: 3 bước đúng ô, khách chưa đăng nhập xác nhận email lúc gửi; có thẻ sản phẩm thì "Your requirements" tuỳ chọn + Product tự tick; vào từ menu vẫn bắt buộc mô tả.');

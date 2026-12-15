@@ -52,25 +52,8 @@ function BuyerEnquiryAuthProviderInner({ children }: { children: ReactNode }) {
     setNext(safe);
   }, [email, router]);
 
-  // One gate for all current and future /rfq links, including cards, header and comparison tray.
-  // Capture precedes Next Link navigation; modified clicks retain native browser behaviour,
-  // with the same authentication requirement enforced on the destination and submission.
-  useEffect(() => {
-    function intercept(event: MouseEvent) {
-      if (email || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const anchor = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
-      if (!anchor || anchor.target === "_blank" || anchor.hasAttribute("download")) return;
-      const url = new URL(anchor.href, window.location.href);
-      if (url.origin !== window.location.origin || !/^\/rfq\/?$/.test(url.pathname)) return;
-      event.preventDefault();
-      event.stopPropagation();
-      trigger.current = anchor;
-      resume.current = undefined;
-      setNext(safeNextPath(url.pathname + url.search + url.hash) ?? "/rfq");
-    }
-    document.addEventListener("click", intercept, true);
-    return () => document.removeEventListener("click", intercept, true);
-  }, [email]);
+  // Link /rfq không còn bị chặn: form RFQ hiện ngay cho khách và chỉ mở hộp đăng nhập lúc gửi
+  // (xem app/(public)/rfq/rfq-form.tsx). Server vẫn đòi phiên người mua cho mọi lần gửi.
 
   useEffect(() => {
     if (!next) return;
@@ -105,11 +88,4 @@ function BuyerEnquiryAuthProviderInner({ children }: { children: ReactNode }) {
       {next && <BuyerSignInForm key={next} messages={messages} lang={locale} next={next} compact onSignedIn={signedIn} />}
     </dialog>
   </Context.Provider>;
-}
-
-/** Direct/bookmarked/new-tab RFQ visits also authenticate before any enquiry form is rendered. */
-export function BuyerEnquiryEntry({ next }: { next: string }) {
-  const { requireBuyer } = useBuyerEnquiryAuth();
-  useEffect(() => { requireBuyer(next); }, [requireBuyer, next]);
-  return <div className="mx-auto max-w-md px-5 py-16"><button type="button" className="btn btn-primary" onClick={() => requireBuyer(next)}>Sign in / Create account</button><noscript><a href={`/buyer/sign-in?next=${encodeURIComponent(safeNextPath(next) ?? "/rfq")}`}>Sign in / Create account</a></noscript></div>;
 }
