@@ -6,7 +6,7 @@ import type { DataStore } from "@/lib/db/types";
 import { transport } from "@/lib/email/send";
 import { escapeHtml, wrapPlainEmail } from "@/lib/email/templates";
 import { SITE_URL } from "@/lib/site";
-import { portalApproved } from "@/lib/supplier-portal/onboarding";
+import { boardAccess } from "@/lib/supplier-portal/onboarding";
 import type { RfqBoardPost, RfqBoardResponse, Supplier } from "@/lib/types";
 import { listOpenBoardPosts, followedCategories, type BoardFeedPost } from "./board-feed";
 import { boardDaysLeft } from "./board";
@@ -84,7 +84,7 @@ export async function runBoardDigest(store: DataStore, now = new Date()) {
   const day = vietnamDay(now);
   for (const supplier of suppliers) {
     const to = emails.get(supplier.id);
-    if (!to?.length || !portalApproved(supplier)) continue;
+    if (!to?.length || !boardAccess(supplier)) continue;
     const follows = await store.listSupplierBoardFollows(supplier.id).catch(() => []);
     const categories = followedCategories(supplier.requested_category_slugs ?? [], follows);
     const responded = new Set(responses.filter((r) => r.supplier_id === supplier.id).map((r) => r.post_id));

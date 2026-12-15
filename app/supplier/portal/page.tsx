@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/page-header";
 import { COMPANY } from "@/lib/config";
 import { requireSession } from "@/lib/auth/session";
 import { supplierAccountAccess, supplierPortalAccess } from "@/lib/supplier-portal/access";
-import { canSubmitProfile, portalApproved } from "@/lib/supplier-portal/onboarding";
+import { boardAccess, canSubmitProfile, portalApproved } from "@/lib/supplier-portal/onboarding";
 import { buildSupplierRfqBoard } from "@/lib/supplier-portal/dashboard";
 import { recentBoardPostsForSupplier } from "@/lib/rfq/board-feed";
 import { productReview } from "@/lib/supplier-portal/product-view";
@@ -196,7 +196,7 @@ export default async function SupplierPortal() {
   });
   const board = buildSupplierRfqBoard({ supplierId: supplier.id, invites, products, days: 30 });
   // Yêu cầu mua hàng mới 7 ngày qua trong ngành đang theo dõi; lỗi thì chỉ ẩn thẻ này.
-  const boardPosts = await recentBoardPostsForSupplier(store, supplier, Date.now(), 7).catch((error) => {
+  const boardPosts = !boardAccess(supplier) ? [] : await recentBoardPostsForSupplier(store, supplier, Date.now(), 7).catch((error) => {
     console.error("[supplier-portal] board posts unavailable for overview", error);
     return [];
   });

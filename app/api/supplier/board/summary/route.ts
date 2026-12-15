@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { supplierPortalAccess } from "@/lib/supplier-portal/access";
-import { portalApproved } from "@/lib/supplier-portal/onboarding";
+import { boardAccess } from "@/lib/supplier-portal/onboarding";
 import { recentBoardPostsForSupplier } from "@/lib/rfq/board-feed";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +11,7 @@ const json = (body: object, status = 200) => NextResponse.json(body, { status, h
 export async function GET() {
   const access = await supplierPortalAccess();
   if (!access) return json({ error: "auth" }, 401);
-  if (!portalApproved(access.supplier)) return json({ published: [] });
+  if (!boardAccess(access.supplier)) return json({ published: [] });
   try {
     const posts = await recentBoardPostsForSupplier(access.store, access.supplier);
     return json({ published: posts.map((p) => p.published_at).filter(Boolean) });
