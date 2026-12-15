@@ -32,6 +32,7 @@ import { runBuyerDigest } from "@/lib/buyer/digest-server";
 import { runBuyerAlerts } from "@/lib/buyer/alerts-server";
 import { runSupplierWeeklyReport } from "@/lib/supplier-portal/weekly-report";
 import { runPlanExpiry } from "@/lib/supplier-portal/plan-expiry-server";
+import { runBoardDigest } from "@/lib/rfq/board-mail";
 
 export const dynamic = "force-dynamic";
 
@@ -223,6 +224,15 @@ export async function GET(req: Request) {
     console.error("[cron] supplier weekly report failed", err);
   }
 
+  // Yêu cầu mua hàng mới theo ngành hàng nhà cung cấp theo dõi (tối đa một thư mỗi ngày mỗi NCC).
+  let boardDigest: Awaited<ReturnType<typeof runBoardDigest>> | { error: string };
+  try {
+    boardDigest = await runBoardDigest(store);
+  } catch (err) {
+    boardDigest = { error: err instanceof Error ? err.message : String(err) };
+    console.error("[cron] board digest failed", err);
+  }
+
   // Email tổng hợp buổi sáng cho admin và kinh doanh (thứ Hai đến thứ Sáu, từ 8 giờ, mỗi người một thư mỗi ngày).
   // Chạy sau các thư tự động khác để số "email đã gửi" và hàng chờ là số mới nhất.
   let staffDigest: Awaited<ReturnType<typeof runStaffDigest>> | { error: string };
@@ -259,6 +269,7 @@ export async function GET(req: Request) {
     buyerDigest,
     buyerAlerts,
     supplierWeeklyReport,
+    boardDigest,
     planExpiry,
     staffDigest,
     pendingMedia,

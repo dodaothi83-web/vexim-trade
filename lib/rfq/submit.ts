@@ -87,6 +87,8 @@ export interface SubmitRfqInput {
   // Metadata
   inquiry_kind?: "quote" | "supplier_question";
   share_contact_consent?: boolean;
+  /** RFQ chung: người mua đồng ý đăng ẩn danh lên bảng Yêu cầu mua hàng (Vexim duyệt trước). */
+  board_opt_in?: boolean;
   source_page?: string | null;
   referrer?: string | null;
   utm_source?: string | null;
@@ -461,6 +463,8 @@ async function submitRfqChecked(input: SubmitRfqInput): Promise<SubmitRfqResult>
       share_target_price: raw.share_target_price === true,
       marketing_opt_in: raw.marketing_opt_in === true,
       ...(direct ? { direct_delivery_version: "portal_direct_v2" } : {}),
+      // Chỉ RFQ chung mới được đăng lên bảng; RFQ gửi thẳng NCC luôn riêng tư.
+      ...(!direct && raw.board_opt_in === true ? { board_opt_in: true, board_opt_in_at: new Date().toISOString() } : {}),
       ...buyerContactConsentSpec({
         company: raw.company, contact_name: raw.contact_name, email: session.email,
         phone: raw.phone ?? null, country: raw.country ?? null, website: web,

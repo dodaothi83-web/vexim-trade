@@ -1,0 +1,109 @@
+// node scripts/check-rfq-board.mjs
+// Bảng "Yêu cầu mua hàng": chỉ RFQ chung có đồng ý của người mua; bài là bản sao ẩn danh do Vexim duyệt;
+// không lộ liên hệ; thứ tự chỉ theo ngày đăng; quan tâm/câu hỏi riêng tư; email tối đa 1 thư/ngày.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+import ts from "typescript";
+
+const read = (file) => fs.readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+function load(file, mocks) {
+  const mod = { exports: {} };
+  vm.runInNewContext(ts.transpileModule(read(file), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText,
+    { module: mod, exports: mod.exports, Date, Number, Set, Map, Math, RegExp, console,
+      require: (id) => { assert.ok(id in mocks, `Unexpected ${id} in ${file}`); return mocks[id]; } });
+  return mod.exports;
+}
+
+const channel = load("lib/rfq/channel.ts", {});
+const summary = load("lib/buyer/request-summary.ts", {});
+const board = load("lib/rfq/board.ts", { "@/lib/rfq/channel": channel, "@/lib/buyer/request-summary": summary });
+const feed = load("lib/rfq/board-feed.ts", { "@/lib/rfq/board": board });
+
+// Điều kiện đăng
+const general = { source_page: "/rfq", specs: { board_opt_in: true }, preferred_supplier_ids: [], source_product_id: null, status: "new", spam_score: 0 };
+assert.equal(board.rfqBoardEligible(general), true);
+assert.equal(board.rfqBoardEligible({ ...general, specs: {} }), false, "Không có đồng ý thì không đăng");
+assert.equal(board.rfqBoardEligible({ ...general, preferred_supplier_ids: ["s1"] }), false, "RFQ gửi thẳng NCC không lên bảng");
+assert.equal(board.rfqBoardEligible({ ...general, status: "won" }), false);
+assert.equal(board.rfqBoardEligible({ ...general, spam_score: 60 }), false);
+
+// Bài mở / đóng
+const now = Date.parse("2026-12-15T00:00:00Z");
+const live = { status: "published", expires_at: "2026-12-20T00:00:00Z" };
+assert.equal(board.boardPostOpen(live, "matching", now), true);
+assert.equal(board.boardPostOpen(live, "lost", now), false, "RFQ đã đóng thì bài tự ẩn");
+assert.equal(board.boardPostOpen({ ...live, expires_at: "2026-12-14T00:00:00Z" }, "new", now), false, "Hết 30 ngày thì ẩn");
+assert.equal(board.boardPostOpen({ ...live, status: "draft" }, "new", now), false);
+
+// Ẩn danh
+const identity = { company: "Hamburg Foods GmbH", contactName: "Anna Weber", email: "anna@hamburgfoods.de" };
+const redacted = board.redactBoardText("Hamburg Foods GmbH needs cashew. Call +49 40 1234 5678, anna@hamburgfoods.de, www.hamburgfoods.de. Anna Weber", { ...identity, website: "hamburgfoods.de" });
+for (const leak of ["Hamburg Foods", "Anna Weber", "@", "1234", "www."]) assert.ok(!redacted.includes(leak), `Còn lộ "${leak}"`);
+assert.equal(board.boardTextLeaks(["Cashew W320, 20 MT"], identity), false);
+assert.equal(board.boardTextLeaks(["Contact anna@x.de"], identity), true);
+assert.equal(board.boardTextLeaks(["See example.com"], identity), true);
+assert.equal(board.boardTextLeaks(["Phone 0901 234 567"], identity), true);
+assert.equal(board.boardTextLeaks(["For hamburg foods gmbh"], identity), true, "Tên công ty người mua chặn đăng");
+
+// Số lượng theo khoảng, không lộ con số chính xác
+assert.match(board.boardQuantityLabel(18, "MT"), /^5–20\b/);
+assert.notEqual(board.boardQuantityLabel(18, "MT"), "18 MT");
+assert.equal(board.boardQuantityLabel(18000, "kg"), board.boardQuantityLabel(18, "MT"), "kg quy đổi ra tấn");
+
+// Bản nháp: không chép liên hệ; giá chỉ khi người mua cho phép
+const rfq = { ...general, product_text: "Cashew W320 for Hamburg Foods GmbH", quantity: 18, unit: "MT", destination_country: "Germany",
+  incoterm: "CIF", target_price: 6.9, target_price_currency: "USD", frequency: "Monthly",
+  specs: { board_opt_in: true, buyer_contact: { company: "Hamburg Foods GmbH", contact_name: "Anna Weber", email: "anna@hamburgfoods.de", business_type: "importer" } } };
+const draft = board.draftBoardPost(rfq, "cashew");
+assert.ok(!JSON.stringify(draft).includes("Hamburg Foods") && !JSON.stringify(draft).includes("anna@"), "Bản nháp không có danh tính");
+assert.equal(draft.target_price_label, null, "Không chia sẻ giá thì không hiện giá");
+assert.ok(board.draftBoardPost({ ...rfq, specs: { ...rfq.specs, share_target_price: true } }, null).target_price_label?.includes("6.9"));
+
+// Ngành theo dõi
+assert.deepEqual([...feed.followedCategories(["a", "b"], [{ category_slug: "b", enabled: false }, { category_slug: "c", enabled: true }])], ["a", "c"]);
+
+// Thứ tự theo ngày đăng; đếm quan tâm
+const posts = [
+  { id: "p1", rfq_id: "r1", status: "published", published_at: "2026-12-10T00:00:00Z", expires_at: "2027-01-09T00:00:00Z" },
+  { id: "p2", rfq_id: "r2", status: "published", published_at: "2026-12-12T00:00:00Z", expires_at: "2027-01-11T00:00:00Z" },
+  { id: "p3", rfq_id: "r3", status: "published", published_at: "2026-12-13T00:00:00Z", expires_at: "2027-01-12T00:00:00Z" },
+];
+const store = {
+  listRfqBoardPosts: async () => posts,
+  getRfq: async (id) => ({ id, status: id === "r3" ? "won" : "matching" }),
+  listRfqBoardResponses: async () => [{ post_id: "p1", kind: "interest" }, { post_id: "p1", kind: "interest" }, { post_id: "p1", kind: "question" }],
+};
+const open = await feed.listOpenBoardPosts(store, now);
+assert.deepEqual([...open.map((p) => p.id)], ["p2", "p1"], "Mới đăng trước; RFQ đã chốt bị ẩn");
+assert.equal(open.find((p) => p.id === "p1").interestCount, 2, "Câu hỏi không tính là quan tâm");
+
+// Nguồn: quy tắc trong code
+const feedSrc = read("lib/rfq/board-feed.ts");
+assert.ok(!/plan|verified|verification|ranking_score/i.test(feedSrc.replace(/\/\*[\s\S]*?\*\//g, "")), "Thứ tự không dùng gói/xác thực");
+const actions = read("app/supplier/portal/board/actions.ts");
+assert.match(actions, /portalApproved\(access\.supplier\)/, "Chỉ NCC đã duyệt cổng");
+assert.match(actions, /boardPostOpen\(post, rfq\.status\)/, "Chỉ bài đang mở");
+assert.match(actions, /listProductsBySupplier\(supplier\.id\)/, "Sản phẩm phải của chính NCC");
+const page = read("app/supplier/portal/board/page.tsx");
+assert.ok(!/buyer_contact|buyer_id|rfq\.code|email:/.test(page), "Trang cổng không đọc liên hệ người mua");
+assert.ok(!/<textarea[^>]*name="comment"/.test(page), "Không có bình luận công khai");
+const crm = read("app/crm/rfqs/[id]/board-actions.ts");
+assert.match(crm, /guard\("rfq\.manage"\)/);
+assert.match(crm, /rfqBoardEligible/);
+assert.match(crm, /boardTextLeaks/);
+assert.match(crm, /canInviteSupplier/);
+assert.match(crm, /publish && !patch.category_slug/, "Đăng bài bắt buộc có ngành hàng");
+const mail = read("lib/rfq/board-mail.ts");
+assert.match(mail, /claimRfqBoardDigest/, "Khoá một thư mỗi ngày");
+assert.match(mail, /portalApproved\(supplier\)/);
+assert.ok(!/buyer_contact|description/.test(mail), "Email không chép mô tả hay liên hệ");
+assert.match(read("app/api/cron/rfq-sla/route.ts"), /runBoardDigest\(store\)/);
+const sql = read("supabase/migrations/20270106_rfq_board.sql");
+for (const t of ["rfq_board_posts", "rfq_board_responses", "supplier_board_follows", "rfq_board_digests"])
+  assert.match(sql, new RegExp(`alter table public\\.${t} enable row level security`, "i"), `${t} bật RLS`);
+assert.match(sql, /where kind = 'interest'/i, "Một lượt quan tâm mỗi NCC mỗi bài");
+const submit = read("lib/rfq/submit.ts");
+assert.match(submit, /!direct && raw\.board_opt_in === true/, "RFQ gửi thẳng không lưu đồng ý đăng bảng");
+
+console.log("✅ RFQ board: chỉ RFQ chung có đồng ý, bản nháp ẩn danh, chặn lộ liên hệ, số lượng theo khoảng, thứ tự theo ngày đăng, quan tâm riêng tư, email 1 thư/ngày.");

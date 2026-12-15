@@ -207,6 +207,8 @@ export function RfqForm({
     consent: false,
     share_contact_consent: false,
     marketing_opt_in: false,
+    // RFQ chung: đăng ẩn danh lên bảng Yêu cầu mua hàng (bật sẵn, người mua bỏ chọn được).
+    board_opt_in: !(initialSupplierIds.length > 0 || !!contextProduct),
     // Honeypot
     websiteHp: "",
   }));
@@ -417,6 +419,7 @@ export function RfqForm({
         consent: data.consent,
         inquiry_kind: "quote",
         share_contact_consent: data.share_contact_consent,
+        board_opt_in: !directForm && data.board_opt_in,
         source_page: "/rfq",
         referrer: typeof document !== "undefined" ? document.referrer : null,
         utm_source: params.get("utm_source"),
@@ -1097,6 +1100,16 @@ export function RfqForm({
                 </span>
               </label>
               {errors.consent && <p className="pl-6 text-[12px] text-red-600">{errors.consent}</p>}
+              {/* Chỉ RFQ chung: đăng ẩn danh, Vexim duyệt trước; không bao giờ hiện tên công ty hay liên hệ. */}
+              {!directForm && (
+                <label className="flex items-start gap-2 text-[12.5px] leading-relaxed text-ink-700">
+                  <input id="rfq-board_opt_in" type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 rounded border-ink-300 text-brand-600 focus:ring-brand-500" checked={data.board_opt_in} onChange={(e) => update("board_opt_in", e.target.checked)} />
+                  <span>
+                    <strong className="font-semibold text-ink-900">Post anonymously on Vexim&apos;s buying requests board.</strong>{" "}
+                    More suppliers can send interest. Vexim reviews the post first. Your company name and contact details are never shown.
+                  </span>
+                </label>
+              )}
               <label className="flex items-start gap-2 text-[12.5px] text-ink-700">
                 <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 rounded border-ink-300 text-brand-600 focus:ring-brand-500" checked={data.marketing_opt_in} onChange={(e) => update("marketing_opt_in", e.target.checked)} />
                 <span>Send me occasional sourcing updates from Vexim (optional)</span>

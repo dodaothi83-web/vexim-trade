@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   BriefcaseBusiness,
+  ClipboardList,
   ChartNoAxesColumn,
   FolderTree,
   MessageCircle,
@@ -53,6 +54,8 @@ const NAV: {
   { href: "/supplier/portal", labelKey: "overview", icon: LayoutDashboard, group: "work" },
   { href: "/supplier/portal/messages", labelKey: "messages", icon: MessageCircle, group: "work", needsApproval: true },
   { href: "/supplier/portal/rfqs", labelKey: "rfqs", icon: Mail, group: "work", needsApproval: true },
+  // Bảng yêu cầu mua hàng ẩn danh (15/12/2026): nhà cung cấp tự lướt và giơ tay, Vexim mời báo giá.
+  { href: "/supplier/portal/board", labelKey: "board", icon: ClipboardList, group: "work", needsApproval: true },
   { href: "/supplier/portal/storefront", labelKey: "storefront", icon: Store, group: "shop", needsApproval: true },
   // Trung tâm xác thực gom giấy tờ, chứng nhận, lịch sử xuất khẩu và nhà máy; từng mục mở bằng tab trong trang.
   { href: "/supplier/portal/verification", labelKey: "verificationCenter", icon: ShieldCheck, group: "shop", needsApproval: true,

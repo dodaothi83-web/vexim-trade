@@ -31,6 +31,10 @@ import type {
   MediaOwnerType,
   Rfq,
   RfqAttachment,
+  RfqBoardPost,
+  RfqBoardResponse,
+  RfqBoardStatus,
+  SupplierBoardFollow,
   RfqMatch,
   RfqQuoteVersion,
   RfqThreadMessage,
@@ -492,6 +496,23 @@ export interface DataStore {
   listRfqAttachments(rfqId: string): Promise<RfqAttachment[]>;
   createRfqAttachment(input: Partial<RfqAttachment>): Promise<RfqAttachment>;
   deleteRfqAttachment(id: string): Promise<void>;
+
+  // Bảng "Yêu cầu mua hàng" (bản sao ẩn danh đã duyệt của RFQ chung)
+  getRfqBoardPost(id: string): Promise<RfqBoardPost | null>;
+  getRfqBoardPostByRfq(rfqId: string): Promise<RfqBoardPost | null>;
+  /** Mới đăng trước. `publishedSince` lọc bài đăng từ mốc đó (email bài mới). */
+  listRfqBoardPosts(options?: { status?: RfqBoardStatus; publishedSince?: string }): Promise<RfqBoardPost[]>;
+  /** Tạo hoặc cập nhật theo rfq_id (mỗi RFQ một bài). */
+  saveRfqBoardPost(rfqId: string, patch: Partial<RfqBoardPost>): Promise<RfqBoardPost>;
+  listRfqBoardResponses(options: { postId?: string; postIds?: string[]; supplierId?: string }): Promise<RfqBoardResponse[]>;
+  /** Trả null khi nhà cung cấp đã gửi "Muốn báo giá" cho bài này (mỗi NCC một lần). */
+  createRfqBoardResponse(input: Omit<RfqBoardResponse, "id" | "created_at" | "match_id" | "handled_at">): Promise<RfqBoardResponse | null>;
+  updateRfqBoardResponse(id: string, patch: Partial<Pick<RfqBoardResponse, "match_id" | "handled_at">>): Promise<RfqBoardResponse>;
+  listSupplierBoardFollows(supplierId: string): Promise<SupplierBoardFollow[]>;
+  setSupplierBoardFollow(supplierId: string, categorySlug: string, enabled: boolean): Promise<void>;
+  /** Giữ chỗ email bài mới trong ngày; false nếu ngày đó đã có (không gửi trùng). */
+  claimRfqBoardDigest(supplierId: string, day: string, postIds: string[]): Promise<boolean>;
+  finishRfqBoardDigest(supplierId: string, day: string, status: "sent" | "failed"): Promise<void>;
 
   // RFQ matches
   /** Caller truyền ID buyer đã lọc quyền; chỉ lấy lượt RFQ đã gửi và các trường an toàn cho CRM. */

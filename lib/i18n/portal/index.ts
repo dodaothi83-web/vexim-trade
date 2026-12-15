@@ -21,6 +21,7 @@ import { servicesMessages, type ServicesMessages } from "./services";
 import { aplusMessages, type AplusMessages } from "./aplus";
 import { showcaseMessages, type ShowcaseMessages } from "./showcase";
 import { guidesMessages, type GuidesMessages } from "./guides";
+import { boardMessages, type BoardMessages } from "./board";
 
 /**
  * Từ điển cổng nhà cung cấp, chia theo cụm để chuyển dần (giai đoạn 2).
@@ -51,6 +52,7 @@ export type PortalMessages = {
   showcase: ShowcaseMessages;
   aplus: AplusMessages;
   guides: GuidesMessages;
+  board: BoardMessages;
 };
 
 export const portalMessages: Record<Locale, PortalMessages> = {
@@ -77,6 +79,7 @@ export const portalMessages: Record<Locale, PortalMessages> = {
     showcase: showcaseMessages.en,
     aplus: aplusMessages.en,
     guides: guidesMessages.en,
+    board: boardMessages.en,
   },
   vi: {
     shared: sharedMessages.vi,
@@ -101,6 +104,7 @@ export const portalMessages: Record<Locale, PortalMessages> = {
     showcase: showcaseMessages.vi,
     aplus: aplusMessages.vi,
     guides: guidesMessages.vi,
+    board: boardMessages.vi,
   },
 };
 

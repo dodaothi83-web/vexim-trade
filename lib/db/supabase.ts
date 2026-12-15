@@ -33,6 +33,10 @@ import type {
   MediaOwnerType,
   Rfq,
   RfqAttachment,
+  RfqBoardPost,
+  RfqBoardResponse,
+  RfqBoardStatus,
+  SupplierBoardFollow,
   RfqMatch,
   RfqQuoteVersion,
   RfqThreadMessage,
@@ -2202,6 +2206,76 @@ export const supabaseStore: DataStore = {
   },
 
   // --- RFQ attachments ---
+  async getRfqBoardPost(id) {
+    const { data, error } = await must().from("rfq_board_posts").select("*").eq("id", id).maybeSingle();
+    if (error) fail("getRfqBoardPost", error);
+    return (data ?? null) as RfqBoardPost | null;
+  },
+  async getRfqBoardPostByRfq(rfqId) {
+    const { data, error } = await must().from("rfq_board_posts").select("*").eq("rfq_id", rfqId).maybeSingle();
+    if (error) fail("getRfqBoardPostByRfq", error);
+    return (data ?? null) as RfqBoardPost | null;
+  },
+  async listRfqBoardPosts(options = {}) {
+    let query = must().from("rfq_board_posts").select("*");
+    if (options.status) query = query.eq("status", options.status);
+    if (options.publishedSince) query = query.gte("published_at", options.publishedSince);
+    const { data, error } = await query.order("published_at", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }).limit(500);
+    if (error) fail("listRfqBoardPosts", error);
+    return (data ?? []) as RfqBoardPost[];
+  },
+  async saveRfqBoardPost(rfqId, patch) {
+    const { id: _id, rfq_id: _rfq, created_at: _created, ...rest } = patch;
+    void _id; void _rfq; void _created;
+    const { data, error } = await must().from("rfq_board_posts")
+      .upsert({ ...cleanPatch(rest), rfq_id: rfqId, updated_at: new Date().toISOString() }, { onConflict: "rfq_id" })
+      .select().single();
+    if (error) fail("saveRfqBoardPost", error);
+    return data as RfqBoardPost;
+  },
+  async listRfqBoardResponses(options) {
+    let query = must().from("rfq_board_responses").select("*");
+    if (options.postId) query = query.eq("post_id", options.postId);
+    if (options.postIds) {
+      if (!options.postIds.length) return [];
+      query = query.in("post_id", options.postIds);
+    }
+    if (options.supplierId) query = query.eq("supplier_id", options.supplierId);
+    const { data, error } = await query.order("created_at", { ascending: true }).limit(2000);
+    if (error) fail("listRfqBoardResponses", error);
+    return (data ?? []) as RfqBoardResponse[];
+  },
+  async createRfqBoardResponse(input) {
+    const { data, error } = await must().from("rfq_board_responses").insert(cleanPatch(input)).select().single();
+    if (error?.code === "23505") return null;
+    if (error) fail("createRfqBoardResponse", error);
+    return data as RfqBoardResponse;
+  },
+  async updateRfqBoardResponse(id, patch) {
+    const { data, error } = await must().from("rfq_board_responses").update(cleanPatch(patch)).eq("id", id).select().single();
+    if (error) fail("updateRfqBoardResponse", error);
+    return data as RfqBoardResponse;
+  },
+  async listSupplierBoardFollows(supplierId) {
+    const { data, error } = await must().from("supplier_board_follows").select("*").eq("supplier_id", supplierId);
+    if (error) fail("listSupplierBoardFollows", error);
+    return (data ?? []) as SupplierBoardFollow[];
+  },
+  async setSupplierBoardFollow(supplierId, categorySlug, enabled) {
+    const { error } = await must().from("supplier_board_follows")
+      .upsert({ supplier_id: supplierId, category_slug: categorySlug, enabled, updated_at: new Date().toISOString() }, { onConflict: "supplier_id,category_slug" });
+    if (error) fail("setSupplierBoardFollow", error);
+  },
+  async claimRfqBoardDigest(supplierId, day, postIds) {
+    const { error } = await must().from("rfq_board_digests").insert({ supplier_id: supplierId, digest_date: day, post_ids: postIds });
+    if (error?.code === "23505") return false;
+    if (error) fail("claimRfqBoardDigest", error);
+    return true;
+  },
+  async finishRfqBoardDigest(supplierId, day, status) {
+    const { error } = await must().from("rfq_board_digests").update({ status }).eq("supplier_id", supplierId).eq("digest_date", day);
+    if (error) fail("finishRfqBoardDigest", error);
+  },
   async listRfqAttachments(rfqId) {
     const { data, error } = await must()
       .from("rfq_attachments")
