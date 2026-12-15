@@ -8,6 +8,10 @@ import { ArrowLeft, ArrowRight, Check, Loader2, MailCheck, ShieldCheck } from "l
 import { submitRfqAction } from "./actions";
 import { FormChallenge } from "@/components/form-challenge";
 import { useBuyerEnquiryAuth } from "@/components/buyer-enquiry-auth";
+import { GoogleGIcon } from "@/components/google-g-icon";
+import { requestBuyerSignInAction, verifyBuyerCodeAction } from "@/app/(public)/buyer/sign-in/actions";
+import { buyerAuthMessages, type BuyerAuthErrorKey } from "@/lib/i18n/buyer-auth";
+import { usePublicSessionActions } from "@/lib/buyer/public-session-context";
 import { RFQ_FIELD_LIMITS as LIMITS } from "@/lib/rfq/input-limits";
 import { relevantGradeTags } from "@/lib/rfq/grade-tags";
 import { cx } from "@/components/ui";
@@ -95,9 +99,9 @@ const DEFAULT_CERTS = ["HACCP", "BRCGS", "ISO 22000", "FSSC 22000", "Halal", "Ko
  * đóng khi vào bước, chỉ mở khi người mua bấm (hoặc khi cần cuộn tới một ô lỗi bên trong).
  *
  * Gửi yêu cầu vẫn cần phiên người mua đã xác minh email (server kiểm, không đổi). Khách chưa
- * đăng nhập bấm "Send request" thì form lưu bản nháp rồi mở hộp đăng nhập sẵn có; đăng nhập
- * bằng mã email xong thì gửi tiếp ngay tại chỗ, đăng nhập Google (chuyển trang) thì quay lại
- * đúng URL, khôi phục bản nháp ở bước 3 để người mua bấm gửi.
+ * đăng nhập nhập email công việc ở bước 3, bấm "Send request" thì nhận mã 6 số; nhập mã ngay
+ * trong form là đăng nhập và gửi luôn, không mở hộp đăng nhập. Google (chuyển trang) vẫn có:
+ * lưu nháp, quay lại đúng URL thì khôi phục ở bước 3 để người mua bấm gửi.
  *
  * Hỏi về một sản phẩm cụ thể thì danh mục suy ra từ sản phẩm nên ô Category bị ẩn; sản phẩm đã
  * có grade thì ô Grade / spec cũng ẩn (grade vẫn được gửi). Chip grade gợi ý chỉ thuộc đúng
@@ -120,7 +124,8 @@ export function RfqForm({
   const directForm = initialSupplierIds.length > 0 || !!contextProduct;
   const router = useRouter();
   const params = useSearchParams();
-  const { email: sessionEmail, requireBuyer } = useBuyerEnquiryAuth();
+  const { email: sessionEmail } = useBuyerEnquiryAuth();
+  const { setSignedIn } = usePublicSessionActions();
   // Email đã xác minh: server truyền khi trang render có phiên, hoặc hộp đăng nhập vừa báo về.
   const verifiedEmail = buyerEmail || sessionEmail || "";
   const [busy, startSubmit] = useTransition();
@@ -135,9 +140,18 @@ export function RfqForm({
   const [challengeRound, setChallengeRound] = useState(0);
   // Mục chi tiết của bước đang hiện: luôn đóng khi vào bước; dữ liệu điền sẵn (grade, mẫu) vẫn được gửi.
   const [detailsOpen, setDetailsOpen] = useState(false);
-  // Đăng nhập bằng mã email xong (không chuyển trang) thì gửi tiếp yêu cầu đang chờ.
-  const [sendAfterSignIn, setSendAfterSignIn] = useState(false);
+  // Xác minh email ngay trong bước 3 (khách chưa đăng nhập): gửi mã 6 số, nhập mã, gửi RFQ.
+  const [authBusy, startAuth] = useTransition();
+  const [codeSent, setCodeSent] = useState(false);
+  const [code, setCode] = useState("");
+  const [authError, setAuthError] = useState<BuyerAuthErrorKey | null>(null);
+  const [signInToken, setSignInToken] = useState<string | null>(null);
+  // Challenge đăng nhập chỉ dùng một lần: đổi khoá sau mỗi lần xin mã để widget phát cái mới.
+  const [signInRound, setSignInRound] = useState(0);
   const topRef = useRef<HTMLDivElement>(null);
+  // URL quay lại sau Google; đọc sau khi mount để HTML server và client khớp nhau.
+  const [googleNext, setGoogleNext] = useState("/rfq");
+  useEffect(() => setGoogleNext(window.location.pathname + window.location.search), []);
   const [data, setData] = useState(() => ({
     // Product
     category_slug: initialCategory ?? "",
@@ -205,7 +219,8 @@ export function RfqForm({
     setData((d) => {
       const next = { ...d };
       for (const key of Object.keys(d) as Array<keyof typeof d>) {
-        if (key === "websiteHp" || key === "email" || !(key in draft.data)) continue;
+        // Email trong nháp chỉ là email khách đã gõ; có phiên thì effect ở trên ghi đè bằng email đã xác minh.
+        if (key === "websiteHp" || !(key in draft.data)) continue;
         const value = draft.data[key];
         if (typeof value === typeof d[key] || (key === "source_product_id" && (value === null || typeof value === "string"))) {
           (next as Record<string, unknown>)[key] = value;
@@ -227,8 +242,7 @@ export function RfqForm({
     if (!data.destination_country) e.destination_country = "Pick a destination.";
     if (!data.company.trim()) e.company = "Enter your company name.";
     if (!data.contact_name.trim()) e.contact_name = "Enter your name.";
-    // Chưa đăng nhập thì ô email chưa hiện: email được xác minh trong hộp đăng nhập lúc gửi.
-    if (verifiedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) e.email = "Enter a valid work email.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) e.email = "Enter a valid work email.";
     if (!data.consent) e.consent = "Please agree to the use of your enquiry data.";
     if (!data.share_contact_consent) e.share_contact_consent = "Please confirm how your contact details are used for this RFQ.";
     return e;
@@ -288,23 +302,40 @@ export function RfqForm({
       return;
     }
     if (!verifiedEmail) {
-      // Chưa đăng nhập: giữ bản nháp rồi mở hộp đăng nhập sẵn có. Mã email → gửi tiếp tại chỗ;
-      // Google → chuyển trang rồi quay lại đúng URL này, bản nháp được khôi phục.
-      saveDraft(data);
-      requireBuyer(window.location.pathname + window.location.search, () => setSendAfterSignIn(true));
+      // Chưa đăng nhập: gửi mã 6 số tới email vừa nhập, bản nháp được giữ phòng khi tải lại trang.
+      requestCode();
       return;
     }
     send(data.email);
   }
 
-  useEffect(() => {
-    if (!sendAfterSignIn || !verifiedEmail) return;
-    setSendAfterSignIn(false);
-    clearDraft();
-    send(verifiedEmail);
-    // `send` đọc dữ liệu form hiện tại; chỉ chạy lại khi vừa đăng nhập xong.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sendAfterSignIn, verifiedEmail]);
+  const currentPath = () => window.location.pathname + window.location.search;
+
+  function requestCode() {
+    saveDraft(data);
+    setAuthError(null);
+    startAuth(async () => {
+      const res = await requestBuyerSignInAction({ email: data.email, challengeToken: signInToken, next: currentPath() }).catch(() => null);
+      setSignInRound((round) => round + 1);
+      if (!res?.ok) { setAuthError(res?.errorKey ?? "generic"); return; }
+      setCode("");
+      setCodeSent(true);
+    });
+  }
+
+  /** Mã đúng thì server đặt phiên người mua, rồi gửi RFQ bằng đúng email vừa xác minh. */
+  function confirmCode() {
+    setAuthError(null);
+    startAuth(async () => {
+      const res = await verifyBuyerCodeAction({ email: data.email, code, next: currentPath() }).catch(() => null);
+      if (!res?.ok) { setAuthError(res?.errorKey ?? "generic"); return; }
+      const email = data.email.trim().toLowerCase();
+      setSignedIn(email);
+      setCodeSent(false);
+      clearDraft();
+      send(email);
+    });
+  }
 
   function send(email: string) {
     setServerMsg(null);
@@ -396,9 +427,10 @@ export function RfqForm({
     { key: "company", label: "Company", done: Boolean(data.company.trim()) },
     { key: "contact_name", label: "Your name", done: Boolean(data.contact_name.trim()) },
     // Chưa đăng nhập: email được xác minh lúc gửi, nên dòng này chỉ tick khi đã có phiên.
-    { key: "email", label: verifiedEmail ? "Work email" : "Work email (confirmed when you send)", done: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(verifiedEmail) },
+    { key: "email", label: "Work email", done: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email) },
   ];
   const completed = requiredChecks.filter((c) => c.done).length;
+  const authMessages = buyerAuthMessages.en;
   const honeypotControl = (
     <div aria-hidden className="pointer-events-none absolute left-[-9999px] top-auto h-0 w-0 overflow-hidden">
       <label>Leave empty <input tabIndex={-1} autoComplete="off" value={data.websiteHp} onChange={(e) => update("websiteHp", e.target.value)} /></label>
@@ -841,11 +873,12 @@ export function RfqForm({
               <Field label="Your name" required error={errors.contact_name} id="rfq-contact_name">
                 <input id="rfq-contact_name" autoComplete="name" maxLength={LIMITS.contact_name} className="input" value={data.contact_name} onChange={(e) => update("contact_name", e.target.value)} />
               </Field>
-              {verifiedEmail ? (
-                <Field label="Work email" required error={errors.email} id="rfq-email" hint="Signed in with this email.">
-                  <input id="rfq-email" readOnly autoComplete="email" type="email" maxLength={LIMITS.email} className="input bg-ink-50" value={data.email} onChange={(e) => update("email", e.target.value)} placeholder="name@company.com" />
-                </Field>
-              ) : null}
+              <Field label="Work email" required error={errors.email} id="rfq-email"
+                hint={verifiedEmail ? "Signed in with this email." : "We email you a 6-digit code to confirm it. No password needed."}>
+                {/* Có phiên hoặc đã gửi mã thì khoá ô: server chỉ nhận RFQ từ đúng email đã xác minh. */}
+                <input id="rfq-email" readOnly={Boolean(verifiedEmail) || codeSent} autoComplete="email" type="email" maxLength={LIMITS.email}
+                  className={cx("input", (verifiedEmail || codeSent) && "bg-ink-50")} value={data.email} onChange={(e) => update("email", e.target.value)} placeholder="name@company.com" />
+              </Field>
               <Field label="Phone / WhatsApp (optional)" id="rfq-phone">
                 <input id="rfq-phone" type="tel" autoComplete="tel" maxLength={LIMITS.phone} className="input" value={data.phone} onChange={(e) => update("phone", e.target.value)} placeholder="+1 555 ..." />
               </Field>
@@ -904,21 +937,64 @@ export function RfqForm({
                 <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-700" />
                 <span>{directForm ? "Direct RFQs are between you and your chosen supplier(s). If none is suitable, create a NEW sourcing RFQ for Vexim." : "Vexim presents supplier quotes together in a separate account area. All sourcing correspondence stays with Vexim."} Email is for notifications only; sign in to view quotes and send messages.</span>
               </p>
-              {!verifiedEmail && (
-                <p className="flex items-start gap-1.5 rounded-md border border-brand-200 bg-brand-50 p-3 text-[12.5px] leading-relaxed text-ink-700">
-                  <MailCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-700" />
-                  <span>When you send, confirm your work email with a one-time code or Google. Your answers stay saved.</span>
+              {authError && (
+                <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-[12.5px] leading-relaxed text-red-800">
+                  {authMessages.errors[authError]}
                 </p>
               )}
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <button type="button" onClick={() => goTo(2)} className="btn btn-ghost min-h-11">
-                  <ArrowLeft className="h-4 w-4" /> Back
-                </button>
-                <button type="submit" className="btn btn-primary min-h-12 justify-center px-8 text-base font-bold" disabled={busy || !challengeToken || !!heldMsg}>
-                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <MailCheck className="h-4 w-4" />}
-                  Send request
-                </button>
-              </div>
+              {!verifiedEmail && codeSent ? (
+                /* Bước xác minh email ngay trong form: không mở hộp đăng nhập, không mất dữ liệu đã điền. */
+                <div className="space-y-3 rounded-xl border border-brand-200 bg-brand-50/60 p-4">
+                  <label htmlFor="rfq-code" className="block text-[13px] font-semibold text-ink-900">
+                    Enter the 6-digit code we sent to <span className="break-all">{data.email}</span>
+                  </label>
+                  <input
+                    id="rfq-code"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="[0-9]*"
+                    maxLength={6}
+                    autoFocus
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (code.length === 6) confirmCode(); } }}
+                    className="input max-w-[220px] text-center text-xl font-bold tracking-[0.4em]"
+                    placeholder="000000"
+                  />
+                  <p className="text-[11.5px] leading-relaxed text-ink-500">The code works once and expires in 15 minutes. Check your spam folder if it does not arrive.</p>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <button type="button" onClick={confirmCode} className="btn btn-primary min-h-12 justify-center px-6 text-base font-bold" disabled={authBusy || busy || code.length !== 6 || !challengeToken || !!heldMsg}>
+                      {authBusy || busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <MailCheck className="h-4 w-4" />}
+                      Confirm and send request
+                    </button>
+                    <button type="button" onClick={requestCode} disabled={authBusy || !signInToken} className="text-[12.5px] font-semibold text-brand-700 hover:underline disabled:opacity-50">Resend code</button>
+                    <button type="button" onClick={() => { setCodeSent(false); setCode(""); setAuthError(null); }} className="text-[12.5px] font-semibold text-ink-600 hover:underline">Change email</button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <button type="button" onClick={() => goTo(2)} className="btn btn-ghost min-h-11">
+                    <ArrowLeft className="h-4 w-4" /> Back
+                  </button>
+                  <button type="submit" className="btn btn-primary min-h-12 justify-center px-8 text-base font-bold"
+                    disabled={busy || authBusy || !challengeToken || !!heldMsg || (!verifiedEmail && !signInToken)}>
+                    {busy || authBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <MailCheck className="h-4 w-4" />}
+                    Send request
+                  </button>
+                </div>
+              )}
+              {!verifiedEmail && !codeSent && (
+                <p className="flex flex-wrap items-center justify-end gap-1.5 text-[12.5px] text-ink-600">
+                  <span>Prefer Google?</span>
+                  {/* Google chuyển trang: lưu nháp trước, quay lại đúng URL này thì form tự khôi phục ở bước 3. */}
+                  <a href={`/api/auth/google/buyer/start?next=${encodeURIComponent(googleNext)}`} rel="nofollow" onClick={() => saveDraft(data)}
+                    className="inline-flex items-center gap-1.5 font-semibold text-brand-700 hover:underline">
+                    <GoogleGIcon /> Confirm with Google
+                  </a>
+                </p>
+              )}
+              {/* Chống bot cho bước gửi mã; chỉ cần khi chưa đăng nhập. */}
+              {!verifiedEmail && <FormChallenge key={signInRound} purpose="buyer-sign-in" messages={authMessages.challenge} onChange={(token) => setSignInToken(token ?? null)} />}
             </div>
           </section>
         )}
@@ -975,9 +1051,9 @@ function readDraft(): { data: DraftData } | null {
 
 function saveDraft(data: DraftData) {
   try {
-    // Không lưu honeypot; email lấy lại từ phiên sau khi đăng nhập.
-    const { websiteHp: _hp, email: _email, ...rest } = data;
-    void _hp; void _email;
+    // Không lưu honeypot.
+    const { websiteHp: _hp, ...rest } = data;
+    void _hp;
     window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ path: window.location.pathname + window.location.search, savedAt: Date.now(), data: rest }));
   } catch {
     // Trình duyệt chặn lưu trữ: đăng nhập bằng mã vẫn gửi tiếp tại chỗ, chỉ mất bản nháp khi đi qua Google.

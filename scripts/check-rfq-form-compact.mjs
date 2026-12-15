@@ -86,14 +86,19 @@ for (const [n, core] of [
   assert.ok(at > 0 && at < detailsIn(n), `${core} phải hiện ngay ở bước ${n}, không nằm trong mục chi tiết`);
 }
 
-/* 4b. Khách chưa đăng nhập: form hiện ngay, xác minh email lúc gửi, giữ bản nháp */
-assert.match(form, /if \(!verifiedEmail\) \{[\s\S]*?saveDraft\(data\);[\s\S]*?requireBuyer\(window\.location\.pathname \+ window\.location\.search, \(\) => setSendAfterSignIn\(true\)\);/, 'Chưa đăng nhập: lưu nháp rồi mở hộp đăng nhập, xong thì gửi tiếp');
-assert.match(form, /if \(!sendAfterSignIn \|\| !verifiedEmail\) return;[\s\S]*?send\(verifiedEmail\);/, 'Gửi tiếp bằng đúng email vừa xác minh');
-assert.match(form, /email,\n/, 'Payload gửi email của phiên, không phải ô gõ tay');
-assert.match(form, /key === "websiteHp" \|\| key === "email"/, 'Khôi phục bản nháp không bao giờ lấy honeypot hay email');
+/* 4b. Khách chưa đăng nhập: form hiện ngay, xác minh email bằng mã 6 số NGAY TRONG form */
+assert.match(form, /if \(!verifiedEmail\) \{[\s\S]*?requestCode\(\);/, 'Chưa đăng nhập: bấm gửi thì xin mã 6 số');
+assert.match(form, /requestBuyerSignInAction\(\{ email: data\.email, challengeToken: signInToken/, 'Xin mã qua đúng action đăng nhập người mua, có challenge chống bot');
+assert.match(form, /<FormChallenge key=\{signInRound\} purpose="buyer-sign-in"/, 'Challenge đăng nhập riêng, đổi sau mỗi lần xin mã');
+assert.match(form, /verifyBuyerCodeAction\(\{ email: data\.email, code/, 'Xác minh mã bằng action sẵn có (server đặt phiên)');
+assert.match(form, /setSignedIn\(email\);[\s\S]*?send\(email\);/, 'Mã đúng thì báo phiên cho header rồi gửi bằng email vừa xác minh');
+assert.match(form, /readOnly=\{Boolean\(verifiedEmail\) \|\| codeSent\}/, 'Khoá ô email khi đã có phiên hoặc đã gửi mã');
+assert.doesNotMatch(form, /requireBuyer\(/, 'Không còn mở hộp đăng nhập riêng');
+assert.match(form, /email,\n/, 'Payload gửi email đã xác minh');
+assert.match(form, /key === "websiteHp" \|\| !\(key in draft\.data\)/, 'Khôi phục bản nháp không bao giờ lấy honeypot');
 assert.match(form, /draft\.path !== here/, 'Bản nháp chỉ khớp đúng URL');
 assert.match(form, /DRAFT_TTL_MS = 24 \* 60 \* 60 \* 1000/, 'Bản nháp hết hạn sau 1 ngày');
-assert.match(form, /readOnly autoComplete="email"/, 'Ô email của phiên chỉ đọc');
+assert.match(form, /onClick=\{\(\) => saveDraft\(data\)\}/, 'Đi qua Google thì lưu nháp trước');
 
 /* 5. Không mất dữ liệu khi submit: mọi trường vẫn được gửi dù bị ẩn */
 const submitPayload = form.slice(form.indexOf('submitRfqAction({'), form.indexOf('});', form.indexOf('submitRfqAction({')));
@@ -185,4 +190,4 @@ assert.doesNotMatch(form, /target port/i, 'Private note không nhắc target por
 const phoneAt = stepBlock(3).indexOf('id="rfq-phone"');
 assert.ok(phoneAt > 0 && phoneAt < detailsIn(3), 'Phone / WhatsApp ở bước 3, ngoài mục chi tiết');
 
-console.log(`✅ RFQ form 3 bước: ${visibleFields.join('/')} ô hiện ngay mỗi bước, mọi ô bắt buộc nằm đúng bước, chi tiết đóng mặc định, khách gửi được sau khi xác minh email.`);
+console.log(`✅ RFQ form 3 bước: ${visibleFields.join('/')} ô hiện ngay mỗi bước, mọi ô bắt buộc nằm đúng bước, chi tiết đóng mặc định, khách xác minh email bằng mã ngay trong form.`);
