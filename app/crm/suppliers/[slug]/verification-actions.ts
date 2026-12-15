@@ -147,7 +147,7 @@ async function saveChecklist(fd: FormData, markCommitted: () => void) {
   const taxNumber = String(fd.get("tax_number") ?? before.tax_number ?? "").trim();
   const bankAccountNumber = String(fd.get("bank_account_number") ?? before.bank_account_number ?? "").trim();
   if (before.target_level === 1) {
-    if (taxNumber && !/^[0-9]{1,32}$/.test(taxNumber)) return { ok: false, message: "Mã số thuế chỉ được nhập chữ số (tối đa 32 số)." };
+    if (taxNumber.length > 64) return { ok: false, message: "Mã số thuế tối đa 64 ký tự." };
     if (bankAccountNumber && !/^[0-9]{1,34}$/.test(bankAccountNumber)) return { ok: false, message: "Số tài khoản chỉ được nhập chữ số (tối đa 34 số)." };
     checklist.tax_certificate = taxNumber ? true : null;
     checklist.bank_letter = bankAccountNumber ? true : null;
@@ -263,9 +263,9 @@ async function approveReview(fd: FormData, markCommitted: () => void) {
     return { ok: false, message: "Hãy xác nhận đã đối chiếu bằng chứng trước khi duyệt." };
   }
   const bankNumber = (before.bank_account_number ?? "").trim();
-  if (before.target_level === 1 && (!/^[0-9]{1,32}$/.test(before.tax_number ?? "") ||
+  if (before.target_level === 1 && (!(before.tax_number ?? "").trim() ||
       (bankNumber && !/^[0-9]{1,34}$/.test(bankNumber)))) {
-    return { ok: false, message: "Cần nhập mã số thuế bằng chữ số; số tài khoản ngân hàng là mục tùy chọn nhưng nếu có cũng phải là chữ số." + " Không cần tải ảnh cho hai mục này. Trả lại để bổ sung nếu bản kiểm đã nộp." };
+    return { ok: false, message: "Cần nhập mã số thuế; số tài khoản ngân hàng là mục tùy chọn nhưng nếu có phải là chữ số." + " Không cần tải ảnh cho hai mục này. Trả lại để bổ sung nếu bản kiểm đã nộp." };
   }
   const selfApproval = Boolean(before.inspector_id && before.inspector_id === session?.uid &&
     canSelfApproveVerification(session?.role));

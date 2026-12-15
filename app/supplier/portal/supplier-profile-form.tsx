@@ -82,7 +82,7 @@ export function SupplierProfileFields({ supplier, email, categories, categoryReq
           </select>}
         </label>
         <Field label={m.company.labels.products} name="products" required maxLength={1000} placeholder={m.company.placeholders.products} defaultValue={supplier?.products ?? ""} />
-        <Field label={m.company.labels.taxNumber} name="tax_number" required maxLength={32} inputMode="numeric" pattern="[0-9]+" placeholder={m.company.placeholders.taxNumber} defaultValue={supplier?.tax_id ?? ""} />
+        <Field label={m.company.labels.taxNumber} name="tax_number" required maxLength={64} placeholder={m.company.placeholders.taxNumber} defaultValue={supplier?.tax_id ?? ""} />
         <Field label={m.company.labels.province} name="province" maxLength={100} placeholder={m.company.placeholders.province} defaultValue={supplier?.province ?? ""} />
         <Field label={m.company.labels.address} name="address" maxLength={250} placeholder={m.company.placeholders.address} defaultValue={supplier?.address ?? ""} />
       </div>
