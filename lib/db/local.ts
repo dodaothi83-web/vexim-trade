@@ -3544,6 +3544,11 @@ export const localStore: DataStore = {
       .filter((entry) => entry.entity === "supplier" && actions.has(entry.action))
       .sort((a, b) => b.created_at.localeCompare(a.created_at));
   },
+  async listSupplierProfileDeletions() {
+    return (load().audit_log ?? [])
+      .filter((entry) => entry.entity === "user" && entry.action === "supplier.profile_deleted")
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  },
   async listStaffDigestSends(sinceIso) {
     return (load().audit_log ?? [])
       .filter((entry) => entry.entity === "staff_digest" && entry.action === "staff_digest.sent" && entry.created_at >= sinceIso)

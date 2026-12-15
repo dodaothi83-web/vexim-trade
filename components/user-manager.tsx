@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
@@ -25,6 +26,7 @@ import {
 import { ROLES, roleMeta } from "@/lib/auth/permissions";
 import { assignSenderEmails } from "@/lib/email/sender";
 import type { AppUser, UserRole } from "@/lib/types";
+import { SUPPLIER_ACCOUNT_FILTERS, matchesSupplierAccountFilter, type SupplierAccountFilter, type SupplierAccountState } from "@/lib/supplier-portal/account-state";
 import { Badge, Button, cx, formatDateTime } from "@/components/ui";
 import { useToast } from "@/components/toast";
 
@@ -47,10 +49,13 @@ export function UserManager({
   users,
   supabaseReachable,
   meId,
+  supplierStates = {},
 }: {
   users: AppUser[];
   supabaseReachable: boolean;
   meId: string;
+  /** Trạng thái hồ sơ theo id tài khoản nhà cung cấp; thiếu khi chưa đọc được danh sách nhà cung cấp. */
+  supplierStates?: Record<string, SupplierAccountState>;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -62,7 +67,14 @@ export function UserManager({
   const supplierUsers = users.filter((user) => user.role === "supplier");
   const tabUsers = accountTab === "internal" ? internalUsers : supplierUsers;
   const [query, setQuery] = useState("");
-  const visibleUsers = tabUsers.filter((user) => userMatchesSearch(user, senderById.get(user.id) ?? null, query));
+  const [supplierFilter, setSupplierFilter] = useState<SupplierAccountFilter>("all");
+  const hasSupplierStates = Object.keys(supplierStates).length > 0;
+  const visibleUsers = tabUsers.filter((user) => {
+    if (accountTab === "supplier" && !matchesSupplierAccountFilter(supplierStates[user.id], supplierFilter) && hasSupplierStates) return false;
+    const company = supplierStates[user.id]?.supplierName;
+    return userMatchesSearch(user, senderById.get(user.id) ?? null, query) || (!!company && userMatchesSearch({ name: company, email: "", role: user.role }, null, query));
+  });
+  const supplierFilterCounts = Object.fromEntries(SUPPLIER_ACCOUNT_FILTERS.map((f) => [f.key, supplierUsers.filter((u) => matchesSupplierAccountFilter(supplierStates[u.id], f.key)).length]));
   const accountTabs = [
     { key: "internal" as const, label: "Nhân sự Vexim", count: internalUsers.length },
     { key: "supplier" as const, label: "Tài khoản nhà cung cấp", count: supplierUsers.length },
@@ -219,11 +231,23 @@ export function UserManager({
             )}
           </div>
         </div>
+        {accountTab === "supplier" && hasSupplierStates && (
+          <div role="group" aria-label="Lọc theo trạng thái hồ sơ" className="flex flex-wrap gap-1.5 border-b border-ink-100 px-4 py-2.5">
+            {SUPPLIER_ACCOUNT_FILTERS.map((f) => (
+              <button key={f.key} type="button" aria-pressed={supplierFilter === f.key} onClick={() => setSupplierFilter(f.key)}
+                className={cx("rounded-full border px-2.5 py-1 text-[12px] font-medium transition",
+                  supplierFilter === f.key ? "border-brand-700 bg-brand-700 text-white" : "border-ink-200 bg-white text-ink-700 hover:border-brand-300")}>
+                {f.label} <span className={supplierFilter === f.key ? "text-white/80" : "text-ink-400"}>{supplierFilterCounts[f.key]}</span>
+              </button>
+            ))}
+          </div>
+        )}
         <ul className="divide-y divide-ink-100">
           {visibleUsers.map((u) => (
             <UserRow
               key={u.id}
               user={u}
+              supplierState={supplierStates[u.id]}
               senderAddress={senderById.get(u.id) ?? null}
               senderAuto={!u.sender_email}
               isMe={u.id === meId}
@@ -232,7 +256,7 @@ export function UserManager({
             />
           ))}
           {visibleUsers.length === 0 && <li className="px-4 py-8 text-center text-sm text-ink-500">
-            {tabUsers.length && query.trim() ? `Không có tài khoản nào khớp “${query.trim()}”.` : "Chưa có tài khoản trong nhóm này."}
+            {tabUsers.length && query.trim() ? `Không có tài khoản nào khớp “${query.trim()}”.` : tabUsers.length ? "Không có tài khoản nào ở trạng thái này." : "Chưa có tài khoản trong nhóm này."}
           </li>}
         </ul>
       </div>
@@ -259,8 +283,15 @@ export function UserManager({
   );
 }
 
+const STATE_TONE: Record<SupplierAccountState["tone"], string> = {
+  ok: "bg-emerald-50 text-emerald-700",
+  wait: "bg-amber-50 text-amber-800",
+  stop: "bg-red-50 text-red-700",
+};
+
 function UserRow({
   user,
+  supplierState,
   senderAddress,
   senderAuto = true,
   isMe,
@@ -268,6 +299,7 @@ function UserRow({
   onToast,
 }: {
   user: AppUser;
+  supplierState?: SupplierAccountState;
   /** Địa chỉ ghi ở header From khi người này gửi thư */
   senderAddress: string | null;
   /** true = địa chỉ do hệ thống sinh từ họ tên, chưa được đặt tay */
@@ -328,9 +360,14 @@ function UserRow({
           <p className="flex flex-wrap items-center gap-1.5 text-[13px] font-semibold text-ink-900">
             {user.name || user.email}
             {isMe && <Badge className="bg-brand-50 text-brand-700">bạn</Badge>}
+            {supplierState && <Badge className={STATE_TONE[supplierState.tone]} title={supplierState.hint}>{supplierState.label}</Badge>}
             {!user.is_active && <Badge className="bg-red-50 text-red-700">đã khoá</Badge>}
           </p>
           <p className="mt-0.5 text-[12px] text-ink-500">{user.email}</p>
+          {supplierState?.supplierName && (supplierState.supplierId
+            ? <p className="mt-0.5 text-[12px] text-ink-600">Hồ sơ:{" "}
+              <Link href={`/crm/suppliers/${supplierState.supplierId}`} className="font-semibold text-brand-700 hover:underline">{supplierState.supplierName}</Link></p>
+            : <p className="mt-0.5 text-[12px] text-ink-500">Hồ sơ cũ: {supplierState.supplierName}</p>)}
           {user.role === "supplier"
             ? <p className="mt-0.5 text-[12px] text-ink-500">Thư gửi từ địa chỉ hệ thống</p>
             : <p className="mt-0.5 text-[12px] text-ink-500">

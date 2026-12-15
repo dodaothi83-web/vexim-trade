@@ -566,6 +566,8 @@ export interface DataStore {
   // Audit log
   /** Thời điểm các quyết định mở cổng hoặc yêu cầu NCC bổ sung hồ sơ. */
   listSupplierOnboardingDecisions(): Promise<Pick<AuditLogEntry, "entity_id" | "action" | "created_at">[]>;
+  /** Hồ sơ nhà cung cấp đã bị xoá, ghi theo tài khoản đăng nhập (audit_log entity "user", action "supplier.profile_deleted"). */
+  listSupplierProfileDeletions(): Promise<Pick<AuditLogEntry, "entity_id" | "created_at" | "before">[]>;
   /** Lịch sử chạy nghiên cứu mùa vụ, dùng để luân phiên danh mục và tránh chạy kẹt ở một lỗi. */
   listHarvestResearchRuns(): Promise<Pick<AuditLogEntry, "entity_id" | "action" | "created_at">[]>;
   /** Email tổng hợp buổi sáng cho nhân viên đã gửi (audit_log entity "staff_digest"), từ mốc `sinceIso`. */

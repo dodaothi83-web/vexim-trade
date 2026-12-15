@@ -9,7 +9,7 @@ const out = ts.transpileModule(fs.readFileSync(new URL('../components/user-manag
   { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
 const labels = { supplier: 'Doanh nghiệp', sale: 'Kinh doanh', admin: 'Quản trị' };
 const stub = new Proxy({}, { get: () => () => null });
-const mocks = { 'react/jsx-runtime': stub, react: { useState: () => [] }, 'next/navigation': stub, 'lucide-react': stub,
+const mocks = { 'react/jsx-runtime': stub, react: { useState: () => [] }, 'next/navigation': stub, 'next/link': stub, '@/lib/supplier-portal/account-state': { SUPPLIER_ACCOUNT_FILTERS: [], matchesSupplierAccountFilter: () => true }, 'lucide-react': stub,
   '@/app/auth-actions': stub, '@/lib/email/sender': stub, '@/components/ui': stub, '@/components/toast': stub,
   '@/lib/auth/permissions': { ROLES: [], roleMeta: (role) => ({ label: labels[role] ?? role, badge: '' }) } };
 const exports = {};

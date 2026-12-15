@@ -2605,6 +2605,16 @@ export const supabaseStore: DataStore = {
     if (error) fail("listSupplierOnboardingDecisions", error);
     return (data ?? []) as Pick<AuditLogEntry, "entity_id" | "action" | "created_at">[];
   },
+  async listSupplierProfileDeletions() {
+    const { data, error } = await must()
+      .from("audit_log")
+      .select("entity_id,created_at,before")
+      .eq("entity", "user")
+      .eq("action", "supplier.profile_deleted")
+      .order("created_at", { ascending: false });
+    if (error) fail("listSupplierProfileDeletions", error);
+    return (data ?? []) as Pick<AuditLogEntry, "entity_id" | "created_at" | "before">[];
+  },
   async listStaffDigestSends(sinceIso) {
     const { data, error } = await must()
       .from("audit_log")

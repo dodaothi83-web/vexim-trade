@@ -1515,7 +1515,17 @@ export async function deleteSupplierAction(id: string): Promise<ActionResult> {
       ...(products.length ? await store.listMediaForProducts(products.map((p) => p.id)).catch(() => []) : []),
     ].filter((asset) => asset.cdn_key);
     const supplier = await store.getSupplier(id).catch(() => null);
+    const login = await store.getUserBySupplierId(id).catch(() => null);
     await store.deleteSupplier(id);
+    // Ghi lại theo tài khoản đăng nhập, để trang Người dùng hiện "Hồ sơ đã xoá" thay vì "Chưa nộp hồ sơ".
+    if (login?.role === "supplier") {
+      const actor = await getSession().catch(() => null);
+      await store.addAuditLog({
+        actor_id: actor?.uid ?? null, actor_email: actor?.email ?? null,
+        entity: "user", entity_id: login.id, action: "supplier.profile_deleted",
+        before: { supplier_id: id, supplier_name: supplier?.name ?? null },
+      }).catch((error) => console.error("[supplier] ghi nhật ký xoá hồ sơ lỗi", error));
+    }
     // Ảnh của nhà cung cấp và sản phẩm bị xoá theo: xoá luôn bản chép trên CDN công khai.
     for (const asset of cdnMedia) await removeDeletedMediaFromCdn(asset);
     await removeSupplierImageFromCdn(supplier, "profile", { rowDeleted: true });

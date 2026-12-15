@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Boxes,
   BriefcaseBusiness,
@@ -29,6 +29,8 @@ import {
   MessageCircle,
   Headset,
   BookOpen,
+  ChevronDown,
+  FileText,
 } from "lucide-react";
 
 import { logoutAction } from "@/app/auth-actions";
@@ -37,47 +39,52 @@ import type { UserRole } from "@/lib/types";
 import { cx } from "@/components/ui";
 import { Logo } from "@/components/brand-logo";
 
+type NavGroup = "today" | "buyers" | "suppliers" | "revenue" | "reports" | "content";
 const NAV: {
   href: string;
   label: string;
   icon: typeof LayoutDashboard;
   perm?: Permission;
-  group: "inbox" | "marketplace" | "sales" | "system";
+  group: NavGroup;
 }[] = [
-  // Tin nhắn đứng đầu: người mua chờ trả lời là việc cần xử lý nhanh nhất.
-  { href: "/crm/support", label: "Chat với người mua", icon: Headset, perm: "support.view", group: "inbox" },
-  { href: "/crm/mail", label: "Hộp thư", icon: Mail, perm: "mail.view", group: "inbox" },
-  { href: "/crm/messages", label: "Giám sát tin nhắn", icon: MessageCircle, perm: "rfq.view", group: "inbox" },
-  // Luồng vận hành có thể cần xử lý hằng ngày đứng trước cấu hình và nội dung.
-  // Một danh sách việc cho người vận hành; đứng đầu nhóm vì là nơi bắt đầu mỗi ngày.
-  { href: "/crm/tasks", label: "Việc cần làm", icon: ListTodo, perm: "verifications.view", group: "marketplace" },
-  { href: "/crm/dashboard", label: "Tổng quan sàn", icon: LayoutDashboard, group: "marketplace" },
-  { href: "/crm/suppliers", label: "Nhà cung cấp", icon: Package, perm: "suppliers.view", group: "marketplace" },
-  { href: "/crm/products", label: "Sản phẩm nhà cung cấp", icon: Boxes, perm: "products.view", group: "marketplace" },
-  { href: "/crm/sourcing", label: "Yêu cầu tìm nguồn", icon: FileQuestion, perm: "rfq.view", group: "marketplace" },
-  { href: "/crm/rfqs", label: "RFQ trực tiếp · chỉ xem", icon: FileQuestion, perm: "rfq.view", group: "marketplace" },
-  { href: "/crm/verifications", label: "Xác thực nhà cung cấp", icon: ShieldCheck, perm: "verifications.view", group: "marketplace" },
-  { href: "/crm/verifications/submissions", label: "Hồ sơ nhà cung cấp tự gửi", icon: UploadCloud, perm: "verifications.view", group: "marketplace" },
-  { href: "/crm/certificates", label: "Giấy tờ & chứng nhận", icon: FileCheck2, perm: "verifications.view", group: "marketplace" },
-  { href: "/crm/categories", label: "Danh mục sản phẩm", icon: FolderTree, perm: "categories.view", group: "marketplace" },
-  { href: "/crm/sponsored", label: "Đẩy sản phẩm", icon: Megaphone, perm: "sponsored.view", group: "marketplace" },
-  { href: "/crm/service-requests", label: "Yêu cầu dịch vụ", icon: BriefcaseBusiness, perm: "suppliers.view", group: "marketplace" },
-  { href: "/crm/plans", label: "Gói thành viên", icon: Crown, perm: "suppliers.view", group: "marketplace" },
-  { href: "/crm/traffic", label: "Lưu lượng truy cập", icon: ChartNoAxesColumn, perm: "traffic.view", group: "marketplace" },
-  { href: "/crm/posts", label: "Blog", icon: Newspaper, perm: "blog.manage", group: "marketplace" },
-  { href: "/crm/guides", label: "Hướng dẫn nhà cung cấp", icon: BookOpen, perm: "blog.manage", group: "marketplace" },
-  { href: "/crm/buyers", label: "Người mua", icon: Globe2, perm: "buyers.view", group: "sales" },
-
-  { href: "/crm/prospects", label: "Khách hàng mục tiêu", icon: UserSearch, perm: "prospects.manage", group: "sales" },
-  { href: "/crm/team", label: "KPI cá nhân", icon: BarChart3, perm: "kpi.view", group: "sales" },
-  { href: "/crm/settings", label: "Cài đặt", icon: Settings2, perm: "settings.view", group: "system" },
+  // Việc hôm nay: người mua chờ trả lời và thư đến cần xử lý nhanh nhất, rồi danh sách việc.
+  { href: "/crm/support", label: "Chat với người mua", icon: Headset, perm: "support.view", group: "today" },
+  { href: "/crm/mail", label: "Hộp thư", icon: Mail, perm: "mail.view", group: "today" },
+  { href: "/crm/tasks", label: "Việc cần làm", icon: ListTodo, perm: "verifications.view", group: "today" },
+  { href: "/crm/dashboard", label: "Tổng quan sàn", icon: LayoutDashboard, group: "today" },
+  // Phía người mua: nhu cầu, RFQ, trao đổi trên RFQ và danh sách khách.
+  { href: "/crm/sourcing", label: "Yêu cầu tìm nguồn", icon: FileQuestion, perm: "rfq.view", group: "buyers" },
+  { href: "/crm/rfqs", label: "RFQ trực tiếp", icon: FileText, perm: "rfq.view", group: "buyers" },
+  { href: "/crm/messages", label: "Giám sát tin nhắn", icon: MessageCircle, perm: "rfq.view", group: "buyers" },
+  { href: "/crm/buyers", label: "Người mua", icon: Globe2, perm: "buyers.view", group: "buyers" },
+  { href: "/crm/prospects", label: "Khách hàng mục tiêu", icon: UserSearch, perm: "prospects.manage", group: "buyers" },
+  // Phía nhà cung cấp: hồ sơ, sản phẩm và các hàng đợi xác thực.
+  { href: "/crm/suppliers", label: "Nhà cung cấp", icon: Package, perm: "suppliers.view", group: "suppliers" },
+  { href: "/crm/products", label: "Sản phẩm", icon: Boxes, perm: "products.view", group: "suppliers" },
+  { href: "/crm/verifications", label: "Xác thực", icon: ShieldCheck, perm: "verifications.view", group: "suppliers" },
+  { href: "/crm/verifications/submissions", label: "Hồ sơ tự gửi", icon: UploadCloud, perm: "verifications.view", group: "suppliers" },
+  { href: "/crm/certificates", label: "Giấy tờ & chứng nhận", icon: FileCheck2, perm: "verifications.view", group: "suppliers" },
+  // Doanh thu: gói, dịch vụ và đẩy sản phẩm.
+  { href: "/crm/plans", label: "Gói thành viên", icon: Crown, perm: "suppliers.view", group: "revenue" },
+  { href: "/crm/service-requests", label: "Yêu cầu dịch vụ", icon: BriefcaseBusiness, perm: "suppliers.view", group: "revenue" },
+  { href: "/crm/sponsored", label: "Đẩy sản phẩm", icon: Megaphone, perm: "sponsored.view", group: "revenue" },
+  { href: "/crm/traffic", label: "Lưu lượng truy cập", icon: ChartNoAxesColumn, perm: "traffic.view", group: "reports" },
+  { href: "/crm/team", label: "KPI cá nhân", icon: BarChart3, perm: "kpi.view", group: "reports" },
+  // Ít dùng hằng ngày: thu gọn mặc định.
+  { href: "/crm/posts", label: "Blog", icon: Newspaper, perm: "blog.manage", group: "content" },
+  { href: "/crm/guides", label: "Hướng dẫn nhà cung cấp", icon: BookOpen, perm: "blog.manage", group: "content" },
+  { href: "/crm/categories", label: "Danh mục sản phẩm", icon: FolderTree, perm: "categories.view", group: "content" },
+  { href: "/crm/settings", label: "Cài đặt", icon: Settings2, perm: "settings.view", group: "content" },
 ];
-const NAV_GROUPS = [
-  { key: "inbox", label: "TIN NHẮN" },
-  { key: "marketplace", label: "VẬN HÀNH SÀN" },
-  { key: "sales", label: "SALE · HỖ TRỢ NGƯỜI MUA" },
-  { key: "system", label: "HỆ THỐNG" },
-] as const;
+const NAV_GROUPS: { key: NavGroup; label: string; collapsible?: boolean }[] = [
+  { key: "today", label: "VIỆC HÔM NAY" },
+  { key: "buyers", label: "NGƯỜI MUA & RFQ" },
+  { key: "suppliers", label: "NHÀ CUNG CẤP" },
+  { key: "revenue", label: "GÓI & DỊCH VỤ" },
+  { key: "reports", label: "BÁO CÁO" },
+  { key: "content", label: "NỘI DUNG & CÀI ĐẶT", collapsible: true },
+];
+const OPEN_GROUPS_KEY = "vxt_crm_nav_open";
 
 export function Sidebar({
   dataMode,
@@ -138,10 +145,30 @@ export function Sidebar({
     .filter((href) => navPath === href || navPath.startsWith(`${href}/`))
     .sort((a, b) => b.length - a.length)[0];
   const [open, setOpen] = useState(false);
+  // Nhóm thu gọn: người dùng mở thì nhớ trong trình duyệt này; đang ở trang trong nhóm thì luôn mở.
+  const [openGroups, setOpenGroups] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(OPEN_GROUPS_KEY) ?? "[]");
+      if (Array.isArray(saved)) setOpenGroups(saved.filter((key): key is string => typeof key === "string"));
+    } catch { /* không có bộ nhớ trình duyệt thì giữ mặc định */ }
+  }, []);
+  const toggleGroup = (key: string) => setOpenGroups((current) => {
+    const next = current.includes(key) ? current.filter((k) => k !== key) : [...current, key];
+    try { window.localStorage.setItem(OPEN_GROUPS_KEY, JSON.stringify(next)); } catch { /* bỏ qua */ }
+    return next;
+  });
+
+  const visibleGroups = NAV_GROUPS.map((group) => ({
+    group,
+    items: NAV.filter((item) => item.group === group.key && (!item.perm || permissions.includes(item.perm) || hasPermission(session.role, item.perm)) &&
+      // Tổng quan sàn chỉ hiện cho vai trò lấy nó làm trang mở đầu.
+      (item.href !== "/crm/dashboard" || staffHomePath(session.role) === "/crm/dashboard")),
+  })).filter(({ items }) => items.length > 0);
 
   const body = (
     <>
-      <div className="flex items-center gap-2.5 px-5 py-5">
+      <div className="flex items-center gap-2.5 px-5 py-4">
         <Logo tone="white" className="h-[68px] w-[68px]" />
         <div className="min-w-0">
           <p className="truncate text-[15px] leading-tight font-black tracking-tight text-white">
@@ -151,16 +178,21 @@ export function Sidebar({
         </div>
       </div>
 
-      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-1">
-        {NAV_GROUPS.map((group) => {
-          const items = NAV.filter((item) => item.group === group.key && (!item.perm || permissions.includes(item.perm) || hasPermission(session.role, item.perm)) &&
-            // Tổng quan sàn chỉ hiện cho vai trò lấy nó làm trang mở đầu.
-            (item.href !== "/crm/dashboard" || staffHomePath(session.role) === "/crm/dashboard"));
-          if (!items.length) return null;
+      <nav className="flex-1 space-y-4 overflow-y-auto px-3 py-1">
+        {visibleGroups.map(({ group, items }) => {
+          // Vai trò chỉ có nhóm này (biên tập nội dung) hoặc đang ở trang trong nhóm thì không thu gọn.
+          const expanded = !group.collapsible || visibleGroups.length === 1 || openGroups.includes(group.key) || items.some((item) => item.href === activeHref);
+          const listId = `crm-nav-${group.key}`;
           return (
             <div key={group.key}>
-              <p className="mb-1.5 px-3 text-[10px] font-bold tracking-[0.15em] text-brand-200/50">{group.label}</p>
-              <div className="space-y-0.5">
+              {group.collapsible ? (
+                <button type="button" onClick={() => toggleGroup(group.key)} aria-expanded={expanded} aria-controls={listId}
+                  className="mb-1.5 flex w-full items-center justify-between rounded-md px-3 text-[10px] font-bold tracking-[0.15em] text-brand-200/50 transition hover:text-brand-100">
+                  {group.label}
+                  <ChevronDown className={cx("h-3.5 w-3.5 transition", expanded ? "rotate-180" : "")} aria-hidden="true" />
+                </button>
+              ) : <p className="mb-1.5 px-3 text-[10px] font-bold tracking-[0.15em] text-brand-200/50">{group.label}</p>}
+              {expanded && <div id={listId} className="space-y-0.5">
                 {items.map((item) => {
                   const active = item.href === activeHref;
                   const Icon = item.icon;
@@ -184,7 +216,7 @@ export function Sidebar({
                       href={item.href}
                       onClick={() => setOpen(false)}
                       className={cx(
-                        "flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-[13.5px] font-medium transition focus-visible:-outline-offset-2",
+                        "flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13.5px] font-medium transition focus-visible:-outline-offset-2",
                         active
                           ? "bg-white/12 text-white shadow-sm"
                           : "text-brand-100/70 hover:bg-white/7 hover:text-white",
@@ -207,7 +239,7 @@ export function Sidebar({
                     </Link>
                   );
                 })}
-              </div>
+              </div>}
             </div>
           );
         })}
