@@ -21,12 +21,13 @@ export function parseSupplierProfile(form: FormData): {
   const contact = text(form, "contact_name", 120);
   const phone = text(form, "phone", 40);
   const products = text(form, "products", 1000);
-  const tax = text(form, "tax_number", 32);
+  const tax = text(form, "tax_number", 64);
   const bank = text(form, "bank_account_number", 34);
   const type = text(form, "supplier_type", 32) as SupplierType;
   if (name.length < 3 || !contact || !phone || !products) throw new Error("Cần tên doanh nghiệp, người liên hệ, số điện thoại và mặt hàng chính.");
   if (!TYPES.includes(type)) throw new Error("Chọn loại hình nhà máy, thương nhân hoặc hợp tác xã.");
-  if (!/^[0-9]{1,32}$/.test(tax)) throw new Error("Mã số thuế phải là chữ số.");
+  // Mã số thuế nhập tự do (chủ dự án quyết định 15/12/2026): chấp nhận gạch nối chi nhánh, chữ, ghi chú ngắn.
+  if (!tax) throw new Error("Nhập mã số thuế.");
   // Số tài khoản ngân hàng là mục tuỳ chọn: để trống được, có nhập thì phải là chữ số.
   if (bank && !/^[0-9]{1,34}$/.test(bank)) throw new Error("Số tài khoản ngân hàng phải là chữ số.");
   if (text(form, "consent", 8) !== "yes") throw new Error("Vui lòng đọc và đồng ý với Điều khoản sử dụng trước khi gửi hồ sơ.");

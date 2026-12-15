@@ -10,10 +10,8 @@ import * as jsx from 'react/jsx-runtime';
 let categories = [], suppliers = [], listFailed = false, productContext = null, productChoices = [], choiceCalls = [];
 const RfqForm = () => null;
 let buyerSession = { uid: 'buyer-account', email: 'buyer@example.com' };
-const BuyerEnquiryEntry = () => null;
 const mocks = {
   '@/lib/auth/buyer-session': { getBuyerSession: async () => buyerSession },
-  '@/components/buyer-enquiry-auth': { BuyerEnquiryEntry },
   'react/jsx-runtime': jsx,
   'next/navigation': { redirect: (url) => { throw new Error(`REDIRECT:${url}`); } },
   'next/link': { default: () => null },
@@ -162,10 +160,10 @@ assert.deepEqual(plain(props.categories), [], 'Existing category-read fallback r
 console.log('RFQ page: object and array category filters, malformed data, grade precedence and targeted supplier behavior passed.');
 
 buyerSession = null;
-const gated = await exports.default({ searchParams: Promise.resolve({ product_id: 'product-1', suppliers: 'supplier-1', sample: '1', grade: 'W320' }) });
-assert.equal(gated.type, BuyerEnquiryEntry);
-assert.equal(findForm(gated), null, 'No quote form before authentication');
-assert.match(gated.props.next, /product_id=product-1/);
-assert.match(gated.props.next, /suppliers=supplier-1/);
-assert.match(gated.props.next, /sample=1/);
-assert.match(gated.props.next, /grade=W320/);
+// Khách chưa đăng nhập vẫn thấy form ngay, giữ nguyên ngữ cảnh sản phẩm/NCC; email được xác minh lúc gửi.
+const anonymous = await render({ category: 'cashew-kernels', product_id: 'product-1', suppliers: 'supplier-1', sample: '1', grade: 'W320' });
+assert.equal(anonymous.buyerEmail, '', 'No session: the form gets no email and asks to confirm it at send');
+assert.equal(anonymous.initialProductId, 'product-1');
+assert.deepEqual(plain(anonymous.initialSupplierIds), ['supplier-1']);
+assert.equal(anonymous.wantsSamples, true);
+assert.equal(anonymous.initialGrade, 'W320');

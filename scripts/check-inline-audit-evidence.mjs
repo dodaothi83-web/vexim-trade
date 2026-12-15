@@ -135,7 +135,7 @@ assert.match(ui, /Không áp dụng/);
 assert.match(ui, /deleteMediaAction/, 'Inline evidence must retain delete capability');
 assert.match(ui, /addMediaLinkAction/, 'Old video links can still be added');
 assert.match(ui, /scanDocuments\(createdIds\.slice\(0, 6\), true/, 'Upload triggers consented scan of new files');
-assert.match(ui, /inputMode="numeric" pattern="\[0-9\]\*"/, 'Numeric-only input preserves leading zeroes');
+assert.match(ui, /it\.key === "tax_certificate" \? \{ maxLength: 64 \} : \{ inputMode: "numeric" as const, pattern: "\[0-9\]\*", maxLength: 34 \}/, 'Tax number is free text; bank account stays numeric-only');
 const page = readFileSync(new URL('../app/crm/suppliers/[slug]/audit/[step]/page.tsx', import.meta.url), 'utf8');
 assert.ok(!page.includes('<MediaManager'), 'All three audit steps must manage evidence inline');
 for (const input of ['visit_date', 'visit_address', 'visit_lat', 'visit_lng', 'shipment_ref', 'shipped_on']) {

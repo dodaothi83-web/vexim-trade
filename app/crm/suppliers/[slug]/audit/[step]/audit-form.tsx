@@ -372,10 +372,10 @@ export function AuditForm({
               </p>}
               {v.target_level === 1 && (it.key === "tax_certificate" || it.key === "bank_letter") ? <div className="mt-2 space-y-1.5">
                 <input id={`check-${it.key}`} name={it.key === "tax_certificate" ? "tax_number" : "bank_account_number"}
-                  type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off" maxLength={it.key === "tax_certificate" ? 32 : 34}
+                  type="text" autoComplete="off" {...(it.key === "tax_certificate" ? { maxLength: 64 } : { inputMode: "numeric" as const, pattern: "[0-9]*", maxLength: 34 })}
                   defaultValue={it.key === "tax_certificate" ? v.tax_number ?? "" : v.bank_account_number ?? ""}
                   className="input max-w-sm text-sm" placeholder={it.key === "tax_certificate" ? "Nhập mã số thuế" : "Nhập số tài khoản"} />
-                <p className="text-xs text-ink-500">Chỉ nhập chữ số, giữ nguyên số 0 ở đầu. Lưu nội bộ; không cần ảnh và không tự kiểm tra tính hợp lệ.</p>
+                <p className="text-xs text-ink-500">{it.key === "tax_certificate" ? "Nhập tự do, giữ nguyên số 0 ở đầu." : "Chỉ nhập chữ số, giữ nguyên số 0 ở đầu."} Lưu nội bộ; không cần ảnh và không tự kiểm tra tính hợp lệ.</p>
                 {v.checklist_notes?.[it.key] && <p className="text-xs text-ink-500">Ghi chú cũ: {v.checklist_notes[it.key]}</p>}
               </div> : <div className="mt-2 grid gap-2 sm:grid-cols-[155px_minmax(0,1fr)]">
                 <select id={`check-${it.key}`} name={`check:${it.key}`} defaultValue={v.checklist?.[it.key] === true ? "yes" : v.checklist?.[it.key] === false ? "no" : v.checklist?.[it.key] === "not_applicable" ? "not_applicable" : ""} className="input text-sm">

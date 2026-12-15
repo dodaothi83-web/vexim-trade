@@ -22,7 +22,7 @@ export function auditItems(level: VerificationLevel, scope?: L2VerificationScope
   return level === 1 ? L1_BUSINESS_REVIEW_ITEMS : level === 2 ? scope === "partner_contract" ? L2_PARTNER_REVIEW_ITEMS : L2_VISIT_ITEMS : DELIVERY_ITEMS;
 }
 
-/** Mã số thuế là trường số bắt buộc; số tài khoản ngân hàng là tùy chọn. */
+/** Mã số thuế là trường bắt buộc, nhập tự do; số tài khoản ngân hàng là tùy chọn. */
 export function requiredAuditItems(level: VerificationLevel) {
   return level === 1 ? L1_BUSINESS_REVIEW_ITEMS.filter((item) => item.required) : [];
 }

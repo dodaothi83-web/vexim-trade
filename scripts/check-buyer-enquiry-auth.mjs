@@ -83,6 +83,12 @@ const { AskSupplierDialog } = load('components/products/ask-supplier-dialog.tsx'
 const chatMounts = [];
 const target = '/rfq?category=nuts&product_id=p1&suppliers=s1&grade=W320&sample=1';
 const props = { category: 'nuts', productId: 'p1', productName: 'Cashew', supplierId: 's1', supplierName: 'Supplier', grade: 'W320', imageUrl: null, quoteHref: target };
+let quoteNavigations = 0;
+// Nút thử: gọi requireBuyer(target) không kèm continuation (cách form RFQ và các nút khác dùng hộp đăng nhập).
+function GateButton() {
+  const { requireBuyer } = auth.useBuyerEnquiryAuth();
+  return React.createElement('button', { type: 'button', id: 'gate', onClick: () => requireBuyer(target) }, 'Gate');
+}
 let root = createRoot(document.getElementById('root'));
 async function mount(email = null, locale = 'en', strict = false) {
   mockBuyerEmail = email;
@@ -92,7 +98,8 @@ async function mount(email = null, locale = 'en', strict = false) {
   await act(async () => root.unmount());
   root = createRoot(document.getElementById('root'));
   let content = React.createElement(auth.BuyerEnquiryAuthProvider, null,
-    React.createElement('a', { href: target, id: 'quote' }, React.createElement('span', null, 'Request a quote')),
+    React.createElement('a', { href: target, id: 'quote', onClick: (event) => { event.preventDefault(); quoteNavigations += 1; } }, React.createElement('span', null, 'Request a quote')),
+    React.createElement(GateButton),
     React.createElement(AskSupplierDialog, props));
   if (strict) content = React.createElement(React.StrictMode, null, content);
   await act(async () => root.render(content));
@@ -110,7 +117,10 @@ async function enter(name, value) {
 }
 await mount(null, 'en', true);
 await click(document.querySelector('#quote span'));
-assert.equal(quick().open, true, 'Modal opens on the first quote click, including StrictMode');
+assert.equal(quick().open, false, 'RFQ links open the form directly: sign-in is asked only when the buyer sends');
+assert.equal(quoteNavigations, 1, 'The quote link is not intercepted');
+await click(document.querySelector('#gate'));
+assert.equal(quick().open, true, 'Modal opens on the first gated click, including StrictMode');
 assert.equal(question().open, false);
 assert.ok(!quick().textContent.includes(authMessages.en.emailHint));
 assert.ok(!quick().textContent.includes(authMessages.en.firstTime));
@@ -153,7 +163,7 @@ assert.equal(document.body.style.overflow, '', 'Đăng nhập xong mở khung ch
 await click(question().querySelector('[aria-label="Close"]'));
 assert.equal(document.body.style.overflow, '');
 await mount();
-await click(document.querySelector('#quote'));
+await click(document.querySelector('#gate'));
 await enter('email', 'buyer@example.com');
 await submitAuth();
 await enter('code', '123456');
@@ -176,8 +186,8 @@ await mount('buyer@example.com');
 assert.equal(question().open, true, 'OAuth/email-link ask return opens the right product question');
 params = new URLSearchParams();
 await mount(null, 'vi');
-await click(document.querySelector('#quote'));
+await click(document.querySelector('#gate'));
 assert.match(quick().textContent, /Đăng nhập \/ Tạo tài khoản/);
 await act(async () => root.unmount());
 assert.deepEqual(errors, [], 'No unhandled DOM interaction errors');
-console.log('✅ Buyer enquiry entry: first-click gate, compact EN/VI modal, Google context, cancel/no-navigation, strict-mode cleanup, buyer bypass and ask deep-link continuation.');
+console.log('✅ Buyer enquiry entry: RFQ links not intercepted, first-click gate, compact EN/VI modal, Google context, cancel/no-navigation, strict-mode cleanup, buyer bypass and ask deep-link continuation.');

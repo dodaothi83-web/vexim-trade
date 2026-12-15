@@ -1,22 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import {
-  Building2,
-  ChevronDown,
-  ClipboardList,
-  Loader2,
-  Lock,
-  MailCheck,
-  MessageCircle,
-  Package,
-  ShieldCheck,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Loader2, MailCheck, ShieldCheck } from "lucide-react";
 
 import { submitRfqAction } from "./actions";
 import { FormChallenge } from "@/components/form-challenge";
+import { useBuyerEnquiryAuth } from "@/components/buyer-enquiry-auth";
 import { RFQ_FIELD_LIMITS as LIMITS } from "@/lib/rfq/input-limits";
 import { relevantGradeTags } from "@/lib/rfq/grade-tags";
 import { cx } from "@/components/ui";
@@ -51,7 +42,35 @@ interface Props {
    * chuyển thành "Your requirements" (tuỳ chọn) vì tên sản phẩm do server dựng.
    */
   contextProduct?: RfqProductContext | null;
+  /** Bước mở đầu. Trang thật luôn bắt đầu ở bước 1; tham số chỉ dành cho bài kiểm tra render. */
+  initialStep?: Step;
 }
+
+type Step = 1 | 2 | 3;
+const STEPS: Array<{ step: Step; label: string }> = [
+  { step: 1, label: "Product" },
+  { step: 2, label: "Quantity and delivery" },
+  { step: 3, label: "Your company" },
+];
+/**
+ * Ô bắt buộc nằm ở bước nào. Một nguồn duy nhất cho cả validate từng bước lẫn nhảy tới ô lỗi:
+ * bấm Continue chỉ kiểm các ô của ĐÚNG bước đang hiện (lỗi cũ của wizard trước đây là bước 2
+ * đòi company/email trong khi các ô đó chỉ có ở bước 3).
+ */
+const FIELD_STEP: Record<string, Step> = {
+  product_text: 1,
+  quantity: 2,
+  target_price: 2,
+  destination_country: 2,
+  company: 3,
+  contact_name: 3,
+  email: 3,
+  consent: 3,
+  share_contact_consent: 3,
+};
+/** Bản nháp giữ qua bước đăng nhập (kể cả khi Google chuyển trang); hết hạn sau 1 ngày. */
+const DRAFT_KEY = "vexim:rfq-draft";
+const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
 
 // New enquiries use comparable weight units; packaging belongs in the request details.
 const UNITS = ["MT", "kg"];
@@ -69,19 +88,20 @@ const COUNTRY_NAMES = [
 const DEFAULT_CERTS = ["HACCP", "BRCGS", "ISO 22000", "FSSC 22000", "Halal", "Kosher", "Organic"];
 
 /**
- * Form RFQ: **một trang, không chia bước**.
+ * Form RFQ: **3 bước**, hiện ngay cho cả khách chưa đăng nhập.
  *
- * Chỉ 6 nhóm trường bắt buộc (cộng số điện thoại tuỳ chọn) hiện ra; phần còn lại (quy cách,
- * incoterm, chứng chỉ, liên hệ phụ) nằm trong mục "Thêm chi tiết" — LUÔN đóng khi mở trang,
- * chỉ mở khi người mua bấm (hoặc khi cần cuộn tới một ô lỗi bên trong).
+ * (1) Sản phẩm và quy cách, (2) Số lượng, giá, giao hàng, chứng nhận, (3) Thông tin công ty.
+ * Mỗi bước chỉ hiện vài ô chính; phần còn lại nằm trong mục "Add details" của bước đó, LUÔN
+ * đóng khi vào bước, chỉ mở khi người mua bấm (hoặc khi cần cuộn tới một ô lỗi bên trong).
+ *
+ * Gửi yêu cầu vẫn cần phiên người mua đã xác minh email (server kiểm, không đổi). Khách chưa
+ * đăng nhập bấm "Send request" thì form lưu bản nháp rồi mở hộp đăng nhập sẵn có; đăng nhập
+ * bằng mã email xong thì gửi tiếp ngay tại chỗ, đăng nhập Google (chuyển trang) thì quay lại
+ * đúng URL, khôi phục bản nháp ở bước 3 để người mua bấm gửi.
  *
  * Hỏi về một sản phẩm cụ thể thì danh mục suy ra từ sản phẩm nên ô Category bị ẩn; sản phẩm đã
  * có grade thì ô Grade / spec cũng ẩn (grade vẫn được gửi). Chip grade gợi ý chỉ thuộc đúng
  * ngành hàng đang hỏi (xem lib/rfq/grade-tags.ts).
- *
- * Trước đây form chia 3 bước nhưng `validateStep(2)` lại kiểm company/contact/email/consent
- * trong khi các ô đó chỉ render ở bước 3 → bấm Continue không đi tiếp được và không có
- * thông báo lỗi nào. Một trang + một hàm validate duy nhất loại bỏ hẳn loại lỗi đó.
  */
 export function RfqForm({
   buyerEmail = "",
@@ -95,20 +115,29 @@ export function RfqForm({
   initialSuppliers = [],
   wantsSamples,
   contextProduct = null,
+  initialStep = 1,
 }: Props) {
   const directForm = initialSupplierIds.length > 0 || !!contextProduct;
   const router = useRouter();
   const params = useSearchParams();
+  const { email: sessionEmail, requireBuyer } = useBuyerEnquiryAuth();
+  // Email đã xác minh: server truyền khi trang render có phiên, hoặc hộp đăng nhập vừa báo về.
+  const verifiedEmail = buyerEmail || sessionEmail || "";
   const [busy, startSubmit] = useTransition();
+  const [step, setStep] = useState<Step>(initialStep);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [serverMsg, setServerMsg] = useState<string | null>(null);
   // Yêu cầu đã lưu nhưng bị giữ lại để kiểm tra (không có trang theo dõi): phải báo rõ, không để form đứng yên.
   const [heldMsg, setHeldMsg] = useState<string | null>(null);
+  const [restoredMsg, setRestoredMsg] = useState(false);
   const [challengeToken, setChallengeToken] = useState<string | null>(null);
   // +1 sau mỗi lần gửi không thành công → widget lấy challenge mới (token cũ có thể đã hết hạn).
   const [challengeRound, setChallengeRound] = useState(0);
-  // Mục chi tiết luôn đóng khi mở trang; dữ liệu điền sẵn (grade, yêu cầu mẫu) vẫn được gửi.
+  // Mục chi tiết của bước đang hiện: luôn đóng khi vào bước; dữ liệu điền sẵn (grade, mẫu) vẫn được gửi.
   const [detailsOpen, setDetailsOpen] = useState(false);
+  // Đăng nhập bằng mã email xong (không chuyển trang) thì gửi tiếp yêu cầu đang chờ.
+  const [sendAfterSignIn, setSendAfterSignIn] = useState(false);
+  const topRef = useRef<HTMLDivElement>(null);
   const [data, setData] = useState(() => ({
     // Product
     category_slug: initialCategory ?? "",
@@ -162,6 +191,32 @@ export function RfqForm({
       ...(k === "category_slug" && v !== initialCategory ? { source_product_id: null } : {}),
     }));
 
+  // Ô email luôn là email của phiên (server đòi trùng khớp), không cho gõ tay.
+  useEffect(() => {
+    if (verifiedEmail) setData((d) => (d.email === verifiedEmail ? d : { ...d, email: verifiedEmail }));
+  }, [verifiedEmail]);
+
+  // Quay lại sau đăng nhập Google: khôi phục bản nháp đúng URL này, mở ở bước 3 để người mua bấm gửi.
+  // Chỉ ghép các khoá form đang có; không bao giờ khôi phục honeypot hay email.
+  useEffect(() => {
+    const draft = readDraft();
+    if (!draft) return;
+    clearDraft();
+    setData((d) => {
+      const next = { ...d };
+      for (const key of Object.keys(d) as Array<keyof typeof d>) {
+        if (key === "websiteHp" || key === "email" || !(key in draft.data)) continue;
+        const value = draft.data[key];
+        if (typeof value === typeof d[key] || (key === "source_product_id" && (value === null || typeof value === "string"))) {
+          (next as Record<string, unknown>)[key] = value;
+        }
+      }
+      return next;
+    });
+    setStep(3);
+    setRestoredMsg(true);
+  }, []);
+
   /** Chỉ kiểm đúng những ô đang hiển thị. Không có trường ẩn nào bị đòi. */
   function validateQuote(): Record<string, string> {
     const e: Record<string, string> = {};
@@ -172,18 +227,38 @@ export function RfqForm({
     if (!data.destination_country) e.destination_country = "Pick a destination.";
     if (!data.company.trim()) e.company = "Enter your company name.";
     if (!data.contact_name.trim()) e.contact_name = "Enter your name.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) e.email = "Enter a valid work email.";
+    // Chưa đăng nhập thì ô email chưa hiện: email được xác minh trong hộp đăng nhập lúc gửi.
+    if (verifiedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) e.email = "Enter a valid work email.";
     if (!data.consent) e.consent = "Please agree to the use of your enquiry data.";
     if (!data.share_contact_consent) e.share_contact_consent = "Please confirm how your contact details are used for this RFQ.";
     return e;
   }
 
+  /** Lỗi của riêng một bước, lấy từ cùng hàm validate để không bao giờ lệch. */
+  function errorsForStep(target: Step, all = validateQuote()) {
+    return Object.fromEntries(Object.entries(all).filter(([key]) => FIELD_STEP[key] === target));
+  }
+
+  const scrollToTop = useCallback(() => {
+    requestAnimationFrame(() => {
+      const top = topRef.current;
+      if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: "start", behavior: "smooth" });
+    });
+  }, []);
+
+  function goTo(target: Step) {
+    setStep(target);
+    setDetailsOpen(false);
+    scrollToTop();
+  }
+
   function focusFirstError(found: Record<string, string>) {
     const first = Object.keys(found)[0];
     if (!first) return;
-    // Ô lỗi có thể nằm trong mục chi tiết đang đóng → mở ra trước khi cuộn tới.
-    if (["grade", "incoterm", "needed_by", "packaging", "country", "website", "business_type"].includes(first)) {
-      setDetailsOpen(true);
+    const target = FIELD_STEP[first];
+    if (target && target !== step) {
+      setStep(target);
+      setDetailsOpen(false);
     }
     requestAnimationFrame(() => {
       const el = document.getElementById(`rfq-${first}`);
@@ -192,15 +267,48 @@ export function RfqForm({
     });
   }
 
+  function next() {
+    const found = errorsForStep(step);
+    setErrors(found);
+    if (Object.keys(found).length) {
+      focusFirstError(found);
+      return;
+    }
+    if (step < 3) goTo((step + 1) as Step);
+  }
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
+    // Enter ở bước 1–2 nghĩa là "Continue", không gửi.
+    if (step < 3) { next(); return; }
     const found = validateQuote();
     setErrors(found);
     if (Object.keys(found).length) {
       focusFirstError(found);
       return;
     }
+    if (!verifiedEmail) {
+      // Chưa đăng nhập: giữ bản nháp rồi mở hộp đăng nhập sẵn có. Mã email → gửi tiếp tại chỗ;
+      // Google → chuyển trang rồi quay lại đúng URL này, bản nháp được khôi phục.
+      saveDraft(data);
+      requireBuyer(window.location.pathname + window.location.search, () => setSendAfterSignIn(true));
+      return;
+    }
+    send(data.email);
+  }
+
+  useEffect(() => {
+    if (!sendAfterSignIn || !verifiedEmail) return;
+    setSendAfterSignIn(false);
+    clearDraft();
+    send(verifiedEmail);
+    // `send` đọc dữ liệu form hiện tại; chỉ chạy lại khi vừa đăng nhập xong.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sendAfterSignIn, verifiedEmail]);
+
+  function send(email: string) {
     setServerMsg(null);
+    setRestoredMsg(false);
     startSubmit(async () => {
       const res = await submitRfqAction({
         product_text: data.product_text,
@@ -230,7 +338,7 @@ export function RfqForm({
         message: directForm ? null : data.message || null,
         company: data.company,
         contact_name: data.contact_name,
-        email: data.email,
+        email,
         phone: data.phone || null,
         country: data.country || null,
         website: data.website || null,
@@ -251,6 +359,7 @@ export function RfqForm({
         setChallengeRound((round) => round + 1);
         return;
       }
+      clearDraft();
       if (res.statusPageUrl) {
         router.push(res.statusPageUrl);
       } else {
@@ -271,16 +380,11 @@ export function RfqForm({
     context: productTargeted ? contextProduct?.name ?? initialProduct : data.product_text,
     strict: productTargeted,
   });
-  const detailTopics = [
-    showCategory && "category",
-    showGrade && "grade",
-    "incoterm",
-    "shipment month",
-    "certificates",
-  ].filter(Boolean) as string[];
   const capitalize = (text: string) => text.replace(/^./, (c) => c.toUpperCase());
-  const detailsSummary = capitalize(`${detailTopics.join(", ")}, packing`);
-  const optionalSummary = capitalize(`${detailTopics.slice(0, -1).join(", ")} and ${detailTopics[detailTopics.length - 1]}`);
+  const listText = (items: string[]) => items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}` : items[0] ?? "";
+  const productDetailTopics = [showCategory && "category", showGrade && "grade", "packing"].filter(Boolean) as string[];
+  const optionalTopics = [showCategory && "category", showGrade && "grade", "certificates", "incoterm", "shipment month"].filter(Boolean) as string[];
+  const optionalSummary = capitalize(listText(optionalTopics));
 
   // Tiến độ các ô bắt buộc — hiển thị ngay để người mua biết còn thiếu gì.
   const requiredChecks = [
@@ -291,7 +395,8 @@ export function RfqForm({
     { key: "destination_country", label: "Destination country", done: Boolean(data.destination_country.trim()) },
     { key: "company", label: "Company", done: Boolean(data.company.trim()) },
     { key: "contact_name", label: "Your name", done: Boolean(data.contact_name.trim()) },
-    { key: "email", label: "Work email", done: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email) },
+    // Chưa đăng nhập: email được xác minh lúc gửi, nên dòng này chỉ tick khi đã có phiên.
+    { key: "email", label: verifiedEmail ? "Work email" : "Work email (confirmed when you send)", done: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(verifiedEmail) },
   ];
   const completed = requiredChecks.filter((c) => c.done).length;
   const honeypotControl = (
@@ -299,427 +404,526 @@ export function RfqForm({
       <label>Leave empty <input tabIndex={-1} autoComplete="off" value={data.websiteHp} onChange={(e) => update("websiteHp", e.target.value)} /></label>
     </div>
   );
+  // Widget chống bot chạy ngầm từ lúc mở trang (không đợi tới bước 3), nên luôn được mount.
   const challengeControl = (
     <FormChallenge purpose="rfq" onChange={setChallengeToken} refreshKey={challengeRound} />
   );
 
-  return (
-    <form onSubmit={submit} className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1fr)_290px] lg:items-start">
-      <div className="min-w-0 space-y-4">
-        {contextProduct ? (
-          <section aria-labelledby="rfq-product-context" className="card p-5 sm:p-6">
-            <div className="flex items-start gap-4">
-              {contextProduct.imageUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={contextProduct.imageUrl} alt={contextProduct.name} className="h-16 w-16 shrink-0 rounded-lg border border-ink-200 object-cover" />
-              ) : (
-                <span aria-hidden="true" className="h-16 w-16 shrink-0 rounded-lg border border-ink-200 bg-ink-50" />
-              )}
-              <div className="min-w-0">
-                <p className="text-[11.5px] text-ink-500">You are asking about</p>
-                <p id="rfq-product-context" className="break-words text-[15px] font-bold leading-snug text-ink-900">{contextProduct.name}</p>
-                <p className="mt-0.5 text-[12.5px] leading-relaxed text-ink-600">
-                  from <Link href={contextProduct.supplierHref} className="font-semibold text-brand-700 hover:underline">{contextProduct.supplierName}</Link>
-                  {contextProduct.checks.length > 0 && <> · <span className="text-emerald-700">{contextProduct.checks.map((c) => `✓ ${c}`).join(" · ")}</span></>}
-                </p>
-              </div>
-            </div>
-
-            {(contextProduct.grade || contextProduct.moq || contextProduct.referencePrice || contextProduct.exportPort) && (
-              <dl className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[12.5px] text-ink-700">
-                {contextProduct.grade && <div><dt className="inline text-ink-500">Grade </dt><dd className="inline font-semibold text-ink-900">{contextProduct.grade}</dd></div>}
-                {contextProduct.moq && <div><dt className="inline text-ink-500">MOQ </dt><dd className="inline font-semibold text-ink-900">{contextProduct.moq}</dd></div>}
-                {contextProduct.referencePrice && (
-                  <div>
-                    <dt className="inline text-ink-500">Reference </dt>
-                    <dd className="inline font-semibold text-ink-900">{contextProduct.referencePrice}{contextProduct.incoterm ? ` ${contextProduct.incoterm}` : ""}</dd>
-                    {contextProduct.priceUpdatedAt && <span className="text-ink-500"> · updated {contextProduct.priceUpdatedAt}</span>}
-                  </div>
-                )}
-                {contextProduct.exportPort && <div><dt className="inline text-ink-500">Ships from </dt><dd className="inline font-semibold text-ink-900">{contextProduct.exportPort}</dd></div>}
-              </dl>
-            )}
-
-            {contextProduct.certificates.length > 0 && (
-              <p className="mt-3 flex flex-wrap items-center gap-1.5 text-[12.5px] text-ink-600">
-                <span>Supplier holds:</span>
-                {contextProduct.certificates.map((certificate) => (
-                  <span key={certificate} className="rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-[11.5px] font-semibold text-teal-900">{certificate}</span>
-                ))}
-                <Link href={`${contextProduct.supplierHref}#certificates`} className="ml-1 font-semibold text-brand-700 underline">See certificates</Link>
-              </p>
-            )}
-
-            {(contextProduct.packaging || contextProduct.leadTime) && (
-              <details className="mt-3 rounded-lg border border-ink-200 px-3 py-2">
-                <summary className="cursor-pointer text-[12.5px] font-semibold text-ink-700">Packaging and lead time</summary>
-                <dl className="mt-2 space-y-1 text-[12.5px] text-ink-700">
-                  {contextProduct.packaging && <div><dt className="inline text-ink-500">Packaging </dt><dd className="inline">{contextProduct.packaging}</dd></div>}
-                  {contextProduct.leadTime && <div><dt className="inline text-ink-500">Lead time </dt><dd className="inline">{contextProduct.leadTime}</dd></div>}
-                </dl>
-              </details>
-            )}
-
-            <p className="mt-4 border-t border-ink-100 pt-3 text-[12.5px] leading-relaxed text-ink-600">
-              This request goes straight to the selected supplier. Vexim does not review or manage your direct transaction. If it does not work out, send a new general RFQ to Vexim.
-            </p>
-          </section>
-        ) : initialSuppliers.length > 0 ? (
-          <p className="rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-[13.5px] leading-relaxed text-ink-700">
-            You are requesting a quote from <strong className="text-ink-900">{initialSuppliers.map((s) => s.name).join(", ")}</strong>.
-            This request goes straight to the selected supplier(s). Vexim does not review or manage your direct transaction. If it does not work out, send a new general RFQ to Vexim.
-          </p>
-        ) : (
-          <div className="rounded-xl border border-ink-200 bg-ink-50 px-4 py-3 text-[13.5px] leading-relaxed text-ink-700">
-            <p>Not sure which supplier fits? Tell us what you need. Vexim will select verified suppliers that match your specs, quantity and market, and send you their quotes to compare.</p>
-            <p className="mt-2">Suppliers are matched on your requirements only. Paid listings never affect who we recommend.</p>
+  /** Mục "Add details" của bước đang hiện; nội dung chỉ render khi mở. */
+  function detailsSection(summary: string, badge: React.ReactNode, children: React.ReactNode) {
+    return (
+      <div className="rounded-xl border border-ink-200">
+        <button
+          type="button"
+          onClick={() => setDetailsOpen((open) => !open)}
+          aria-expanded={detailsOpen}
+          aria-controls="rfq-details"
+          className="flex w-full items-start justify-between gap-3 p-4 text-left"
+        >
+          <span>
+            <span className="text-[13.5px] font-bold text-ink-900">Add details <span className="font-normal text-ink-500">(optional)</span></span>
+            <span className="mt-1 block text-[12.5px] leading-relaxed text-ink-600">{summary}. Helps suppliers quote accurately.</span>
+            {!detailsOpen && badge}
+          </span>
+          <span aria-hidden="true" className="mt-0.5 text-lg leading-none text-ink-400">{detailsOpen ? "–" : "+"}</span>
+        </button>
+        {detailsOpen && (
+          <div id="rfq-details" className="space-y-4 border-t border-ink-100 p-4">
+            {children}
           </div>
         )}
+      </div>
+    );
+  }
 
+  const stepNav = (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink-100 pt-4">
+      {step > 1 ? (
+        <button type="button" onClick={() => goTo((step - 1) as Step)} className="btn btn-ghost min-h-11">
+          <ArrowLeft className="h-4 w-4" /> Back
+        </button>
+      ) : <span />}
+      {step < 3 && (
+        <button type="button" onClick={next} className="btn btn-primary min-h-11 px-6">
+          Continue <ArrowRight className="h-4 w-4" />
+        </button>
+      )}
+    </div>
+  );
+
+  return (
+    <form onSubmit={submit} noValidate className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1fr)_290px] lg:items-start">
+      <div ref={topRef} className="min-w-0 scroll-mt-24 space-y-4">
+        {/* Thanh bước: bước đã qua bấm được để quay lại, bước sau chỉ tới bằng Continue. */}
+        <ol aria-label="Request steps" className="grid grid-cols-3 gap-2">
+          {STEPS.map((item) => {
+            const state = item.step === step ? "current" : item.step < step ? "done" : "todo";
+            const content = (
+              <>
+                <span aria-hidden="true" className={cx(
+                  "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-bold",
+                  state === "current" ? "bg-brand-700 text-white" : state === "done" ? "bg-brand-100 text-brand-800" : "bg-ink-100 text-ink-500",
+                )}>
+                  {state === "done" ? <Check className="h-3.5 w-3.5" /> : item.step}
+                </span>
+                <span className={cx("min-w-0 text-[12.5px] leading-tight sm:text-[13px]", state === "current" ? "font-semibold text-ink-900" : "text-ink-600")}>
+                  {item.label}
+                </span>
+              </>
+            );
+            return (
+              <li key={item.step} aria-current={state === "current" ? "step" : undefined}
+                className={cx("border-t-2 pt-2", state === "todo" ? "border-ink-200" : "border-brand-700")}>
+                {state === "done" ? (
+                  <button type="button" onClick={() => goTo(item.step)} className="flex items-center gap-2 text-left hover:underline">
+                    {content}
+                  </button>
+                ) : (
+                  <span className="flex items-center gap-2">{content}</span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+
+        {restoredMsg && (
+          <div role="status" className="rounded-md border border-brand-200 bg-brand-50 px-4 py-3 text-[13.5px] text-ink-800">
+            Your request is restored. Check the details and send it.
+          </div>
+        )}
         {serverMsg && (
           <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-[13.5px] text-red-800">{serverMsg}</div>
         )}
         {heldMsg && <div role="status" className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-[13.5px] text-amber-900">{heldMsg}</div>}
 
-        {/* Khối 1: sản phẩm + số lượng + liên hệ — gộp một card như mockup */}
-        <section className="card space-y-5 p-5 sm:p-6">
-          <Field
-            label={contextProduct ? "Your requirements" : "What do you need?"}
-            required={!contextProduct}
-            error={errors.product_text}
-            id="rfq-product_text"
-          >
-            <textarea
-              id="rfq-product_text"
-              rows={5}
-              maxLength={4000}
-              className="input resize-y"
-              value={data.product_text}
-              onChange={(e) => update("product_text", e.target.value)}
-              placeholder={contextProduct
-                ? "Anything specific about this product? e.g. moisture, size or taste preferences"
-                : "Describe the product you are looking for, e.g. Cashew kernels W320 for snack brands"}
-            />
-            <span className="mt-1 flex justify-end text-[11px] tabular-nums text-ink-400">{data.product_text.length}/4000</span>
-          </Field>
+        {/* Bước 1: sản phẩm và quy cách */}
+        {step === 1 && (
+          <>
+            {contextProduct ? (
+              <section aria-labelledby="rfq-product-context" className="card p-5 sm:p-6">
+                <div className="flex items-start gap-4">
+                  {contextProduct.imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={contextProduct.imageUrl} alt={contextProduct.name} className="h-16 w-16 shrink-0 rounded-lg border border-ink-200 object-cover" />
+                  ) : (
+                    <span aria-hidden="true" className="h-16 w-16 shrink-0 rounded-lg border border-ink-200 bg-ink-50" />
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-[11.5px] text-ink-500">You are asking about</p>
+                    <p id="rfq-product-context" className="break-words text-[15px] font-bold leading-snug text-ink-900">{contextProduct.name}</p>
+                    <p className="mt-0.5 text-[12.5px] leading-relaxed text-ink-600">
+                      from <Link href={contextProduct.supplierHref} className="font-semibold text-brand-700 hover:underline">{contextProduct.supplierName}</Link>
+                      {contextProduct.checks.length > 0 && <> · <span className="text-emerald-700">{contextProduct.checks.map((c) => `✓ ${c}`).join(" · ")}</span></>}
+                    </p>
+                  </div>
+                </div>
 
-          {/*
-            Container query thay cho 3 cột cố định: cột form hẹp thì mỗi ô một hàng. Khi
-            container ≥640px, hàng 1 là Quantity + Unit, hàng 2 là Destination | Port.
-          */}
-          <div className="@container">
-            <div className="grid gap-4 @min-[640px]:grid-cols-2">
-              <div className="max-w-[380px] @min-[640px]:col-span-2">
+                {(contextProduct.grade || contextProduct.moq || contextProduct.referencePrice || contextProduct.exportPort) && (
+                  <dl className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[12.5px] text-ink-700">
+                    {contextProduct.grade && <div><dt className="inline text-ink-500">Grade </dt><dd className="inline font-semibold text-ink-900">{contextProduct.grade}</dd></div>}
+                    {contextProduct.moq && <div><dt className="inline text-ink-500">MOQ </dt><dd className="inline font-semibold text-ink-900">{contextProduct.moq}</dd></div>}
+                    {contextProduct.referencePrice && (
+                      <div>
+                        <dt className="inline text-ink-500">Reference </dt>
+                        <dd className="inline font-semibold text-ink-900">{contextProduct.referencePrice}{contextProduct.incoterm ? ` ${contextProduct.incoterm}` : ""}</dd>
+                        {contextProduct.priceUpdatedAt && <span className="text-ink-500"> · updated {contextProduct.priceUpdatedAt}</span>}
+                      </div>
+                    )}
+                    {contextProduct.exportPort && <div><dt className="inline text-ink-500">Ships from </dt><dd className="inline font-semibold text-ink-900">{contextProduct.exportPort}</dd></div>}
+                  </dl>
+                )}
+
+                {contextProduct.certificates.length > 0 && (
+                  <p className="mt-3 flex flex-wrap items-center gap-1.5 text-[12.5px] text-ink-600">
+                    <span>Supplier holds:</span>
+                    {contextProduct.certificates.map((certificate) => (
+                      <span key={certificate} className="rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-[11.5px] font-semibold text-teal-900">{certificate}</span>
+                    ))}
+                    <Link href={`${contextProduct.supplierHref}#certificates`} className="ml-1 font-semibold text-brand-700 underline">See certificates</Link>
+                  </p>
+                )}
+
+                {(contextProduct.packaging || contextProduct.leadTime) && (
+                  <details className="mt-3 rounded-lg border border-ink-200 px-3 py-2">
+                    <summary className="cursor-pointer text-[12.5px] font-semibold text-ink-700">Packaging and lead time</summary>
+                    <dl className="mt-2 space-y-1 text-[12.5px] text-ink-700">
+                      {contextProduct.packaging && <div><dt className="inline text-ink-500">Packaging </dt><dd className="inline">{contextProduct.packaging}</dd></div>}
+                      {contextProduct.leadTime && <div><dt className="inline text-ink-500">Lead time </dt><dd className="inline">{contextProduct.leadTime}</dd></div>}
+                    </dl>
+                  </details>
+                )}
+
+                <p className="mt-4 border-t border-ink-100 pt-3 text-[12.5px] leading-relaxed text-ink-600">
+                  This request goes straight to the selected supplier. Vexim does not review or manage your direct transaction. If it does not work out, send a new general RFQ to Vexim.
+                </p>
+              </section>
+            ) : initialSuppliers.length > 0 ? (
+              <p className="rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-[13.5px] leading-relaxed text-ink-700">
+                You are requesting a quote from <strong className="text-ink-900">{initialSuppliers.map((s) => s.name).join(", ")}</strong>.
+                This request goes straight to the selected supplier(s). Vexim does not review or manage your direct transaction. If it does not work out, send a new general RFQ to Vexim.
+              </p>
+            ) : (
+              <div className="rounded-xl border border-ink-200 bg-ink-50 px-4 py-3 text-[13.5px] leading-relaxed text-ink-700">
+                <p>Not sure which supplier fits? Tell us what you need. Vexim will select verified suppliers that match your specs, quantity and market, and send you their quotes to compare.</p>
+                <p className="mt-2">Suppliers are matched on your requirements only. Paid listings never affect who we recommend.</p>
+              </div>
+            )}
+
+            <section aria-labelledby="rfq-step-title" className="card space-y-5 p-5 sm:p-6">
+              <h2 id="rfq-step-title" className="text-[16px] font-bold text-ink-900">Product and specs</h2>
+              <Field
+                label={contextProduct ? "Your requirements" : "What do you need?"}
+                required={!contextProduct}
+                error={errors.product_text}
+                id="rfq-product_text"
+              >
+                <textarea
+                  id="rfq-product_text"
+                  rows={5}
+                  maxLength={4000}
+                  className="input resize-y"
+                  value={data.product_text}
+                  onChange={(e) => update("product_text", e.target.value)}
+                  placeholder={contextProduct
+                    ? "Anything specific about this product? e.g. moisture, size or taste preferences"
+                    : "Describe the product you are looking for, e.g. Cashew kernels W320 for snack brands"}
+                />
+                <span className="mt-1 flex justify-end text-[11px] tabular-nums text-ink-400">{data.product_text.length}/4000</span>
+              </Field>
+
+              {detailsSection(capitalize(productDetailTopics.join(", ")), null, (
+                <>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {/* Chỉ RFQ chung mới chọn danh mục; RFQ theo sản phẩm giữ danh mục của sản phẩm. */}
+                    {showCategory && (
+                      <Field label="Category">
+                        <select className="input" value={data.category_slug} onChange={(e) => update("category_slug", e.target.value)}>
+                          <option value="">Select...</option>
+                          {categories.map((c) => (
+                            <option key={c.slug} value={c.slug}>{c.name}</option>
+                          ))}
+                        </select>
+                      </Field>
+                    )}
+                    <div className={showCategory ? undefined : "sm:col-span-2"}>
+                      <Field label="Packaging / labelling">
+                        <input className="input" maxLength={LIMITS.packaging} value={data.packaging} onChange={(e) => update("packaging", e.target.value)} placeholder="e.g. vacuum tins, private label" />
+                      </Field>
+                    </div>
+                  </div>
+
+                  {showGrade && (
+                    <Field
+                      label="Grade / spec"
+                      hint={gradeTags.length ? `Tap a common grade for this ${productTargeted ? "product" : "category"}, or type your own.` : undefined}
+                      id="rfq-grade"
+                    >
+                      {gradeTags.length ? (
+                        <div className="flex flex-wrap gap-2">
+                          {gradeTags.map((g) => (
+                            <button key={g} type="button" onClick={() => update("grade", data.grade === g ? "" : g)}
+                              className={cx(
+                                "rounded-full border px-3 py-1 text-[12.5px] font-medium transition",
+                                data.grade === g ? "border-brand-600 bg-brand-50 text-brand-700" : "border-ink-200 text-ink-600 hover:border-ink-400",
+                              )}>{g}</button>
+                          ))}
+                          <button type="button" onClick={() => update("grade", "__custom__")}
+                            className={cx(
+                              "rounded-full border px-3 py-1 text-[12.5px] font-medium transition",
+                              data.grade && !gradeTags.includes(data.grade)
+                                ? "border-brand-600 bg-brand-50 text-brand-700"
+                                : "border-dashed border-ink-300 text-ink-500 hover:border-ink-500",
+                            )}>Other…</button>
+                        </div>
+                      ) : null}
+                      {(!gradeTags.length || data.grade === "__custom__" || (data.grade && !gradeTags.includes(data.grade))) && (
+                        <input
+                          id="rfq-grade"
+                          className={cx("input", gradeTags.length ? "mt-2" : "")}
+                          value={data.grade === "__custom__" ? "" : data.grade}
+                          maxLength={LIMITS.grade}
+                          onChange={(e) => update("grade", e.target.value)}
+                          placeholder={gradeTags.length ? "Type another grade or spec" : "e.g. Grade A, size, moisture, purity"}
+                        />
+                      )}
+                    </Field>
+                  )}
+                </>
+              ))}
+              {stepNav}
+            </section>
+          </>
+        )}
+
+        {/* Bước 2: số lượng, giá, giao hàng, chứng nhận */}
+        {step === 2 && (
+          <section aria-labelledby="rfq-step-title" className="card space-y-5 p-5 sm:p-6">
+            <h2 id="rfq-step-title" className="text-[16px] font-bold text-ink-900">Quantity and delivery</h2>
+            {/*
+              Container query thay cho 3 cột cố định: cột form hẹp thì mỗi ô một hàng. Khi
+              container ≥640px, hàng 1 là Quantity + Unit, hàng 2 là Destination | Port.
+            */}
+            <div className="@container">
+              <div className="grid gap-4 @min-[640px]:grid-cols-2">
+                <div className="max-w-[380px] @min-[640px]:col-span-2">
+                  <Field
+                    label="Quantity"
+                    required
+                    error={errors.quantity}
+                    id="rfq-quantity"
+                    hint={contextProduct?.moq ? `Supplier MOQ: ${contextProduct.moq}. Your quantity can be different.` : undefined}
+                  >
+                    <div className="flex">
+                      <input
+                        id="rfq-quantity"
+                        type="number"
+                        min={0}
+                        className="input min-w-[120px] flex-1 rounded-r-none"
+                        value={data.quantity}
+                        onChange={(e) => update("quantity", e.target.value)}
+                        placeholder="e.g. 20"
+                      />
+                      <select
+                        aria-label="Unit"
+                        className="input w-[130px] shrink-0 rounded-l-none border-l-0"
+                        value={data.unit}
+                        onChange={(e) => update("unit", e.target.value)}
+                      >
+                        {UNITS.map((u) => <option key={u}>{u}</option>)}
+                      </select>
+                    </div>
+                  </Field>
+                </div>
+                {/* Giá mục tiêu và phương thức vận chuyển: tuỳ chọn, cùng một hàng từ 640px. */}
                 <Field
-                  label="Quantity"
-                  required
-                  error={errors.quantity}
-                  id="rfq-quantity"
-                  hint={contextProduct?.moq ? `Supplier MOQ: ${contextProduct.moq}. Your quantity can be different.` : undefined}
+                  label="Target price (optional)"
+                  error={errors.target_price}
+                  id="rfq-target_price"
+                  hint={contextProduct?.referencePrice
+                    ? `Supplier's reference: ${contextProduct.referencePrice}${contextProduct.incoterm ? ` ${contextProduct.incoterm}` : ""}.`
+                    : undefined}
                 >
                   <div className="flex">
                     <input
-                      id="rfq-quantity"
+                      id="rfq-target_price"
                       type="number"
+                      inputMode="decimal"
                       min={0}
-                      className="input min-w-[120px] flex-1 rounded-r-none"
-                      value={data.quantity}
-                      onChange={(e) => update("quantity", e.target.value)}
-                      placeholder="e.g. 20"
+                      step="any"
+                      className="input min-w-0 flex-1 rounded-r-none"
+                      value={data.target_price}
+                      onChange={(e) => update("target_price", e.target.value)}
+                      placeholder="e.g. 6.8"
                     />
                     <select
-                      aria-label="Unit"
-                      className="input w-[130px] shrink-0 rounded-l-none border-l-0"
-                      value={data.unit}
-                      onChange={(e) => update("unit", e.target.value)}
+                      aria-label="Target price currency and unit"
+                      className="input w-[112px] shrink-0 rounded-l-none border-l-0"
+                      value={data.target_price_basis}
+                      onChange={(e) => update("target_price_basis", e.target.value)}
                     >
-                      {UNITS.map((u) => <option key={u}>{u}</option>)}
+                      {TARGET_PRICE_BASES.map((basis) => <option key={basis}>{basis}</option>)}
                     </select>
                   </div>
                 </Field>
-              </div>
-              {/* Giá mục tiêu và phương thức vận chuyển: tuỳ chọn, cùng một hàng từ 640px. */}
-              <Field
-                label="Target price (optional)"
-                error={errors.target_price}
-                id="rfq-target_price"
-                hint={contextProduct?.referencePrice
-                  ? `Supplier's reference: ${contextProduct.referencePrice}${contextProduct.incoterm ? ` ${contextProduct.incoterm}` : ""}.`
-                  : undefined}
-              >
-                <div className="flex">
-                  <input
-                    id="rfq-target_price"
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    step="any"
-                    className="input min-w-0 flex-1 rounded-r-none"
-                    value={data.target_price}
-                    onChange={(e) => update("target_price", e.target.value)}
-                    placeholder="e.g. 6.8"
-                  />
-                  <select
-                    aria-label="Target price currency and unit"
-                    className="input w-[112px] shrink-0 rounded-l-none border-l-0"
-                    value={data.target_price_basis}
-                    onChange={(e) => update("target_price_basis", e.target.value)}
-                  >
-                    {TARGET_PRICE_BASES.map((basis) => <option key={basis}>{basis}</option>)}
+                <Field label="Shipping method (optional)" id="rfq-shipping_method">
+                  <select id="rfq-shipping_method" className="input" value={data.shipping_method} onChange={(e) => update("shipping_method", e.target.value)}>
+                    <option value="">Not sure yet</option>
+                    {SHIPPING_METHODS.map((method) => <option key={method} value={method}>{SHIPPING_METHOD_LABELS.en[method]}</option>)}
                   </select>
-                </div>
-              </Field>
-              <Field label="Shipping method (optional)" id="rfq-shipping_method">
-                <select id="rfq-shipping_method" className="input" value={data.shipping_method} onChange={(e) => update("shipping_method", e.target.value)}>
-                  <option value="">Not sure yet</option>
-                  {SHIPPING_METHODS.map((method) => <option key={method} value={method}>{SHIPPING_METHOD_LABELS.en[method]}</option>)}
-                </select>
-              </Field>
-              <Field label="Destination" required error={errors.destination_country} id="rfq-destination_country">
-                <input
-                  id="rfq-destination_country"
-                  list="rfq-countries"
-                  autoComplete="country-name"
-                  className="input"
-                  value={data.destination_country}
-                  maxLength={LIMITS.destination_country}
-                  onChange={(e) => update("destination_country", e.target.value)}
-                  placeholder="Search country"
-                />
-                <datalist id="rfq-countries">
-                  {COUNTRY_NAMES.map((c) => <option key={c} value={c} />)}
-                </datalist>
-              </Field>
-              <Field
-                label="Port (optional)"
-                hint={contextProduct?.exportPort
-                  ? `Your destination port. Supplier ships from ${contextProduct.exportPort}.`
-                  : undefined}
-              >
-                <input
-                  className="input"
-                  value={data.destination_port}
-                  maxLength={LIMITS.destination_port}
-                  onChange={(e) => update("destination_port", e.target.value)}
-                  placeholder="e.g. Rotterdam"
-                />
-              </Field>
+                </Field>
+                <Field label="Destination" required error={errors.destination_country} id="rfq-destination_country">
+                  <input
+                    id="rfq-destination_country"
+                    list="rfq-countries"
+                    autoComplete="country-name"
+                    className="input"
+                    value={data.destination_country}
+                    maxLength={LIMITS.destination_country}
+                    onChange={(e) => update("destination_country", e.target.value)}
+                    placeholder="Search country"
+                  />
+                  <datalist id="rfq-countries">
+                    {COUNTRY_NAMES.map((c) => <option key={c} value={c} />)}
+                  </datalist>
+                </Field>
+                <Field
+                  label="Port (optional)"
+                  hint={contextProduct?.exportPort
+                    ? `Your destination port. Supplier ships from ${contextProduct.exportPort}.`
+                    : undefined}
+                >
+                  <input
+                    className="input"
+                    value={data.destination_port}
+                    maxLength={LIMITS.destination_port}
+                    onChange={(e) => update("destination_port", e.target.value)}
+                    placeholder="e.g. Rotterdam"
+                  />
+                </Field>
+              </div>
             </div>
-          </div>
 
-          <div className="border-t border-ink-100 pt-4">
-            <p className="text-[11.5px] font-bold uppercase tracking-wider text-ink-500">Your details</p>
-            <div className="mt-3 grid gap-4 sm:grid-cols-2">
+            <Field label="Required certificates (optional)">
+              <div className="flex flex-wrap gap-2">
+                {(categorySpecs[data.category_slug]?.certs?.length ? categorySpecs[data.category_slug].certs : DEFAULT_CERTS).map((c) => {
+                  const active = (data.certifications as string[]).includes(c);
+                  return (
+                    <button key={c} type="button"
+                      aria-pressed={active}
+                      onClick={() => update("certifications", active ? (data.certifications as string[]).filter((x) => x !== c) : [...(data.certifications as string[]), c])}
+                      className={cx(
+                        "rounded-full border px-3.5 py-1.5 text-[12.5px] font-medium transition",
+                        active ? "border-brand-600 bg-brand-50 text-brand-700" : "border-ink-200 text-ink-600 hover:border-ink-400",
+                      )}>{c}</button>
+                  );
+                })}
+              </div>
+              <input
+                className="input mt-2"
+                value={data.certOther as string}
+                maxLength={LIMITS.certifications}
+                onChange={(e) => update("certOther", e.target.value)}
+                placeholder="Other certificate: BRC, organic, ISO..."
+              />
+            </Field>
+
+            {detailsSection(
+              "Incoterm, shipment month, purchase frequency, samples",
+              data.wants_samples ? <span className="mt-2 inline-block rounded-full border border-brand-200 bg-brand-50 px-2.5 py-0.5 text-[11.5px] font-semibold text-brand-700">Samples requested</span> : null,
+              (
+                <>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Field
+                      label="Incoterm"
+                      hint={contextProduct?.incoterm
+                        ? `Supplier's reference price is ${contextProduct.incoterm}. Choose CIF/CFR if you need freight included.`
+                        : undefined}
+                    >
+                      <select className="input" value={data.incoterm} onChange={(e) => update("incoterm", e.target.value)}>
+                        <option value="">Not sure yet</option>
+                        {INCOTERMS.map((i) => <option key={i}>{i}</option>)}
+                      </select>
+                    </Field>
+                    <Field label="Shipment month">
+                      {/* Ô chọn tháng của trình duyệt. Placeholder ("---- month ----" / "---- năm ----")
+                          do ngôn ngữ máy người dùng quyết định, không do trang; giá trị vẫn là YYYY-MM. */}
+                      <input type="month" className="input" value={data.shipment_month} onChange={(e) => update("shipment_month", e.target.value)} />
+                    </Field>
+                    <Field label="Purchase frequency">
+                      <select className="input" value={data.frequency} onChange={(e) => update("frequency", e.target.value)}>
+                        {FREQUENCIES.map((f) => <option key={f}>{f}</option>)}
+                      </select>
+                    </Field>
+                  </div>
+                  <div>
+                    <p className="mb-2 text-[12.5px] font-semibold text-ink-700">Also needed</p>
+                    <div className="flex flex-wrap gap-2">
+                      <ToggleChip active={data.wants_samples} onToggle={() => update("wants_samples", !data.wants_samples)}>Samples</ToggleChip>
+                      <ToggleChip active={data.wants_inspection} onToggle={() => update("wants_inspection", !data.wants_inspection)}>Pre-shipment inspection</ToggleChip>
+                      <ToggleChip active={data.wants_video_call} onToggle={() => update("wants_video_call", !data.wants_video_call)}>Video factory call</ToggleChip>
+                    </div>
+                  </div>
+                </>
+              ),
+            )}
+            {stepNav}
+          </section>
+        )}
+
+        {/* Bước 3: thông tin công ty, đồng ý và gửi */}
+        {step === 3 && (
+          <section aria-labelledby="rfq-step-title" className="card space-y-5 p-5 sm:p-6">
+            <h2 id="rfq-step-title" className="text-[16px] font-bold text-ink-900">Your company</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Company" required error={errors.company} id="rfq-company">
                 <input id="rfq-company" autoComplete="organization" maxLength={LIMITS.company} className="input" value={data.company} onChange={(e) => update("company", e.target.value)} />
               </Field>
               <Field label="Your name" required error={errors.contact_name} id="rfq-contact_name">
                 <input id="rfq-contact_name" autoComplete="name" maxLength={LIMITS.contact_name} className="input" value={data.contact_name} onChange={(e) => update("contact_name", e.target.value)} />
               </Field>
-              <Field label="Work email" required error={errors.email} id="rfq-email">
-                <input id="rfq-email" readOnly={Boolean(buyerEmail)} autoComplete="email" type="email" maxLength={LIMITS.email} className="input" value={data.email} onChange={(e) => update("email", e.target.value)} placeholder="name@company.com" />
-              </Field>
+              {verifiedEmail ? (
+                <Field label="Work email" required error={errors.email} id="rfq-email" hint="Signed in with this email.">
+                  <input id="rfq-email" readOnly autoComplete="email" type="email" maxLength={LIMITS.email} className="input bg-ink-50" value={data.email} onChange={(e) => update("email", e.target.value)} placeholder="name@company.com" />
+                </Field>
+              ) : null}
               <Field label="Phone / WhatsApp (optional)" id="rfq-phone">
                 <input id="rfq-phone" type="tel" autoComplete="tel" maxLength={LIMITS.phone} className="input" value={data.phone} onChange={(e) => update("phone", e.target.value)} placeholder="+1 555 ..." />
               </Field>
             </div>
-          </div>
-        </section>
 
-        {/* Khối 2: chi tiết tuỳ chọn */}
-        <section className="card overflow-hidden">
-          <button
-            type="button"
-            onClick={() => setDetailsOpen((open) => !open)}
-            aria-expanded={detailsOpen}
-            aria-controls="rfq-details"
-            className="flex w-full items-start justify-between gap-3 p-5 text-left sm:p-6"
-          >
-            <span>
-              <span className="text-[14px] font-bold text-ink-900">Add details <span className="font-normal text-ink-500">(optional)</span></span>
-              <span className="mt-1 block text-[12.5px] leading-relaxed text-ink-600">
-                {detailsSummary}. Helps suppliers quote accurately.
-              </span>
-              {!detailsOpen && data.wants_samples && (
-                <span className="mt-2 inline-block rounded-full border border-brand-200 bg-brand-50 px-2.5 py-0.5 text-[11.5px] font-semibold text-brand-700">Samples requested</span>
-              )}
-            </span>
-            <span aria-hidden="true" className="mt-0.5 text-lg leading-none text-ink-400">{detailsOpen ? "–" : "+"}</span>
-          </button>
-
-          {detailsOpen && (
-            <div id="rfq-details" className="space-y-4 border-t border-ink-100 px-5 pb-5 pt-4 sm:px-6 sm:pb-6">
-              <div className="grid gap-4 sm:grid-cols-2">
-                {/* Chỉ RFQ chung mới chọn danh mục; RFQ theo sản phẩm giữ danh mục của sản phẩm. */}
-                {showCategory && (
-                  <Field label="Category">
-                    <select className="input" value={data.category_slug} onChange={(e) => update("category_slug", e.target.value)}>
+            {detailsSection("Website, business type" + (directForm ? "" : ", notes for Vexim"), null, (
+              <>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Website">
+                    <input id="rfq-website" maxLength={LIMITS.website} className="input" value={data.website} onChange={(e) => update("website", e.target.value)} placeholder="company.com" />
+                  </Field>
+                  <Field label="Business type">
+                    <select className="input" value={data.business_type} onChange={(e) => update("business_type", e.target.value)}>
                       <option value="">Select...</option>
-                      {categories.map((c) => (
-                        <option key={c.slug} value={c.slug}>{c.name}</option>
-                      ))}
+                      {BUSINESS_TYPES.map((b) => <option key={b}>{b}</option>)}
                     </select>
                   </Field>
-                )}
-                <Field
-                  label="Incoterm"
-                  hint={contextProduct?.incoterm
-                    ? `Supplier's reference price is ${contextProduct.incoterm}. Choose CIF/CFR if you need freight included.`
-                    : undefined}
-                >
-                  <select className="input" value={data.incoterm} onChange={(e) => update("incoterm", e.target.value)}>
-                    <option value="">Not sure yet</option>
-                    {INCOTERMS.map((i) => <option key={i}>{i}</option>)}
-                  </select>
-                </Field>
-                <Field label="Shipment month">
-                  {/* Ô chọn tháng của trình duyệt. Placeholder ("---- month ----" / "---- năm ----")
-                      do ngôn ngữ máy người dùng quyết định, không do trang; giá trị vẫn là YYYY-MM. */}
-                  <input type="month" className="input" value={data.shipment_month} onChange={(e) => update("shipment_month", e.target.value)} />
-                </Field>
-                <Field label="Purchase frequency">
-                  <select className="input" value={data.frequency} onChange={(e) => update("frequency", e.target.value)}>
-                    {FREQUENCIES.map((f) => <option key={f}>{f}</option>)}
-                  </select>
-                </Field>
-                <div className={showCategory ? "sm:col-span-2" : undefined}>
-                  <Field label="Packaging / labelling">
-                    <input className="input" maxLength={LIMITS.packaging} value={data.packaging} onChange={(e) => update("packaging", e.target.value)} placeholder="e.g. vacuum tins, private label" />
+                </div>
+                {/* RFQ gửi thẳng NCC không qua Vexim, nên không có ô ghi chú chỉ Vexim đọc:
+                    mọi yêu cầu nằm ở ô mô tả chính. Chỉ RFQ chung (Vexim điều phối) mới có ghi chú riêng. */}
+                {!directForm && (
+                  <Field label="Additional notes" hint="Not sent to invited suppliers.">
+                    <textarea rows={3} maxLength={4000} className="input resize-y" value={data.message} onChange={(e) => update("message", e.target.value)} placeholder="Timeline, current suppliers, or anything else we should know." />
                   </Field>
-                </div>
-              </div>
+                )}
+              </>
+            ))}
 
-              {showGrade && (
-                <Field
-                  label="Grade / spec"
-                  hint={gradeTags.length ? `Tap a common grade for this ${productTargeted ? "product" : "category"}, or type your own.` : undefined}
-                  id="rfq-grade"
-                >
-                  {gradeTags.length ? (
-                    <div className="flex flex-wrap gap-2">
-                      {gradeTags.map((g) => (
-                        <button key={g} type="button" onClick={() => update("grade", data.grade === g ? "" : g)}
-                          className={cx(
-                            "rounded-full border px-3 py-1 text-[12.5px] font-medium transition",
-                            data.grade === g ? "border-brand-600 bg-brand-50 text-brand-700" : "border-ink-200 text-ink-600 hover:border-ink-400",
-                          )}>{g}</button>
-                      ))}
-                      <button type="button" onClick={() => update("grade", "__custom__")}
-                        className={cx(
-                          "rounded-full border px-3 py-1 text-[12.5px] font-medium transition",
-                          data.grade && !gradeTags.includes(data.grade)
-                            ? "border-brand-600 bg-brand-50 text-brand-700"
-                            : "border-dashed border-ink-300 text-ink-500 hover:border-ink-500",
-                        )}>Other…</button>
-                    </div>
-                  ) : null}
-                  {(!gradeTags.length || data.grade === "__custom__" || (data.grade && !gradeTags.includes(data.grade))) && (
-                    <input
-                      id="rfq-grade"
-                      className={cx("input", gradeTags.length ? "mt-2" : "")}
-                      value={data.grade === "__custom__" ? "" : data.grade}
-                      maxLength={LIMITS.grade}
-                      onChange={(e) => update("grade", e.target.value)}
-                      placeholder={gradeTags.length ? "Type another grade or spec" : "e.g. Grade A, size, moisture, purity"}
-                    />
-                  )}
-                </Field>
+            <div className="space-y-3 border-t border-ink-100 pt-4">
+              <p className="text-[12.5px] leading-relaxed text-ink-600">
+                {directForm ? "Only the supplier(s) you selected receive the contact details you explicitly grant below. You communicate directly in your dashboard; Vexim is not responsible for the transaction."
+                  : "Vexim coordinates this sourcing request. Suppliers invited to quote see your requirements, not your contact details. All discussion goes through Vexim."} Internal CRM notes and your private access link are never shared. See our{" "}
+                <Link prefetch={false} href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-700 underline">Privacy Policy</Link> and{" "}
+                <Link prefetch={false} href="/terms-of-service" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-700 underline">Terms of Service</Link>.
+              </p>
+              <label className="flex items-start gap-2 text-[12.5px] leading-relaxed text-ink-700">
+                <input id="rfq-consent" type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 rounded border-ink-300 text-brand-600 focus:ring-brand-500" checked={data.consent} onChange={(e) => update("consent", e.target.checked)} />
+                <span>
+                  I agree to Vexim Trade processing my RFQ and account data to respond to this enquiry.{" "}
+                  <span className="text-red-500">*</span>
+                </span>
+              </label>
+              {errors.consent && <p className="pl-6 text-[12px] text-red-600">{errors.consent}</p>}
+              <label className="flex items-start gap-2 text-[12.5px] leading-relaxed text-ink-700">
+                <input id="rfq-share_contact_consent" type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 rounded border-ink-300 text-brand-600 focus:ring-brand-500" checked={data.share_contact_consent} onChange={(e) => update("share_contact_consent", e.target.checked)} />
+                <span>{directForm
+                  ? "I agree to share the company, contact name, verified email, phone, country, website and business type I provided with only the supplier(s) I selected for this RFQ (if supplied)."
+                  : "I agree to Vexim using my contact details to coordinate this sourcing request. Invited suppliers will not see my contact details; all messages go through Vexim."} <span className="text-red-500">*</span></span>
+              </label>
+              {errors.share_contact_consent && <p className="pl-6 text-[12px] text-red-600">{errors.share_contact_consent}</p>}
+              <label className="flex items-start gap-2 text-[12.5px] text-ink-700">
+                <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 rounded border-ink-300 text-brand-600 focus:ring-brand-500" checked={data.marketing_opt_in} onChange={(e) => update("marketing_opt_in", e.target.checked)} />
+                <span>Send me occasional sourcing updates from Vexim (optional)</span>
+              </label>
+              <p className="flex items-start gap-1.5 rounded-md bg-ink-50 p-3 text-[12px] leading-relaxed text-ink-600">
+                <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-700" />
+                <span>{directForm ? "Direct RFQs are between you and your chosen supplier(s). If none is suitable, create a NEW sourcing RFQ for Vexim." : "Vexim presents supplier quotes together in a separate account area. All sourcing correspondence stays with Vexim."} Email is for notifications only; sign in to view quotes and send messages.</span>
+              </p>
+              {!verifiedEmail && (
+                <p className="flex items-start gap-1.5 rounded-md border border-brand-200 bg-brand-50 p-3 text-[12.5px] leading-relaxed text-ink-700">
+                  <MailCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-700" />
+                  <span>When you send, confirm your work email with a one-time code or Google. Your answers stay saved.</span>
+                </p>
               )}
-
-              <Field label="Required certificates">
-                <div className="flex flex-wrap gap-2">
-                  {(categorySpecs[data.category_slug]?.certs?.length ? categorySpecs[data.category_slug].certs : DEFAULT_CERTS).map((c) => {
-                    const active = (data.certifications as string[]).includes(c);
-                    return (
-                      <button key={c} type="button"
-                        aria-pressed={active}
-                        onClick={() => update("certifications", active ? (data.certifications as string[]).filter((x) => x !== c) : [...(data.certifications as string[]), c])}
-                        className={cx(
-                          "rounded-full border px-3.5 py-1.5 text-[12.5px] font-medium transition",
-                          active ? "border-brand-600 bg-brand-50 text-brand-700" : "border-ink-200 text-ink-600 hover:border-ink-400",
-                        )}>{c}</button>
-                    );
-                  })}
-                </div>
-                <input
-                  className="input mt-2"
-                  value={data.certOther as string}
-                  maxLength={LIMITS.certifications}
-                  onChange={(e) => update("certOther", e.target.value)}
-                  placeholder="Other certificate: BRC, organic, ISO..."
-                />
-              </Field>
-
-              <div>
-                <p className="mb-2 text-[12.5px] font-semibold text-ink-700">Also needed</p>
-                <div className="flex flex-wrap gap-2">
-                  <ToggleChip active={data.wants_samples} onToggle={() => update("wants_samples", !data.wants_samples)}>Samples</ToggleChip>
-                  <ToggleChip active={data.wants_inspection} onToggle={() => update("wants_inspection", !data.wants_inspection)}>Pre-shipment inspection</ToggleChip>
-                  <ToggleChip active={data.wants_video_call} onToggle={() => update("wants_video_call", !data.wants_video_call)}>Video factory call</ToggleChip>
-                </div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <button type="button" onClick={() => goTo(2)} className="btn btn-ghost min-h-11">
+                  <ArrowLeft className="h-4 w-4" /> Back
+                </button>
+                <button type="submit" className="btn btn-primary min-h-12 justify-center px-8 text-base font-bold" disabled={busy || !challengeToken || !!heldMsg}>
+                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <MailCheck className="h-4 w-4" />}
+                  Send request
+                </button>
               </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Website">
-                  <input id="rfq-website" maxLength={LIMITS.website} className="input" value={data.website} onChange={(e) => update("website", e.target.value)} placeholder="company.com" />
-                </Field>
-                <Field label="Business type">
-                  <select className="input" value={data.business_type} onChange={(e) => update("business_type", e.target.value)}>
-                    <option value="">Select...</option>
-                    {BUSINESS_TYPES.map((b) => <option key={b}>{b}</option>)}
-                  </select>
-                </Field>
-              </div>
-
-              {/* RFQ gửi thẳng NCC không qua Vexim, nên không có ô ghi chú chỉ Vexim đọc:
-                  mọi yêu cầu nằm ở ô mô tả chính. Chỉ RFQ chung (Vexim điều phối) mới có ghi chú riêng. */}
-              {!directForm && (
-                <Field label="Additional notes" hint="Not sent to invited suppliers.">
-                  <textarea rows={3} maxLength={4000} className="input resize-y" value={data.message} onChange={(e) => update("message", e.target.value)} placeholder="Timeline, current suppliers, or anything else we should know." />
-                </Field>
-              )}
             </div>
-          )}
-        </section>
-
-        {/* Khối 3: quyền riêng tư, đồng ý và gửi */}
-        <section className="space-y-3">
-          {honeypotControl}
-          {challengeControl}
-          <p className="text-[12.5px] leading-relaxed text-ink-600">
-            {directForm ? "Only the supplier(s) you selected receive the contact details you explicitly grant below. You communicate directly in your dashboard; Vexim is not responsible for the transaction."
-              : "Vexim coordinates this sourcing request. Suppliers invited to quote see your requirements, not your contact details. All discussion goes through Vexim."} Internal CRM notes and your private access link are never shared. See our{" "}
-            <Link prefetch={false} href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-700 underline">Privacy Policy</Link> and{" "}
-            <Link prefetch={false} href="/terms-of-service" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-700 underline">Terms of Service</Link>.
-          </p>
-          <label className="flex items-start gap-2 text-[12.5px] leading-relaxed text-ink-700">
-            <input id="rfq-consent" type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 rounded border-ink-300 text-brand-600 focus:ring-brand-500" checked={data.consent} onChange={(e) => update("consent", e.target.checked)} />
-            <span>
-              I agree to Vexim Trade processing my RFQ and account data to respond to this enquiry.{" "}
-              <span className="text-red-500">*</span>
-            </span>
-          </label>
-          {errors.consent && <p className="pl-6 text-[12px] text-red-600">{errors.consent}</p>}
-          <label className="flex items-start gap-2 text-[12.5px] leading-relaxed text-ink-700">
-            <input id="rfq-share_contact_consent" type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 rounded border-ink-300 text-brand-600 focus:ring-brand-500" checked={data.share_contact_consent} onChange={(e) => update("share_contact_consent", e.target.checked)} />
-            <span>{directForm
-              ? "I agree to share the company, contact name, verified email, phone, country, website and business type I provided with only the supplier(s) I selected for this RFQ (if supplied)."
-              : "I agree to Vexim using my contact details to coordinate this sourcing request. Invited suppliers will not see my contact details; all messages go through Vexim."} <span className="text-red-500">*</span></span>
-          </label>
-          {errors.share_contact_consent && <p className="pl-6 text-[12px] text-red-600">{errors.share_contact_consent}</p>}
-          <label className="flex items-start gap-2 text-[12.5px] text-ink-700">
-            <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 rounded border-ink-300 text-brand-600 focus:ring-brand-500" checked={data.marketing_opt_in} onChange={(e) => update("marketing_opt_in", e.target.checked)} />
-            <span>Send me occasional sourcing updates from Vexim (optional)</span>
-          </label>
-          <p className="flex items-start gap-1.5 rounded-md bg-ink-50 p-3 text-[12px] leading-relaxed text-ink-600">
-            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-700" />
-            <span>{directForm ? "Direct RFQs are between you and your chosen supplier(s). If none is suitable, create a NEW sourcing RFQ for Vexim." : "Vexim presents supplier quotes together in a separate account area. All sourcing correspondence stays with Vexim."} Email is for notifications only; sign in to view quotes and send messages.</span>
-          </p>
-          <button type="submit" className="btn btn-primary min-h-12 w-full justify-center text-base font-bold sm:w-auto sm:px-8" disabled={busy || !challengeToken || !!heldMsg}>
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <MailCheck className="h-4 w-4" />}
-            Send request
-          </button>
-        </section>
+          </section>
+        )}
+        {honeypotControl}
+        {challengeControl}
       </div>
 
       {/* Sidebar tiến độ: giúp người mua biết còn thiếu gì thay vì chỉ báo lỗi khi bấm gửi */}
@@ -751,6 +955,37 @@ export function RfqForm({
       </aside>
     </form>
   );
+}
+
+type DraftData = Record<string, unknown>;
+
+/** Bản nháp chỉ khớp đúng URL (cùng sản phẩm, cùng NCC chỉ định) và còn hạn. */
+function readDraft(): { data: DraftData } | null {
+  try {
+    const raw = window.sessionStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+    const draft = JSON.parse(raw) as { path?: string; savedAt?: number; data?: DraftData };
+    const here = window.location.pathname + window.location.search;
+    if (!draft?.data || draft.path !== here || typeof draft.savedAt !== "number" || Date.now() - draft.savedAt > DRAFT_TTL_MS) return null;
+    return { data: draft.data };
+  } catch {
+    return null;
+  }
+}
+
+function saveDraft(data: DraftData) {
+  try {
+    // Không lưu honeypot; email lấy lại từ phiên sau khi đăng nhập.
+    const { websiteHp: _hp, email: _email, ...rest } = data;
+    void _hp; void _email;
+    window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ path: window.location.pathname + window.location.search, savedAt: Date.now(), data: rest }));
+  } catch {
+    // Trình duyệt chặn lưu trữ: đăng nhập bằng mã vẫn gửi tiếp tại chỗ, chỉ mất bản nháp khi đi qua Google.
+  }
+}
+
+function clearDraft() {
+  try { window.sessionStorage.removeItem(DRAFT_KEY); } catch { /* bỏ qua */ }
 }
 
 function Field({
