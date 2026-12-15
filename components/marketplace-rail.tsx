@@ -27,9 +27,9 @@ const COPY = {
  * cung cấp ngay trên trang, gửi yêu cầu tìm nguồn cho Vexim, và chat với đội Vexim ngay trong
  * hệ thống (nhân viên kinh doanh trả lời trong CRM, mục Chat với người mua).
  *
- * Màn hình hẹp hơn 1440px (điện thoại, laptop nhỏ): thanh dọc ở mép phải đè lên nội dung (khung
- * trang rộng 1280px), nên thu thành MỘT nút tròn ở góc dưới bên phải; bấm mới mở danh sách (có
- * chữ, vì màn hình cảm ứng không di chuột được). Từ 1440px trở lên giữ thanh dọc như cũ.
+ * Từ 768px trở lên (máy tính, laptop, tablet ngang): 3 icon LUÔN hiện thành thanh dọc giữa mép
+ * phải (chủ dự án chọn 15/12/2026, chấp nhận thanh có thể che một chút mép phải nội dung trên
+ * laptop nhỏ). Không còn nút tròn thu gọn; chữ hiện khi di chuột hoặc focus.
  *
  * Điện thoại (dưới 768px): không hiện nút tròn, thay bằng thanh menu dưới đáy (MobileTabBar) dùng
  * chung trạng thái tin nhắn ở đây. Trang sản phẩm/nhà cung cấp dùng thanh hai nút riêng.
@@ -127,10 +127,10 @@ export function MarketplaceRail() {
 
   return <>
     <nav ref={railRef} aria-label={t.rail} lang={isVi ? "vi" : "en"} data-open={railOpen ? "true" : "false"}
-      className="group/rail fixed right-4 z-40 max-md:hidden flex flex-col items-end gap-2 bottom-[max(1rem,calc(env(safe-area-inset-bottom,0px)+1rem))] min-[1440px]:right-0 min-[1440px]:bottom-auto min-[1440px]:top-1/2 min-[1440px]:-translate-y-1/2">
+      className="group/rail fixed right-4 z-40 max-md:hidden flex flex-col items-end gap-2 bottom-[max(1rem,calc(env(safe-area-inset-bottom,0px)+1rem))] md:right-0 md:bottom-auto md:top-1/2 md:-translate-y-1/2">
       <ul id="marketplace-rail-list" className={cx(railOpen ? "flex" : "hidden",
         "order-1 flex-col overflow-hidden rounded-2xl border border-ink-200 bg-white/95 shadow-lg shadow-brand-900/10 backdrop-blur supports-[backdrop-filter]:bg-white/85",
-        "min-[1440px]:order-none min-[1440px]:flex min-[1440px]:rounded-none min-[1440px]:rounded-l-2xl min-[1440px]:border-r-0")}>
+        "md:order-none md:flex md:rounded-none md:rounded-l-2xl md:border-r-0")}>
         <RailItem label={t.messages} onClick={openMessages} badge={badge} badgeLabel={badge ? `${badge} ${t.unread}` : null}
           icon={<VeximMessagesIcon size={26} strokeWidth={2.2} />} />
         <li className="border-t border-ink-100">
@@ -143,10 +143,10 @@ export function MarketplaceRail() {
           </button>
         </li>
       </ul>
-      {/* Nút tròn mở/đóng danh sách, chỉ ở màn hình hẹp hơn 1440px. */}
+      {/* Nút tròn thu gọn: không còn hiện (thanh ẩn dưới 768px, từ 768px luôn mở đủ 3 icon). */}
       <button type="button" onClick={() => setRailOpen((value) => !value)} aria-expanded={railOpen} aria-controls="marketplace-rail-list"
         aria-label={totalUnread > 0 ? `${railOpen ? t.close : t.open}, ${totalUnread} ${t.unread}` : (railOpen ? t.close : t.open)}
-        className="relative order-2 flex h-12 w-12 items-center justify-center rounded-full bg-brand-700 text-white shadow-lg shadow-brand-900/25 transition hover:bg-brand-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 min-[1440px]:hidden">
+        className="relative order-2 flex h-12 w-12 items-center justify-center rounded-full bg-brand-700 text-white shadow-lg shadow-brand-900/25 transition hover:bg-brand-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 md:hidden">
         {railOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <MessageCircle className="h-5 w-5" aria-hidden="true" />}
         {!railOpen && totalUnread > 0 && <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-rose-600 px-1 text-center text-[10.5px] font-semibold leading-[18px] text-white ring-2 ring-white">{totalUnread > 99 ? "99+" : totalUnread}</span>}
       </button>
@@ -165,17 +165,17 @@ export function MarketplaceRail() {
   </>;
 }
 
-const railItemClass = "relative flex h-12 items-center gap-3 px-3.5 text-brand-700 min-[1440px]:h-14 transition hover:bg-brand-50 focus-visible:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-600";
+const railItemClass = "relative flex h-12 items-center gap-3 px-3.5 text-brand-700 md:h-14 transition hover:bg-brand-50 focus-visible:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-600";
 
 /** Chữ ẩn mặc định, hiện khi di chuột hoặc focus bàn phím vào cả thanh. */
 function RailContent({ icon, label, badge }: { icon: ReactNode; label: string; badge?: string | null }) {
   return <>
-    <span className="relative flex h-6 w-6 shrink-0 items-center justify-center min-[1440px]:h-7 min-[1440px]:w-7 [&>svg]:h-full [&>svg]:w-full">
+    <span className="relative flex h-6 w-6 shrink-0 items-center justify-center md:h-7 md:w-7 [&>svg]:h-full [&>svg]:w-full">
       {icon}
       {badge && <span aria-hidden="true" className="absolute -right-2 -top-1.5 min-w-[18px] rounded-full bg-rose-600 px-1 text-center text-[10.5px] font-bold leading-[18px] text-white ring-2 ring-white">{badge}</span>}
     </span>
-    {/* Màn hình hẹp (danh sách mở bằng nút tròn): luôn hiện chữ. Từ 1440px: chữ hiện khi di chuột/focus. */}
-    <span className="max-w-[11rem] overflow-hidden whitespace-nowrap text-[14px] font-medium text-ink-800 transition-all duration-200 min-[1440px]:max-w-0 min-[1440px]:opacity-0 min-[1440px]:group-hover/rail:max-w-[11rem] min-[1440px]:group-hover/rail:opacity-100 min-[1440px]:group-focus-within/rail:max-w-[11rem] min-[1440px]:group-focus-within/rail:opacity-100 motion-reduce:transition-none">{label}</span>
+    {/* Từ 768px: chữ hiện khi di chuột/focus vào thanh. */}
+    <span className="max-w-[11rem] overflow-hidden whitespace-nowrap text-[14px] font-medium text-ink-800 transition-all duration-200 md:max-w-0 md:opacity-0 md:group-hover/rail:max-w-[11rem] md:group-hover/rail:opacity-100 md:group-focus-within/rail:max-w-[11rem] md:group-focus-within/rail:opacity-100 motion-reduce:transition-none">{label}</span>
   </>;
 }
 
