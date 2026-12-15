@@ -15,6 +15,8 @@ const mocks = {
   'react/jsx-runtime': jsx,
   'next/navigation': { redirect: (url) => { throw new Error(`REDIRECT:${url}`); } },
   'next/link': { default: () => null },
+  'lucide-react': { ShieldCheck: () => null },
+  '@/components/brand/vexim-icons': { VeximLeadTimeIcon: () => null, VeximMessagesIcon: () => null, VeximPaymentIcon: () => null },
   './rfq-form': { RfqForm },
   '@/components/ui': { Breadcrumbs: () => null },
   '@/lib/db': { getStore: () => ({ getSupplier: async (id) => suppliers.find((s) => s.id === id) ?? null, listCategories: async ({ publishedOnly }) => {

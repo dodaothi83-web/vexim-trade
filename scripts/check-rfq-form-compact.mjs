@@ -1,6 +1,6 @@
 // node --experimental-strip-types scripts/check-rfq-form-compact.mjs
 //
-// Form 3 bước (chủ dự án quyết định 15/12/2026). Chặn tái phát lỗi của wizard cũ:
+// Form 4 bước (chủ dự án quyết định 15/12/2026: 3 bước nhập + bước Xem lại). Chặn tái phát lỗi của wizard cũ:
 // `validateStep(2)` kiểm company/contact/email/consent trong khi các ô đó chỉ render ở bước 3
 // → bấm Continue không đi được và không có thông báo lỗi. Từ nay mỗi ô bắt buộc gắn với đúng
 // một bước (FIELD_STEP), Continue chỉ kiểm ô của bước đang hiện, và ô đó PHẢI nằm trong bước đó.
@@ -13,12 +13,12 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const file = path.join(root, 'app/(public)/rfq/rfq-form.tsx');
 const form = readFileSync(file, 'utf8');
 
-/* 1. Ba bước, một hàm validate duy nhất */
+/* 1. Bốn bước, một hàm validate duy nhất */
 assert.match(form, /function validateQuote\(\)/, 'Có đúng một hàm validate cho chế độ báo giá');
 assert.doesNotMatch(form, /function validateStep\(/, 'Không có hàm validate riêng cho từng bước (nguồn lỗi cũ)');
 assert.match(form, /return Object\.fromEntries\(Object\.entries\(all\)\.filter\(\(\[key\]\) => FIELD_STEP\[key\] === target\)\)/, 'Lỗi từng bước lọc từ validateQuote theo FIELD_STEP');
 assert.match(form, /const found = errorsForStep\(step\);/, 'Continue chỉ kiểm ô của bước đang hiện');
-assert.match(form, /if \(step < 3\) \{ next\(\); return; \}/, 'Enter ở bước 1–2 là Continue, không gửi');
+assert.match(form, /if \(step < 4\) \{ next\(\); return; \}/, 'Enter ở bước 1–3 là Continue, không gửi');
 assert.doesNotMatch(form, /function validateQuestion\(\)|mode === "question"/, 'Câu hỏi cho nhà cung cấp đã chuyển sang chat');
 
 /* 2. Mỗi ô bị validate phải có trên màn hình (đúng lỗi cũ) */
@@ -51,12 +51,12 @@ for (const required of ['product_text', 'quantity', 'destination_country', 'comp
 assert.ok(!quoteKeys.includes('phone'), 'Số điện thoại không được bắt buộc (không dùng cho email NCC)');
 
 /* 3. Ô bắt buộc nằm đúng bước của nó; trường nặng nằm trong mục chi tiết của bước */
-const stepAt = [1, 2, 3].map((n) => form.indexOf(`{/* Bước ${n}:`));
-const stepsEnd = form.indexOf('{honeypotControl}', stepAt[2]);
-assert.ok(stepAt.every((at, i) => at > 0 && (i === 0 || at > stepAt[i - 1])) && stepsEnd > stepAt[2], 'Có đủ 3 khối bước theo thứ tự');
-const stepBlock = (n) => form.slice(stepAt[n - 1], n < 3 ? stepAt[n] : stepsEnd);
+const stepAt = [1, 2, 3, 4].map((n) => form.indexOf(`{/* Bước ${n}:`));
+const stepsEnd = form.indexOf('{honeypotControl}', stepAt[3]);
+assert.ok(stepAt.every((at, i) => at > 0 && (i === 0 || at > stepAt[i - 1])) && stepsEnd > stepAt[3], 'Có đủ 4 khối bước theo thứ tự');
+const stepBlock = (n) => form.slice(stepAt[n - 1], n < 4 ? stepAt[n] : stepsEnd);
 const fieldStepSource = form.slice(form.indexOf('const FIELD_STEP'), form.indexOf('};', form.indexOf('const FIELD_STEP')));
-const fieldStep = Object.fromEntries([...fieldStepSource.matchAll(/([a-z_]+): ([123])/g)].map((m) => [m[1], Number(m[2])]));
+const fieldStep = Object.fromEntries([...fieldStepSource.matchAll(/([a-z_]+): ([1234])/g)].map((m) => [m[1], Number(m[2])]));
 for (const key of validatedKeys(form, 'validateQuote')) {
   assert.ok(fieldStep[key], `"${key}" phải được gán vào một bước trong FIELD_STEP`);
   assert.ok(stepBlock(fieldStep[key]).includes(`id="rfq-${key}"`), `"${key}" phải render trong bước ${fieldStep[key]}`);
@@ -66,7 +66,7 @@ assert.ok([1, 2, 3].every((n) => detailsIn(n) > 0), 'Mỗi bước có mục "Ad
 assert.ok(form.indexOf('<div id="rfq-details"') > 0, 'Có mục chi tiết thu gọn');
 for (const [n, heavy] of [
   [1, 'label="Grade / spec"'], [1, 'label="Packaging / labelling"'],
-  [2, 'label="Incoterm"'], [2, 'label="Shipment month"'], [2, 'label="Purchase frequency"'],
+  [2, 'label="Destination port"'], [2, 'label="Purchase frequency"'],
   [3, 'label="Website"'], [3, 'label="Business type"'], [3, 'label="Additional notes"'],
 ]) {
   const at = stepBlock(n).indexOf(heavy);
@@ -79,7 +79,9 @@ assert.doesNotMatch(form, /useState\(Boolean\(initialGrade\)/, 'Không tự mở
 
 /* 4. Trường lõi hiện ngay trong bước của nó, không cần mở chi tiết */
 for (const [n, core] of [
-  [1, 'What do you need?'], [2, 'label="Quantity"'], [2, 'label="Destination"'], [2, 'label="Required certificates (optional)"'],
+  [1, 'What do you need?'], [1, 'label="Spec sheet or photos (optional)"'],
+  [2, 'label="Quantity"'], [2, 'label="Destination"'], [2, 'label="Required certificates (optional)"'],
+  [2, 'label="Incoterm (optional)"'], [2, 'label="When do you need it? (optional)"'],
   [3, 'label="Company"'], [3, 'label="Your name"'], [3, 'label="Work email"'], [3, 'label="Phone / WhatsApp (optional)"'],
 ]) {
   const at = stepBlock(n).indexOf(core);
@@ -98,7 +100,39 @@ assert.match(form, /email,\n/, 'Payload gửi email đã xác minh');
 assert.match(form, /key === "websiteHp" \|\| !\(key in draft\.data\)/, 'Khôi phục bản nháp không bao giờ lấy honeypot');
 assert.match(form, /draft\.path !== here/, 'Bản nháp chỉ khớp đúng URL');
 assert.match(form, /DRAFT_TTL_MS = 24 \* 60 \* 60 \* 1000/, 'Bản nháp hết hạn sau 1 ngày');
-assert.match(form, /onClick=\{\(\) => saveDraft\(data\)\}/, 'Đi qua Google thì lưu nháp trước');
+assert.match(form, /onClick=\{\(\) => saveDraft\(draftData\(\)\)\}/, 'Đi qua Google thì lưu nháp trước');
+assert.match(form, /attachment_names: attachments\.map\(\(file\) => file\.name\)/, 'Nháp chỉ giữ tên tệp, không giữ tệp');
+assert.match(form, /setStep\(4\);\s*setRestoredMsg\(true\)/, 'Khôi phục nháp mở thẳng bước Xem lại');
+
+/* 4c. Bước 4 Xem lại: tóm tắt có nút sửa, MỘT ô đồng ý, xác thực email và gửi */
+const review = stepBlock(4);
+assert.match(review, /reviewSections\.map/, 'Bước 4 tóm tắt từng phần');
+assert.match(review, /onClick=\{\(\) => goTo\(section\.step\)\}/, 'Mỗi phần có nút Edit quay về đúng bước');
+assert.equal((review.match(/type="checkbox"/g) ?? []).length, 2, 'Bước 4 chỉ có ô đồng ý bắt buộc và ô nhận tin tuỳ chọn');
+assert.match(review, /consent: e\.target\.checked, share_contact_consent: e\.target\.checked/, 'Ô đồng ý duy nhất bật cả hai cờ server đòi');
+assert.match(review, /\{verifiedEmail \? "Send request" : "Verify email and send"\}/, 'Khách chưa đăng nhập thấy rõ bước xác thực email');
+assert.match(review, /Your request is sent after you enter it\./, 'Nói rõ yêu cầu chỉ gửi sau khi nhập mã');
+assert.match(review, /id="rfq-code"/, 'Ô nhập mã nằm ở bước 4');
+assert.doesNotMatch(form, /id="rfq-share_contact_consent"/, 'Không còn ô đồng ý thứ hai');
+
+/* 4d. Tệp đính kèm: chỉ RFQ chung, giới hạn khớp server, tải lên sau khi RFQ được tạo */
+assert.match(stepBlock(1), /\{!directForm && \(\s*<Field label="Spec sheet or photos \(optional\)"/, 'Chỉ RFQ chung có ô đính kèm');
+assert.match(form, /const MAX_FILES = 3;/);
+assert.match(form, /const MAX_FILE_BYTES = 2 \* 1024 \* 1024;/);
+assert.match(form, /fetch\(`\/api\/buyer\/rfq\/\$\{encodeURIComponent\(rfqId\)\}\/files`, \{ method: "POST", body \}\)/, 'Tải tệp lên route của RFQ vừa tạo');
+assert.match(form, /if \(!uploaded\) \{ setUploadFailedUrl\(res\.statusPageUrl\); return; \}/, 'Tải tệp lỗi thì không chuyển trang, báo rõ');
+const buyerFiles = readFileSync(path.join(root, 'lib/rfq/buyer-files.ts'), 'utf8');
+assert.match(buyerFiles, /RFQ_MAX_FILES = 3/);
+assert.match(buyerFiles, /RFQ_MAX_FILE_BYTES = 2 \* 1024 \* 1024/);
+assert.match(buyerFiles, /rfqChannel\(rfq\) !== "sourcing" \|\| rfq\.status === "spam"/, 'Chỉ RFQ chung, không phải spam, mới nhận tệp');
+const uploadRoute = readFileSync(path.join(root, 'app/api/buyer/rfq/[id]/files/route.ts'), 'utf8');
+assert.match(uploadRoute, /getBuyerSession\(\)/, 'Tải tệp cần phiên người mua');
+assert.match(uploadRoute, /\(buyer\.email \?\? ""\)\.trim\(\)\.toLowerCase\(\) !== session\.email\.trim\(\)\.toLowerCase\(\)/, 'Chỉ chủ RFQ mới tải tệp');
+assert.match(uploadRoute, /rfqAcceptsBuyerFiles\(rfq\)/, 'Route kiểm loại RFQ và hạn 1 giờ');
+assert.match(uploadRoute, /sourcingMime\(data\)/, 'Kiểm loại tệp theo nội dung, không tin tên tệp');
+const downloadRoute = readFileSync(path.join(root, 'app/api/buyer/rfq/[id]/files/[fileId]/route.ts'), 'utf8');
+assert.match(downloadRoute, /hasPermission\(staff\.role, "rfq\.view"\)/, 'Nhân viên cần quyền rfq.view để tải tệp');
+assert.match(downloadRoute, /"Content-Security-Policy": "sandbox"/, 'Tệp tải về chạy trong sandbox');
 
 /* 5. Không mất dữ liệu khi submit: mọi trường vẫn được gửi dù bị ẩn */
 const submitPayload = form.slice(form.indexOf('submitRfqAction({'), form.indexOf('});', form.indexOf('submitRfqAction({')));
@@ -121,7 +155,8 @@ assert.match(form, /source_product_id/, 'Liên kết sản phẩm nguồn vẫn 
 
 /* 7. Gọn thật: đếm số Field hiển thị ngay ở mỗi bước (trước mục chi tiết) */
 const visibleFields = [1, 2, 3].map((n) => (stepBlock(n).slice(0, detailsIn(n)).match(/<Field\b/g) ?? []).length);
-assert.ok(visibleFields.every((count) => count <= 6), `Mỗi bước tối đa 6 ô hiện ngay, đang có ${visibleFields.join('/')}`);
+// Bước 2 có 7 ô (3 hàng đôi + chứng nhận) sau khi Incoterm và thời gian cần hàng ra ngoài.
+assert.ok(visibleFields.every((count, i) => count <= (i === 1 ? 7 : 6)), `Mỗi bước tối đa 6 ô hiện ngay (bước 2: 7), đang có ${visibleFields.join('/')}`);
 
 /* 8b. Bố cục cột: trang rộng 1120px, sidebar 280-300px, hàng số lượng theo container query */
 const rfqPublicPage = readFileSync(path.join(root, 'app/(public)/rfq/page.tsx'), 'utf8');
@@ -161,7 +196,9 @@ assert.match(form, /\{completed\}\/\{requiredChecks\.length\} required/, 'Hiện
 const targetAt = form.indexOf('label="Target price (optional)"');
 const shippingAt = form.indexOf('label="Shipping method (optional)"');
 assert.ok(targetAt > form.indexOf('label="Quantity"') && targetAt < form.indexOf('label="Destination"') && targetAt < stepAt[1] + detailsIn(2), 'Target price ở bước 2, sau Quantity');
-assert.ok(shippingAt > targetAt && shippingAt < form.indexOf('label="Destination"'), 'Shipping method đứng ngay cạnh Target price');
+const incotermAt = form.indexOf('label="Incoterm (optional)"');
+assert.ok(incotermAt > targetAt && incotermAt < form.indexOf('label="Destination"'), 'Incoterm đứng ngay cạnh Target price');
+assert.ok(shippingAt > form.indexOf('label="Destination"') && shippingAt < stepAt[1] + detailsIn(2), 'Shipping method vẫn ở form chính, cạnh Destination');
 assert.doesNotMatch(form, /Share my target price/, 'Không có ô tích chia sẻ: giá mục tiêu luôn hiện cho NCC');
 // RFQ gửi thẳng NCC không qua Vexim: không có ô ghi chú chỉ Vexim đọc.
 assert.match(form, /\{!directForm && \(\s*<Field label="Additional notes"/, 'Form gửi thẳng NCC không có ghi chú riêng');
@@ -190,4 +227,4 @@ assert.doesNotMatch(form, /target port/i, 'Private note không nhắc target por
 const phoneAt = stepBlock(3).indexOf('id="rfq-phone"');
 assert.ok(phoneAt > 0 && phoneAt < detailsIn(3), 'Phone / WhatsApp ở bước 3, ngoài mục chi tiết');
 
-console.log(`✅ RFQ form 3 bước: ${visibleFields.join('/')} ô hiện ngay mỗi bước, mọi ô bắt buộc nằm đúng bước, chi tiết đóng mặc định, khách xác minh email bằng mã ngay trong form.`);
+console.log(`✅ RFQ form 4 bước: ${visibleFields.join('/')} ô hiện ngay mỗi bước, mọi ô bắt buộc nằm đúng bước, chi tiết đóng mặc định, khách xác minh email bằng mã ngay trong form.`);

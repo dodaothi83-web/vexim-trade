@@ -467,6 +467,10 @@ export interface DataStore {
   putSourcingFile(key: string, bytes: Uint8Array, mime: string): Promise<void>;
   getSourcingFile(key: string): Promise<Uint8Array>;
   deleteSourcingFile(key: string): Promise<void>;
+  /** Tệp người mua đính kèm RFQ (bucket riêng tư rfq-attachments); khoá dạng "<rfqId>/<fileId>". */
+  putRfqFile(key: string, bytes: Uint8Array, mime: string): Promise<void>;
+  getRfqFile(key: string): Promise<Uint8Array>;
+  deleteRfqFile(key: string): Promise<void>;
 
   // RFQs
   countPendingRfqs(): Promise<number>;

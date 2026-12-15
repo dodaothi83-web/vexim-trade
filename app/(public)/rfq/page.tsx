@@ -1,6 +1,8 @@
 import { getBuyerSession } from "@/lib/auth/buyer-session";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { ShieldCheck } from "lucide-react";
+import { VeximLeadTimeIcon, VeximMessagesIcon, VeximPaymentIcon } from "@/components/brand/vexim-icons";
 import { RfqForm } from "./rfq-form";
 import { Breadcrumbs } from "@/components/ui";
 import { getStore } from "@/lib/db";
@@ -85,6 +87,8 @@ export default async function RfqPage({
     redirect("/rfq");
   }
 
+  const directRfq = supplierIds.length > 0 || Boolean(contextProduct);
+
   return (
     <div className="mx-auto max-w-[1120px] px-5 py-10 sm:px-6 lg:px-8">
       <Breadcrumbs
@@ -99,6 +103,20 @@ export default async function RfqPage({
       <p className="mt-3 max-w-2xl text-[15.5px] leading-relaxed text-ink-700">
         Tell us what you need: grade, volume, destination and timeline.
       </p>
+      {/* Ba cam kết có thật: miễn phí, mốc xem xét của Vexim (chỉ RFQ chung), liên hệ không lộ. */}
+      <ul aria-label="What to expect" className="mt-4 flex flex-wrap gap-2 text-[12.5px] font-medium text-ink-700">
+        <li className="inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-3 py-1.5">
+          <VeximPaymentIcon aria-hidden="true" className="h-4 w-4 text-brand-700" /> Free for buyers
+        </li>
+        <li className="inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-3 py-1.5">
+          {directRfq
+            ? <><VeximMessagesIcon aria-hidden="true" className="h-4 w-4 text-brand-700" /> Goes straight to the supplier</>
+            : <><VeximLeadTimeIcon aria-hidden="true" className="h-4 w-4 text-brand-700" /> Vexim reviews within 1 business day</>}
+        </li>
+        <li className="inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-3 py-1.5">
+          <ShieldCheck aria-hidden="true" className="h-4 w-4 text-brand-700" /> {directRfq ? "Contact shared only with your supplier" : "Contact stays private"}
+        </li>
+      </ul>
 
       {unavailableDirect ? <div role="alert" className="mt-8 rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm leading-6 text-amber-950">
         A selected supplier does not currently have an active RFQ portal. No request has been sent.
@@ -146,9 +164,7 @@ export default async function RfqPage({
       /></>}
 
       <p className="mt-6 text-[12.5px] leading-relaxed text-ink-500">
-
-          By submitting, you acknowledge our <Link href="/privacy-policy" className="font-semibold text-brand-700 underline">Privacy Policy</Link> and agree to our <Link href="/terms-of-service" className="font-semibold text-brand-700 underline">Terms of Service</Link>. For a direct RFQ, only selected suppliers receive the contact details you approve. For a general sourcing RFQ, Vexim coordinates the quotes and does not share your contact details with invited suppliers. Messages and quotes are submitted in the account, not by email.
-
+        Quotes and messages stay in your Vexim account, not in email.
       </p>
     </div>
   );

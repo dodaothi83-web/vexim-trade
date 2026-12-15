@@ -2116,6 +2116,19 @@ export const supabaseStore: DataStore = {
     const { error } = await must().storage.from("sourcing-files").remove([key]);
     if (error) fail("deleteSourcingFile", error);
   },
+  async putRfqFile(key, bytes, mime) {
+    const { error } = await must().storage.from("rfq-attachments").upload(key, bytes, { contentType: mime, upsert: false });
+    if (error) fail("putRfqFile", error);
+  },
+  async getRfqFile(key) {
+    const { data, error } = await must().storage.from("rfq-attachments").download(key);
+    if (error) fail("getRfqFile", error); if (!data) throw new Error("Missing RFQ file");
+    return new Uint8Array(await data.arrayBuffer());
+  },
+  async deleteRfqFile(key) {
+    const { error } = await must().storage.from("rfq-attachments").remove([key]);
+    if (error) fail("deleteRfqFile", error);
+  },
   async countPendingRfqs() {
     const { count, error } = await must().from("rfqs").select("id", { count: "exact", head: true })
       .in("status", ["new", "needs_review", "in_progress", "matching"]);

@@ -77,10 +77,14 @@ assert.match(form, /You are requesting a quote from/, 'form phải nói rõ nhà
 assert.match(form, /This request goes straight to the selected supplier\(s\)\. Vexim does not review or manage your direct transaction\. If it does not work out, send a new general RFQ to Vexim\./, 'không tự chuyển RFQ cũ sang Vexim: buyer phải gửi RFQ chung mới');
 assert.match(form, /Not sure which supplier fits\? Tell us what you need\. Vexim will select verified suppliers that match your specs, quantity and market, and send you their quotes to compare\./, 'form chung phải thông báo Vexim chọn NCC theo yêu cầu để buyer so sánh báo giá');
 assert.match(form, /Suppliers are matched on your requirements only\. Paid listings never affect who we recommend\./, 'form chung phải nói rõ việc ghép NCC không bị ảnh hưởng bởi tin trả phí');
-assert.match(form, /Only the supplier\(s\) you selected receive the contact details you explicitly grant below/, 'direct chỉ chia sẻ liên hệ theo lựa chọn và đồng ý riêng');
-assert.match(form, /Invited suppliers will not see my contact details; all messages go through Vexim\./, 'RFQ chung không chia sẻ liên hệ buyer cho NCC');
-assert.match(form, /id="rfq-share_contact_consent"[^>]+checked=\{data\.share_contact_consent\}/, 'Buyer must separately tick a consent checkbox for recipient-scoped contact sharing');
-assert.match(form, /share_contact_consent: data\.share_contact_consent/, 'Never infer contact consent from general data processing consent');
+// 15/12/2026 (chủ dự án): gộp hai ô đồng ý thành một. Ô duy nhất phải NÊU RÕ phạm vi chia sẻ
+// liên hệ (không suy ra từ đồng ý xử lý dữ liệu) và bật cả hai cờ mà server vẫn đòi riêng.
+assert.match(form, /Share my company, name, verified email, phone, country, website and business type with only the supplier\(s\) I selected\./, 'direct chỉ chia sẻ liên hệ cho NCC đã chọn, nói rõ trong ô đồng ý');
+assert.match(form, /Vexim uses my contact details to coordinate this request\. Invited suppliers do not see them\./, 'RFQ chung không chia sẻ liên hệ buyer cho NCC');
+assert.match(form, /id="rfq-consent"[^>]+checked=\{data\.consent && data\.share_contact_consent\}/, 'Ô đồng ý chỉ tick khi cả hai cờ đều bật');
+assert.match(form, /consent: e\.target\.checked, share_contact_consent: e\.target\.checked/, 'Ô đồng ý duy nhất bật cả hai cờ');
+assert.match(form, /share_contact_consent: data\.share_contact_consent/, 'Payload vẫn gửi cờ chia sẻ liên hệ riêng');
+assert.match(form, /share_contact_consent: false,/, 'Cờ chia sẻ liên hệ mặc định tắt');
 const rfqPublicPage = fs.readFileSync(new URL('../app/(public)/rfq/page.tsx', import.meta.url), 'utf8');
 assert.match(rfqPublicPage, /initialSuppliers/, 'trang RFQ phải truyền tên NCC chỉ định xuống form');
 
