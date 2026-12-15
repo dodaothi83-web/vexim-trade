@@ -33,5 +33,8 @@ assert.match(ui, /href=\{`\/crm\/suppliers\/\$\{supplierState\.supplierId\}`\}/,
 assert.match(ui, /aria-pressed=\{supplierFilter === f\.key\}/, 'Bộ lọc theo trạng thái');
 const actions = read('app/actions.ts');
 assert.match(actions, /entity: "user", entity_id: login\.id, action: "supplier\.profile_deleted"/, 'Xoá hồ sơ ghi lại theo tài khoản');
+assert.match(actions, /await store\.updateUser\(login\.id, \{ is_active: false \}\)/, 'Xoá hồ sơ thì khoá tài khoản đăng nhập');
+assert.ok(actions.indexOf('getUserBySupplierId(id)') < actions.indexOf('await store.deleteSupplier(id);'), 'Tìm tài khoản trước khi xoá (sau khi xoá supplier_id đã về null)');
+assert.match(read('components/supplier-actions.tsx'), /Tài khoản đăng nhập của nhà cung cấp này \(nếu có\) sẽ bị khoá\./, 'Hộp xác nhận báo trước việc khoá');
 for (const store of ['lib/db/local.ts', 'lib/db/supabase.ts']) assert.match(read(store), /async listSupplierProfileDeletions\(\)/, store);
 console.log('✅ Tài khoản nhà cung cấp: nhãn đã mở cổng, chờ duyệt, chưa nộp, tạm ngưng, đã xoá; lọc và link hồ sơ.');
