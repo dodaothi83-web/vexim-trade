@@ -9,6 +9,7 @@ import { requireSession } from "@/lib/auth/session";
 import { supplierAccountAccess, supplierPortalAccess } from "@/lib/supplier-portal/access";
 import { canSubmitProfile, portalApproved } from "@/lib/supplier-portal/onboarding";
 import { buildSupplierRfqBoard } from "@/lib/supplier-portal/dashboard";
+import { recentBoardPostsForSupplier } from "@/lib/rfq/board-feed";
 import { productReview } from "@/lib/supplier-portal/product-view";
 import { categoryProposalOptions } from "@/lib/supplier-portal/category-proposals";
 import { categoryRequestViews } from "@/lib/supplier-portal/requested-category";
@@ -194,6 +195,12 @@ export default async function SupplierPortal() {
     locale,
   });
   const board = buildSupplierRfqBoard({ supplierId: supplier.id, invites, products, days: 30 });
+  // Yêu cầu mua hàng mới 7 ngày qua trong ngành đang theo dõi; lỗi thì chỉ ẩn thẻ này.
+  const boardPosts = await recentBoardPostsForSupplier(store, supplier, Date.now(), 7).catch((error) => {
+    console.error("[supplier-portal] board posts unavailable for overview", error);
+    return [];
+  });
+  const boardCopy = m.board.dashboard;
   // Lượt xem 7 ngày cho khối nhãn hoạt động; lỗi hay chưa có số liệu thì chỉ bỏ câu này.
   const views7d = supplier.status === "published" && SHOW_SUPPLIER_ACTIVITY_TO_BUYERS
     ? await readSupplierTraffic(supplier.id, 7)
@@ -287,6 +294,19 @@ export default async function SupplierPortal() {
       <Kpi href="/supplier/portal/rfqs?range=30" icon={<ChartNoAxesColumn className="h-4 w-4" />} label={copy.kpi.received.label} value={board.report.sent} intl={intl}
         note={fill(copy.kpi.received.note, { count: board.report.responded })} />
     </div>
+
+    {boardPosts.length > 0 && <div className="mt-5">
+      <Panel title={boardCopy.title} sub={boardCopy.sub} count={boardPosts.length} flush
+        action={<Link href="/supplier/portal/board" className="text-[12.5px] font-semibold text-brand-700 hover:underline">{boardCopy.view}</Link>}>
+        <ul className="divide-y divide-ink-100">{boardPosts.slice(0, 3).map((post) => <li key={post.id}>
+          <Link href={`/supplier/portal/board#post-${post.id}`} className="block px-5 py-3 transition hover:bg-ink-50">
+            <span className="block truncate text-[13px] font-semibold text-ink-900">{post.title}</span>
+            <span className="mt-0.5 block truncate text-[12px] text-ink-500">{[post.buyer_label, post.quantity_label, post.incoterm].filter(Boolean).join(" · ")}</span>
+          </Link>
+        </li>)}</ul>
+        {boardPosts.length > 3 && <Link href="/supplier/portal/board" className="block border-t border-ink-100 px-5 py-2.5 text-[12.5px] font-semibold text-brand-700 hover:bg-ink-50">{fill(boardCopy.more, { count: boardPosts.length - 3 })}</Link>}
+      </Panel>
+    </div>}
 
     {/* Việc cần xử lý chỉ hiện khi có việc; khi trống chỉ một dòng ngắn. */}
     <div className="mt-5">

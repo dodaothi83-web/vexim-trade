@@ -64,6 +64,7 @@ import { sourcingInviteConsent } from "@/lib/rfq/buyer-contact";
 import { canUseMediatedDesk, canReadMediatedDesk, safeMediatedMessages, deskHasNewReply } from "@/lib/rfq/mediated";
 import { RfqMediatedThread } from "@/components/rfq-mediated-thread";
 import { staffVeximMessageAction, staffVeximReadAction } from "./mediation-actions";
+import { RfqBoardPanel } from "./board-panel";
 import { portalApproved } from "@/lib/supplier-portal/onboarding";
 import { LEAD_RATING_STAFF_NOTE, LeadRatingList } from "@/components/crm/lead-ratings";
 import { migrationHint } from "@/lib/db/migration-hints";
@@ -668,6 +669,8 @@ export default async function RfqDetailPage({
               </ActionForm>
             )}
           </section>
+
+          {isSourcing && <RfqBoardPanel rfq={rfq} store={store} categories={await store.listCategories().catch(() => [])} canManage={canAct} notice={sp?.board} />}
 
           {isSourcing && <section id="vexim-conversations" className="scroll-mt-20 space-y-4" aria-label="Trao đổi RFQ qua Vexim">
             <div className="card p-4 sm:p-5">

@@ -79,6 +79,8 @@ export async function startSourcingMatch(input: {
       sourcing_attachment_count: request.attachments.length,
       share_target_price: false,
       ...(consentSpec ?? {}),
+      // Chỉ mang theo đồng ý đăng bảng đã ghi trên chính yêu cầu này.
+      ...(request.board_opt_in_at ? { board_opt_in: true, board_opt_in_at: request.board_opt_in_at } : {}),
     },
     quantity: null, unit: null, frequency: null, destination_country: null, incoterm: null, needed_by: null,
     target_price: null, target_price_currency: null,

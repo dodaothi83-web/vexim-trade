@@ -37,6 +37,7 @@ const sourcingComposer = load('../components/sourcing-composer.tsx', {
   '@/components/form-challenge': { FormChallenge: () => null },
   '@/lib/browser/dialog-scroll-lock': { lockDialogScroll: () => () => {} },
   '@/lib/sourcing/files': { SOURCING_MAX_FILES: 3, SOURCING_MAX_FILE_BYTES: 2097152 },
+  '@/lib/rfq/handoff': { RFQ_HANDOFF_KEY: 'vexim:rfq-handoff' },
 });
 let params = new URLSearchParams();
 let suspend = false;

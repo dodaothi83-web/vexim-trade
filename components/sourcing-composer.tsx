@@ -7,6 +7,7 @@ import { lockDialogScroll } from "@/lib/browser/dialog-scroll-lock";
 import { useBuyerEnquiryAuth } from "@/components/buyer-enquiry-auth";
 import { FormChallenge } from "@/components/form-challenge";
 import { SOURCING_MAX_FILES, SOURCING_MAX_FILE_BYTES } from "@/lib/sourcing/files";
+import { RFQ_HANDOFF_KEY } from "@/lib/rfq/handoff";
 
 export function SourcingComposerTrigger({ isVi = false, renderTrigger }: {
   isVi?: boolean;
@@ -21,6 +22,8 @@ export function SourcingComposerTrigger({ isVi = false, renderTrigger }: {
   const [content, setContent] = useState(""); const [files, setFiles] = useState<File[]>([]);
   const [company, setCompany] = useState(""); const [contactName, setContactName] = useState("");
   const [phone, setPhone] = useState(""); const [contactConsent, setContactConsent] = useState(false);
+  // Đăng ẩn danh lên bảng Yêu cầu mua hàng: bật sẵn, người mua bỏ chọn được.
+  const [boardOptIn, setBoardOptIn] = useState(true);
   const [busy, setBusy] = useState(false); const [error, setError] = useState("");
   const [sentId, setSentId] = useState(""); const [key, setKey] = useState("");
   const [challenge, setChallenge] = useState<string | null>(null); const [attempt, setAttempt] = useState(0);
@@ -37,6 +40,12 @@ export function SourcingComposerTrigger({ isVi = false, renderTrigger }: {
     const next = window.location.pathname + window.location.search;
     requireBuyer(next, () => { setSentId(""); if (!key) setKey(crypto.randomUUID()); setOpen(true); });
   }
+  /** Sang form chi tiết, mang theo nội dung đã gõ (chỉ trong tab này, không đưa lên URL). */
+  function openDetailedForm() {
+    try { if (content.trim()) window.sessionStorage.setItem(RFQ_HANDOFF_KEY, JSON.stringify({ text: content.trim().slice(0, 6000), savedAt: Date.now() })); } catch { /* bỏ qua */ }
+    setOpen(false);
+    window.location.assign("/rfq");
+  }
   function attach(incoming: FileList | null) {
     if (!incoming) return;
     const selected = Array.from(incoming);
@@ -51,6 +60,7 @@ export function SourcingComposerTrigger({ isVi = false, renderTrigger }: {
     const fd = new FormData(); fd.set("content", content.trim()); fd.set("submission_key", key); fd.set("challengeToken", challenge);
     fd.set("company", company.trim()); fd.set("contact_name", contactName.trim()); fd.set("phone", phone.trim());
     fd.set("share_contact_consent", "yes");
+    fd.set("board_opt_in", boardOptIn ? "yes" : "no");
     files.forEach((file) => fd.append("files", file));
     try {
       const response = await fetch("/api/buyer/sourcing", { method: "POST", body: fd, headers: { "Accept-Language": vi ? "vi" : "en" } });
@@ -62,7 +72,7 @@ export function SourcingComposerTrigger({ isVi = false, renderTrigger }: {
         return;
       }
       if (!response.ok || typeof data.id !== "string") throw new Error(data.error || (vi ? "Chưa gửi được. Vui lòng thử lại." : "Could not send. Please retry."));
-      setSentId(data.id); setContent(""); setFiles([]); setContactConsent(false); setKey(crypto.randomUUID());
+      setSentId(data.id); setContent(""); setFiles([]); setContactConsent(false); setBoardOptIn(true); setKey(crypto.randomUUID());
       setOpen(false); trigger.current?.focus();
     } catch (cause) { setError(cause instanceof Error ? cause.message : (vi ? "Mất kết nối. Nội dung vẫn được giữ." : "Connection lost. Your draft is kept.")); }
     finally { setBusy(false); setChallenge(null); setAttempt((n) => n + 1); }
@@ -83,6 +93,9 @@ export function SourcingComposerTrigger({ isVi = false, renderTrigger }: {
           <label htmlFor="sourcing-content" className="mb-3 block text-sm font-semibold">{vi ? "Bạn đang cần tìm nguồn hàng gì?" : "What would you like us to source?"}</label>
           <textarea id="sourcing-content" autoFocus required minLength={1} maxLength={6000} disabled={busy} value={content} onChange={(e) => setContent(e.target.value)} placeholder={vi ? "Mô tả sản phẩm bạn cần, số lượng, tiêu chuẩn, nơi giao hàng và thời gian dự kiến…" : "Tell us about the product, quantity, specifications, delivery destination and timeline…"} className="min-h-[230px] w-full resize-y rounded-xl border border-ink-200 bg-white p-4 text-[15px] leading-7 outline-none placeholder:text-ink-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 sm:min-h-[280px]" />
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-500"><span>{vi ? "Vexim xem yêu cầu và tệp riêng tư. Nhà cung cấp được mời không thấy liên hệ của bạn." : "Vexim sees this request and private files. Invited suppliers do not see your contact details."}</span><span>{content.length.toLocaleString(vi ? "vi" : "en")}/{(6000).toLocaleString(vi ? "vi" : "en")}</span></div>
+          <p className="mt-3 rounded-lg bg-brand-50 px-3 py-2 text-xs leading-5 text-ink-700">{vi ? "Có số lượng, quy cách và nơi giao? " : "Have quantity, specs and destination? "}
+            <button type="button" disabled={busy} onClick={openDetailedForm} className="font-semibold text-brand-700 underline underline-offset-2">{vi ? "Điền form chi tiết (khuyên dùng)" : "Use the detailed form (recommended)"}</button>
+            {vi ? ". Nhà cung cấp báo giá nhanh và sát hơn." : ". Suppliers can quote faster and more accurately."}</p>
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
             <label className="text-xs font-semibold">{vi ? "Công ty *" : "Company *"}
               <input required maxLength={200} disabled={busy} value={company} onChange={(e) => setCompany(e.target.value)} className="input mt-1" autoComplete="organization" /></label>
@@ -96,6 +109,10 @@ export function SourcingComposerTrigger({ isVi = false, renderTrigger }: {
             <input type="checkbox" required checked={contactConsent} disabled={busy} onChange={(e) => setContactConsent(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-brand-700" />
             <span>{vi ? "Tôi đồng ý để Vexim dùng liên hệ tôi cung cấp để điều phối yêu cầu tìm nguồn." : "I agree to Vexim using my contact details to coordinate this sourcing request."}{" "}
               {vi ? "Nhà cung cấp được mời không thấy liên hệ hay tệp riêng tư của tôi." : "Invited suppliers do not see my contact details or private files."}</span>
+          </label>
+          <label className="mt-3 flex items-start gap-2 text-xs leading-5 text-ink-700">
+            <input id="sourcing-board-opt-in" type="checkbox" checked={boardOptIn} disabled={busy} onChange={(e) => setBoardOptIn(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-brand-700" />
+            <span>{vi ? "Đăng ẩn danh lên bảng Yêu cầu mua hàng của Vexim để nhiều nhà cung cấp gửi quan tâm. Vexim duyệt bài trước; tên công ty và liên hệ của tôi không bao giờ hiện." : "Post anonymously on Vexim's buying requests board so more suppliers can send interest. Vexim reviews the post first. Your company name and contact details are never shown."}</span>
           </label>
           {!!files.length && <ul className="mt-4 space-y-2">{files.map((f, i) => <li key={`${f.name}-${i}`} className="flex items-center gap-2 rounded-lg bg-ink-50 px-3 py-2 text-sm"><Paperclip className="h-4 w-4 shrink-0 text-ink-400" /><span className="min-w-0 flex-1 truncate">{f.name}</span><button type="button" disabled={busy} onClick={() => setFiles(files.filter((_, j) => i !== j))} aria-label={`${vi ? "Xóa" : "Remove"} ${f.name}`} className="p-1"><X className="h-4 w-4" /></button></li>)}</ul>}
           <FormChallenge key={attempt} purpose="sourcing-request" onChange={setChallenge} messages={vi ? undefined : { loading: "Security check", success: "Verified", error: "Security check failed", retry: "Retry" }} />

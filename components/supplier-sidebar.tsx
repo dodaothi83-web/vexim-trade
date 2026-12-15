@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   BriefcaseBusiness,
+  ClipboardList,
   ChartNoAxesColumn,
   FolderTree,
   MessageCircle,
@@ -23,6 +24,7 @@ import { cx } from "@/components/ui";
 import { Logo } from "@/components/brand-logo";
 import type { ShellMessages } from "@/lib/i18n/portal/shell";
 import type { Locale } from "@/lib/i18n/config";
+import { BOARD_SEEN_EVENT, countUnseen, readBoardSeen } from "@/lib/supplier-portal/board-seen";
 
 /**
  * Menu trái của cổng nhà cung cấp. Dùng đúng khung, màu và nhịp của menu CRM
@@ -53,6 +55,8 @@ const NAV: {
   { href: "/supplier/portal", labelKey: "overview", icon: LayoutDashboard, group: "work" },
   { href: "/supplier/portal/messages", labelKey: "messages", icon: MessageCircle, group: "work", needsApproval: true },
   { href: "/supplier/portal/rfqs", labelKey: "rfqs", icon: Mail, group: "work", needsApproval: true },
+  // Bảng yêu cầu mua hàng ẩn danh (15/12/2026): nhà cung cấp tự lướt và giơ tay, Vexim mời báo giá.
+  { href: "/supplier/portal/board", labelKey: "board", icon: ClipboardList, group: "work", needsApproval: true },
   { href: "/supplier/portal/storefront", labelKey: "storefront", icon: Store, group: "shop", needsApproval: true },
   // Trung tâm xác thực gom giấy tờ, chứng nhận, lịch sử xuất khẩu và nhà máy; từng mục mở bằng tab trong trang.
   { href: "/supplier/portal/verification", labelKey: "verificationCenter", icon: ShieldCheck, group: "shop", needsApproval: true,
@@ -88,6 +92,21 @@ export function SupplierSidebar({
     window.addEventListener("vexim:supplier-rfqs", update);
     return () => window.removeEventListener("vexim:supplier-rfqs", update);
   }, []);
+  // Bài mới trên bảng Yêu cầu mua hàng (ngành đang theo dõi) đăng sau lần xem bảng gần nhất trên thiết bị này.
+  const [boardNew, setBoardNew] = useState(0);
+  useEffect(() => {
+    if (!approved) return;
+    let alive = true;
+    let published: string[] = [];
+    const recount = () => { if (alive) setBoardNew(pathname.startsWith("/supplier/portal/board") ? 0 : countUnseen(published, readBoardSeen())); };
+    (async () => {
+      const res = await fetch("/api/supplier/board/summary", { cache: "no-store" }).catch(() => null);
+      if (res?.ok) published = ((await res.json()) as { published?: string[] }).published ?? [];
+      recount();
+    })();
+    window.addEventListener(BOARD_SEEN_EVENT, recount);
+    return () => { alive = false; window.removeEventListener(BOARD_SEEN_EVENT, recount); };
+  }, [approved, pathname]);
   // Số cuộc trò chuyện có tin chưa đọc; hỏi lại mỗi phút khi tab đang mở.
   const [unreadChats, setUnreadChats] = useState(0);
   useEffect(() => {
@@ -152,6 +171,8 @@ export function SupplierSidebar({
                       </span>
                       {approved && item.href === "/supplier/portal/messages" && unreadChats > 0 &&
                         <span className="rounded-full bg-rose-500 px-1.5 text-[11px] font-bold text-white">{unreadChats > 99 ? "99+" : unreadChats}</span>}
+                      {approved && item.href === "/supplier/portal/board" && boardNew > 0 &&
+                        <span title={messages.nav.boardNew} className="rounded-full bg-sky-300 px-1.5 text-[11px] font-bold text-ink-900">{boardNew > 99 ? "99+" : boardNew}</span>}
                       {approved && item.href === "/supplier/portal/rfqs" && pendingRfqs === null && <span title={messages.topbar.rfqsUnknown} className="font-bold text-amber-300">!</span>}
                       {approved && item.href === "/supplier/portal/rfqs" && typeof pendingRfqs === "number" && pendingRfqs > 0 &&
                         <span className="rounded-full bg-amber-300 px-1.5 text-[11px] font-bold text-ink-900">{pendingRfqs > 99 ? "99+" : pendingRfqs}</span>}

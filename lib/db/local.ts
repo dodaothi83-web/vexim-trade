@@ -38,6 +38,10 @@ import type {
   SupplierGuide,
   Rfq,
   RfqAttachment,
+  RfqBoardPost,
+  RfqBoardResponse,
+  RfqBoardStatus,
+  SupplierBoardFollow,
   RfqMatch,
   RfqQuoteVersion,
   RfqThreadMessage,
@@ -136,6 +140,10 @@ interface LocalShape {
   verifications: Verification[];
   rfqs: Rfq[];
   rfq_attachments: RfqAttachment[];
+  rfq_board_posts?: RfqBoardPost[];
+  rfq_board_responses?: RfqBoardResponse[];
+  supplier_board_follows?: SupplierBoardFollow[];
+  rfq_board_digests?: Array<{ supplier_id: string; digest_date: string; post_ids: string[]; status: string }>;
   rfq_matches: RfqMatch[];
   rfq_quote_versions?: RfqQuoteVersion[];
   rfq_thread_messages?: RfqThreadMessage[];
@@ -2821,6 +2829,84 @@ export const localStore: DataStore = {
     });
   },
 
+  async getRfqBoardPost(id) {
+    return (load().rfq_board_posts ?? []).find((p) => p.id === id) ?? null;
+  },
+  async getRfqBoardPostByRfq(rfqId) {
+    return (load().rfq_board_posts ?? []).find((p) => p.rfq_id === rfqId) ?? null;
+  },
+  async listRfqBoardPosts(options = {}) {
+    return (load().rfq_board_posts ?? [])
+      .filter((p) => (!options.status || p.status === options.status) &&
+        (!options.publishedSince || (p.published_at ?? "") >= options.publishedSince))
+      .sort((a, b) => (b.published_at ?? b.created_at).localeCompare(a.published_at ?? a.created_at));
+  },
+  async saveRfqBoardPost(rfqId, patch) {
+    const { id: _id, rfq_id: _rfq, created_at: _created, ...rest } = patch;
+    void _id; void _rfq; void _created;
+    return mutate((db) => {
+      const posts = db.rfq_board_posts ?? [];
+      const now = new Date().toISOString();
+      const existing = posts.find((p) => p.rfq_id === rfqId);
+      const row: RfqBoardPost = existing
+        ? { ...existing, ...cleanPatch(rest), updated_at: now }
+        : {
+            id: randomUUID(), rfq_id: rfqId, status: "draft", buyer_label: "", title: "", description: "",
+            category_slug: null, quantity_label: null, destination_country: null, incoterm: null, shipment_month: null,
+            target_price_label: null, certifications: null, frequency: null, clarification: null, published_at: null,
+            expires_at: null, reviewed_by: null, created_at: now, updated_at: now, ...cleanPatch(rest),
+          } as RfqBoardPost;
+      db.rfq_board_posts = [...posts.filter((p) => p.rfq_id !== rfqId), row];
+      return row;
+    });
+  },
+  async listRfqBoardResponses(options) {
+    return (load().rfq_board_responses ?? []).filter((r) =>
+      (!options.postId || r.post_id === options.postId) &&
+      (!options.postIds || options.postIds.includes(r.post_id)) &&
+      (!options.supplierId || r.supplier_id === options.supplierId));
+  },
+  async createRfqBoardResponse(input) {
+    return mutate((db) => {
+      const rows = db.rfq_board_responses ?? [];
+      if (input.kind === "interest" && rows.some((r) => r.kind === "interest" && r.post_id === input.post_id && r.supplier_id === input.supplier_id)) return null;
+      const row: RfqBoardResponse = { id: randomUUID(), match_id: null, handled_at: null, created_at: new Date().toISOString(), ...input };
+      db.rfq_board_responses = [...rows, row];
+      return row;
+    });
+  },
+  async updateRfqBoardResponse(id, patch) {
+    return mutate((db) => {
+      const rows = db.rfq_board_responses ?? [];
+      const index = rows.findIndex((r) => r.id === id);
+      if (index < 0) throw new Error("Board response not found");
+      rows[index] = { ...rows[index], ...cleanPatch(patch) };
+      db.rfq_board_responses = rows;
+      return rows[index];
+    });
+  },
+  async listSupplierBoardFollows(supplierId) {
+    return (load().supplier_board_follows ?? []).filter((f) => f.supplier_id === supplierId);
+  },
+  async setSupplierBoardFollow(supplierId, categorySlug, enabled) {
+    mutate((db) => {
+      const rows = (db.supplier_board_follows ?? []).filter((f) => !(f.supplier_id === supplierId && f.category_slug === categorySlug));
+      db.supplier_board_follows = [...rows, { supplier_id: supplierId, category_slug: categorySlug, enabled, updated_at: new Date().toISOString() }];
+    });
+  },
+  async claimRfqBoardDigest(supplierId, day, postIds) {
+    return mutate((db) => {
+      const rows = db.rfq_board_digests ?? [];
+      if (rows.some((d) => d.supplier_id === supplierId && d.digest_date === day)) return false;
+      db.rfq_board_digests = [...rows, { supplier_id: supplierId, digest_date: day, post_ids: postIds, status: "claimed" }];
+      return true;
+    });
+  },
+  async finishRfqBoardDigest(supplierId, day, status) {
+    mutate((db) => {
+      db.rfq_board_digests = (db.rfq_board_digests ?? []).map((d) => d.supplier_id === supplierId && d.digest_date === day ? { ...d, status } : d);
+    });
+  },
   async listRfqAttachments(rfqId) {
     return (load().rfq_attachments ?? []).filter((a) => a.rfq_id === rfqId);
   },

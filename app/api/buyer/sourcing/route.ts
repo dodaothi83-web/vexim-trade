@@ -67,6 +67,8 @@ export async function POST(request: Request) {
     const id = randomUUID(); const now = new Date().toISOString();
     const row: SourcingRequest = { id, buyer_email: email, submission_key: key, content, attachments: [],
       buyer_contact_consent_at: now,
+      // Đồng ý đăng ẩn danh lên bảng Yêu cầu mua hàng (chỉ khi người mua để tick).
+      board_opt_in_at: form.get("board_opt_in") === "yes" ? now : null,
       buyer_contact: snapshotBuyerContact({ company, contact_name: contactName, email, phone: phone || null,
         country: null, website: null, business_type: null }),
       status: "new", assigned_to: null, internal_note: null, buyer_reply: null, version: 1, created_at: now, updated_at: now };

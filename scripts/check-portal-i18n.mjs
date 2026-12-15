@@ -36,7 +36,7 @@ function leaves(value, trail) {
   if (Array.isArray(value)) return value.flatMap((item, index) => leaves(item, `${trail}[${index}]`));
   return Object.entries(value).flatMap(([key, item]) => leaves(item, trail ? `${trail}.${key}` : key));
 }
-for (const cluster of ["shared", "shell", "overview", "profile", "onboarding", "products", "productEditor", "verification", "documents", "boost", "rfqs", "categories", "traffic", "storefront", "notices", "quantity", "guides"]) {
+for (const cluster of ["shared", "shell", "overview", "profile", "onboarding", "products", "productEditor", "verification", "documents", "boost", "rfqs", "categories", "traffic", "storefront", "notices", "quantity", "guides", "board"]) {
   assert.deepEqual(
     shape(portal.vi[cluster], cluster),
     shape(portal.en[cluster], cluster),
@@ -101,6 +101,8 @@ const CONVERTED = [
   "app/supplier/portal/boost/actions.ts",
   "app/supplier/portal/portal-ui.tsx",
   "app/supplier/portal/rfqs/page.tsx",
+  "app/supplier/portal/board/page.tsx",
+  "app/supplier/portal/board/actions.ts",
   "app/supplier/portal/traffic/page.tsx",
   "app/supplier/portal/storefront/page.tsx",
   "app/supplier/portal/categories/page.tsx",

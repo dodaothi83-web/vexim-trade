@@ -1059,6 +1059,51 @@ export interface RfqAttachment {
   created_at: string;
 }
 
+/** Bài trên bảng "Yêu cầu mua hàng": bản sao ẩn danh do Vexim duyệt từ một RFQ chung. */
+export type RfqBoardStatus = "draft" | "published" | "rejected" | "closed";
+export interface RfqBoardPost {
+  id: string;
+  rfq_id: string;
+  status: RfqBoardStatus;
+  buyer_label: string;
+  title: string;
+  description: string;
+  category_slug: string | null;
+  quantity_label: string | null;
+  destination_country: string | null;
+  incoterm: string | null;
+  shipment_month: string | null;
+  target_price_label: string | null;
+  certifications: string | null;
+  frequency: string | null;
+  clarification: string | null;
+  published_at: string | null;
+  expires_at: string | null;
+  reviewed_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+export type RfqBoardResponseKind = "interest" | "question";
+export interface RfqBoardResponse {
+  id: string;
+  post_id: string;
+  supplier_id: string;
+  kind: RfqBoardResponseKind;
+  product_id: string | null;
+  price_note: string | null;
+  capacity_note: string | null;
+  note: string | null;
+  match_id: string | null;
+  handled_at: string | null;
+  created_at: string;
+}
+export interface SupplierBoardFollow {
+  supplier_id: string;
+  category_slug: string;
+  enabled: boolean;
+  updated_at: string;
+}
+
 export interface Rfq {
   id: string;
   code: string;
@@ -1960,6 +2005,8 @@ export interface SourcingRequest {
   buyer_contact_consent_at?: string | null;
   /** Only details supplied by the buyer when sending this request; no CRM notes. */
   buyer_contact?: import("@/lib/rfq/buyer-contact").RfqBuyerContact | null;
+  /** Người mua đồng ý đăng ẩn danh lên bảng Yêu cầu mua hàng. Null = không đồng ý hoặc yêu cầu cũ. */
+  board_opt_in_at?: string | null;
   status: SourcingStatus;
   assigned_to: string | null;
   internal_note: string | null;
