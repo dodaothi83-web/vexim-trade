@@ -2420,6 +2420,32 @@ export const supabaseStore: DataStore = {
     const { error } = await must().from("rfq_matches").delete().eq("id", id);
     if (error) fail("deleteRfqMatch", error);
   },
+  async claimRfqQuoteSlot(rfqId, supplierId, monthlyLimit) {
+    const { data, error } = await must().rpc("claim_rfq_quote_slot", { p_rfq_id: rfqId, p_supplier_id: supplierId, p_monthly_limit: monthlyLimit });
+    if (error) fail("claimRfqQuoteSlot", error);
+    const result = (data ?? {}) as { status?: string; match_id?: string };
+    if (result.status === "ok" && typeof result.match_id === "string") return { status: "ok" as const, matchId: result.match_id };
+    const status = result.status;
+    if (status === "closed" || status === "already" || status === "full" || status === "quota") return { status };
+    return { status: "not_open" as const };
+  },
+  async releaseExpiredRfqSlots(nowIso) {
+    // Một câu lệnh UPDATE có điều kiện: báo giá gửi cùng lúc (status đổi sang quoted) không bị trả nhầm.
+    const { data, error } = await must().from("rfq_matches")
+      .update({ status: "no_response", slot_released_at: nowIso, slot_release_reason: "expired" })
+      .eq("status", "sent_to_supplier").not("slot_claimed_at", "is", null).is("slot_released_at", null)
+      .lte("response_due_at", nowIso)
+      .select("*");
+    if (error) fail("releaseExpiredRfqSlots", error);
+    return (data ?? []) as RfqMatch[];
+  },
+  async listSupplierSlotClaims(supplierId, sinceIso) {
+    const { data, error } = await must().from("rfq_matches")
+      .select("id,rfq_id,supplier_id,slot_claimed_at,slot_refunded_at")
+      .eq("supplier_id", supplierId).gte("slot_claimed_at", sinceIso);
+    if (error) fail("listSupplierSlotClaims", error);
+    return (data ?? []) as Pick<RfqMatch, "id" | "rfq_id" | "supplier_id" | "slot_claimed_at" | "slot_refunded_at">[];
+  },
   async publishRfqQuotes(rfqId, matchIds, expectedUpdatedAt) {
     if (!matchIds.length) return [];
     const { data, error } = await must().rpc("publish_rfq_quotes", {

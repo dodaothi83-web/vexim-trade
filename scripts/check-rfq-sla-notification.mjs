@@ -43,7 +43,7 @@ await sendSlaAlert({ kind: 'unassigned_4h', rfq, buyer });
 const updates = [];
 let directSweeps = 0;
 const store = {
-  listRfqs: async () => [rfq, directQuestion, directQuote], listBuyers: async () => [buyer], listUsers: async () => [],
+  listRfqs: async () => [rfq, directQuestion, directQuote], listBuyers: async () => [buyer], listUsers: async () => [], releaseExpiredRfqSlots: async () => [],
   updateRfq: async (id, patch) => { assert.equal(id, rfq.id, 'Direct RFQs must not get staff SLA markers');
     updates.push(patch); Object.assign(rfq, patch); return rfq; },
 };

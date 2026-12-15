@@ -55,7 +55,7 @@ const store = load('lib/db/local.ts', {
   '@/lib/types': { L2_FACTORY_PHOTO_ITEMS: [], L3_EXPORT_ITEMS: [] }, '@/lib/verification-submission': {},
   '@/lib/public/product-selection': { isTestOnlyProduct: () => false, productBelongsToCategory: () => false,
     withoutDirectContacts: (v) => String(v).replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi, '[contact via Vexim]') },
-  '@/lib/media/readiness': {}, '@/lib/rfq/channel': channel, '@/lib/rfq/buyer-contact': contact,
+  '@/lib/media/readiness': {}, '@/lib/rfq/channel': channel, '@/lib/rfq/buyer-contact': contact, '@/lib/rfq/slots': {},
   './category-seed': { CASHEW_CATEGORY_CONFIG: config, DEFAULT_CATEGORY_CONFIG: config, PEPPER_CATEGORY_CONFIG: config },
 }, { __veximLocal: state, process: { cwd: () => '/virtual', env: {} } }).localStore;
 
