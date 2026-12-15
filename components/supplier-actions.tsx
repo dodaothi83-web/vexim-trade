@@ -28,7 +28,7 @@ export function DeleteSupplierButton({
     const extra = linked
       ? `\n\nNCC này đang gắn với ${linked} đơn — các đơn đó sẽ trở về trạng thái "Chưa chọn nhà cung cấp".`
       : "";
-    if (!window.confirm(`Xoá nhà cung cấp "${name}"?${extra}`)) return;
+    if (!window.confirm(`Xoá nhà cung cấp "${name}"?${extra}\n\nTài khoản đăng nhập của nhà cung cấp này (nếu có) sẽ bị khoá.`)) return;
     setBusy(true);
     const res = await deleteSupplierAction(supplierId);
     toast.push({ kind: res.ok ? "success" : "error", title: res.message });

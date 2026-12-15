@@ -1517,13 +1517,22 @@ export async function deleteSupplierAction(id: string): Promise<ActionResult> {
     const supplier = await store.getSupplier(id).catch(() => null);
     const login = await store.getUserBySupplierId(id).catch(() => null);
     await store.deleteSupplier(id);
-    // Ghi lại theo tài khoản đăng nhập, để trang Người dùng hiện "Hồ sơ đã xoá" thay vì "Chưa nộp hồ sơ".
+    // Tài khoản đăng nhập của hồ sơ bị xoá: khoá luôn (phiên đang mở cũng hết hiệu lực ở lần tải trang kế),
+    // và ghi lại theo tài khoản để trang Người dùng hiện "Hồ sơ đã xoá" thay vì "Chưa nộp hồ sơ".
+    // Quản trị vẫn mở khoá lại được ở Cài đặt → Người dùng nếu cần.
+    let locked = false;
     if (login?.role === "supplier") {
+      if (login.is_active) {
+        await store.updateUser(login.id, { is_active: false })
+          .then(() => { locked = true; })
+          .catch((error) => console.error("[supplier] khoá tài khoản khi xoá hồ sơ lỗi", error));
+      }
       const actor = await getSession().catch(() => null);
       await store.addAuditLog({
         actor_id: actor?.uid ?? null, actor_email: actor?.email ?? null,
         entity: "user", entity_id: login.id, action: "supplier.profile_deleted",
-        before: { supplier_id: id, supplier_name: supplier?.name ?? null },
+        before: { supplier_id: id, supplier_name: supplier?.name ?? null, is_active: login.is_active },
+        after: { is_active: login.is_active && !locked },
       }).catch((error) => console.error("[supplier] ghi nhật ký xoá hồ sơ lỗi", error));
     }
     // Ảnh của nhà cung cấp và sản phẩm bị xoá theo: xoá luôn bản chép trên CDN công khai.
@@ -1531,7 +1540,7 @@ export async function deleteSupplierAction(id: string): Promise<ActionResult> {
     await removeSupplierImageFromCdn(supplier, "profile", { rowDeleted: true });
     await removeSupplierImageFromCdn(supplier, "cover", { rowDeleted: true });
     revalidateAll();
-    return { ok: true, message: "Đã xoá nhà cung cấp." };
+    return { ok: true, message: locked ? "Đã xoá nhà cung cấp và khoá tài khoản đăng nhập của họ." : "Đã xoá nhà cung cấp." };
   } catch (err) {
     return { ok: false, message: err instanceof Error ? err.message : "Lỗi không xác định" };
   }
