@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CheckCircle2, Clock, MessageCircleQuestion, Search, Users } from "lucide-react";
 
+import { GuideHint } from "@/components/guides/guide-hint";
 import { PageHeader } from "@/components/page-header";
 import { supplierPortalAccess } from "@/lib/supplier-portal/access";
 import { portalApproved, storefrontSuspended } from "@/lib/supplier-portal/onboarding";
@@ -39,7 +40,7 @@ export default async function SupplierBoardPage({ searchParams }: {
   const sp = await searchParams;
   // Gian hàng tạm ngưng: không đọc bài, chỉ báo liên hệ Vexim.
   if (storefrontSuspended(supplier)) return <div className="space-y-4">
-    <PageHeader title={copy.title} sub={copy.sub} />
+    <PageHeader help={<GuideHint topic="bao-gia" prefer="yeu-cau-mua-hang" />} title={copy.title} sub={copy.sub} />
     <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
       <p className="font-semibold">{copy.suspended.title}</p>
       <p className="mt-1">{copy.suspended.body}</p>
@@ -89,7 +90,7 @@ export default async function SupplierBoardPage({ searchParams }: {
 
   return <div className="space-y-4">
     <MarkBoardSeen />
-    <PageHeader title={copy.title} sub={copy.sub} />
+    <PageHeader help={<GuideHint topic="bao-gia" prefer="yeu-cau-mua-hang" />} title={copy.title} sub={copy.sub} />
 
     {notice && <div role="status" className={`rounded-xl border p-3 text-sm ${notice === "closed" || notice === "invalid" ? "border-amber-200 bg-amber-50 text-amber-900" : "border-emerald-200 bg-emerald-50 text-emerald-900"}`}>{copy.notice[notice]}</div>}
 
