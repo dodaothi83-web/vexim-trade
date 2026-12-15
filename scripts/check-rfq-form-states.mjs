@@ -28,6 +28,10 @@ const mocks = {
   './actions': { submitRfqAction: async () => ({ ok: true }) },
   '@/components/form-challenge': { FormChallenge: () => null },
   '@/components/buyer-enquiry-auth': { useBuyerEnquiryAuth: () => ({ email: null, requireBuyer() {} }) },
+  '@/components/google-g-icon': { GoogleGIcon: () => null },
+  '@/app/(public)/buyer/sign-in/actions': { requestBuyerSignInAction: async () => ({ ok: true }), verifyBuyerCodeAction: async () => ({ ok: true }) },
+  '@/lib/i18n/buyer-auth': { buyerAuthMessages: { en: { errors: { generic: 'x' }, challenge: {} } } },
+  '@/lib/buyer/public-session-context': { usePublicSessionActions: () => ({ setSignedIn() {} }) },
   '@/components/ui': { cx: (...parts) => parts.filter(Boolean).join(' ') },
   '@/lib/rfq/input-limits': await import('../lib/rfq/input-limits.ts'),
   '@/lib/rfq/grade-tags': await import('../lib/rfq/grade-tags.ts'),
@@ -82,13 +86,14 @@ assert.ok(step2.includes('Continue') && step2.includes(' Back</button>'), 'Bư�
 assert.ok(!step3.includes('Continue') && step3.includes(' Back</button>'), 'Bước 3 có Back và Send request');
 assert.ok(!step1.includes('Send request') && !step2.includes('Send request'), 'Chỉ bước 3 mới gửi');
 
-/* Chưa đăng nhập: không có ô email, báo rõ sẽ xác nhận email lúc gửi */
-assert.ok(!step3.includes('id="rfq-email"'), 'Khách chưa đăng nhập không phải gõ email trong form');
-assert.ok(step3.includes('When you send, confirm your work email with a one-time code or Google. Your answers stay saved.'), 'Báo trước bước xác nhận email');
-assert.ok(step3.includes('Work email (confirmed when you send)'), 'Checklist nói rõ email được xác nhận lúc gửi');
+/* Chưa đăng nhập: nhập email ngay trong bước 3, xác minh bằng mã 6 số trong form */
+assert.match(step3, /<input id="rfq-email"(?![^>]*readonly)/i, 'Khách chưa đăng nhập gõ email công việc trong form');
+assert.ok(step3.includes('We email you a 6-digit code to confirm it. No password needed.'), 'Báo trước bước xác minh email');
+assert.ok(step3.includes('Confirm with Google') && step3.includes('/api/auth/google/buyer/start?next='), 'Vẫn có lựa chọn Google');
+assert.ok(!step3.includes('id="rfq-code"'), 'Ô mã chỉ hiện sau khi đã gửi mã');
 /* Đã đăng nhập: email của phiên, chỉ đọc */
 assert.match(signedIn, /id="rfq-email"[^>]*readOnly|readonly[^>]*id="rfq-email"|id="rfq-email"[^>]*readonly/i, 'Email của phiên hiện ở dạng chỉ đọc');
-assert.ok(signedIn.includes('value="buyer@example.com"') && !signedIn.includes('confirm your work email'), 'Đã đăng nhập thì không nhắc xác nhận email');
+assert.ok(signedIn.includes('value="buyer@example.com"') && signedIn.includes('Signed in with this email.') && !signedIn.includes('Confirm with Google'), 'Đã đăng nhập thì không hỏi xác minh email');
 assert.ok(signedIn.includes('2/6 required'), 'Email của phiên được tính là đã điền');
 
 /* Trạng thái 1: mở từ trang sản phẩm */
