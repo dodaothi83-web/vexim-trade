@@ -96,7 +96,7 @@ assert.match(crm, /canInviteSupplier/);
 assert.match(crm, /publish && !patch.category_slug/, "Đăng bài bắt buộc có ngành hàng");
 const mail = read("lib/rfq/board-mail.ts");
 assert.match(mail, /claimRfqBoardDigest/, "Khoá một thư mỗi ngày");
-assert.match(mail, /portalApproved\(supplier\)/);
+assert.match(mail, /boardAccess\(supplier\)/, "Email bài mới bỏ qua gian hàng tạm ngưng");
 assert.ok(!/buyer_contact|description/.test(mail), "Email không chép mô tả hay liên hệ");
 assert.match(read("app/api/cron/rfq-sla/route.ts"), /runBoardDigest\(store\)/);
 const sql = read("supabase/migrations/20270106_rfq_board.sql");
@@ -129,7 +129,7 @@ const recent = await feed.recentBoardPostsForSupplier({
 }, { id: "s1", requested_category_slugs: ["cashew"] }, now);
 assert.deepEqual([...recent.map((p) => p.id)], ["a"], "Chỉ ngành theo dõi, chưa phản hồi, RFQ còn tồn tại");
 const summaryApi = read("app/api/supplier/board/summary/route.ts");
-assert.match(summaryApi, /portalApproved/);
+assert.match(summaryApi, /boardAccess\(access\.supplier\)/, "Số đếm menu bỏ qua gian hàng tạm ngưng");
 assert.match(summaryApi, /published: posts\.map\(\(p\) => p\.published_at\)/, "API số đếm chỉ trả mốc giờ");
 assert.match(read("components/supplier-sidebar.tsx"), /\/api\/supplier\/board\/summary/);
 assert.match(read("app/supplier/portal/page.tsx"), /recentBoardPostsForSupplier\(store, supplier/);
@@ -153,4 +153,23 @@ console.log("✅ RFQ board: chỉ RFQ chung có đồng ý, bản nháp ẩn dan
   assert.match(overview, /<Kpi href="\/supplier\/portal\/board"[\s\S]{0,160}label=\{boardCopy\.label\} value=\{boardPosts\.length\}/, "Thẻ số yêu cầu mua hàng mở trang bảng");
   assert.match(overview, /xl:grid-cols-5/, "Hàng thẻ số có 5 cột trên màn hình rộng");
   assert.doesNotMatch(overview, /boardPosts\.slice\(|boardCopy\.more|post-\$\{post\.id\}/, "Đã bỏ danh sách yêu cầu dưới hàng thẻ");
+}
+
+/* Gian hàng tạm ngưng / tạm ẩn / lưu trữ: không xem bảng, không gửi quan tâm, không nhận email */
+{
+  const src = read("lib/supplier-portal/onboarding.ts");
+  const mod = { exports: {} };
+  new Function("module", "exports", ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)(mod, mod.exports);
+  const { boardAccess, storefrontSuspended } = mod.exports;
+  for (const status of ["suspended", "paused", "archived"]) {
+    assert.equal(storefrontSuspended({ status }), true, `${status} là tạm ngưng`);
+    assert.equal(boardAccess({ onboarding_status: "approved", status }), false, `${status} không vào bảng`);
+  }
+  assert.equal(boardAccess({ onboarding_status: "approved", status: "published" }), true, "Gian hàng hoạt động vào được bảng");
+  assert.equal(boardAccess({ onboarding_status: "approved", status: "in_verification" }), true, "Đã duyệt cổng, chưa công khai vẫn vào được");
+  assert.equal(boardAccess({ onboarding_status: "pending", status: "published" }), false, "Chưa duyệt cổng không vào được");
+  const boardPage = read("app/supplier/portal/board/page.tsx");
+  assert.ok(boardPage.indexOf("storefrontSuspended(supplier)") > 0 && boardPage.indexOf("storefrontSuspended(supplier)") < boardPage.indexOf("listOpenBoardPosts(store)"), "Trang bảng chặn trước khi đọc bài");
+  assert.equal((actions.match(/if \(!boardAccess\(access\.supplier\)\) redirect\(BASE\)/g) ?? []).length, 2, "Gửi quan tâm, câu hỏi và lưu theo dõi đều chặn");
+  assert.match(read("app/supplier/portal/page.tsx"), /!boardAccess\(supplier\) \? \[\]/, "Thẻ Tổng quan không đếm bài khi tạm ngưng");
 }

@@ -19,6 +19,10 @@ const en = {
   noMatch: "No open request matches your filter.",
   clearFilter: "Show all requests",
   unavailable: "Buying requests cannot be loaded right now. Please try again later.",
+  suspended: {
+    title: "Your storefront is suspended",
+    body: "Buying requests are not available while your storefront is suspended. Contact Vexim to reopen it.",
+  },
   posted: {
     today: "Today",
     yesterday: "Yesterday",
@@ -118,6 +122,10 @@ const vi: BoardMessages = {
   noMatch: "Không có yêu cầu đang mở khớp bộ lọc.",
   clearFilter: "Xem tất cả yêu cầu",
   unavailable: "Chưa tải được yêu cầu mua hàng. Vui lòng thử lại sau.",
+  suspended: {
+    title: "Gian hàng đang tạm ngưng",
+    body: "Bạn chưa xem được yêu cầu mua hàng trong thời gian gian hàng tạm ngưng. Liên hệ Vexim để mở lại.",
+  },
   posted: {
     today: "Hôm nay",
     yesterday: "Hôm qua",

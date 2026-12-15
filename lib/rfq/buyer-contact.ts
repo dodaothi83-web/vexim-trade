@@ -30,7 +30,12 @@ export function snapshotBuyerContact(input: RfqBuyerContact): RfqBuyerContact {
   };
 }
 
-export function buyerContactConsentSpec(contact: RfqBuyerContact, consentAt: string, source: "rfq_form" | "sourcing_form", mediated = false) {
+/**
+ * `staff_entry`: nhân viên Vexim nhập RFQ thay người mua liên hệ ngoài website. Chỉ dùng với chính sách
+ * điều phối (mediated): cho phép Vexim mời nhà cung cấp, không bao giờ cho phép chia sẻ liên hệ.
+ */
+export function buyerContactConsentSpec(contact: RfqBuyerContact, consentAt: string, source: "rfq_form" | "sourcing_form" | "staff_entry", mediated = false) {
+  if (source === "staff_entry" && !mediated) throw new Error("staff_entry is mediated-only");
   return {
     buyer_contact: snapshotBuyerContact(contact),
     buyer_contact_policy_version: mediated ? RFQ_MEDIATED_POLICY_VERSION : RFQ_CONTACT_POLICY_VERSION,
@@ -79,7 +84,11 @@ export function sourcingInviteConsent(rfq: Pick<Rfq, "specs">, supplierId: strin
   const fields = rfq.specs;
   const policy = fields?.buyer_contact_policy_version;
   if (policy !== RFQ_CONTACT_POLICY_VERSION && policy !== RFQ_MEDIATED_POLICY_VERSION) return false;
-  return !!authorizedBuyerContact({ ...fields, buyer_contact_policy_version: RFQ_CONTACT_POLICY_VERSION }, supplierId);
+  // RFQ nhân viên nhập chỉ có quyền điều phối: được mời, không bao giờ được chia sẻ liên hệ.
+  const staffEntry = fields?.buyer_contact_consent_source === "staff_entry";
+  if (staffEntry && policy !== RFQ_MEDIATED_POLICY_VERSION) return false;
+  return !!authorizedBuyerContact({ ...fields, buyer_contact_policy_version: RFQ_CONTACT_POLICY_VERSION,
+    ...(staffEntry ? { buyer_contact_consent_source: "rfq_form" } : {}) }, supplierId);
 }
 
 export function rfqBuyerContact(

@@ -4,7 +4,7 @@ import { CheckCircle2, Clock, MessageCircleQuestion, Search, Users } from "lucid
 
 import { PageHeader } from "@/components/page-header";
 import { supplierPortalAccess } from "@/lib/supplier-portal/access";
-import { portalApproved } from "@/lib/supplier-portal/onboarding";
+import { portalApproved, storefrontSuspended } from "@/lib/supplier-portal/onboarding";
 import { listOpenBoardPosts, followedCategories, type BoardFeedPost } from "@/lib/rfq/board-feed";
 import { boardDaysLeft, countryVi } from "@/lib/rfq/board";
 import { getPortalMessages } from "@/lib/i18n/server";
@@ -37,6 +37,14 @@ export default async function SupplierBoardPage({ searchParams }: {
   const { locale, m } = await getPortalMessages();
   const copy = m.board;
   const sp = await searchParams;
+  // Gian hàng tạm ngưng: không đọc bài, chỉ báo liên hệ Vexim.
+  if (storefrontSuspended(supplier)) return <div className="space-y-4">
+    <PageHeader title={copy.title} sub={copy.sub} />
+    <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
+      <p className="font-semibold">{copy.suspended.title}</p>
+      <p className="mt-1">{copy.suspended.body}</p>
+    </div>
+  </div>;
 
   let posts: BoardFeedPost[] = [];
   let failed = false;

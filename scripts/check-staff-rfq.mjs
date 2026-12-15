@@ -1,0 +1,122 @@
+// node scripts/check-staff-rfq.mjs
+// RFQ nhân viên Vexim nhập thay người mua: với nhà cung cấp giống RFQ người mua tự gửi (cùng kênh tìm nguồn,
+// cùng source_page), liên hệ không bao giờ chia sẻ, mời được NCC; nguồn nội bộ chỉ nằm trong CRM.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+import ts from "typescript";
+
+const read = (file) => fs.readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+function load(file, mocks) {
+  const mod = { exports: {} };
+  vm.runInNewContext(ts.transpileModule(read(file), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText,
+    { module: mod, exports: mod.exports, Date, Number, Set, Map, Math, RegExp, JSON, Error, console,
+      require: (id) => { assert.ok(id in mocks, `Unexpected ${id} in ${file}`); return mocks[id]; } });
+  return mod.exports;
+}
+
+const channel = load("lib/rfq/channel.ts", {});
+const summary = load("lib/buyer/request-summary.ts", {});
+const contact = load("lib/rfq/buyer-contact.ts", {});
+const shipping = load("lib/rfq/shipping.ts", {});
+const board = load("lib/rfq/board.ts", { "@/lib/rfq/channel": channel, "@/lib/buyer/request-summary": summary });
+const rfqLib = { generateAccessToken: () => "tok", rfqDayKey: () => "20261215", generateRfqCode: (n, d) => `RFQ-${d}-${String(n).padStart(5, "0")}` };
+const intake = load("lib/rfq/staff-intake.ts", {});
+const staff = load("lib/rfq/staff-create.ts", {
+  "@/lib/rfq/staff-intake": intake, "@/lib/rfq": rfqLib, "@/lib/buyer/request-summary": summary, "@/lib/rfq/shipping": shipping, "@/lib/rfq/buyer-contact": contact,
+});
+
+function fakeStore(existingBuyer = null) {
+  const state = { buyers: existingBuyer ? [existingBuyer] : [], rfqs: [], audit: [] };
+  return {
+    state,
+    async getCategoryBySlug(slug) { return slug === "cashew" ? { id: "cat-1", slug } : null; },
+    async getBuyerByEmail(email) { return state.buyers.find((b) => b.email === email) ?? null; },
+    async createBuyer(input) { const b = { id: `b-${state.buyers.length + 1}`, ...input }; state.buyers.push(b); return b; },
+    async listRfqs() { return [{ code: "RFQ-20261215-00003" }]; },
+    async createRfq(input) { const r = { id: "r-1", created_at: "2026-12-15T00:00:00Z", ...input }; state.rfqs.push(r); return r; },
+    async addAuditLog(entry) { state.audit.push(entry); return entry; },
+  };
+}
+const base = {
+  company: "Hamburg Foods GmbH", contact_name: "Anna Weber", email: "Anna@HamburgFoods.de", phone: "+49 40 1234", country: "Germany",
+  product_text: "Cashew kernels W320 for Hamburg Foods GmbH snack line", category_slug: "cashew", grade: "W320", packaging: "Vacuum 2x10kg",
+  certifications: "HACCP", quantity: "18", unit: "MT", frequency: "Monthly", destination_country: "Germany", destination_port: "Hamburg",
+  incoterm: "CIF", shipment_month: "2027-03", shipping_method: "sea_fcl", target_price: "6.5", target_price_currency: "USD", target_price_unit: "kg",
+  notes: "Gặp ở Gulfood", channel: "trade_fair", intake_note: "Gulfood 2027", board_opt_in: true, send_ack: false,
+};
+const actor = { id: "u-staff", email: "staff@vexim.test" };
+
+// Kiểm tra dữ liệu
+assert.match(staff.validateStaffRfq({ ...base, email: "x" }), /email/);
+assert.match(staff.validateStaffRfq({ ...base, quantity: "0" }), /số lượng/);
+assert.match(staff.validateStaffRfq({ ...base, channel: "" }), /kênh/);
+assert.match(staff.validateStaffRfq({ ...base, destination_country: " " }), /nước nhận hàng/);
+assert.equal(staff.validateStaffRfq(base), null);
+
+// Tạo RFQ
+const store = fakeStore();
+const result = await staff.createStaffRfq(store, base, actor);
+assert.equal(result.ok, true);
+const rfq = result.rfq;
+assert.equal(rfq.code, "RFQ-20261215-00004", "Mã tiếp theo trong ngày");
+assert.equal(rfq.source_page, "/rfq", "Cùng nguồn với RFQ người mua tự gửi");
+assert.equal(channel.rfqChannel(rfq), "sourcing", "Luồng tìm nguồn qua Vexim");
+assert.deepEqual([...rfq.preferred_supplier_ids], []);
+assert.equal(rfq.status, "new", "SLA áp dụng như RFQ mới");
+assert.equal(rfq.assigned_to, "u-staff", "Người nhập chủ trì");
+assert.equal(rfq.category_id, "cat-1");
+assert.equal(rfq.specs.share_target_price, false, "Giá mục tiêu không chia sẻ cho NCC");
+assert.equal(rfq.specs.staff_intake.channel, "trade_fair");
+assert.equal(rfq.specs.staff_intake.by_email, "staff@vexim.test");
+assert.equal(result.buyer.email, "anna@hamburgfoods.de");
+assert.equal(result.buyer.source, "crm_staff");
+assert.equal(store.state.audit[0].action, "staff_create");
+
+// Liên hệ: Vexim mời được NCC, nhưng không bao giờ chia sẻ liên hệ
+assert.equal(contact.sourcingInviteConsent(rfq, "s-1"), true, "Mời được nhà cung cấp");
+assert.equal(contact.authorizedBuyerContact(rfq.specs, "s-1"), null, "Không có quyền chia sẻ liên hệ");
+assert.equal(contact.rfqBuyerContact(rfq, "s-1"), null, "NCC không nhận liên hệ người mua");
+assert.equal(contact.sourcingInviteConsent({ specs: { ...rfq.specs, buyer_contact_policy_version: contact.RFQ_CONTACT_POLICY_VERSION } }, "s-1"), false,
+  "staff_entry không bao giờ đi với chính sách chia sẻ liên hệ");
+assert.throws(() => contact.buyerContactConsentSpec({ company: "X", email: "x@y.z" }, "2026-12-15T00:00:00Z", "staff_entry", false));
+
+// Bảng yêu cầu: đủ điều kiện khi nhân viên bật; bản nháp không có tên công ty / người liên hệ
+assert.equal(board.rfqBoardEligible(rfq), true);
+const draft = board.draftBoardPost(rfq, "cashew");
+assert.doesNotMatch(JSON.stringify(draft), /Hamburg Foods|Anna|staff_intake|Gulfood|trade_fair|staff@vexim/, "Bản nháp ẩn danh, không có nguồn nội bộ");
+assert.equal(board.rfqBoardEligible({ ...rfq, specs: { ...rfq.specs, board_opt_in: undefined } }), false, "Không bật thì không đăng");
+
+// Người mua đã có trong CRM: giữ nguyên hồ sơ
+const existing = { id: "b-old", email: "anna@hamburgfoods.de", company: "Old name", source: "rfq_form" };
+const store2 = fakeStore(existing);
+const second = await staff.createStaffRfq(store2, { ...base, company: "New name" }, actor);
+assert.equal(second.buyer.id, "b-old");
+assert.equal(store2.state.buyers.length, 1);
+assert.equal(store2.state.buyers[0].company, "Old name", "Không ghi đè hồ sơ người mua");
+
+// Nguồn nội bộ không có trong dữ liệu gửi nhà cung cấp (Supabase và kho local)
+const supabase = read("lib/db/supabase.ts");
+const projection = supabase.slice(supabase.indexOf("async listSupplierRfqInvitations"), supabase.indexOf("async listSupplierRfqInvitations") + 3000);
+assert.ok(projection.includes("specs->>grade") && !projection.includes("staff_intake") && !/specs[,)]/.test(projection), "Phép chiếu Supabase liệt kê từng trường, không có nguồn nội bộ");
+const local = read("lib/db/local.ts");
+const localProjection = local.slice(local.indexOf("async listSupplierRfqInvitations"), local.indexOf("async listSupplierRfqInvitations") + 3500);
+assert.ok(!localProjection.includes("staff_intake") && !/\.\.\.specs|\.\.\.r\.specs/.test(localProjection), "Kho local không trải toàn bộ specs");
+for (const file of ["lib/rfq/board.ts", "lib/rfq/board-feed.ts", "lib/rfq/board-mail.ts", "app/(public)/buying-requests/page.tsx", "lib/email/rfq.ts"]) {
+  if (fs.existsSync(new URL(`../${file}`, import.meta.url))) assert.doesNotMatch(read(file), /staff_intake|staff_entry/, `${file} không đọc nguồn nội bộ`);
+}
+for (const dir of ["app/supplier", "lib/supplier-portal"]) {
+  for (const f of fs.readdirSync(new URL(`../${dir}`, import.meta.url), { recursive: true })) {
+    if (/\.(ts|tsx)$/.test(f)) assert.doesNotMatch(read(`${dir}/${f}`), /staff_intake|staffIntake|STAFF_INTAKE|staff_entry/, `${dir}/${f} không đọc nguồn nội bộ`);
+  }
+}
+
+// CRM: nút Tạo RFQ chỉ cho người có quyền quản lý; trang chi tiết hiện nguồn nội bộ
+const sourcingPage = read("app/crm/sourcing/page.tsx");
+assert.match(sourcingPage, /\{manage && <Link href="\/crm\/sourcing\/new"/);
+assert.match(read("app/crm/sourcing/new/page.tsx"), /requirePagePermission\("rfq\.manage"/);
+assert.match(read("app/crm/sourcing/new/actions.ts"), /guard\("rfq\.manage"\)/);
+assert.match(read("app/crm/rfqs/[id]/page.tsx"), /staffIntakeOf\(rfq\)/);
+assert.doesNotMatch(read("app/crm/sourcing/new/staff-rfq-form.tsx"), /staff-create/, "Form trình duyệt chỉ import hằng số");
+
+console.log("Staff-created RFQ checks passed.");

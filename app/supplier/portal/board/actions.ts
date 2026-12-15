@@ -4,18 +4,19 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { supplierPortalAccess } from "@/lib/supplier-portal/access";
-import { portalApproved } from "@/lib/supplier-portal/onboarding";
+import { boardAccess, portalApproved } from "@/lib/supplier-portal/onboarding";
 import { boardPostOpen } from "@/lib/rfq/board";
 import { notifyStaffBoardResponse } from "@/lib/rfq/board-mail";
 
 const BASE = "/supplier/portal/board";
 const text = (fd: FormData, name: string, max: number) => String(fd.get(name) ?? "").trim().slice(0, max) || null;
 
-/** Chỉ nhà cung cấp đã được duyệt cổng, với bài đang mở. */
+/** Chỉ nhà cung cấp đã được duyệt cổng, gian hàng không bị tạm ngưng, với bài đang mở. */
 async function openPostFor(fd: FormData) {
   const access = await supplierPortalAccess();
   if (!access) redirect("/login");
   if (!portalApproved(access.supplier)) redirect("/supplier/portal");
+  if (!boardAccess(access.supplier)) redirect(BASE);
   const postId = String(fd.get("post_id") ?? "");
   const post = postId ? await access.store.getRfqBoardPost(postId) : null;
   const rfq = post ? await access.store.getRfq(post.rfq_id) : null;
@@ -55,6 +56,7 @@ export async function saveBoardFollowsAction(fd: FormData) {
   const access = await supplierPortalAccess();
   if (!access) redirect("/login");
   if (!portalApproved(access.supplier)) redirect("/supplier/portal");
+  if (!boardAccess(access.supplier)) redirect(BASE);
   const profile = access.supplier.requested_category_slugs ?? [];
   const chosen = new Set(fd.getAll("follow").map(String));
   for (const slug of profile.slice(0, 50)) await access.store.setSupplierBoardFollow(access.supplier.id, slug, chosen.has(slug));
