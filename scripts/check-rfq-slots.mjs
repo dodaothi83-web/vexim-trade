@@ -115,4 +115,35 @@ assert.match(supa, /\.eq\("status", "sent_to_supplier"\)\.not\("slot_claimed_at"
 assert.match(read('app/api/cron/rfq-sla/route.ts'), /store\.releaseExpiredRfqSlots\(new Date\(\)\.toISOString\(\)\)/);
 assert.match(read('lib/supplier-plan-catalog.ts'), /quoteSlotsPerMonth: slots !== null/);
 assert.match(read('lib/supplier-plan-catalog.ts'), /from\("supplier_plan_catalog"\)\.select\("\*"\)/, 'Thiếu cột mới không làm rơi cả bảng gói về mặc định');
-console.log('✅ RFQ chung: 8 chỗ, giữ 48 giờ, một chỗ mỗi nhà cung cấp, lượt tháng theo gói, liên hệ chỉ khi được chia sẻ.');
+
+// Phía nhà cung cấp (PR2)
+const boardActions = read('app/supplier/portal/board/actions.ts');
+assert.match(boardActions, /export async function claimQuoteSlotAction[\s\S]{0,400}isOpenPolicyRfq\(rfq\)[\s\S]{0,300}store\.claimRfqQuoteSlot\(rfq\.id, supplier\.id, monthlyQuoteSlotLimit\(supplier, catalog\)\)/,
+  'Giữ chỗ qua hàm SQL với hạn mức tháng theo gói');
+assert.match(boardActions, /sendBoardInterestAction[\s\S]{0,300}if \(isOpenPolicyRfq\(rfq\)\) redirect/, 'RFQ mở không qua bước quan tâm');
+assert.match(boardActions, /async function openPostFor[\s\S]{0,500}boardAccess\(access\.supplier\)[\s\S]{0,400}boardPostOpen\(post, rfq\.status\)/,
+  'Giữ chỗ chỉ khi được xem bảng, gian hàng không tạm ngưng và bài đang mở');
+const quoteLib = read('lib/supplier-portal/quote.ts');
+assert.match(quoteLib, /isOpenPolicyRfq\(rfq\) && !openSlotActive\(rfq, match\)\) throw new Error\(match\.slot_claimed_at \? "expired" : "notFound"\)/,
+  'Không nhận báo giá khi chỗ đã hết hạn hoặc bị trả');
+const mediated = read('lib/rfq/mediated.ts');
+assert.match(mediated, /canUseMediatedDesk[\s\S]{0,200}isOpenPolicyRfq\(rfq\)/, 'RFQ mở không dùng bàn Vexim');
+assert.match(mediated, /canReadMediatedDesk[\s\S]{0,200}!isOpenPolicyRfq\(rfq\)/);
+const offer = read('app/supplier/portal/rfqs/[matchId]/page.tsx');
+assert.match(offer, /deskReadable = sourcing && !slot && canReadMediatedDesk/, 'Trang báo giá RFQ mở không hiện bàn Vexim');
+assert.match(offer, /\(!sourcing \|\| slot\) && item\.buyerContact/, 'Liên hệ chỉ hiện khi đã được chia sẻ (buyerContact)');
+const feedSrc = read('lib/rfq/board-feed.ts');
+assert.match(feedSrc, /isOpenPolicyRfq\(rfqs\.get\(post\.rfq_id\)!\)[\s\S]{0,200}slotsLeft\(await store\.listRfqMatches\(post\.rfq_id\), at\)/);
+assert.doesNotMatch(feedSrc, /supplier_id/, 'Bảng công khai chỉ có số chỗ, không có ai đang giữ chỗ');
+const reminders = read('lib/rfq/slot-reminders.ts');
+assert.match(reminders, /slotReminderDue\(match, now\)/);
+assert.match(reminders, /stage: slotReminderStage\(match\.id\)/, 'Mỗi lượt giữ chỗ nhắc một lần');
+assert.match(reminders, /account\?\.is_active \|\| account\.role !== "supplier"/);
+assert.match(read('app/api/cron/rfq-sla/route.ts'), /slotReminders = await runSlotReminders\(store\)/);
+assert.match(read('lib/db/supabase.ts'), /listHeldRfqSlotsDueBefore[\s\S]{0,200}\.eq\("status", "sent_to_supplier"\)\.not\("slot_claimed_at", "is", null\)\.is\("slot_released_at", null\)/);
+assert.match(read('lib/db/supabase.ts'), /buyer_contact_shares:specs->buyer_contact_shares/, 'Lời mời đọc danh sách chia sẻ để quyết định hiện liên hệ');
+for (const file of ['lib/i18n/portal/board.ts', 'lib/i18n/portal/rfqs.ts', 'lib/rfq/portal-copy.ts', 'lib/rfq/slot-reminders.ts']) {
+  assert.doesNotMatch(read(file).match(/slot[\s\S]*/)?.[0] ?? '', /[—–]/, `${file}: không dùng gạch dài`);
+}
+
+console.log('✅ RFQ chung: 8 chỗ, giữ 48 giờ, một chỗ mỗi nhà cung cấp, lượt tháng theo gói, liên hệ chỉ khi được chia sẻ; cổng nhà cung cấp giữ chỗ, báo giá thẳng, nhắc trước 12 giờ.');

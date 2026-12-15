@@ -1,6 +1,6 @@
 import type { DataStore } from "@/lib/db/types";
 import type { Rfq, RfqMatch, RfqMediatedMessage, RfqMediatedThread } from "@/lib/types";
-import { sourcingInviteConsent } from "./buyer-contact";
+import { isOpenPolicyRfq, sourcingInviteConsent } from "./buyer-contact";
 import { rfqChannel } from "./channel";
 import { withoutDirectContacts } from "@/lib/public/product-selection";
 import { cleanRfqMessage, rfqEventAfter, rfqMessageRateLimited } from "./portal-core";
@@ -10,7 +10,8 @@ export type SafeMediatedMessage = Pick<RfqMediatedMessage, "id" | "sender" | "bo
 
 /** A buyer sees one desk per sourcing RFQ; each invited supplier sees only its own desk. */
 export function canUseMediatedDesk(rfq: Rfq, match: RfqMatch | null): boolean {
-  if (rfqChannel(rfq) !== "sourcing" || ["won", "lost", "spam"].includes(rfq.status)) return false;
+  // RFQ chung theo chính sách mở: người mua và nhà cung cấp nhắn trực tiếp, không qua bàn Vexim.
+  if (rfqChannel(rfq) !== "sourcing" || isOpenPolicyRfq(rfq) || ["won", "lost", "spam"].includes(rfq.status)) return false;
   if (!match) return true;
   return match.rfq_id === rfq.id && !!match.sent_to_supplier_at &&
     !["proposed", "declined", "not_selected"].includes(match.status) &&
@@ -19,7 +20,7 @@ export function canUseMediatedDesk(rfq: Rfq, match: RfqMatch | null): boolean {
 
 /** Read-only after closure; authorization still checks RFQ ownership and match scope in each action. */
 export function canReadMediatedDesk(rfq: Rfq, match: RfqMatch | null): boolean {
-  return rfqChannel(rfq) === "sourcing" && (!match ||
+  return rfqChannel(rfq) === "sourcing" && !isOpenPolicyRfq(rfq) && (!match ||
     (match.rfq_id === rfq.id && !!match.sent_to_supplier_at && match.status !== "proposed" &&
       sourcingInviteConsent(rfq, match.supplier_id)));
 }

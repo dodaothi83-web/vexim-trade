@@ -18,7 +18,9 @@ function load(file, mocks) {
 const channel = load("lib/rfq/channel.ts", {});
 const summary = load("lib/buyer/request-summary.ts", {});
 const board = load("lib/rfq/board.ts", { "@/lib/rfq/channel": channel, "@/lib/buyer/request-summary": summary });
-const feed = load("lib/rfq/board-feed.ts", { "@/lib/rfq/board": board });
+const contactLib = load("lib/rfq/buyer-contact.ts", {});
+const slotsLib = load("lib/rfq/slots.ts", {});
+const feed = load("lib/rfq/board-feed.ts", { "@/lib/rfq/board": board, "@/lib/rfq/buyer-contact": contactLib, "@/lib/rfq/slots": slotsLib });
 
 // Điều kiện đăng
 const general = { source_page: "/rfq", specs: { board_opt_in: true }, preferred_supplier_ids: [], source_product_id: null, status: "new", spam_score: 0 };

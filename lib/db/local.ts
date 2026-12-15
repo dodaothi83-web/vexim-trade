@@ -2988,6 +2988,8 @@ export const localStore: DataStore = {
           last_thread_sender: m.last_thread_sender ?? null,
           last_buyer_message_at: m.last_buyer_message_at ?? null,
           last_supplier_message_at: m.last_supplier_message_at ?? null,
+          slot_claimed_at: m.slot_claimed_at ?? null, slot_released_at: m.slot_released_at ?? null,
+          slot_release_reason: m.slot_release_reason ?? null,
           created_at: m.created_at, updated_at: m.updated_at,
           rfq: {
           code: r.code, product_text: r.product_text, quantity: r.quantity, unit: r.unit,
@@ -3006,6 +3008,7 @@ export const localStore: DataStore = {
           buyer_contact_consent_at: specs.buyer_contact_consent_at,
           buyer_contact_consent_source: specs.buyer_contact_consent_source,
           buyer_contact_supplier_ids: specs.buyer_contact_supplier_ids,
+          buyer_contact_shares: specs.buyer_contact_shares,
           },
         };
       }).filter((m): m is NonNullable<typeof m> => !!m)
@@ -3058,6 +3061,12 @@ export const localStore: DataStore = {
       }
       return released;
     });
+  },
+  async listHeldRfqSlotsDueBefore(dueBeforeIso) {
+    const before = Date.parse(dueBeforeIso);
+    return (load().rfq_matches ?? []).filter((m) => m.status === "sent_to_supplier" && !!m.slot_claimed_at &&
+      !m.slot_released_at && Date.parse(m.response_due_at ?? "") <= before)
+      .sort((a, b) => (a.response_due_at ?? "").localeCompare(b.response_due_at ?? "")).map((m) => ({ ...m }));
   },
   async listSupplierSlotClaims(supplierId, sinceIso) {
     return (load().rfq_matches ?? []).filter((m) => m.supplier_id === supplierId && !!m.slot_claimed_at && m.slot_claimed_at >= sinceIso)

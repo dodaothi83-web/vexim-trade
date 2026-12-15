@@ -1,8 +1,8 @@
 import type { DataStore } from "@/lib/db/types";
 import type { EmailMessage, RfqMatch, RfqMatchStatus, Supplier } from "@/lib/types";
 import { withoutDirectContacts } from "@/lib/public/product-selection";
-import { canDirectPublishRfqQuote, cleanQuoteBuyerNote } from "@/lib/rfq/portal-core";
-import { sourcingInviteConsent, rfqBuyerContact } from "@/lib/rfq/buyer-contact";
+import { canDirectPublishRfqQuote, cleanQuoteBuyerNote, openSlotActive } from "@/lib/rfq/portal-core";
+import { isOpenPolicyRfq, sourcingInviteConsent, rfqBuyerContact } from "@/lib/rfq/buyer-contact";
 import { rfqChannel } from "@/lib/rfq/channel";
 
 /** Drafts remain private until publication. Direct RFQs publish after saving; sourcing
@@ -15,7 +15,7 @@ export const QUOTABLE_MATCH_STATUSES: RfqMatchStatus[] = ["sent_to_supplier", "n
 const CLOSED_RFQ = ["won", "lost", "spam"];
 
 export type QuoteErrorKey =
-  | "notFound" | "closed" | "price" | "currency" | "unit" | "incoterm" | "leadTime" | "validUntil" | "note" | "buyerNote";
+  | "notFound" | "closed" | "expired" | "price" | "currency" | "unit" | "incoterm" | "leadTime" | "validUntil" | "note" | "buyerNote";
 
 export type SupplierQuoteInput =
   | { intent: "quote"; price: number; currency: string; unit: string; incoterm: string; leadTimeDays: number; validUntil: string | null; note: string; buyerNote: string }
@@ -52,7 +52,7 @@ export function parseSupplierQuote(fd: FormData, now = new Date()): { ok: true; 
   return { ok: true, value: { intent: "quote", price, currency, unit, incoterm, leadTimeDays, validUntil, note, buyerNote: publicNote.note } };
 }
 
-/** Ghi báo giá / từ chối vào lời mời. Ném lỗi mã `notFound` hoặc `closed` khi không được phép. */
+/** Ghi báo giá / từ chối vào lời mời. Ném lỗi mã `notFound`, `closed` hoặc `expired` (chỗ báo giá RFQ chung đã mất) khi không được phép. */
 export async function recordSupplierPortalQuote(input: {
   store: DataStore;
   supplier: Pick<Supplier, "id" | "email">;
@@ -71,6 +71,8 @@ export async function recordSupplierPortalQuote(input: {
   }
   if (CLOSED_RFQ.includes(rfq.status) || !QUOTABLE_MATCH_STATUSES.includes(match.status) ||
       (quote.intent === "decline" && !!match.sent_to_buyer_at)) throw new Error("closed");
+  // RFQ chung theo chính sách mở: chỉ báo giá khi chỗ còn hiệu lực (chưa quá 48 giờ, chưa bị trả).
+  if (isOpenPolicyRfq(rfq) && !openSlotActive(rfq, match)) throw new Error(match.slot_claimed_at ? "expired" : "notFound");
 
   const now = new Date().toISOString();
   const patch: Partial<RfqMatch> = quote.intent === "quote"

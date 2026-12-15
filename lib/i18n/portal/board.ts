@@ -5,7 +5,7 @@
 const en = {
   metaTitle: "Buying requests",
   title: "Buying requests",
-  sub: "Buyers post anonymously and Vexim reviews every post first. Tap \"Send interest\" and Vexim invites you to quote formally.",
+  sub: "Buyers post anonymously and Vexim reviews every post first. Claim a quote slot and send your quote straight to the buyer within 48 hours.",
   filtersAria: "Filter by category",
   all: "All",
   followed: "Your categories",
@@ -48,6 +48,22 @@ const en = {
   ask: "Ask Vexim",
   interest: "Send interest",
   interestSent: "Interest sent",
+  slots: {
+    left: "{left} of {total} quote slots left",
+    full: "All {total} quote slots taken",
+    claim: "Claim a quote slot",
+    open: "Open your quote",
+    fullButton: "No slots left",
+    quotaButton: "Monthly quotes used up",
+    used: "Slot used",
+    note: "You get 48 hours to send your quote. Uses 1 quote of your month.",
+  },
+  quota: {
+    title: "Quotes this month",
+    used: "{used} of {limit} used",
+    usedUnlimited: "{used} used, no monthly limit for now",
+    hint: "Each slot you claim uses 1 quote. It is returned if the buyer cancels before the deadline or Vexim removes your slot.",
+  },
   interestForm: {
     title: "Send interest",
     product: "Your matching product (optional)",
@@ -76,14 +92,17 @@ const en = {
     closed: "This request is closed.",
     invalid: "Check the form and try again.",
     followSaved: "Email alerts updated.",
+    slotsFull: "All 8 quote slots for this request are taken. A slot reopens if another supplier misses the 48 hour deadline.",
+    slotQuota: "You have used all your quotes for this month.",
+    slotUsed: "You already used your slot on this request. Each supplier gets one slot per request.",
   },
   how: {
     title: "How it works",
     items: [
       { title: "Buyers stay anonymous.", text: "You see the request, not the company name or contact details." },
       { title: "Vexim reviews every post.", text: "Only real requests from buyers with a verified email." },
-      { title: "Interest is private.", text: "Other suppliers only see the number of interested suppliers." },
-      { title: "Quotes go through Vexim.", text: "Vexim invites you to quote formally in Quote requests." },
+      { title: "8 quote slots per request.", text: "First come, first served. Send your quote within 48 hours or the slot reopens." },
+      { title: "Quotes go straight to the buyer.", text: "The buyer reviews your quote and can message you in the portal. Contact details appear only if the buyer shares them." },
     ],
   },
   follow: {
@@ -108,7 +127,7 @@ export type BoardMessages = typeof en;
 const vi: BoardMessages = {
   metaTitle: "Yêu cầu mua hàng",
   title: "Yêu cầu mua hàng",
-  sub: "Người mua đăng ẩn danh, Vexim duyệt mọi bài trước khi hiện. Bấm \"Muốn báo giá\" để Vexim mời bạn báo giá chính thức.",
+  sub: "Người mua đăng ẩn danh, Vexim duyệt mọi bài trước khi hiện. Nhận chỗ báo giá rồi gửi báo giá thẳng cho người mua trong 48 giờ.",
   filtersAria: "Lọc theo ngành hàng",
   all: "Tất cả",
   followed: "Ngành bạn theo dõi",
@@ -151,6 +170,22 @@ const vi: BoardMessages = {
   ask: "Hỏi Vexim",
   interest: "Muốn báo giá",
   interestSent: "Đã gửi quan tâm",
+  slots: {
+    left: "Còn {left}/{total} chỗ báo giá",
+    full: "Đã đủ {total} chỗ báo giá",
+    claim: "Nhận chỗ báo giá",
+    open: "Mở báo giá của bạn",
+    fullButton: "Hết chỗ",
+    quotaButton: "Hết lượt tháng này",
+    used: "Đã dùng chỗ",
+    note: "Bạn có 48 giờ để gửi báo giá. Dùng 1 lượt báo giá của tháng.",
+  },
+  quota: {
+    title: "Lượt báo giá tháng này",
+    used: "Đã dùng {used}/{limit} lượt",
+    usedUnlimited: "Đã dùng {used} lượt, hiện chưa giới hạn",
+    hint: "Mỗi lần nhận chỗ dùng 1 lượt. Lượt được trả lại khi người mua huỷ yêu cầu trước hạn hoặc Vexim gỡ chỗ của bạn.",
+  },
   interestForm: {
     title: "Muốn báo giá",
     product: "Sản phẩm phù hợp của bạn (không bắt buộc)",
@@ -179,14 +214,17 @@ const vi: BoardMessages = {
     closed: "Yêu cầu này đã đóng.",
     invalid: "Kiểm tra lại thông tin rồi gửi lại.",
     followSaved: "Đã cập nhật email thông báo.",
+    slotsFull: "Yêu cầu này đã đủ 8 chỗ báo giá. Chỗ mở lại nếu nhà cung cấp khác quá hạn 48 giờ.",
+    slotQuota: "Bạn đã dùng hết lượt báo giá của tháng này.",
+    slotUsed: "Bạn đã dùng chỗ ở yêu cầu này. Mỗi nhà cung cấp chỉ có một chỗ trên một yêu cầu.",
   },
   how: {
     title: "Cách hoạt động",
     items: [
       { title: "Người mua ẩn danh.", text: "Bạn thấy yêu cầu, không thấy tên công ty hay liên hệ." },
       { title: "Vexim duyệt mọi bài.", text: "Chỉ đăng yêu cầu có thật, từ người mua đã xác thực email." },
-      { title: "Quan tâm là riêng tư.", text: "Nhà cung cấp khác chỉ thấy số lượt quan tâm." },
-      { title: "Báo giá qua Vexim.", text: "Vexim mời bạn báo giá chính thức trong mục Yêu cầu báo giá." },
+      { title: "8 chỗ báo giá mỗi yêu cầu.", text: "Ai nhận chỗ trước được báo giá trước. Gửi báo giá trong 48 giờ, quá hạn thì chỗ mở lại." },
+      { title: "Báo giá đến thẳng người mua.", text: "Người mua xem báo giá và có thể nhắn tin với bạn trong cổng. Liên hệ chỉ hiện khi người mua chia sẻ." },
     ],
   },
   follow: {
