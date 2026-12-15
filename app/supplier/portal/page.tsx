@@ -1,7 +1,7 @@
 import { GuideStarter } from "@/components/guides/guide-hint";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ChartNoAxesColumn, Clock3, Mail, Package, Phone, Plus } from "lucide-react";
+import { ChartNoAxesColumn, ClipboardList, Clock3, Mail, Package, Phone, Plus } from "lucide-react";
 
 import { PageHeader } from "@/components/page-header";
 import { COMPANY } from "@/lib/config";
@@ -280,7 +280,7 @@ export default async function SupplierPortal() {
       </div>
     </section>
 
-    <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4" aria-label={copy.kpi.aria}>
+    <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5" aria-label={copy.kpi.aria}>
       <Kpi href="/supplier/portal/products" icon={<Package className="h-4 w-4" />} label={copy.kpi.approved.label} value={approvedCount} intl={intl}
         note={fill(copy.kpi.approved.note, { total: products.length.toLocaleString(intl) })} />
       <Kpi href="/supplier/portal/products" icon={<Clock3 className="h-4 w-4" />} label={copy.kpi.pending.label} value={pendingCount} intl={intl}
@@ -293,20 +293,10 @@ export default async function SupplierPortal() {
             : copy.kpi.rfqs.none} attention={board.tasks.length > 0} />
       <Kpi href="/supplier/portal/rfqs?range=30" icon={<ChartNoAxesColumn className="h-4 w-4" />} label={copy.kpi.received.label} value={board.report.sent} intl={intl}
         note={fill(copy.kpi.received.note, { count: board.report.responded })} />
+      {/* Yêu cầu mua hàng mới 7 ngày qua trong ngành đang theo dõi; bấm để mở bảng yêu cầu. */}
+      <Kpi href="/supplier/portal/board" icon={<ClipboardList className="h-4 w-4" />} label={boardCopy.label} value={boardPosts.length} intl={intl}
+        note={boardCopy.note} />
     </div>
-
-    {boardPosts.length > 0 && <div className="mt-5">
-      <Panel title={boardCopy.title} sub={boardCopy.sub} count={boardPosts.length} flush
-        action={<Link href="/supplier/portal/board" className="text-[12.5px] font-semibold text-brand-700 hover:underline">{boardCopy.view}</Link>}>
-        <ul className="divide-y divide-ink-100">{boardPosts.slice(0, 3).map((post) => <li key={post.id}>
-          <Link href={`/supplier/portal/board#post-${post.id}`} className="block px-5 py-3 transition hover:bg-ink-50">
-            <span className="block truncate text-[13px] font-semibold text-ink-900">{post.title}</span>
-            <span className="mt-0.5 block truncate text-[12px] text-ink-500">{[post.buyer_label, post.quantity_label, post.incoterm].filter(Boolean).join(" · ")}</span>
-          </Link>
-        </li>)}</ul>
-        {boardPosts.length > 3 && <Link href="/supplier/portal/board" className="block border-t border-ink-100 px-5 py-2.5 text-[12.5px] font-semibold text-brand-700 hover:bg-ink-50">{fill(boardCopy.more, { count: boardPosts.length - 3 })}</Link>}
-      </Panel>
-    </div>}
 
     {/* Việc cần xử lý chỉ hiện khi có việc; khi trống chỉ một dòng ngắn. */}
     <div className="mt-5">

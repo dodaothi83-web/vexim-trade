@@ -116,7 +116,7 @@ assert.match(page, /loadRfqProductContext\(/);
 assert.match(page, /contextProduct=\{contextProduct\}/);
 assert.match(form, /label=\{contextProduct \? "Your requirements" : "What do you need\?"\}/);
 assert.match(form, /required=\{!contextProduct\}/);
-assert.match(form, /\{ key: "product", label: "Product", done: true \}/);
+assert.match(form, /\{ key: "product", label: "Product", step: 1, done: true \}/);
 assert.doesNotMatch(form, /preview=1|Opened from a product page/, 'Không có thanh chuyển trạng thái trong production');
 
 console.log('✅ RFQ product context: chỉ hiện khi sản phẩm đã qua cổng công bố, đúng nhà cung cấp, tên ngắn và tên bước xác minh.');
