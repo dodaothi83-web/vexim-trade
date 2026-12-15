@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BuyerEnquiryAuthProvider } from "@/components/buyer-enquiry-auth";
-import { SourcingComposerTrigger } from "@/components/sourcing-composer";
+import { SourcingRequestLink } from "@/components/sourcing-link";
 
 import { Logo } from "@/components/brand-logo";
 import { BuyerSignInStatus } from "@/components/buyer-sign-in-status";
@@ -33,7 +33,7 @@ export default function BlogLayout({ children }: { children: ReactNode }) {
           </nav>
           <div className="ml-auto flex items-center gap-1.5 sm:gap-3 md:ml-0">
             <BuyerSignInStatus />
-            <SourcingComposerTrigger />
+            <SourcingRequestLink />
           </div>
         </div>
       </header>

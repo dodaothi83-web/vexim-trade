@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { RFQ_HANDOFF_KEY, readRfqHandoff } from "@/lib/rfq/handoff";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, Loader2, MailCheck, Paperclip, Pencil, ShieldCheck, X } from "lucide-react";
@@ -228,17 +227,6 @@ export function RfqForm({
   useEffect(() => {
     if (verifiedEmail) setData((d) => (d.email === verifiedEmail ? d : { ...d, email: verifiedEmail }));
   }, [verifiedEmail]);
-
-  // Đến từ hộp "Yêu cầu tìm nguồn" (bấm "Điền form chi tiết"): điền sẵn mô tả người mua đã gõ.
-  useEffect(() => {
-    if (directForm) return;
-    let text: string | null = null;
-    try {
-      text = readRfqHandoff(window.sessionStorage.getItem(RFQ_HANDOFF_KEY));
-      window.sessionStorage.removeItem(RFQ_HANDOFF_KEY);
-    } catch { /* bỏ qua */ }
-    if (text) setData((d) => (d.product_text ? d : { ...d, product_text: text! }));
-  }, [directForm]);
 
   // Quay lại sau đăng nhập Google: khôi phục bản nháp đúng URL này, mở ở bước 3 để người mua bấm gửi.
   // Chỉ ghép các khoá form đang có; không bao giờ khôi phục honeypot hay email.
