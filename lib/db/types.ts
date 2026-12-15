@@ -530,6 +530,16 @@ export interface DataStore {
   updateRfqMatchIfState(id: string, supplierId: string, expectedStatus: RfqMatch["status"],
     expectedUpdatedAt: string, patch: Partial<RfqMatch>): Promise<RfqMatch | null>;
   deleteRfqMatch(id: string): Promise<void>;
+  /**
+   * RFQ chung chính sách mở: giữ một chỗ báo giá (khoá RFQ và nhà cung cấp, xem lib/rfq/slots.ts).
+   * `monthlyLimit` null là không giới hạn lượt tháng.
+   */
+  claimRfqQuoteSlot(rfqId: string, supplierId: string, monthlyLimit: number | null):
+    Promise<{ status: "ok"; matchId: string } | { status: "not_open" | "closed" | "already" | "full" | "quota" }>;
+  /** Trả các chỗ đã quá hạn 48 giờ mà chưa báo giá (status sent_to_supplier → no_response). */
+  releaseExpiredRfqSlots(nowIso: string): Promise<RfqMatch[]>;
+  /** Lần giữ chỗ của một nhà cung cấp từ mốc `sinceIso` (đếm lượt tháng, kể cả lượt được hoàn). */
+  listSupplierSlotClaims(supplierId: string, sinceIso: string): Promise<Pick<RfqMatch, "id" | "rfq_id" | "supplier_id" | "slot_claimed_at" | "slot_refunded_at">[]>;
   /** Atomic publication of exactly the reviewed draft revision, immutable snapshot + mail outbox. */
   publishRfqQuotes(rfqId: string, matchIds: string[], expectedUpdatedAt: Record<string, string>): Promise<RfqQuoteVersion[]>;
   listRfqQuoteVersions(matchIds: string[]): Promise<RfqQuoteVersion[]>;

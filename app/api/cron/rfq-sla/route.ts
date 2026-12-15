@@ -224,6 +224,16 @@ export async function GET(req: Request) {
     console.error("[cron] supplier weekly report failed", err);
   }
 
+  // RFQ chung: trả các chỗ báo giá đã quá hạn 48 giờ mà chưa gửi báo giá (lib/rfq/slots.ts). Chỗ quá hạn
+  // đã không còn được tính ngay từ lúc hết hạn; bước này chỉ chốt trạng thái "không phản hồi".
+  let slotsReleased: number | { error: string };
+  try {
+    slotsReleased = (await store.releaseExpiredRfqSlots(new Date().toISOString())).length;
+  } catch (err) {
+    slotsReleased = { error: err instanceof Error ? err.message : String(err) };
+    console.error("[cron] quote slot release failed", err);
+  }
+
   // Yêu cầu mua hàng mới theo ngành hàng nhà cung cấp theo dõi (tối đa một thư mỗi ngày mỗi NCC).
   let boardDigest: Awaited<ReturnType<typeof runBoardDigest>> | { error: string };
   try {
@@ -270,6 +280,7 @@ export async function GET(req: Request) {
     buyerAlerts,
     supplierWeeklyReport,
     boardDigest,
+    slotsReleased,
     planExpiry,
     staffDigest,
     pendingMedia,

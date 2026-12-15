@@ -48,6 +48,8 @@ export interface SupplierPlanCatalogEntry {
   richContent: boolean;
   /** Tổng số phút video được lưu (mọi loại video của nhà cung cấp); null là không giới hạn. */
   videoMinutes: number | null;
+  /** Lượt giữ chỗ báo giá RFQ chung mỗi tháng (lib/rfq/slots.ts); null là không giới hạn. Chủ sàn nhập ở CRM. */
+  quoteSlotsPerMonth?: number | null;
   updatedAt?: string | null;
 }
 export type SupplierPlanCatalog = Record<SupplierPlan, SupplierPlanCatalogEntry>;
@@ -143,4 +145,14 @@ export function canAddSupplierProduct(
 export function isProductLimitError(error: unknown): boolean {
   const text = error instanceof Error ? error.message : typeof error === "string" ? error : JSON.stringify(error ?? "");
   return /supplier_product_limit_reached/.test(text);
+}
+
+/** Hạn mức lượt giữ chỗ báo giá trong tháng theo gói đang hiệu lực; null là không giới hạn. */
+export function monthlyQuoteSlotLimit(
+  supplier: { plan?: string | null; plan_expires_at?: string | null },
+  catalog: SupplierPlanCatalog | null | undefined,
+  now: Date = new Date(),
+): number | null {
+  const limit = catalog?.[effectiveSupplierPlan(supplier, now)]?.quoteSlotsPerMonth;
+  return typeof limit === "number" && Number.isInteger(limit) && limit >= 0 ? limit : null;
 }

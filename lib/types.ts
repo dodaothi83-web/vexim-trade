@@ -1173,6 +1173,13 @@ export interface RfqMatch {
   last_buyer_message_at?: string | null;
   last_supplier_message_at?: string | null;
   internal_note: string | null;
+  /** RFQ chung (chính sách mở): lúc nhà cung cấp giữ chỗ báo giá; null với lượt do Vexim mời. Xem lib/rfq/slots.ts. */
+  slot_claimed_at?: string | null;
+  /** Lúc chỗ được trả (quá hạn, người mua từ chối, Vexim gỡ, RFQ đóng). */
+  slot_released_at?: string | null;
+  slot_release_reason?: "expired" | "rejected" | "removed" | "rfq_closed" | null;
+  /** Lượt báo giá của tháng được hoàn (không tính vào hạn mức). */
+  slot_refunded_at?: string | null;
   created_at: string;
   updated_at: string;
 }
