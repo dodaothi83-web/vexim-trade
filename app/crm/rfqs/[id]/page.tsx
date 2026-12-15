@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 
 import { Breadcrumbs, Badge } from "@/components/ui";
+import { STAFF_INTAKE_LABELS, staffIntakeOf } from "@/lib/rfq/staff-create";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { ActionForm, PendingButton } from "@/components/action-form";
 import { MessageTimeline } from "@/components/message-timeline";
@@ -324,6 +325,7 @@ export default async function RfqDetailPage({
   })();
 
   const deliveryText = deliveryLabel(rfq);
+  const staffIntake = staffIntakeOf(rfq);
 
   return (
     <div className="min-w-0">
@@ -362,6 +364,13 @@ export default async function RfqDetailPage({
         </div>
       </div>
 
+      {sp?.created === "1" && <div role="status" className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">Đã tạo RFQ. Bước tiếp theo: ghép nhà cung cấp phù hợp và gửi lời mời báo giá.</div>}
+      {/* Nguồn nội bộ: chỉ nhân viên thấy; không có trong dữ liệu gửi nhà cung cấp. */}
+      {staffIntake && <p className="mt-3 rounded-lg border border-ink-200 bg-ink-50 px-3 py-2 text-[12.5px] text-ink-700">
+        <span className="font-semibold text-ink-900">Nguồn nội bộ:</span> nhân viên nhập · {STAFF_INTAKE_LABELS[staffIntake.channel]}
+        {staffIntake.by_email ? ` · ${staffIntake.by_email}` : ""}{staffIntake.note ? ` · ${staffIntake.note}` : ""}
+        <span className="text-ink-500"> (nhà cung cấp và người mua không thấy dòng này)</span>
+      </p>}
       {sp?.published && Number(sp.published) > 0 && <div role="status" className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">Đã công bố {Number(sp.published)} báo giá/bản điều chỉnh trong tài khoản người mua. Nếu email thông báo lỗi, hệ thống sẽ thử gửi lại.</div>}
       {sp?.publish_skipped && Number(sp.publish_skipped) > 0 && <div role="alert" className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Có {Number(sp.publish_skipped)} báo giá chưa công bố do đã thay đổi hoặc không còn hợp lệ. Tải lại trang và kiểm tra nội dung trước khi công bố.</div>}
       {sp?.selection_email === "failed" && <div role="alert" className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Đã lưu nhà cung cấp được chọn nhưng email chưa gửi được. Hãy liên hệ ngoài hệ thống, đừng chọn lại.</div>}

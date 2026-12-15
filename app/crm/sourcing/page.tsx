@@ -99,7 +99,11 @@ export default async function SourcingInbox({ searchParams }: { searchParams: Pr
   return <div className="min-w-0 space-y-4">
     <header>
       <p className="text-xs font-bold uppercase tracking-wider text-brand-700">Hộp thư tìm nguồn</p>
-      <h1 className="mt-2 text-2xl font-bold">Yêu cầu tìm nguồn</h1>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">Yêu cầu tìm nguồn</h1>
+        {/* Người mua liên hệ ngoài website: nhân viên nhập RFQ tại đây. */}
+        {manage && <Link href="/crm/sourcing/new" className="btn btn-primary btn-sm">Tạo RFQ</Link>}
+      </div>
       <p className="mt-2 text-sm text-ink-500">
         Người mua chưa chọn nhà cung cấp. Bấm <strong>Ghép nhà cung cấp</strong> để mở shortlist, mời bên có cổng đã duyệt rồi trao đổi qua mạch Vexim riêng. Liên hệ người mua không chuyển cho NCC; báo giá chỉ hiện khi Vexim công bố. Email cũ và email thông báo chỉ để xem; sau khi mở RFQ, trao đổi trong cổng.
       </p>
