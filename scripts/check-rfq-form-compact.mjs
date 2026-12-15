@@ -177,7 +177,7 @@ assert.doesNotMatch(form, /product_text: initialProduct/, 'Không prefill tiêu 
 assert.match(form, /label=\{contextProduct \? "Your requirements" : "What do you need\?"\}/, 'Có thẻ sản phẩm thì nhãn là "Your requirements", vào từ menu là "What do you need?"');
 assert.match(form, /required=\{!contextProduct\}/, 'Ô yêu cầu chỉ bắt buộc khi KHÔNG có thẻ sản phẩm');
 assert.match(form, /if \(!contextProduct && !data\.product_text\.trim\(\)\)/, 'Validate bỏ qua mô tả khi server đã biết sản phẩm');
-assert.match(form, /\{ key: "product", label: "Product", done: true \}/, 'Checklist tự tick dòng "Product" khi có thẻ ngữ cảnh');
+assert.match(form, /\{ key: "product", label: "Product", step: 1, done: true \}/, 'Checklist tự tick dòng "Product" khi có thẻ ngữ cảnh');
 assert.match(form, /ContextProduct\.checks|contextProduct\.checks/, 'Hiện tên bước xác minh đã duyệt');
 assert.doesNotMatch(form, /\d\/3 approved/, 'Không hiện "x/3 approved" trên thẻ sản phẩm');
 assert.match(form, /Supplier holds:/, 'Có chip chứng nhận của nhà cung cấp');

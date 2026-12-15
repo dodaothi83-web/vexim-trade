@@ -115,14 +115,14 @@ assert.ok(signedIn.includes('2/6 required'), 'Email của phiên được tính 
 assert.ok(menuSteps[0].includes('Spec sheet or photos (optional)') && menuSteps[0].includes('Up to 3 files, 2 MB each.'), 'RFQ chung có ô đính kèm');
 assert.ok(!step1.includes('Spec sheet or photos'), 'RFQ đích danh không có ô đính kèm');
 
-/* Cột hướng dẫn: quy trình đúng theo loại RFQ, mẹo, miễn phí, bảo mật liên hệ */
-for (const needle of ['How it works', 'Tips for better quotes', 'Free for buyers.', 'Vexim never holds your funds', 'Your contact stays private.']) {
-  assert.ok(step1.includes(needle) && menuSteps[0].includes(needle), `Cột hướng dẫn có "${needle}"`);
+/* Cột phải gọn: tiến độ theo bước + link quy trình; không lặp nhãn đầu trang */
+for (const needle of ['Tips for better quotes', 'Free for buyers.', 'Vexim never holds your funds', 'Your contact stays private.', 'Vexim reviews it within 1 business day']) {
+  assert.ok(!step1.includes(needle) && !menuSteps[0].includes(needle), `Cột phải không lặp "${needle}"`);
 }
-assert.ok(menuSteps[0].includes('Vexim reviews it within 1 business day'), 'RFQ chung: cam kết Vexim xem trong 1 ngày làm việc');
-assert.ok(menuSteps[0].includes('Suppliers do not see it; messages go through Vexim.'), 'RFQ chung: NCC không thấy liên hệ');
-assert.ok(!step1.includes('within 1 business day'), 'RFQ đích danh không hứa mốc của Vexim (Vexim không xem trước)');
-assert.ok(step1.includes('It goes straight to the supplier you chose.') && step1.includes('Only the supplier you chose sees the details you agree to share.'), 'RFQ đích danh: quy trình và liên hệ riêng');
+assert.ok(step1.includes('href="/how-it-works"') && menuSteps[0].includes('href="/how-it-works"'), 'Cột phải có link How it works');
+assert.ok(menuSteps[0].includes('What you need') && !menuSteps[0].includes('>Work email<'), 'Bước 1 chỉ liệt kê ô bắt buộc của bước 1');
+assert.ok(menuSteps[2].includes('>Work email<') && !menuSteps[2].includes('>Destination country<'), 'Bước 3 chỉ liệt kê ô liên hệ');
+assert.ok(menuSteps[0].includes('Include grade, size, moisture and any certificates you need.'), 'Gợi ý cách viết nằm dưới ô mô tả');
 assert.ok(!/quote within|within 24 hours/i.test(menuOnly), 'Không hứa thời gian báo giá');
 
 /* Trạng thái 1: mở từ trang sản phẩm */

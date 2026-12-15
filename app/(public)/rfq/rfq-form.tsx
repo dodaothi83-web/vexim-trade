@@ -3,13 +3,12 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Check, Loader2, MailCheck, Paperclip, Pencil, ShieldCheck, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Loader2, MailCheck, Paperclip, Pencil, X } from "lucide-react";
 
 import { submitRfqAction } from "./actions";
 import { FormChallenge } from "@/components/form-challenge";
 import { useBuyerEnquiryAuth } from "@/components/buyer-enquiry-auth";
 import { GoogleGIcon } from "@/components/google-g-icon";
-import { VeximPaymentIcon } from "@/components/brand/vexim-icons";
 import { requestBuyerSignInAction, verifyBuyerCodeAction } from "@/app/(public)/buyer/sign-in/actions";
 import { buyerAuthMessages, type BuyerAuthErrorKey } from "@/lib/i18n/buyer-auth";
 import { usePublicSessionActions } from "@/lib/buyer/public-session-context";
@@ -467,16 +466,18 @@ export function RfqForm({
   // Tiến độ các ô bắt buộc — hiển thị ngay để người mua biết còn thiếu gì.
   const requiredChecks = [
     contextProduct
-      ? { key: "product", label: "Product", done: true }
-      : { key: "product_text", label: "What you need", done: Boolean(data.product_text.trim()) },
-    { key: "quantity", label: "Quantity", done: Boolean(data.quantity) && Number(data.quantity) > 0 },
-    { key: "destination_country", label: "Destination country", done: Boolean(data.destination_country.trim()) },
-    { key: "company", label: "Company", done: Boolean(data.company.trim()) },
-    { key: "contact_name", label: "Your name", done: Boolean(data.contact_name.trim()) },
+      ? { key: "product", label: "Product", step: 1, done: true }
+      : { key: "product_text", label: "What you need", step: 1, done: Boolean(data.product_text.trim()) },
+    { key: "quantity", label: "Quantity", step: 2, done: Boolean(data.quantity) && Number(data.quantity) > 0 },
+    { key: "destination_country", label: "Destination country", step: 2, done: Boolean(data.destination_country.trim()) },
+    { key: "company", label: "Company", step: 3, done: Boolean(data.company.trim()) },
+    { key: "contact_name", label: "Your name", step: 3, done: Boolean(data.contact_name.trim()) },
     // Chưa đăng nhập: email được xác minh lúc gửi, nên dòng này chỉ tick khi đã có phiên.
-    { key: "email", label: "Work email", done: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email) },
+    { key: "email", label: "Work email", step: 3, done: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email) },
   ];
   const completed = requiredChecks.filter((c) => c.done).length;
+  // Cột phải chỉ liệt kê ô bắt buộc của bước đang làm; bước Xem lại liệt kê những ô còn thiếu.
+  const visibleChecks = step === 4 ? requiredChecks.filter((c) => !c.done) : requiredChecks.filter((c) => c.step === step);
 
   // Bước 4: tóm tắt đúng những gì sẽ gửi. Ô bắt buộc luôn có dòng; ô tuỳ chọn chỉ hiện khi đã điền.
   const certificateList = [
@@ -713,6 +714,7 @@ export function RfqForm({
                 required={!contextProduct}
                 error={errors.product_text}
                 id="rfq-product_text"
+                hint={contextProduct ? undefined : "Include grade, size, moisture and any certificates you need."}
               >
                 <textarea
                   id="rfq-product_text"
@@ -1182,10 +1184,9 @@ export function RfqForm({
         {challengeControl}
       </div>
 
-      {/* Sidebar tiến độ: giúp người mua biết còn thiếu gì thay vì chỉ báo lỗi khi bấm gửi */}
-      {/* Cột phải: tiến độ (luôn hiện, trên form ở điện thoại) và hướng dẫn quy trình (máy tính). */}
-      <div className="order-first space-y-4 lg:order-none">
-      <aside aria-label="Request completeness" className="card p-4 lg:p-5">
+      {/* Cột phải gọn: tiến độ ô bắt buộc của bước đang làm và link tới trang quy trình.
+          Miễn phí, mốc xem xét và bảo mật liên hệ đã nằm ở các nhãn dưới tiêu đề trang. */}
+      <aside aria-label="Request completeness" className="order-first card p-4 lg:order-none lg:sticky lg:top-24 lg:p-5">
         <p className="text-[14px] font-bold text-ink-900">Your request</p>
         <div className="mt-3 flex items-center gap-2">
           <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-ink-200">
@@ -1194,100 +1195,36 @@ export function RfqForm({
           <span className="text-[11.5px] font-semibold tabular-nums text-ink-600">{completed}/{requiredChecks.length} required</span>
         </div>
         {/* Điện thoại: chỉ giữ thanh "x/6 required" cho gọn; danh sách hiện từ màn hình lớn. */}
-        <ul className="mt-3 hidden space-y-2 lg:block">
-          {requiredChecks.map((check) => (
-            <li key={check.key} className="flex items-center gap-2 text-[12.5px] text-ink-700">
-              <span aria-hidden="true" className={cx(
-                "flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border",
-                check.done ? "border-emerald-600 bg-emerald-600" : "border-ink-300",
-              )}>
-                {check.done && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
-              </span>
-              <span className={check.done ? "text-ink-500 line-through" : undefined}>{check.label}</span>
-              <span className="sr-only">{check.done ? "filled" : "still required"}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-4 hidden border-t border-ink-100 pt-3 text-[11.5px] leading-relaxed text-ink-500 lg:block">
-          {optionalSummary} are optional but lead to more accurate quotes.
-        </p>
+        <div className="hidden lg:block">
+          {visibleChecks.length ? (
+            <ul className="mt-3 space-y-2">
+              {visibleChecks.map((check) => (
+                <li key={check.key} className="flex items-center gap-2 text-[12.5px] text-ink-700">
+                  <span aria-hidden="true" className={cx(
+                    "flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border",
+                    check.done ? "border-emerald-600 bg-emerald-600" : "border-ink-300",
+                  )}>
+                    {check.done && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
+                  </span>
+                  <span className={check.done ? "text-ink-500 line-through" : undefined}>{check.label}</span>
+                  <span className="sr-only">{check.done ? "filled" : "still required"}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 flex items-center gap-2 text-[12.5px] text-ink-700">
+              <Check aria-hidden="true" className="h-3.5 w-3.5 text-emerald-600" /> All required details are filled in.
+            </p>
+          )}
+          <p className="mt-4 border-t border-ink-100 pt-3 text-[11.5px] leading-relaxed text-ink-500">
+            {optionalSummary} are optional but lead to more accurate quotes.
+          </p>
+        </div>
+        <Link href="/how-it-works" className="mt-3 inline-flex items-center gap-1 text-[12.5px] font-semibold text-brand-700 hover:underline lg:mt-4">
+          How it works <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+        </Link>
       </aside>
-      <RfqGuide directForm={directForm} className="hidden lg:block" />
-      </div>
-      {/* Điện thoại: hướng dẫn nằm dưới form để không đẩy form xuống sâu. */}
-      <RfqGuide directForm={directForm} className="lg:hidden" />
     </form>
-  );
-}
-
-/**
- * Quy trình, mẹo và cam kết hiển thị cạnh form. Chỉ nêu điều hệ thống thật sự làm:
- * - RFQ chung: Vexim xem trong 1 ngày làm việc (chủ dự án chọn mốc này; không hứa thời gian
- *   báo giá vì còn phụ thuộc nhà cung cấp).
- * - RFQ đích danh: gửi thẳng nhà cung cấp, Vexim không xem trước nên không có mốc của Vexim.
- * Liên hệ và miễn phí khớp trang How it works và ô đồng ý ở bước 4.
- */
-function RfqGuide({ directForm, className }: { directForm: boolean; className?: string }) {
-  const steps = directForm
-    ? [
-        { title: "Send your request", text: "It goes straight to the supplier you chose." },
-        { title: "The supplier reviews it", text: "They see it in their supplier portal and reply with a quote." },
-        { title: "Compare and ask questions", text: "Quotes and messages stay in your Vexim account." },
-        { title: "Agree terms directly", text: "Contract and pay the supplier directly." },
-      ]
-    : [
-        { title: "Send your request", text: "Describe the product, quantity and destination." },
-        { title: "Vexim reviews it within 1 business day", text: "We check your specs and pick suppliers that fit." },
-        { title: "Matched suppliers quote", text: "They see your requirements, not your contact details." },
-        { title: "Compare quotes in your account", text: "Choose a supplier, ask for samples, then agree terms directly." },
-      ];
-  const tips = [
-    "Name the grade or spec: size, moisture, purity.",
-    "Give a realistic quantity and your destination port.",
-    "Add a target price if you have one.",
-    "List the certificates you need, such as HACCP or Organic.",
-  ];
-  return (
-    <section aria-labelledby={`rfq-guide-title-${className ?? ""}`} className={cx("card space-y-4 p-5", className)}>
-      <div>
-        <h2 id={`rfq-guide-title-${className ?? ""}`} className="text-[14px] font-bold text-ink-900">How it works</h2>
-        <ol className="mt-3 space-y-3">
-          {steps.map((item, index) => (
-            <li key={item.title} className="flex gap-2.5">
-              <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[11px] font-bold text-brand-800">{index + 1}</span>
-              <span className="min-w-0 text-[12.5px] leading-relaxed text-ink-600">
-                <span className="block font-semibold text-ink-900">{item.title}</span>
-                {item.text}
-              </span>
-            </li>
-          ))}
-        </ol>
-      </div>
-      <div className="border-t border-ink-100 pt-4">
-        <h3 className="text-[13px] font-bold text-ink-900">Tips for better quotes</h3>
-        <ul className="mt-2 space-y-1.5">
-          {tips.map((tip) => (
-            <li key={tip} className="flex gap-2 text-[12.5px] leading-relaxed text-ink-600">
-              <Check aria-hidden="true" className="mt-1 h-3.5 w-3.5 shrink-0 text-brand-700" />
-              <span>{tip}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <ul className="space-y-2 border-t border-ink-100 pt-4 text-[12.5px] leading-relaxed text-ink-700">
-        <li className="flex gap-2">
-          <VeximPaymentIcon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
-          <span><strong className="font-semibold text-ink-900">Free for buyers.</strong> You pay the supplier directly; Vexim never holds your funds.</span>
-        </li>
-        <li className="flex gap-2">
-          <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
-          <span>
-            <strong className="font-semibold text-ink-900">Your contact stays private.</strong>{" "}
-            {directForm ? "Only the supplier you chose sees the details you agree to share." : "Suppliers do not see it; messages go through Vexim."}
-          </span>
-        </li>
-      </ul>
-    </section>
   );
 }
 
