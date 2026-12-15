@@ -140,4 +140,14 @@ assert.match(read("components/supplier-sidebar.tsx"), /\/api\/supplier\/board\/s
 assert.match(read("app/supplier/portal/page.tsx"), /recentBoardPostsForSupplier\(store, supplier/);
 assert.match(read("app/supplier/portal/board/page.tsx"), /<MarkBoardSeen \/>/);
 
+// Trang công khai: chỉ tóm tắt, không đọc liên hệ, không lộ mô tả/giá/chứng nhận/phần làm rõ
+const pub = read("app/(public)/buying-requests/page.tsx").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+for (const field of ["description", "target_price_label", "certifications", "clarification", "frequency", "rfq_id"])
+  assert.ok(!pub.includes(`post.${field}`), `Trang công khai không hiện ${field}`);
+assert.ok(!/buyer_contact|getRfq\(|rfqBuyerIdentity/.test(pub), "Trang công khai không đọc RFQ hay liên hệ người mua");
+assert.match(pub, /listOpenBoardPosts\(store\)/, "Dùng cùng nguồn bài đang mở (thứ tự theo ngày đăng)");
+assert.match(pub, /robots: !posts\?\.length \|\| sp\?\.cat \? \{ index: false/, "Trang rỗng hoặc đã lọc không lập chỉ mục");
+assert.match(read("components/public-header-controls.tsx"), /href: isVi \? "\/buying-requests\?lang=vi" : "\/buying-requests"/);
+assert.match(read("app/sitemap.ts"), /\/buying-requests`/);
+
 console.log("✅ RFQ board: chỉ RFQ chung có đồng ý, bản nháp ẩn danh, chặn lộ liên hệ, số lượng theo khoảng, thứ tự theo ngày đăng, quan tâm riêng tư, email 1 thư/ngày.");

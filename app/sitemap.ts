@@ -145,6 +145,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.5,
     },
     {
+      url: `${SITE_URL}/buying-requests`,
+      lastModified: new Date(),
+      changeFrequency: "daily",
+      priority: 0.6,
+      alternates: { languages: { en: `${SITE_URL}/buying-requests`, vi: `${SITE_URL}/buying-requests?lang=vi` } },
+    },
+    {
       url: `${SITE_URL}/for-suppliers`,
       lastModified: new Date(),
       changeFrequency: "monthly",

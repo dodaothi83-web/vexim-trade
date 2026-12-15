@@ -2,7 +2,7 @@
 const staticPages = new Map([
   ["/", "home"], ["/rfq", "rfq"], ["/blog", "blog"], ["/blog/xuat-khau", "blog"],
   ["/cashew", "cashew"], ["/compare", "compare"],
-  ["/for-suppliers", "for-suppliers"], ["/how-it-works", "how-it-works"], ["/how-we-verify", "how-we-verify"],
+  ["/for-suppliers", "for-suppliers"], ["/how-it-works", "how-it-works"], ["/how-we-verify", "how-we-verify"], ["/buying-requests", "buying-requests"],
 ]);
 
 export function publicSitePageKey(path: unknown): string | null {
