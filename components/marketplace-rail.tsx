@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { usePublicPathname } from "@/hooks/use-public-pathname";
 import { MessageCircle, X } from "lucide-react";
 import { VeximMessagesIcon, VeximPlatformSupportIcon, VeximSourcingRequestIcon } from "@/components/brand/vexim-icons";
 import { useBuyerEnquiryAuth } from "@/components/buyer-enquiry-auth";
-import { SourcingComposerTrigger } from "@/components/sourcing-composer";
+import Link from "next/link";
+import { SOURCING_FORM_HREF } from "@/components/sourcing-link";
 import { ChatWorkspace } from "@/components/chat/chat-workspace";
 import { SupportChat } from "@/components/chat/support-chat";
 import { BUYER_CHAT_LABELS } from "@/lib/chat/buyer-labels";
@@ -134,8 +135,9 @@ export function MarketplaceRail() {
         <RailItem label={t.messages} onClick={openMessages} badge={badge} badgeLabel={badge ? `${badge} ${t.unread}` : null}
           icon={<VeximMessagesIcon size={26} strokeWidth={2.2} />} />
         <li className="border-t border-ink-100">
-          <SourcingComposerTrigger isVi={isVi} renderTrigger={({ onClick, ref }) =>
-            <RailButton ref={ref} label={t.sourcing} onClick={onClick} icon={<VeximSourcingRequestIcon size={26} strokeWidth={2.2} />} haspopup />} />
+          <Link href={SOURCING_FORM_HREF} aria-label={t.sourcing} title={t.sourcing} className={cx(railItemClass, "w-full")}>
+            <RailContent label={t.sourcing} icon={<VeximSourcingRequestIcon size={26} strokeWidth={2.2} />} />
+          </Link>
         </li>
         <li className="border-t border-ink-100">
           <button type="button" onClick={openSupport} aria-expanded={supportOpen} aria-label={supportBadge ? `${t.support}, ${supportBadge} ${t.unread}` : t.support} title={t.support} className={cx(railItemClass, "w-full", supportOpen && "bg-brand-50")}>
@@ -185,10 +187,4 @@ function RailItem({ icon, label, onClick, badge, badgeLabel }: { icon: ReactNode
       <RailContent icon={icon} label={label} badge={badge} />
     </button>
   </li>;
-}
-
-function RailButton({ ref, icon, label, onClick, haspopup }: { ref: Ref<HTMLButtonElement>; icon: ReactNode; label: string; onClick: () => void; haspopup?: boolean }) {
-  return <button ref={ref} type="button" onClick={onClick} aria-haspopup={haspopup ? "dialog" : undefined} aria-label={label} title={label} className={cx(railItemClass, "w-full")}>
-    <RailContent icon={icon} label={label} />
-  </button>;
 }

@@ -36,7 +36,6 @@ const mocks = {
   '@/components/ui': { cx: (...parts) => parts.filter(Boolean).join(' ') },
   '@/lib/rfq/input-limits': await import('../lib/rfq/input-limits.ts'),
   '@/lib/rfq/grade-tags': await import('../lib/rfq/grade-tags.ts'),
-  '@/lib/rfq/handoff': await import('../lib/rfq/handoff.ts'),
   '@/lib/rfq/shipping': rfqShippingModule,
 };
 const mod = { exports: {} };

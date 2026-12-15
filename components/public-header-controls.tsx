@@ -8,7 +8,7 @@ import { Check, ChevronDown, Menu, Search, X } from "lucide-react";
 import { VeximLanguageIcon } from "@/components/brand/vexim-icons";
 
 import { Logo } from "@/components/brand-logo";
-import { SourcingComposerTrigger } from "@/components/sourcing-composer";
+import { SourcingRequestLink } from "@/components/sourcing-link";
 import { PublicSignInLink } from "@/components/public-sign-in-link";
 import { usePublicSession } from "@/lib/buyer/public-session-context";
 
@@ -274,7 +274,7 @@ function HeaderControlsInner() {
           <span className="mx-0.5 hidden h-6 w-px bg-ink-200 md:block" aria-hidden="true" />
           <div className="hidden md:block"><PublicSignInLink lang={lang} buyerEmail={buyerEmail} buyerCompanyName={buyerCompanyName} /></div>
           {/* Điện thoại: nút Sourcing nằm ở thanh menu dưới đáy, bỏ ở đây để ô tìm kiếm rộng hơn. */}
-          <span className="hidden md:contents"><SourcingComposerTrigger isVi={isVi} /></span>
+          <span className="hidden md:contents"><SourcingRequestLink isVi={isVi} /></span>
           <MobileMenu pathname={pathname} isVi={isVi} buyerEmail={buyerEmail ?? null} langHref={buildLangHref} />
         </div>
       </div>
@@ -311,7 +311,7 @@ function HeaderControlsFallback() {
 
           <span className="mx-0.5 hidden h-6 w-px bg-ink-200 md:block" aria-hidden="true" />
           <div className="hidden md:block"><PublicSignInLink buyerEmail={buyerEmail} buyerCompanyName={buyerCompanyName} /></div>
-          <span className="hidden md:contents"><SourcingComposerTrigger /></span>
+          <span className="hidden md:contents"><SourcingRequestLink /></span>
           <span className="inline-flex h-10 w-10 items-center justify-center text-ink-800 md:hidden" aria-hidden="true"><Menu className="h-5 w-5" /></span>
         </div>
       </div>

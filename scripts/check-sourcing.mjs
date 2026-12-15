@@ -87,7 +87,8 @@ assert.match(migration, /enable row level security/); assert.match(migration, /r
 const consentMigration = fs.readFileSync('supabase/migrations/20261115_rfq_buyer_contact_consent.sql', 'utf8');
 assert.match(consentMigration, /add column if not exists buyer_contact_consent_at/);
 assert.match(consentMigration, /buyer_contact jsonb/);
-const header = fs.readFileSync('components/public-header-controls.tsx', 'utf8'); assert.match(header, /SourcingComposerTrigger/); assert.doesNotMatch(header, /href="\/rfq"/);
+const header = fs.readFileSync('components/public-header-controls.tsx', 'utf8'); assert.match(header, /SourcingRequestLink/, 'Header Sourcing button opens the single RFQ form');
+assert.match(fs.readFileSync('components/sourcing-link.tsx', 'utf8'), /SOURCING_FORM_HREF = "\/rfq"/);
 const detail = fs.readFileSync('app/(public)/buyer/account/sourcing/[id]/page.tsx', 'utf8'); assert.match(detail, /row.buyer_email !== session.email/); assert.doesNotMatch(detail, /internal_note|assigned_to/);
 const action = fs.readFileSync('app/crm/sourcing/actions.ts', 'utf8'); assert.match(action, /requirePagePermission\("rfq.manage"/); assert.match(action, /store.updateSourcingRequest\(id, version/); assert.match(action, /needs_info.*!reply/);
 console.log('Sourcing API/security/ownership/retry/separation checks passed.');

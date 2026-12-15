@@ -31,14 +31,7 @@ const common = { react: React, 'react/jsx-runtime': jsx, 'next/link': { default:
 // lib/buyer/public-session-context.tsx) — bài kiểm tra này chỉ cần nó không ném lỗi.
 const publicSessionActionsStub = { usePublicSessionActions: () => ({ setSignedOut: () => {}, setSignedIn: () => {}, refresh: () => {} }) };
 const signIn = load('../components/public-sign-in-link.tsx', { ...common, '@/app/(public)/buyer/sign-in/actions': { signOutBuyerAction: async () => {} }, '@/lib/buyer/public-session-context': publicSessionActionsStub });
-const sourcingComposer = load('../components/sourcing-composer.tsx', {
-  ...common,
-  '@/components/buyer-enquiry-auth': { useBuyerEnquiryAuth: () => ({ requireBuyer() {} }) },
-  '@/components/form-challenge': { FormChallenge: () => null },
-  '@/lib/browser/dialog-scroll-lock': { lockDialogScroll: () => () => {} },
-  '@/lib/sourcing/files': { SOURCING_MAX_FILES: 3, SOURCING_MAX_FILE_BYTES: 2097152 },
-  '@/lib/rfq/handoff': { RFQ_HANDOFF_KEY: 'vexim:rfq-handoff' },
-});
+const sourcingLink = load('../components/sourcing-link.tsx', { ...common });
 let params = new URLSearchParams();
 let suspend = false;
 const nav = {
@@ -54,7 +47,7 @@ const nav = {
 // Biến có thể điều khiển được này đóng vai trò phiên hiện tại cho cả hai trong bài kiểm tra.
 let headerSession = { buyerEmail: null, buyerCompanyName: null };
 const { PublicHeaderControls } = load('../components/public-header-controls.tsx', {
-  ...common, 'next/navigation': nav, '@/hooks/use-public-pathname': { usePublicPathname: () => nav.usePathname() }, '@/components/public-sign-in-link': signIn, '@/components/sourcing-composer': sourcingComposer,
+  ...common, 'next/navigation': nav, '@/hooks/use-public-pathname': { usePublicPathname: () => nav.usePathname() }, '@/components/public-sign-in-link': signIn, '@/components/sourcing-link': sourcingLink,
   '@/lib/buyer/public-session-context': { usePublicSession: () => ({ buyerEmail: headerSession.buyerEmail, buyerCompanyName: headerSession.buyerCompanyName, oneTapClientId: null, showOneTap: false }) },
 });
 
@@ -72,15 +65,15 @@ function assertSignIn(html, lang, label) {
 
 let html = renderToStaticMarkup(React.createElement(PublicHeaderControls));
 assertSignIn(html, 'en', 'Sign in');
-assert.match(html, /<button[^>]*aria-label="Sourcing request"/);
-assert.doesNotMatch(html, /href="\/rfq"/);
+assert.match(html, /<a[^>]*href="\/rfq"[^>]*aria-label="Sourcing request"/);
+assert.equal((html.match(/href="\/rfq"/g) ?? []).length, 1, "Only the Sourcing button links to the RFQ form");
 assert.match(html, /Language switcher \/ Chuyển đổi ngôn ngữ/);
 assert.match(html, /href="\/for-suppliers"/);
 
 params = new URLSearchParams('lang=vi');
 html = renderToStaticMarkup(React.createElement(PublicHeaderControls));
 assertSignIn(html, 'vi', 'Đăng nhập');
-assert.match(html, /<button[^>]*aria-label="Yêu cầu tìm nguồn"/);
+assert.match(html, /<a[^>]*href="\/rfq"[^>]*aria-label="Yêu cầu tìm nguồn"/);
 assert.match(html, /href="\/\?lang=vi#categories"/);
 assert.match(html, /Tìm nguồn/);
 
@@ -88,8 +81,8 @@ assert.match(html, /Tìm nguồn/);
 suspend = true;
 html = renderToStaticMarkup(React.createElement(PublicHeaderControls));
 assertSignIn(html, 'en', 'Sign in');
-assert.match(html, /<button[^>]*aria-label="Sourcing request"/);
-assert.doesNotMatch(html, /href="\/rfq"/);
+assert.match(html, /<a[^>]*href="\/rfq"[^>]*aria-label="Sourcing request"/);
+assert.equal((html.match(/href="\/rfq"/g) ?? []).length, 1, "Only the Sourcing button links to the RFQ form");
 suspend = false;
 
 // Authenticated header opens account details rather than routing back to registration.
@@ -112,7 +105,7 @@ headerSession = { buyerEmail: null, buyerCompanyName: null };
 
 const nothing = () => null;
 const layoutMocks = {
-  '@/components/sourcing-composer': sourcingComposer,
+  '@/components/sourcing-link': sourcingLink,
   '@/components/buyer-enquiry-auth': { BuyerEnquiryAuthProvider: ({ children }) => children },
   '@/lib/i18n/buyer-auth': { buyerAuthMessages: { en: {} } },
   '@/lib/auth/buyer-session': { getBuyerSession: async () => null },

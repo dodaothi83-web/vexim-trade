@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Home, LayoutGrid } from "lucide-react";
 import { VeximAccountIcon, VeximMessagesIcon, VeximPlatformSupportIcon, VeximSourcingRequestIcon } from "@/components/brand/vexim-icons";
-import { SourcingComposerTrigger } from "@/components/sourcing-composer";
+import { SOURCING_FORM_HREF } from "@/components/sourcing-link";
 import { cx } from "@/components/ui";
 
 /**
@@ -91,14 +91,13 @@ export function MobileTabBar({ pathname, isVi, signedIn, unread, supportUnread, 
         <li className="flex flex-1"><Link href={`/${lang}#categories`} aria-current={productsActive ? "page" : undefined} className={cx(itemClass, tone(productsActive))}>
           <Icon><LayoutGrid strokeWidth={2} /></Icon>{t.products}</Link></li>
         <li className="flex flex-1">
-          <SourcingComposerTrigger isVi={isVi} renderTrigger={({ onClick, ref }) =>
-            <button ref={ref} type="button" onClick={onClick} aria-haspopup="dialog" className={cx(itemClass, "text-brand-800")}>
+          <Link href={SOURCING_FORM_HREF} className={cx(itemClass, "text-brand-800")}>
               {/* Nút giữa nổi bật: nền navy, nhô nhẹ lên trên thanh. */}
               <span className="-mt-5 mb-0.5 flex h-12 w-12 items-center justify-center rounded-full bg-brand-700 text-white shadow-lg shadow-brand-900/25 ring-4 ring-white">
                 <VeximSourcingRequestIcon size={24} strokeWidth={2.2} />
               </span>
               <span className="font-semibold">{t.sourcing}</span>
-            </button>} />
+            </Link>
         </li>
         <li className="flex flex-1"><button type="button" onClick={() => setSheet((v) => !v)} aria-expanded={sheet} aria-controls="mobile-messages-sheet"
           aria-label={total > 0 ? `${t.messages}, ${total} ${t.unread}` : t.messages} className={cx(itemClass, tone(sheet))}>
