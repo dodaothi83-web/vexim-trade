@@ -9,12 +9,17 @@ const nav = sidebar.split('const NAV:')[1]?.split('const NAV_GROUPS')[0];
 assert.ok(nav, 'CRM navigation exists');
 const hrefs = [...nav.matchAll(/href: "([^"]+)"/g)].map((m) => m[1]);
 assert.deepEqual(hrefs, [
-  '/crm/support', '/crm/mail', '/crm/messages',
-  '/crm/tasks', '/crm/dashboard', '/crm/suppliers', '/crm/products', '/crm/sourcing', '/crm/rfqs',
-  '/crm/verifications', '/crm/verifications/submissions', '/crm/certificates',
-  '/crm/categories', '/crm/sponsored', '/crm/service-requests', '/crm/plans', '/crm/traffic', '/crm/posts',
-  '/crm/buyers', '/crm/prospects', '/crm/team', '/crm/settings',
-], 'Chats and mail come first, then the task list and daily marketplace work; self-submission queue sits with verifications; sale and settings are secondary');
+  '/crm/support', '/crm/mail', '/crm/tasks', '/crm/dashboard',
+  '/crm/sourcing', '/crm/rfqs', '/crm/messages', '/crm/buyers', '/crm/prospects',
+  '/crm/suppliers', '/crm/products', '/crm/verifications', '/crm/verifications/submissions', '/crm/certificates',
+  '/crm/plans', '/crm/service-requests', '/crm/sponsored',
+  '/crm/traffic', '/crm/team',
+  '/crm/posts', '/crm/guides', '/crm/categories', '/crm/settings',
+], 'Chats and mail first, then buyers, suppliers, revenue and reports; content and settings last');
+assert.match(sidebar, /\{ key: "content", label: "NỘI DUNG & CÀI ĐẶT", collapsible: true \}/, 'Rarely used group is collapsible');
+assert.equal((sidebar.match(/collapsible: true/g) ?? []).length, 1, 'Only the content group collapses, so no badge is ever hidden');
+assert.match(sidebar, /visibleGroups\.length === 1 \|\| openGroups\.includes\(group\.key\) \|\| items\.some\(\(item\) => item\.href === activeHref\)/, 'Active page or single-group roles keep the group open');
+assert.match(sidebar, /aria-expanded=\{expanded\}/, 'Toggle exposes its state');
 assert.match(sidebar, /href: "\/crm\/categories", label: "Danh mục sản phẩm"/, 'Category menu uses product-focused wording');
 assert.match(sidebar, /perm: "rfq\.view"/, 'RFQ remains permission-gated');
 assert.match(sidebar, /pendingSponsoredRequests === null \? \{ text: "!", title: "Chưa tải được yêu cầu đẩy sản phẩm" \}/, 'Unknown request count is a visible warning, not zero');
