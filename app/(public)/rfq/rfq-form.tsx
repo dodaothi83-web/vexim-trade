@@ -9,6 +9,7 @@ import { submitRfqAction } from "./actions";
 import { FormChallenge } from "@/components/form-challenge";
 import { useBuyerEnquiryAuth } from "@/components/buyer-enquiry-auth";
 import { GoogleGIcon } from "@/components/google-g-icon";
+import { VeximPaymentIcon } from "@/components/brand/vexim-icons";
 import { requestBuyerSignInAction, verifyBuyerCodeAction } from "@/app/(public)/buyer/sign-in/actions";
 import { buyerAuthMessages, type BuyerAuthErrorKey } from "@/lib/i18n/buyer-auth";
 import { usePublicSessionActions } from "@/lib/buyer/public-session-context";
@@ -1003,7 +1004,9 @@ export function RfqForm({
       </div>
 
       {/* Sidebar tiến độ: giúp người mua biết còn thiếu gì thay vì chỉ báo lỗi khi bấm gửi */}
-      <aside aria-label="Request completeness" className="card order-first p-5 lg:order-none lg:sticky lg:top-6">
+      {/* Cột phải: tiến độ (luôn hiện, trên form ở điện thoại) và hướng dẫn quy trình (máy tính). */}
+      <div className="order-first space-y-4 lg:order-none">
+      <aside aria-label="Request completeness" className="card p-5">
         <p className="text-[14px] font-bold text-ink-900">Your request</p>
         <div className="mt-3 flex items-center gap-2">
           <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-ink-200">
@@ -1029,7 +1032,82 @@ export function RfqForm({
           {optionalSummary} are optional but lead to more accurate quotes.
         </p>
       </aside>
+      <RfqGuide directForm={directForm} className="hidden lg:block" />
+      </div>
+      {/* Điện thoại: hướng dẫn nằm dưới form để không đẩy form xuống sâu. */}
+      <RfqGuide directForm={directForm} className="lg:hidden" />
     </form>
+  );
+}
+
+/**
+ * Quy trình, mẹo và cam kết hiển thị cạnh form. Chỉ nêu điều hệ thống thật sự làm:
+ * - RFQ chung: Vexim xem trong 1 ngày làm việc (chủ dự án chọn mốc này; không hứa thời gian
+ *   báo giá vì còn phụ thuộc nhà cung cấp).
+ * - RFQ đích danh: gửi thẳng nhà cung cấp, Vexim không xem trước nên không có mốc của Vexim.
+ * Liên hệ và miễn phí khớp trang How it works và các ô đồng ý ở bước 3.
+ */
+function RfqGuide({ directForm, className }: { directForm: boolean; className?: string }) {
+  const steps = directForm
+    ? [
+        { title: "Send your request", text: "It goes straight to the supplier you chose." },
+        { title: "The supplier reviews it", text: "They see it in their supplier portal and reply with a quote." },
+        { title: "Compare and ask questions", text: "Quotes and messages stay in your Vexim account." },
+        { title: "Agree terms directly", text: "Contract and pay the supplier directly." },
+      ]
+    : [
+        { title: "Send your request", text: "Describe the product, quantity and destination." },
+        { title: "Vexim reviews it within 1 business day", text: "We check your specs and pick suppliers that fit." },
+        { title: "Matched suppliers quote", text: "They see your requirements, not your contact details." },
+        { title: "Compare quotes in your account", text: "Choose a supplier, ask for samples, then agree terms directly." },
+      ];
+  const tips = [
+    "Name the grade or spec: size, moisture, purity.",
+    "Give a realistic quantity and your destination port.",
+    "Add a target price if you have one.",
+    "List the certificates you need, such as HACCP or Organic.",
+  ];
+  return (
+    <section aria-labelledby={`rfq-guide-title-${className ?? ""}`} className={cx("card space-y-4 p-5", className)}>
+      <div>
+        <h2 id={`rfq-guide-title-${className ?? ""}`} className="text-[14px] font-bold text-ink-900">How it works</h2>
+        <ol className="mt-3 space-y-3">
+          {steps.map((item, index) => (
+            <li key={item.title} className="flex gap-2.5">
+              <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[11px] font-bold text-brand-800">{index + 1}</span>
+              <span className="min-w-0 text-[12.5px] leading-relaxed text-ink-600">
+                <span className="block font-semibold text-ink-900">{item.title}</span>
+                {item.text}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div className="border-t border-ink-100 pt-4">
+        <h3 className="text-[13px] font-bold text-ink-900">Tips for better quotes</h3>
+        <ul className="mt-2 space-y-1.5">
+          {tips.map((tip) => (
+            <li key={tip} className="flex gap-2 text-[12.5px] leading-relaxed text-ink-600">
+              <Check aria-hidden="true" className="mt-1 h-3.5 w-3.5 shrink-0 text-brand-700" />
+              <span>{tip}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <ul className="space-y-2 border-t border-ink-100 pt-4 text-[12.5px] leading-relaxed text-ink-700">
+        <li className="flex gap-2">
+          <VeximPaymentIcon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
+          <span><strong className="font-semibold text-ink-900">Free for buyers.</strong> You pay the supplier directly; Vexim never holds your funds.</span>
+        </li>
+        <li className="flex gap-2">
+          <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
+          <span>
+            <strong className="font-semibold text-ink-900">Your contact stays private.</strong>{" "}
+            {directForm ? "Only the supplier you chose sees the details you agree to share." : "Suppliers do not see it; messages go through Vexim."}
+          </span>
+        </li>
+      </ul>
+    </section>
   );
 }
 

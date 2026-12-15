@@ -29,6 +29,7 @@ const mocks = {
   '@/components/form-challenge': { FormChallenge: () => null },
   '@/components/buyer-enquiry-auth': { useBuyerEnquiryAuth: () => ({ email: null, requireBuyer() {} }) },
   '@/components/google-g-icon': { GoogleGIcon: () => null },
+  '@/components/brand/vexim-icons': { VeximPaymentIcon: () => null },
   '@/app/(public)/buyer/sign-in/actions': { requestBuyerSignInAction: async () => ({ ok: true }), verifyBuyerCodeAction: async () => ({ ok: true }) },
   '@/lib/i18n/buyer-auth': { buyerAuthMessages: { en: { errors: { generic: 'x' }, challenge: {} } } },
   '@/lib/buyer/public-session-context': { usePublicSessionActions: () => ({ setSignedIn() {} }) },
@@ -95,6 +96,16 @@ assert.ok(!step3.includes('id="rfq-code"'), 'Ô mã chỉ hiện sau khi đã g�
 assert.match(signedIn, /id="rfq-email"[^>]*readOnly|readonly[^>]*id="rfq-email"|id="rfq-email"[^>]*readonly/i, 'Email của phiên hiện ở dạng chỉ đọc');
 assert.ok(signedIn.includes('value="buyer@example.com"') && signedIn.includes('Signed in with this email.') && !signedIn.includes('Confirm with Google'), 'Đã đăng nhập thì không hỏi xác minh email');
 assert.ok(signedIn.includes('2/6 required'), 'Email của phiên được tính là đã điền');
+
+/* Cột hướng dẫn: quy trình đúng theo loại RFQ, mẹo, miễn phí, bảo mật liên hệ */
+for (const needle of ['How it works', 'Tips for better quotes', 'Free for buyers.', 'Vexim never holds your funds', 'Your contact stays private.']) {
+  assert.ok(step1.includes(needle) && menuSteps[0].includes(needle), `Cột hướng dẫn có "${needle}"`);
+}
+assert.ok(menuSteps[0].includes('Vexim reviews it within 1 business day'), 'RFQ chung: cam kết Vexim xem trong 1 ngày làm việc');
+assert.ok(menuSteps[0].includes('Suppliers do not see it; messages go through Vexim.'), 'RFQ chung: NCC không thấy liên hệ');
+assert.ok(!step1.includes('within 1 business day'), 'RFQ đích danh không hứa mốc của Vexim (Vexim không xem trước)');
+assert.ok(step1.includes('It goes straight to the supplier you chose.') && step1.includes('Only the supplier you chose sees the details you agree to share.'), 'RFQ đích danh: quy trình và liên hệ riêng');
+assert.ok(!/quote within|within 24 hours/i.test(menuOnly), 'Không hứa thời gian báo giá');
 
 /* Trạng thái 1: mở từ trang sản phẩm */
 for (const needle of [
