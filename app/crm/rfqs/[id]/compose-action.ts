@@ -1,5 +1,6 @@
 "use server";
 
+import { releaseOpenRfqSlots } from "@/lib/rfq/open-buyer";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -76,6 +77,8 @@ export async function markLostAction(fd: FormData): Promise<void> {
   const store = getStore();
   const before = await assertStaffMayProcessRfq(store, rfqId);
   if (rfqChannel(before) !== "sourcing") throw new Error("Chỉ Vexim xử lý RFQ tìm nguồn.");
+  // RFQ chung: đóng bài trên bảng, trả chỗ nhà cung cấp còn giữ (hoàn lượt nếu chưa báo giá), trước khi đóng RFQ.
+  if (before.status !== "lost") await releaseOpenRfqSlots(store, before).catch((err) => console.error("[rfq-open] release on lost", err));
   const rfq = before.status === "lost" ? before : await store.updateRfq(rfqId, {
     status: "lost",
     lost_reason: reason,

@@ -19,6 +19,7 @@ export function PlanCatalogEditor({ entry, canEdit }: { entry: SupplierPlanCatal
   const [maxProducts, setMaxProducts] = useState(entry.maxProducts === null ? "" : String(entry.maxProducts));
   const [richContent, setRichContent] = useState(entry.richContent);
   const [videoMinutes, setVideoMinutes] = useState(entry.videoMinutes === null ? "" : String(entry.videoMinutes));
+  const [quoteSlots, setQuoteSlots] = useState(entry.quoteSlotsPerMonth === null ? "" : String(entry.quoteSlotsPerMonth));
   const [prices, setPrices] = useState(entry.prices.length ? entry.prices.map((p) => ({ months: String(p.months), price: String(p.price_vnd) })) : []);
   const disabled = !canEdit || pending;
   const field = "input mt-1 w-full";
@@ -32,7 +33,8 @@ export function PlanCatalogEditor({ entry, canEdit }: { entry: SupplierPlanCatal
     .sort((a, b) => a.months - b.months);
   const previewFeatures = features.split("\n").map((f) => f.trim()).filter(Boolean);
   const limitChanged = (maxProducts.trim() || null) !== (entry.maxProducts === null ? null : String(entry.maxProducts)) || richContent !== entry.richContent
-    || (videoMinutes.trim() || null) !== (entry.videoMinutes === null ? null : String(entry.videoMinutes));
+    || (videoMinutes.trim() || null) !== (entry.videoMinutes === null ? null : String(entry.videoMinutes))
+    || (quoteSlots.trim() || null) !== (entry.quoteSlotsPerMonth === null ? null : String(entry.quoteSlotsPerMonth));
 
   return (
     <form action={action} className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
@@ -85,6 +87,10 @@ export function PlanCatalogEditor({ entry, canEdit }: { entry: SupplierPlanCatal
             <label className="text-xs font-semibold text-ink-700">Số sản phẩm tối đa
               <input name="max_products" inputMode="numeric" value={maxProducts} onChange={(e) => setMaxProducts(e.target.value)} placeholder="Để trống là không giới hạn" disabled={disabled} className={`${field} tabular-nums`} />
             </label>
+            <label className="text-xs font-semibold text-ink-700">Lượt báo giá RFQ chung mỗi tháng
+              <input name="max_quote_slots_month" inputMode="numeric" value={quoteSlots} onChange={(e) => setQuoteSlots(e.target.value)} placeholder="Để trống là không giới hạn" disabled={disabled} className={`${field} tabular-nums`} />
+              <span className="mt-1 block font-normal text-ink-500">Mỗi lần nhận chỗ báo giá trên bảng yêu cầu mua hàng dùng 1 lượt. Nhập 0 là không được nhận chỗ.</span>
+            </label>
             <label className="flex items-start gap-2 rounded-lg border border-ink-200 p-3 text-sm text-ink-800 sm:mt-5">
               <input type="checkbox" name="rich_content" value="yes" checked={richContent} onChange={(e) => setRichContent(e.target.checked)} disabled={disabled} className="mt-0.5 size-4 accent-brand-700" />
               Mở video sản phẩm và nội dung A+
@@ -97,7 +103,7 @@ export function PlanCatalogEditor({ entry, canEdit }: { entry: SupplierPlanCatal
           </div>
           {richContent && <p className="mt-3 text-xs leading-5 text-ink-500">Mỗi video: nhà máy tối đa 3 phút, sản phẩm và A+ tối đa 2 phút. Mỗi trang A+ tối đa 2 video.</p>}
           {limitChanged && <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
-            Hạ mức không xoá sản phẩm, video hay nội dung A+ đã có. Sản phẩm vượt mức chỉ ẩn với người mua; vượt số phút video thì không tải thêm video mới.
+            Hạ mức không xoá sản phẩm, video, nội dung A+ hay chỗ báo giá đang giữ. Sản phẩm vượt mức chỉ ẩn với người mua; vượt số phút video thì không tải thêm video mới.
           </p>}
         </section>
 
@@ -126,7 +132,7 @@ export function PlanCatalogEditor({ entry, canEdit }: { entry: SupplierPlanCatal
           </ul>
         </div>
         <p className="mt-2 text-xs leading-5 text-ink-500">
-          Áp dụng: {maxProducts.trim() ? `tối đa ${maxProducts.trim()} sản phẩm` : "không giới hạn sản phẩm"}, {richContent ? `có video và A+, ${videoMinutes.trim() ? `${videoMinutes.trim()} phút video` : "không giới hạn phút video"}` : "không có video và A+"}.
+          Áp dụng: {maxProducts.trim() ? `tối đa ${maxProducts.trim()} sản phẩm` : "không giới hạn sản phẩm"}, {quoteSlots.trim() ? `${quoteSlots.trim()} lượt báo giá RFQ chung mỗi tháng` : "không giới hạn lượt báo giá RFQ chung"}, {richContent ? `có video và A+, ${videoMinutes.trim() ? `${videoMinutes.trim()} phút video` : "không giới hạn phút video"}` : "không có video và A+"}.
         </p>
       </aside>
     </form>

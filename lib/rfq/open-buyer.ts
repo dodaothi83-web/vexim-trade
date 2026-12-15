@@ -37,6 +37,10 @@ export const openSupplierNotice = {
     `Yêu cầu ${rfq.code} đã đóng vì người mua đã chọn báo giá khác. Cảm ơn bạn đã tham gia.`),
   rejected: (rfq: Pick<Rfq, "code">, matchId: string) => supplierMail(rfq, matchId, `[${rfq.code}] Người mua chưa chọn báo giá của bạn`,
     `Người mua đánh dấu báo giá của bạn cho yêu cầu ${rfq.code} là chưa phù hợp. Chỗ báo giá đã mở lại cho nhà cung cấp khác.`),
+  removed: (rfq: Pick<Rfq, "code">, matchId: string) => supplierMail(rfq, matchId, `[${rfq.code}] Vexim đã gỡ chỗ báo giá của bạn`,
+    `Vexim đã gỡ chỗ báo giá của bạn ở yêu cầu ${rfq.code} và hoàn lại lượt báo giá. Liên hệ Vexim nếu bạn cần trao đổi thêm.`),
+  cancelled: (rfq: Pick<Rfq, "code">, matchId: string) => supplierMail(rfq, matchId, `[${rfq.code}] Yêu cầu đã đóng`,
+    `Yêu cầu ${rfq.code} đã đóng, người mua không tiếp tục. Nếu bạn chưa gửi báo giá, lượt báo giá đã được hoàn lại.`),
 };
 
 async function notifySupplier(store: DataStore, rfq: Rfq, match: RfqMatch, kind: keyof typeof openSupplierNotice) {
@@ -95,20 +99,23 @@ export async function selectOpenRfqQuote(store: DataStore, rfqId: string, matchI
     : addContactShare(rfq.specs, { supplier_id: match.supplier_id, at: now.toISOString(), by: actor.by, actor_email: actor.email,
       note: actor.note ?? null });
   const specs = shared.ok ? shared.specs : rfq.specs;
-  const closedRfq = await store.updateRfq(rfq.id, { specs, status: "won", closed_reason: "buyer_selected_quote" });
-  const post = await store.getRfqBoardPostByRfq(rfq.id).catch(() => null);
-  if (post && post.status === "published") await store.saveRfqBoardPost(rfq.id, { status: "closed" })
-    .catch((error) => console.error("[rfq-open] board post not closed", error));
-  await audit(store, actor, match, "selected", { supplier_id: match.supplier_id, contact_shared: shared.ok });
-  await notifySupplier(store, closedRfq, chosen, "selected");
+  // Trả chỗ các nhà cung cấp còn lại TRƯỚC khi đóng RFQ: kho không cho sửa lượt mời của RFQ đã đóng.
+  const released: RfqMatch[] = [];
   for (const other of await store.listRfqMatches(rfq.id)) {
     if (other.id === match.id || !other.slot_claimed_at || other.slot_released_at) continue;
     const hadQuote = ["quoted", "presented_to_buyer"].includes(other.status);
     const patch = { ...slotReleasePatch(other, "rfq_closed", now), ...(hadQuote ? { status: "not_selected" as const } : {}) };
     const saved = await store.updateRfqMatchIfState(other.id, other.supplier_id, other.status, other.updated_at, patch)
       .catch((error) => { console.error("[rfq-open] other slot not released", other.id, error); return null; });
-    if (saved) await notifySupplier(store, closedRfq, saved, "closed");
+    if (saved) released.push(saved);
   }
+  const closedRfq = await store.updateRfq(rfq.id, { specs, status: "won", closed_reason: "buyer_selected_quote" });
+  const post = await store.getRfqBoardPostByRfq(rfq.id).catch(() => null);
+  if (post && post.status === "published") await store.saveRfqBoardPost(rfq.id, { status: "closed" })
+    .catch((error) => console.error("[rfq-open] board post not closed", error));
+  await audit(store, actor, match, "selected", { supplier_id: match.supplier_id, contact_shared: shared.ok });
+  await notifySupplier(store, closedRfq, chosen, "selected");
+  for (const saved of released) await notifySupplier(store, closedRfq, saved, "closed");
   return { ok: true };
 }
 
@@ -124,4 +131,48 @@ export async function rejectOpenRfqQuote(store: DataStore, rfqId: string, matchI
   await audit(store, actor, match, "rejected", { supplier_id: match.supplier_id });
   await notifySupplier(store, rfq, saved, "rejected");
   return { ok: true };
+}
+
+/**
+ * Vexim gỡ một nhà cung cấp khỏi RFQ chung (vi phạm, báo giá không nghiêm túc): trả chỗ, hoàn lượt,
+ * báo nhà cung cấp. Lý do bắt buộc, chỉ lưu trong nhật ký CRM.
+ */
+export async function removeOpenRfqSlot(store: DataStore, rfqId: string, matchId: string, actor: { email: string; reason: string }):
+  Promise<{ ok: true } | { ok: false; error: "not_allowed" | "note_required" | "changed" }> {
+  const reason = actor.reason.trim().slice(0, 500);
+  if (!reason) return { ok: false, error: "note_required" };
+  const current = await fresh(store, rfqId, matchId);
+  if (!current || !current.match.slot_claimed_at || current.match.slot_released_at || current.match.status === "selected") return { ok: false, error: "not_allowed" };
+  const { rfq, match } = current;
+  const saved = await store.updateRfqMatchIfState(match.id, match.supplier_id, match.status, match.updated_at,
+    slotReleasePatch(match, "removed", new Date()));
+  if (!saved) return { ok: false, error: "changed" };
+  await audit(store, { by: "staff", email: actor.email }, match, "removed", { supplier_id: match.supplier_id, reason });
+  await notifySupplier(store, rfq, saved, "removed");
+  return { ok: true };
+}
+
+/**
+ * RFQ chung bị đóng không chọn ai (người mua huỷ, đóng thất bại, spam): trả mọi chỗ còn giữ. Chỗ chưa
+ * kịp báo giá và còn trong hạn được hoàn lượt (slotReleasePatch). Lỗi từng dòng không chặn việc đóng.
+ * Gọi TRƯỚC khi đổi trạng thái RFQ: kho không cho sửa lượt mời của RFQ đã đóng.
+ */
+export async function releaseOpenRfqSlots(store: DataStore, rfq: Rfq): Promise<number> {
+  if (!isOpenPolicyRfq(rfq)) return 0;
+  const now = new Date();
+  let released = 0;
+  const post = await store.getRfqBoardPostByRfq(rfq.id).catch(() => null);
+  if (post?.status === "published") await store.saveRfqBoardPost(rfq.id, { status: "closed" })
+    .catch((error) => console.error("[rfq-open] board post not closed", error));
+  for (const match of await store.listRfqMatches(rfq.id)) {
+    if (!match.slot_claimed_at || match.slot_released_at || match.status === "selected") continue;
+    const hadQuote = ["quoted", "presented_to_buyer"].includes(match.status);
+    const saved = await store.updateRfqMatchIfState(match.id, match.supplier_id, match.status, match.updated_at,
+      { ...slotReleasePatch(match, "rfq_closed", now), ...(hadQuote ? { status: "not_selected" as const } : {}) })
+      .catch((error) => { console.error("[rfq-open] slot not released on close", match.id, error); return null; });
+    if (!saved) continue;
+    released += 1;
+    await notifySupplier(store, rfq, saved, "cancelled");
+  }
+  return released;
 }

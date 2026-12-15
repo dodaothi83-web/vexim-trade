@@ -9,6 +9,7 @@ import { guard, getSession } from "@/lib/auth/session";
 import type { RfqStatus } from "@/lib/types";
 import { MANUAL_RFQ_STATUSES } from "@/lib/rfq/workflow";
 import { assertStaffMayProcessRfq } from "@/lib/rfq/staff-access";
+import { releaseOpenRfqSlots } from "@/lib/rfq/open-buyer";
 
 // Trình người mua, gửi mẫu, thành công và thất bại phải đi qua nút nghiệp vụ
 // để email, lựa chọn NCC và lý do mất đơn luôn khớp dữ liệu.
@@ -32,6 +33,8 @@ export async function updateRfqStatusFormAction(fd: FormData) {
   const before = await assertStaffMayProcessRfq(store, id);
   const previousStatus = before.status;
   if (previousStatus !== status) {
+    // RFQ chung chuyển sang spam: đóng bài trên bảng và trả chỗ nhà cung cấp đang giữ, trước khi đổi trạng thái.
+    if (status === "spam") await releaseOpenRfqSlots(store, before).catch((err) => console.error("[rfq-open] release on spam", err));
     await store.updateRfq(id, { status });
     const actor = await getSession();
     await store.addAuditLog({

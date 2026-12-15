@@ -30,3 +30,9 @@ export function openRfqSummary(matches: Array<Pick<RfqMatch, "supplier_id" | "st
   const holding = matches.filter((m) => holdsSlot(m, now));
   return { quoted: holding.filter((m) => !!m.sent_to_buyer_at).length, held: holding.length, total: RFQ_QUOTE_SLOTS };
 }
+
+/** RFQ chung do nhân viên nhập thay người mua: nhân viên thao tác phía người mua trong CRM. */
+export function staffEnteredOpenRfq(rfq: Pick<Rfq, "specs">): boolean {
+  const specs = (rfq.specs ?? {}) as Record<string, unknown>;
+  return isOpenPolicyRfq(rfq) && specs.buyer_contact_consent_source === "staff_entry";
+}
