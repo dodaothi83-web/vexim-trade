@@ -151,7 +151,7 @@ for (const [lang, directText, sourcingText] of [
   assert.match(html, /NEW sourcing RFQ|yêu cầu tìm nguồn MỚI/);
   assert.doesNotMatch(html, /ask your permission before suggesting anyone else|hỏi ý kiến trước khi gợi ý/);
 }
-const supplierGuide = read('app/(public)/for-suppliers/page.tsx');
+const supplierGuide = read('lib/i18n/for-suppliers.ts');
 assert.match(supplierGuide, /You and the buyer handle direct RFQs yourselves/);
 assert.match(supplierGuide, /Vexim presents your quote to the buyer/);
 const product = read('app/(public)/products/[slug]/[productId]/page.tsx');

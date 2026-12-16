@@ -33,6 +33,7 @@ function load(file, { env = {}, mocks = {} } = {}) {
 
 const boardRoute = load("lib/public/board-route.ts");
 const rfqRoute = load("lib/public/rfq-route.ts");
+const langPageRoute = load("lib/public/lang-page-route.ts");
 const params = (q) => new URLSearchParams(q);
 assert.equal(rfqRoute.rfqRenderTarget("/rfq", params("")), "/rfq/render");
 assert.equal(rfqRoute.rfqRenderTarget("/rfq/", params("lang=vi&utm_source=ads&gclid=1")), "/rfq/render");
@@ -50,7 +51,7 @@ assert.equal(rfqRoute.publicRfqPathFor("/rfq/status/abc"), null);
 const productRoute = load("lib/public/product-route.ts");
 const categoryRoute = load("lib/public/category-route.ts");
 const homeRoute = load("lib/public/home-route.ts", { mocks: {
-  "@/lib/public/product-route": productRoute, "@/lib/public/category-route": categoryRoute, "@/lib/public/board-route": boardRoute, "@/lib/public/rfq-route": rfqRoute,
+  "@/lib/public/product-route": productRoute, "@/lib/public/category-route": categoryRoute, "@/lib/public/board-route": boardRoute, "@/lib/public/rfq-route": rfqRoute, "@/lib/public/lang-page-route": langPageRoute,
 } });
 assert.equal(homeRoute.toPublicPathname("/rfq/render"), "/rfq", "Client components see the public path");
 const NextResponse = {
@@ -68,7 +69,7 @@ const { middleware } = load("middleware.ts", {
     "@/lib/public/product-route": productRoute,
     "@/lib/public/category-route": categoryRoute,
     "@/lib/public/board-route": boardRoute,
-    "@/lib/public/rfq-route": rfqRoute,
+    "@/lib/public/rfq-route": rfqRoute, "@/lib/public/lang-page-route": langPageRoute,
   },
 });
 function request(url, { method = "GET", cookie } = {}) {

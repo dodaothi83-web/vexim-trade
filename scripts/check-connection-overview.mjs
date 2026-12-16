@@ -28,7 +28,7 @@ assert.equal((home.match(/<ConnectionOverview /g) || []).length, 1);
 assert.ok(home.indexOf('<ConnectionOverview ') > home.indexOf('id="categories"'), 'Overview replaces FAQ after the catalogue sections');
 assert.ok(home.indexOf('<ConnectionOverview ') < home.indexOf('aria-labelledby="home-news-title"'), 'How it connects comes before the articles');
 assert.doesNotMatch(home, /home-supplier-band/, 'Homepage has no supplier band; suppliers use the header link');
-assert.ok(!fs.readFileSync('app/(public)/for-suppliers/page.tsx', 'utf8').includes('ServiceRegistrationSection'), 'Supplier services moved into the supplier portal');
+assert.ok(!fs.readFileSync('app/(public)/for-suppliers/for-suppliers-content.tsx', 'utf8').includes('ServiceRegistrationSection'), 'Supplier services moved into the supplier portal');
 assert.ok(home.indexOf('<ConnectionOverview ') < home.indexOf('<PlatformLegalStrip'), 'Overview remains above footer');
 assert.doesNotMatch(home, /const FAQ_EN|const FAQ_VI|faqs\.map|id="faq"|Frequently Asked Questions|Bộ câu hỏi và trả lời/, 'Old FAQ removed in both languages');
 console.log('Connection overview: EN/VI semantics, three steps, links, uncropped decorative image, size and placement passed.');

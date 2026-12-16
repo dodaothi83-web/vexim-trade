@@ -34,6 +34,9 @@
  *  - Form /rfq không có tham số nội dung: viết lại sang bản dựng sẵn /rfq/render (không đọc phiên;
  *    email lấy phía trình duyệt). Xem lib/public/rfq-route.ts.
  *
+ *  - Trang song ngữ tĩnh (/for-suppliers): viết lại sang /<trang>/render/en|vi theo ?lang=.
+ *    Xem lib/public/lang-page-route.ts.
+ *
  * Không can thiệp vào API hay static assets.
  */
 import { NextResponse } from "next/server";
@@ -45,6 +48,7 @@ import { publicProductUrlFor, staffProductViewPath } from "@/lib/public/product-
 import { categoryRenderTarget, publicCategoryUrlFor } from "@/lib/public/category-route";
 import { boardRenderTarget, publicBoardUrlFor } from "@/lib/public/board-route";
 import { publicRfqPathFor, rfqRenderTarget } from "@/lib/public/rfq-route";
+import { langPageRenderTarget, publicLangPageUrlFor } from "@/lib/public/lang-page-route";
 
 // Edge runtime (mặc định của middleware.ts): chạy ở điểm CDN gần người dùng. Trước đây
 // file này đặt runtime = "nodejs" chỉ để xác minh cookie bằng node:crypto — middleware Node
@@ -152,6 +156,17 @@ export function middleware(req: NextRequest): NextResponse | Promise<NextRespons
     const target = req.nextUrl.clone();
     target.pathname = boardTarget;
     // Ngôn ngữ đã nằm trong đường dẫn; bỏ query (utm_*, gclid…) để mọi lượt xem dùng chung một bản cache.
+    target.search = "";
+    return finish(req, target);
+  }
+
+  // Trang song ngữ tĩnh: route nội bộ không lộ thành URL thứ hai; lượt xem GET nhận bản đúng ngôn ngữ.
+  const publicLangPage = publicLangPageUrlFor(pathname);
+  if (publicLangPage) return NextResponse.redirect(new URL(publicLangPage, req.url), 308);
+  const langPageTarget = req.method === "GET" || req.method === "HEAD" ? langPageRenderTarget(pathname, req.nextUrl.searchParams) : null;
+  if (langPageTarget) {
+    const target = req.nextUrl.clone();
+    target.pathname = langPageTarget;
     target.search = "";
     return finish(req, target);
   }

@@ -147,7 +147,7 @@ assert.doesNotMatch(shell, /https?:\/\//, 'Không tải ảnh từ nguồn ngoà
 assert.match(loginPage, /href="\/rfq"/, 'Trang đăng nhập phải nói người mua gửi yêu cầu báo giá không cần đăng nhập');
 
 /* 8. Trang công khai khác vẫn giữ lối đăng ký nhà cung cấp */
-const forSuppliers = readFileSync(new URL('app/(public)/for-suppliers/page.tsx', root), 'utf8');
+const forSuppliers = readFileSync(new URL('app/(public)/for-suppliers/for-suppliers-content.tsx', root), 'utf8');
 assert.match(forSuppliers, /href="\/register"/, 'Lối đăng ký nhà cung cấp từ trang /for-suppliers đi qua màn chọn loại');
 
 console.log('✅ Register chooser: hai loại tài khoản, đúng đích dẫn và nội dung tài khoản người mua.');

@@ -102,7 +102,8 @@ const productRoute = load("lib/public/product-route.ts");
 const categoryRoute = load("lib/public/category-route.ts");
 const boardRoute = load("lib/public/board-route.ts");
 const rfqRoute = load("lib/public/rfq-route.ts");
-const homeRoute = load("lib/public/home-route.ts", { mocks: { "@/lib/public/product-route": productRoute, "@/lib/public/category-route": categoryRoute, "@/lib/public/board-route": boardRoute, "@/lib/public/rfq-route": rfqRoute } });
+const langPageRoute = load("lib/public/lang-page-route.ts");
+const homeRoute = load("lib/public/home-route.ts", { mocks: { "@/lib/public/product-route": productRoute, "@/lib/public/category-route": categoryRoute, "@/lib/public/board-route": boardRoute, "@/lib/public/rfq-route": rfqRoute, "@/lib/public/lang-page-route": langPageRoute } });
 const NextResponse = {
   next: () => ({ kind: "next", headers: new Headers() }),
   rewrite: (url) => ({ kind: "rewrite", url: String(url), headers: new Headers() }),
@@ -117,7 +118,7 @@ const { middleware } = load("middleware.ts", {
     "@/lib/public/product-route": productRoute,
     "@/lib/public/category-route": categoryRoute,
     "@/lib/public/board-route": boardRoute,
-    "@/lib/public/rfq-route": rfqRoute,
+    "@/lib/public/rfq-route": rfqRoute, "@/lib/public/lang-page-route": langPageRoute,
   },
 });
 function request(url, { method = "GET", host = "www.veximtrade.com", cookie } = {}) {

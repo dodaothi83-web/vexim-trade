@@ -38,6 +38,7 @@ function load(file, { env = {}, mocks = {}, globals = {} } = {}) {
 const categoryRoute = load("lib/public/category-route.ts");
 const boardRoute = load("lib/public/board-route.ts");
 const rfqRoute = load("lib/public/rfq-route.ts");
+const langPageRoute = load("lib/public/lang-page-route.ts");
 const target = (url) => {
   const u = new URL(url, "https://www.veximtrade.com");
   return categoryRoute.categoryRenderTarget(u.pathname, u.searchParams);
@@ -62,7 +63,7 @@ assert.equal(categoryRoute.publicCategoryUrlFor("/products/cashew-kernels"), nul
 assert.equal(categoryRoute.publicCategoryPathFor("/products/category-render/vi/cashew-kernels"), "/products/cashew-kernels");
 
 const productRoute = load("lib/public/product-route.ts");
-const homeRoute = load("lib/public/home-route.ts", { mocks: { "@/lib/public/product-route": productRoute, "@/lib/public/category-route": categoryRoute, "@/lib/public/board-route": boardRoute, "@/lib/public/rfq-route": rfqRoute } });
+const homeRoute = load("lib/public/home-route.ts", { mocks: { "@/lib/public/product-route": productRoute, "@/lib/public/category-route": categoryRoute, "@/lib/public/board-route": boardRoute, "@/lib/public/rfq-route": rfqRoute, "@/lib/public/lang-page-route": langPageRoute } });
 assert.equal(homeRoute.toPublicPathname("/products/category-render/vi/cashew-kernels"), "/products/cashew-kernels",
   "Client components see the public category URL in the prebuilt render (no hydration mismatch)");
 assert.equal(productRoute.staffProductViewPath("/products/category-render/en/cashew-kernels"), null,
@@ -87,7 +88,7 @@ const { middleware } = load("middleware.ts", {
     "@/lib/public/product-route": productRoute,
     "@/lib/public/category-route": categoryRoute,
     "@/lib/public/board-route": boardRoute,
-    "@/lib/public/rfq-route": rfqRoute,
+    "@/lib/public/rfq-route": rfqRoute, "@/lib/public/lang-page-route": langPageRoute,
   },
 });
 function request(url, { method = "GET", cookie } = {}) {
