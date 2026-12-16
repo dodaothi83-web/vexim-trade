@@ -1,4 +1,5 @@
 import { canonicalCountryName } from "@/lib/countries";
+import { countryShortEn } from "@/lib/public/country";
 import type { Rfq, RfqBoardPost } from "@/lib/types";
 import { rfqChannel } from "@/lib/rfq/channel";
 import { buyerProductTitle } from "@/lib/buyer/request-summary";
@@ -60,18 +61,6 @@ export function boardQuantityLabel(quantity: number | null | undefined, unit: st
   return `${label} MT`;
 }
 
-/** Tên nước tiếng Việt cho các thị trường hay gặp; nước khác giữ nguyên tên người mua gõ. */
-export const COUNTRY_VI: Record<string, string> = {
-  "united states": "Mỹ", us: "Mỹ", usa: "Mỹ", "united kingdom": "Anh", uk: "Anh", germany: "Đức", netherlands: "Hà Lan",
-  france: "Pháp", italy: "Ý", spain: "Tây Ban Nha", poland: "Ba Lan", "united arab emirates": "UAE", "saudi arabia": "Ả Rập Xê Út",
-  india: "Ấn Độ", japan: "Nhật Bản", "south korea": "Hàn Quốc", korea: "Hàn Quốc", china: "Trung Quốc", singapore: "Singapore",
-  australia: "Úc", canada: "Canada", brazil: "Brazil", mexico: "Mexico", "south africa": "Nam Phi", eu: "EU", "middle east": "Trung Đông",
-};
-export function countryVi(country: string | null | undefined): string {
-  const value = (country ?? "").trim();
-  return COUNTRY_VI[value.toLowerCase()] ?? value;
-}
-
 const BUSINESS_VI: Record<string, string> = {
   "Importer / Distributor": "Nhà nhập khẩu",
   "Brand / Manufacturer": "Nhà sản xuất",
@@ -83,10 +72,13 @@ export const FREQUENCY_VI: Record<string, string> = {
   "One-time": "Một lần", Monthly: "Hằng tháng", Quarterly: "Hằng quý", Spot: "Mua lẻ", Contract: "Hợp đồng dài hạn",
 };
 
-/** "Nhà nhập khẩu tại Đức"; thiếu loại hình thì "Người mua tại Đức". */
+/**
+ * "Nhà nhập khẩu tại Germany"; thiếu loại hình thì "Người mua tại Germany". Tên nước luôn bằng tiếng Anh
+ * (tên ngắn UAE, USA, UK), cả trên thẻ tiếng Việt (chủ dự án chốt 16/12/2026).
+ */
 export function boardBuyerLabel(businessType: string | null | undefined, country: string | null | undefined): string {
   const who = BUSINESS_VI[(businessType ?? "").trim()] ?? "Người mua";
-  const where = countryVi(country);
+  const where = countryShortEn(country);
   return where ? `${who} tại ${where}` : who;
 }
 

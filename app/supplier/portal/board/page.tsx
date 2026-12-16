@@ -10,7 +10,7 @@ import { PageHeader } from "@/components/page-header";
 import { supplierPortalAccess } from "@/lib/supplier-portal/access";
 import { portalApproved, storefrontSuspended } from "@/lib/supplier-portal/onboarding";
 import { listOpenBoardPosts, followedCategories, type BoardFeedPost } from "@/lib/rfq/board-feed";
-import { boardBuyerLabel, boardDaysLeft, countryVi } from "@/lib/rfq/board";
+import { boardBuyerLabel, boardDaysLeft } from "@/lib/rfq/board";
 import { boardBuyerSignals, type BoardBuyerSignals } from "@/lib/rfq/board-signals";
 import { getPortalMessages } from "@/lib/i18n/server";
 import { fill } from "@/lib/i18n/format";
@@ -194,7 +194,7 @@ function PostCard({ post, buyer, copy, locale, categoryName, sent, slot, quotaRe
   slot: RfqMatch | null; quotaReached: boolean; open: string | null; products: Array<{ id: string; name: string }>;
 }) {
   const month = /^(\d{4})-(\d{2})$/.exec(post.shipment_month ?? "");
-  const market = post.destination_country ? (locale === "vi" ? countryVi(post.destination_country) : countryShortEn(post.destination_country)) : null;
+  const market = post.destination_country ? countryShortEn(post.destination_country) : null;
   const specs: Array<[string, string | null]> = [
     [copy.specs.quantity, post.quantity_label],
     [copy.buyer.volume, buyer?.volume ?? null],
