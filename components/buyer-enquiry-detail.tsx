@@ -191,7 +191,7 @@ export function BuyerEnquiryDetail({ rfq, buyer, quotes = [], preQuoteSuppliers 
       <div className="mt-6 rounded-2xl border border-ink-200 bg-white p-7 shadow-sm">
         <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-ink-500">
           {isQuestion ? (locale === "vi" ? "Câu hỏi sản phẩm cũ" : "Previous product question")
-            : open ? (locale === "vi" ? "RFQ chung, nhà cung cấp báo giá trực tiếp" : "Open RFQ, suppliers quote directly")
+            : open ? (locale === "vi" ? "Nhà cung cấp báo giá trực tiếp, tối đa 8 báo giá" : "Suppliers quote directly, up to 8 quotes")
             : sourcing ? (locale === "vi" ? "Tìm nguồn qua Vexim" : "Sourcing via Vexim")
               : (locale === "vi" ? "RFQ trực tiếp" : "Direct RFQ")}
         </p>
