@@ -155,7 +155,7 @@ export default async function SupplierOfferPage({ params, searchParams }: {
           {item.canQuote && <div className="mt-5 border-t border-ink-100 pt-5">
             <p className="mb-3 text-[13px] text-ink-600">{quote ? (item.directToBuyer ? copy.reviseHint : copy.pendingHint) : m.rfqs.quote.intro}</p>
             <SupplierQuoteForm matchId={match.id} code={rfq.code} defaults={item.quoteDefaults}
-              currencies={QUOTE_CURRENCIES} incoterms={QUOTE_INCOTERMS} editing={!!item.quotePrice} direct={item.directToBuyer} openSlot={!!slot} copy={m.rfqs.quote} />
+              currencies={QUOTE_CURRENCIES} incoterms={QUOTE_INCOTERMS} editing={!!item.quotePrice} direct={item.directToBuyer} openSlot={!!slot} locale={locale} copy={m.rfqs.quote} />
           </div>}
           {versions.length > 1 && <details className="mt-4 rounded-lg border border-ink-200 px-4 py-3 text-[13px]">
             <summary className="cursor-pointer font-semibold text-brand-700">{copy.pastVersions} ({versions.length - 1})</summary>

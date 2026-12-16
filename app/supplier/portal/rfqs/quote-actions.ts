@@ -9,6 +9,9 @@ import { parseSupplierQuote, recordSupplierPortalQuote } from "@/lib/supplier-po
 import { getPortalMessages } from "@/lib/i18n/server";
 import { runRfqPortalAlerts } from "@/lib/rfq/portal-alerts";
 import { notifyBuyerDirectMatch } from "@/lib/rfq/direct-followup";
+import { isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
+import { canSupplierChatAboutRfq } from "@/lib/rfq/portal-core";
+import { postMessage } from "@/lib/chat/service";
 
 /** Khi lỗi, trả lại giá trị đã nhập vì React đặt lại form sau mỗi lần gửi. */
 export type SupplierQuoteState = { error: string | null; values?: Record<string, string> };
@@ -53,6 +56,24 @@ export async function submitSupplierQuoteAction(_prev: SupplierQuoteState, fd: F
       console.error(`[supplier-portal] quote saved but buyer publication failed for ${result.code}`, error);
     }
   }
+  // RFQ chung: tệp kèm báo giá đi thành một tin của nhà cung cấp trong cuộc riêng của RFQ; người mua
+  // thấy tệp ngay dưới báo giá. Lỗi gửi tệp không làm mất báo giá đã lưu.
+  const fileIds = String(fd.get("attachment_ids") ?? "").split(",").map((id) => id.trim()).filter(Boolean).slice(0, 5);
+  let filesFailed = false;
+  if (result.intent === "quote" && fileIds.length) {
+    try {
+      const [rfq, match] = await Promise.all([access.store.getRfq(result.rfqId), access.store.getRfqMatch(result.matchId)]);
+      const conversationId = String(fd.get("conversation_id") ?? "");
+      const conversation = conversationId ? await access.store.getChatConversation(conversationId) : null;
+      if (!rfq || !match || !isOpenPolicyRfq(rfq) || !canSupplierChatAboutRfq(rfq, match) || !conversation
+        || conversation.supplier_id !== access.supplier.id || conversation.rfq_id !== rfq.id) throw new Error("quote files: conversation mismatch");
+      await postMessage({ store: access.store, conversation, sender: "supplier", senderEmail: access.user.email, body: "",
+        attachmentIds: fileIds, uploaderKey: `supplier:${access.supplier.id}` });
+    } catch (error) {
+      filesFailed = true;
+      console.error(`[supplier-portal] quote saved; attachments not sent for ${result.code}`, error);
+    }
+  }
   // Nobody at Vexim watches a direct RFQ: tell the buyer now that this supplier declined.
   // Best effort; the daily follow-up sweep retries a notice that could not be sent.
   if (result.intent === "decline" && result.direct) {
@@ -69,5 +90,5 @@ export async function submitSupplierQuoteAction(_prev: SupplierQuoteState, fd: F
   revalidatePath(`/buyer/account/requests/${result.rfqId}`);
   revalidatePath("/buyer/account");
   const outcome = result.intent === "decline" ? "declined" : published ? "delivered" : result.direct ? "publish_pending" : "sent";
-  redirect(`/supplier/portal/rfqs?quote=${outcome}&code=${encodeURIComponent(result.code)}`);
+  redirect(`/supplier/portal/rfqs?quote=${outcome}&code=${encodeURIComponent(result.code)}${filesFailed ? "&files=failed" : ""}`);
 }

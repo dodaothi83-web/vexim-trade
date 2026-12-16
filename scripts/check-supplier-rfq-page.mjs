@@ -319,6 +319,7 @@ const formModule = loadTs(read('app/supplier/portal/rfqs/quote-form.tsx'), {
   react: React, 'react/jsx-runtime': jsx,
   'lucide-react': new Proxy({}, { get: () => () => null }),
   './quote-actions': { submitSupplierQuoteAction: async () => ({ error: null }) },
+  './quote-files': { QuoteFiles: () => React.createElement('div', { 'data-quote-files': '' }) },
 }, { window: formDom.window, document: formDom.window.document }, true);
 const formRoot = createRoot(document.getElementById('quote-root'));
 await act(async () => formRoot.render(React.createElement(formModule.SupplierQuoteForm, {
