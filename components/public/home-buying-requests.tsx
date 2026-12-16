@@ -40,9 +40,9 @@ const COPY = {
     buyerIn: (c: string) => `Người mua tại ${c}`,
     buyer: "Người mua",
     slots: (left: number, total: number) => ({
-      open: `Còn ${left}/${total} chỗ báo giá`,
-      few: `Chỉ còn ${left} chỗ báo giá`,
-      full: `Đã đủ ${total} chỗ báo giá`,
+      open: `Còn ${left}/${total} suất báo giá`,
+      few: `Chỉ còn ${left} suất báo giá`,
+      full: `Đã đủ ${total} suất báo giá`,
     }),
     daysLeft: (n: number) => (n <= 1 ? "Ngày cuối" : `Còn ${n} ngày`),
     posted: (d: number) => (d <= 0 ? "Đăng hôm nay" : d === 1 ? "Đăng hôm qua" : `Đăng ${d} ngày trước`),
@@ -50,7 +50,7 @@ const COPY = {
 } as const;
 
 /**
- * Bài đưa lên trang chủ: bài đang mở, còn chỗ báo giá (bài cũ chưa có chỗ thì vẫn tính), mới đăng trước.
+ * Bài đưa lên trang chủ: bài đang mở, còn suất báo giá (bài cũ chưa có suất thì vẫn tính), mới đăng trước.
  * Thứ tự chỉ theo ngày đăng như trang /buying-requests; gói và xác thực không ảnh hưởng.
  */
 export function pickHomeBoardPosts(posts: BoardFeedPost[]): BoardFeedPost[] {
@@ -60,7 +60,7 @@ export function pickHomeBoardPosts(posts: BoardFeedPost[]): BoardFeedPost[] {
 
 /**
  * Khu "Yêu cầu mua hàng mới" trên trang chủ (12/2026). Chỉ hiện phần tóm tắt đã có trên trang
- * công khai /buying-requests: ngành hàng, số lượng, thị trường, số chỗ còn lại và ngày đăng.
+ * công khai /buying-requests: ngành hàng, số lượng, thị trường, số suất còn lại và ngày đăng.
  * Không đọc liên hệ hay chi tiết riêng của người mua. Trang chủ dựng sẵn nên khu này làm mới
  * theo chu kỳ của trang, và ngay khi Vexim đăng hoặc đóng một bài.
  */

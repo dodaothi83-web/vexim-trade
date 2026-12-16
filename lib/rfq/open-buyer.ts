@@ -36,9 +36,9 @@ export const openSupplierNotice = {
   closed: (rfq: Pick<Rfq, "code">, matchId: string) => supplierMail(rfq, matchId, `[${rfq.code}] Người mua đã chọn báo giá khác`,
     `Yêu cầu ${rfq.code} đã đóng vì người mua đã chọn báo giá khác. Cảm ơn bạn đã tham gia.`),
   rejected: (rfq: Pick<Rfq, "code">, matchId: string) => supplierMail(rfq, matchId, `[${rfq.code}] Người mua chưa chọn báo giá của bạn`,
-    `Người mua đánh dấu báo giá của bạn cho yêu cầu ${rfq.code} là chưa phù hợp. Chỗ báo giá đã mở lại cho nhà cung cấp khác.`),
-  removed: (rfq: Pick<Rfq, "code">, matchId: string) => supplierMail(rfq, matchId, `[${rfq.code}] Vexim đã gỡ chỗ báo giá của bạn`,
-    `Vexim đã gỡ chỗ báo giá của bạn ở yêu cầu ${rfq.code} và hoàn lại lượt báo giá. Liên hệ Vexim nếu bạn cần trao đổi thêm.`),
+    `Người mua đánh dấu báo giá của bạn cho yêu cầu ${rfq.code} là chưa phù hợp. Suất báo giá đã mở lại cho nhà cung cấp khác.`),
+  removed: (rfq: Pick<Rfq, "code">, matchId: string) => supplierMail(rfq, matchId, `[${rfq.code}] Vexim đã gỡ suất báo giá của bạn`,
+    `Vexim đã gỡ suất báo giá của bạn ở yêu cầu ${rfq.code} và hoàn lại lượt báo giá. Liên hệ Vexim nếu bạn cần trao đổi thêm.`),
   cancelled: (rfq: Pick<Rfq, "code">, matchId: string) => supplierMail(rfq, matchId, `[${rfq.code}] Yêu cầu đã đóng`,
     `Yêu cầu ${rfq.code} đã đóng, người mua không tiếp tục. Nếu bạn chưa gửi báo giá, lượt báo giá đã được hoàn lại.`),
 };

@@ -8,7 +8,7 @@ import { isOpenPolicyRfq } from "./buyer-contact";
 import { sendRfqNoticeOnce } from "./direct-followup";
 import { RFQ_SLOT_REMIND_BEFORE_MS, slotReminderDue } from "./slots";
 
-/** Mốc nhắc mỗi lượt giữ chỗ, ghi trong hộp thư RFQ để không gửi hai lần. */
+/** Mốc nhắc mỗi lượt giữ suất, ghi trong hộp thư RFQ để không gửi hai lần. */
 export const slotReminderStage = (matchId: string) => `slot_due:${matchId}`;
 
 /** Email chỉ báo tin và dẫn link, không nhận báo giá hay trả lời qua email. */
@@ -17,8 +17,8 @@ export function buildSlotReminder(rfq: Pick<Rfq, "code">, matchId: string, dueAt
   const link = `${SITE_URL}/supplier/portal/rfqs/${encodeURIComponent(matchId)}`;
   const due = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" })
     .format(new Date(dueAt));
-  const body = `<p>Bạn đang giữ một chỗ báo giá cho yêu cầu mua hàng ${escapeHtml(rfq.code)} trên Vexim Trade.</p>
-    <p>Chỗ hết hạn lúc <b>${escapeHtml(due)}</b> (giờ Việt Nam). Nếu chưa gửi báo giá trước giờ này, chỗ sẽ mở lại cho nhà cung cấp khác.</p>
+  const body = `<p>Bạn đang giữ một suất báo giá cho yêu cầu mua hàng ${escapeHtml(rfq.code)} trên Vexim Trade.</p>
+    <p>Suất hết hạn lúc <b>${escapeHtml(due)}</b> (giờ Việt Nam). Nếu chưa gửi báo giá trước giờ này, suất sẽ mở lại cho nhà cung cấp khác.</p>
     <p><a href="${escapeHtml(link)}">Đăng nhập để gửi báo giá</a></p>
     <p>Email này chỉ để thông báo, không nhận báo giá hay trả lời.</p>`;
   return { subject, html: wrapPlainEmail({ title: escapeHtml(subject), body }),
@@ -26,7 +26,7 @@ export function buildSlotReminder(rfq: Pick<Rfq, "code">, matchId: string, dueAt
 }
 
 /**
- * Nhắc nhà cung cấp một lần khi chỗ còn ≤ 12 giờ mà chưa gửi báo giá (chạy trong /api/cron/rfq-sla).
+ * Nhắc nhà cung cấp một lần khi suất còn ≤ 12 giờ mà chưa gửi báo giá (chạy trong /api/cron/rfq-sla).
  * Gửi tới tài khoản cổng đang hoạt động của nhà cung cấp, không dùng địa chỉ cũ.
  */
 export async function runSlotReminders(store: DataStore, options: { nowMs?: number } = {}) {

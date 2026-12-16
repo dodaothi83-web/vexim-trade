@@ -89,7 +89,7 @@ export function PlanCatalogEditor({ entry, canEdit }: { entry: SupplierPlanCatal
             </label>
             <label className="text-xs font-semibold text-ink-700">Lượt báo giá RFQ chung mỗi tháng
               <input name="max_quote_slots_month" inputMode="numeric" value={quoteSlots} onChange={(e) => setQuoteSlots(e.target.value)} placeholder="Để trống là không giới hạn" disabled={disabled} className={`${field} tabular-nums`} />
-              <span className="mt-1 block font-normal text-ink-500">Mỗi lần nhận chỗ báo giá trên bảng yêu cầu mua hàng dùng 1 lượt. Nhập 0 là không được nhận chỗ.</span>
+              <span className="mt-1 block font-normal text-ink-500">Mỗi lần nhận suất báo giá trên bảng yêu cầu mua hàng dùng 1 lượt. Nhập 0 là không được nhận suất.</span>
             </label>
             <label className="flex items-start gap-2 rounded-lg border border-ink-200 p-3 text-sm text-ink-800 sm:mt-5">
               <input type="checkbox" name="rich_content" value="yes" checked={richContent} onChange={(e) => setRichContent(e.target.checked)} disabled={disabled} className="mt-0.5 size-4 accent-brand-700" />
@@ -103,7 +103,7 @@ export function PlanCatalogEditor({ entry, canEdit }: { entry: SupplierPlanCatal
           </div>
           {richContent && <p className="mt-3 text-xs leading-5 text-ink-500">Mỗi video: nhà máy tối đa 3 phút, sản phẩm và A+ tối đa 2 phút. Mỗi trang A+ tối đa 2 video.</p>}
           {limitChanged && <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
-            Hạ mức không xoá sản phẩm, video, nội dung A+ hay chỗ báo giá đang giữ. Sản phẩm vượt mức chỉ ẩn với người mua; vượt số phút video thì không tải thêm video mới.
+            Hạ mức không xoá sản phẩm, video, nội dung A+ hay suất báo giá đang giữ. Sản phẩm vượt mức chỉ ẩn với người mua; vượt số phút video thì không tải thêm video mới.
           </p>}
         </section>
 

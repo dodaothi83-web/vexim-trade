@@ -299,9 +299,9 @@ export default async function RfqDetailPage({
     if (rfq.status === "spam") return { tone: "alert", text: "RFQ đang cách ly spam. Đối chiếu các dấu hiệu bên phải; nếu yêu cầu hợp lệ, chuyển về \"Đang xử lý\" ở mục Thao tác khác." };
     if (rfq.status === "won") return { tone: "done", text: <>Đã chốt thành công{selectedMatch ? <> với <strong>{supplierName(supplierMap.get(selectedMatch.supplier_id), "nhà cung cấp")}</strong></> : null}.</> };
     if (openRfq && slotSummary && rfq.status !== "lost") {
-      if (openBoardPost?.status !== "published") return { tone: "alert", text: <>RFQ chung chưa lên bảng yêu cầu mua hàng, nhà cung cấp chưa giữ chỗ được. Hãy duyệt và đăng bài ẩn danh bên dưới.</>,
+      if (openBoardPost?.status !== "published") return { tone: "alert", text: <>RFQ chung chưa lên bảng yêu cầu mua hàng, nhà cung cấp chưa giữ suất được. Hãy duyệt và đăng bài ẩn danh bên dưới.</>,
         action: <a href="#board" className="btn btn-primary btn-sm">Đến mục đăng bài <ArrowRight className="h-3.5 w-3.5" /></a> };
-      return { text: <>RFQ chung: <strong>{slotSummary.held}/{slotSummary.total}</strong> chỗ đang giữ, <strong>{slotSummary.quoted}</strong> báo giá đã gửi thẳng người mua. Vexim không duyệt hay công bố báo giá, chỉ gỡ nhà cung cấp vi phạm.{staffBuyerSide ? " RFQ do nhân viên nhập: thao tác thay người mua ở từng dòng nhà cung cấp." : ""}</> };
+      return { text: <>RFQ chung: <strong>{slotSummary.held}/{slotSummary.total}</strong> suất đang giữ, <strong>{slotSummary.quoted}</strong> báo giá đã gửi thẳng người mua. Vexim không duyệt hay công bố báo giá, chỉ gỡ nhà cung cấp vi phạm.{staffBuyerSide ? " RFQ do nhân viên nhập: thao tác thay người mua ở từng dòng nhà cung cấp." : ""}</> };
     }
     if (rfq.status === "lost") return { tone: "done", text: <>Đã đóng thất bại · lý do: <strong>{LOST_REASONS.find(([v]) => v === rfq.lost_reason)?.[1] ?? rfq.lost_reason ?? "—"}</strong>{rfq.closed_reason ? ` · ${rfq.closed_reason}` : ""}.</> };
 
@@ -864,10 +864,10 @@ function Field({ icon, label, wide, children }: { icon: React.ReactNode; label: 
 }
 
 const OPEN_NOTICES: Record<string, { ok: boolean; text: string }> = {
-  removed: { ok: true, text: "Đã gỡ nhà cung cấp, hoàn lượt và báo cho họ. Chỗ đã mở lại trên bảng." },
+  removed: { ok: true, text: "Đã gỡ nhà cung cấp, hoàn lượt và báo cho họ. Suất đã mở lại trên bảng." },
   shared: { ok: true, text: "Đã chia sẻ liên hệ người mua với nhà cung cấp này." },
   selected: { ok: true, text: "Đã chọn báo giá thay người mua. RFQ đã đóng, các nhà cung cấp khác được báo." },
-  rejected: { ok: true, text: "Đã đánh dấu không phù hợp. Chỗ mở lại cho nhà cung cấp khác." },
+  rejected: { ok: true, text: "Đã đánh dấu không phù hợp. Suất mở lại cho nhà cung cấp khác." },
   note_required: { ok: false, text: "Cần ghi chú: lý do gỡ, hoặc kênh người mua đã đồng ý (Zalo, điện thoại, email)." },
   changed: { ok: false, text: "Dữ liệu vừa thay đổi. Tải lại trang rồi thử lại." },
   not_allowed: { ok: false, text: "Thao tác này không còn dùng được cho dòng này." },
@@ -887,9 +887,9 @@ function OpenSlotRow({ rfq, match, name, canManage, staffBuyerSide }: {
   const hidden = <><input type="hidden" name="rfq_id" value={rfq.id} /><input type="hidden" name="match_id" value={match.id} /></>;
   return <div className="mt-1.5 space-y-1.5">
     <p className="text-[12px] text-ink-600">
-      {match.slot_claimed_at ? <>Giữ chỗ {fmtDate(match.slot_claimed_at)}</> : "Không giữ chỗ trên bảng"}
+      {match.slot_claimed_at ? <>Giữ suất {fmtDate(match.slot_claimed_at)}</> : "Không giữ suất trên bảng"}
       {match.slot_claimed_at && !match.slot_released_at && match.status === "sent_to_supplier" && match.response_due_at && <> · hạn báo giá {fmtDate(match.response_due_at)}</>}
-      {match.slot_released_at && <> · <span className="font-semibold text-ink-800">đã trả chỗ {fmtDate(match.slot_released_at)} ({SLOT_RELEASE_LABEL[match.slot_release_reason ?? ""] ?? "khác"})</span></>}
+      {match.slot_released_at && <> · <span className="font-semibold text-ink-800">đã trả suất {fmtDate(match.slot_released_at)} ({SLOT_RELEASE_LABEL[match.slot_release_reason ?? ""] ?? "khác"})</span></>}
       {match.slot_refunded_at && <> · đã hoàn lượt</>}
       {share && <> · <span className="text-emerald-700">đã chia sẻ liên hệ{share.by === "staff" ? ` (nhân viên, ${share.note ?? ""})` : " (người mua)"}</span></>}
     </p>
@@ -905,12 +905,12 @@ function OpenSlotRow({ rfq, match, name, canManage, staffBuyerSide }: {
           <div className="flex flex-wrap gap-1.5">
             {buyerActions.includes("share") && <ConfirmSubmitButton name="op" value="share" className="btn btn-soft btn-sm" message={`Chia sẻ liên hệ người mua với ${name}? Chỉ làm khi người mua đã đồng ý.`}>Chia sẻ liên hệ</ConfirmSubmitButton>}
             {buyerActions.includes("select") && <ConfirmSubmitButton name="op" value="select" className="btn btn-primary btn-sm" message={`Chọn báo giá của ${name} thay người mua? RFQ sẽ đóng, ${name} thấy liên hệ người mua, các nhà cung cấp khác được báo.`}>Chọn báo giá này</ConfirmSubmitButton>}
-            {buyerActions.includes("reject") && <ConfirmSubmitButton name="op" value="reject" className="btn btn-ghost btn-sm" message={`Đánh dấu báo giá của ${name} là không phù hợp? Chỗ mở lại, không hoàn lượt.`}>Không phù hợp</ConfirmSubmitButton>}
+            {buyerActions.includes("reject") && <ConfirmSubmitButton name="op" value="reject" className="btn btn-ghost btn-sm" message={`Đánh dấu báo giá của ${name} là không phù hợp? Suất mở lại, không hoàn lượt.`}>Không phù hợp</ConfirmSubmitButton>}
           </div>
         </form>}
         {canRemove && <form action={removeOpenSlotAction} className="space-y-2 border-t border-ink-100 pt-3 first:border-0 first:pt-0">
           {hidden}
-          <label className="block text-[12px] text-ink-600">Gỡ khi nhà cung cấp vi phạm quy định. Lượt được hoàn, chỗ mở lại cho bên khác.
+          <label className="block text-[12px] text-ink-600">Gỡ khi nhà cung cấp vi phạm quy định. Lượt được hoàn, suất mở lại cho bên khác.
             <input name="reason" required maxLength={500} placeholder="Lý do gỡ (chỉ lưu trong CRM)" className="input mt-1 w-full py-1.5 text-[13px]" />
           </label>
           <ConfirmSubmitButton className="text-[12px] font-semibold text-red-600 hover:underline" message={`Gỡ ${name} khỏi RFQ chung này? Nhà cung cấp nhận email báo đã gỡ.`}>Gỡ nhà cung cấp</ConfirmSubmitButton>
