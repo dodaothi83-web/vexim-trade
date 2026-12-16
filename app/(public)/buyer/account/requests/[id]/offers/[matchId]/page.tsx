@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Clock3, MessageCircle, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Clock3, FileText, MessageCircle, ShieldCheck } from "lucide-react";
 import { Breadcrumbs } from "@/components/ui";
 import { RfqReadTracker } from "@/components/rfq-read-tracker";
 import { RfqSupplierChatButton } from "@/components/rfq-supplier-chat-button";
@@ -16,6 +16,8 @@ import { contactSharedWith, isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
 import { openBuyerActions } from "@/lib/rfq/open-rules";
 import { buyerRfqChatHref } from "@/lib/rfq/chat-link";
 import { supplierChatAvailable } from "@/lib/chat/service";
+import { supplierFilesForOpenRfq } from "@/lib/rfq/quote-files";
+import { formatChatFileSize } from "@/lib/chat/attachments-core";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Supplier quote | Vexim Trade", robots: { index: false, follow: false } };
@@ -26,7 +28,7 @@ export default async function BuyerOfferPage({ params, searchParams }: {
 }) {
   const { id, matchId } = await params;
   const { done, error } = await searchParams;
-  const { store, rfq, match, supplier } = await buyerOfferAccess(id, matchId);
+  const { store, rfq, buyer, match, supplier } = await buyerOfferAccess(id, matchId);
   const locale = await getLocale();
   const copy = quotePortalCopy[locale];
   const sourcing = rfqChannel(rfq) === "sourcing";
@@ -42,6 +44,9 @@ export default async function BuyerOfferPage({ params, searchParams }: {
     : match.slot_release_reason === "rejected" ? copy.open.rejected
     : rfq.status === "won" ? copy.open.closedOther
     : ["lost", "spam"].includes(rfq.status) ? copy.open.closed : null;
+  // RFQ chung: tệp nhà cung cấp gửi kèm báo giá (hoặc trong Tin nhắn) hiện ngay dưới báo giá.
+  const files = open && quote && buyer?.email ? await supplierFilesForOpenRfq(store, { buyerEmail: buyer.email, supplierId: match.supplier_id, rfqId: rfq.id })
+    .catch((err) => { console.error("[buyer] quote files unavailable", err); return []; }) : [];
   const doneText = open && (done === "shared" || done === "selected" || done === "rejected") ? copy.open.done[done] : null;
   const chatHref = !sourcing && supplier && await supplierChatAvailable(store, supplier.id) ? buyerRfqChatHref(supplier.id, rfq.code) : null;
   const markRead = buyerRfqReadAction.bind(null, rfq.id, match.id);
@@ -80,6 +85,16 @@ export default async function BuyerOfferPage({ params, searchParams }: {
               <div><dt className="text-ink-500">{copy.validUntil}</dt><dd className="mt-1 font-semibold text-ink-900">{quote.quote_valid_until ? date(quote.quote_valid_until) : "—"}</dd></div>
             </dl>
             {quote.buyer_note && <div className="mt-5 rounded-xl border border-brand-100 bg-brand-50/60 p-4"><h3 className="text-[13px] font-bold text-brand-900">{copy.terms}</h3><p className="mt-1 whitespace-pre-wrap break-words text-[13.5px] leading-6 text-ink-800">{quote.buyer_note}</p></div>}
+            {files.length > 0 && <div data-testid="quote-files" className="mt-5 rounded-xl border border-ink-200 p-4">
+              <h3 className="text-[13px] font-bold text-ink-900">{copy.filesTitle}</h3>
+              <ul className="mt-2 space-y-1.5">{files.map((f) => <li key={f.id} className="flex min-w-0 items-center gap-2 text-[13px]">
+                <FileText className="h-4 w-4 shrink-0 text-ink-500" aria-hidden="true" />
+                {f.url ? <a href={f.url} target="_blank" rel="noopener noreferrer" className="min-w-0 truncate font-semibold text-brand-700 hover:underline">{f.name}</a>
+                  : <span className="min-w-0 truncate text-ink-500 line-through">{f.name}</span>}
+                <span className="shrink-0 text-[12px] text-ink-500">{formatChatFileSize(f.size, locale)}</span>
+              </li>)}</ul>
+              <p className="mt-2 text-[12px] text-ink-500">{copy.filesHint}</p>
+            </div>}
             <RfqReadTracker at={quote.published_at} markRead={markRead} />
             {!!older.length && <details className="group mt-5 rounded-xl border border-ink-200 px-4 py-3">
               <summary className="cursor-pointer text-[13px] font-semibold text-brand-700">{copy.pastVersions} ({older.length})</summary>

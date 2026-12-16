@@ -1,15 +1,16 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useCallback, useState } from "react";
 import { ChevronDown, Send } from "lucide-react";
 
 import { submitSupplierQuoteAction, type SupplierQuoteState } from "./quote-actions";
 import type { RfqsMessages } from "@/lib/i18n/portal/rfqs";
+import { QuoteFiles } from "./quote-files";
 
 const INITIAL: SupplierQuoteState = { error: null };
 
 /** One clear action: open the form, then send the quote. Validation and ownership stay on the server. */
-export function SupplierQuoteForm({ matchId, code, defaults, currencies, incoterms, editing, direct = false, openSlot = false, copy }: {
+export function SupplierQuoteForm({ matchId, code, defaults, currencies, incoterms, editing, direct = false, openSlot = false, locale = "vi", copy }: {
   matchId: string;
   code: string;
   defaults: { price: string; currency: string; unit: string; incoterm: string; leadTimeDays: string; validUntil: string; buyerNote?: string };
@@ -20,9 +21,12 @@ export function SupplierQuoteForm({ matchId, code, defaults, currencies, incoter
   direct?: boolean;
   /** RFQ chung theo chính sách mở: nhà cung cấp tự giữ chỗ, báo giá đến thẳng người mua. */
   openSlot?: boolean;
+  locale?: string;
   copy: RfqsMessages["quote"];
 }) {
   const [state, action, pending] = useActionState(submitSupplierQuoteAction, INITIAL);
+  const [filesBusy, setFilesBusy] = useState(false);
+  const onBusyChange = useCallback((busy: boolean) => setFilesBusy(busy), []);
   const v = state.values;
   const d = v ? { price: v.price, currency: v.currency, unit: v.unit, incoterm: v.incoterm, leadTimeDays: v.lead_time_days, validUntil: v.valid_until } : defaults;
   const field = "input mt-1.5";
@@ -67,10 +71,12 @@ export function SupplierQuoteForm({ matchId, code, defaults, currencies, incoter
           </label>
           <p className="mt-2 text-[12.5px] leading-5 text-ink-600">{copy.buyerNoteHint}</p>
         </div>
+        {openSlot && <QuoteFiles matchId={matchId} locale={locale} copy={copy.files} onBusyChange={onBusyChange} />}
         <label className={`${label} mt-4`}>{copy.note}
           <textarea name="note" rows={2} maxLength={1000} defaultValue={v?.note ?? ""} placeholder={direct ? copy.noteDirectPlaceholder : copy.notePlaceholder} className={`${field} font-normal`} />
         </label>
         {state.error && <p role="alert" className="mt-3 text-sm font-semibold text-rose-700">{state.error}</p>}
+        {filesBusy && <p role="status" className="mt-3 text-[13px] font-semibold text-ink-600">{copy.files.wait}</p>}
         <div className="mt-5 flex flex-col gap-3 border-t border-ink-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-[13px] leading-5 text-ink-600">{openSlot ? copy.privacyOpen : direct ? copy.privacyDirect : copy.privacy}</p>
           <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
@@ -80,7 +86,7 @@ export function SupplierQuoteForm({ matchId, code, defaults, currencies, incoter
                 {copy.decline}
               </button>
             )}
-            <button type="submit" name="intent" value="quote" disabled={pending} className="btn btn-primary min-h-11">
+            <button type="submit" name="intent" value="quote" disabled={pending || filesBusy} className="btn btn-primary min-h-11">
               {pending ? copy.pending : copy.submit}
             </button>
           </div>

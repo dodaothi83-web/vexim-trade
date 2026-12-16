@@ -303,6 +303,9 @@ const supplierQuoteAction = load('app/supplier/portal/rfqs/quote-actions.ts', {
   '@/lib/i18n/server': { getPortalMessages: async () => ({ m: { rfqs: { quote: { errors: {} } } } }) },
   '@/lib/rfq/portal-alerts': mailDown,
   // A quote must never trigger the decline notice.
+  '@/lib/rfq/buyer-contact': { isOpenPolicyRfq: () => false },
+  '@/lib/rfq/portal-core': { canSupplierChatAboutRfq: () => false },
+  '@/lib/chat/service': { postMessage: async () => { throw new Error('No quote files in this test'); } },
   '@/lib/rfq/direct-followup': { notifyBuyerDirectMatch: async () => { throw new Error('Quote is not a decline'); } },
 });
 staffMatches.d1.status = 'quoted'; staffMatches.d1.quote_price = 7;

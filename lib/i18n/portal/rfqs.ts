@@ -123,6 +123,14 @@ const en = {
     delivered: "Quote for {code} is visible in the buyer's account. Continue with the buyer in Messages.",
     publishPending: "Your quote for {code} was saved, but could not be published just now. The buyer does not see this revision yet. Please check the RFQ again or contact support.",
     declined: "Recorded that you will not quote {code}.",
+    files: {
+      title: "Attachments (optional)",
+      hint: "Price list, COA, specs or photos. Up to 5 files, 10 MB each. The buyer sees them under your quote and in Messages.",
+      add: "Attach files",
+      wait: "Wait until the files finish uploading.",
+      unavailable: "Files cannot be attached right now. You can still send the quote and add files in Messages.",
+      failed: "Your quote for {code} was sent, but the attachments were not. Send them again in Messages.",
+    },
     errors: {
       notFound: "This invitation is not available.",
       closed: "This request changed or closed. Refresh the page to view its latest status.",
@@ -321,6 +329,14 @@ const vi: RfqsMessages = {
     delivered: "Báo giá {code} đã hiện trong tài khoản người mua. Trao đổi tiếp với người mua qua Tin nhắn.",
     publishPending: "Đã lưu báo giá {code}, nhưng chưa công bố được. Người mua chưa thấy bản mới. Hãy kiểm tra lại RFQ hoặc liên hệ hỗ trợ.",
     declined: "Đã ghi nhận bạn không chào giá {code}.",
+    files: {
+      title: "Tệp đính kèm (không bắt buộc)",
+      hint: "Bảng giá, COA, quy cách hoặc ảnh. Tối đa 5 tệp, mỗi tệp 10 MB. Người mua thấy tệp dưới báo giá và trong Tin nhắn.",
+      add: "Đính kèm tệp",
+      wait: "Đợi tệp tải lên xong rồi gửi báo giá.",
+      unavailable: "Chưa đính kèm được tệp lúc này. Bạn vẫn gửi được báo giá và gửi tệp sau trong Tin nhắn.",
+      failed: "Đã gửi báo giá {code} nhưng chưa gửi được tệp đính kèm. Hãy gửi lại tệp trong Tin nhắn.",
+    },
     errors: {
       notFound: "Không tìm thấy lời mời này.",
       closed: "Yêu cầu đã thay đổi hoặc đã đóng. Tải lại trang để xem trạng thái mới nhất.",

@@ -24,7 +24,7 @@ export async function generateMetadata() {
 
 /** One place to read a buyer request and answer it; the same invitation is never shown twice. */
 export default async function SupplierRfqPage({ searchParams }: {
-  searchParams: Promise<{ range?: string; page?: string; report?: string; quote?: string; code?: string; q?: string; filter?: string }>;
+  searchParams: Promise<{ range?: string; page?: string; report?: string; quote?: string; code?: string; q?: string; filter?: string; files?: string }>;
 }) {
   const access = await supplierPortalAccess();
   if (!access) redirect("/login");
@@ -157,6 +157,10 @@ export default async function SupplierRfqPage({ searchParams }: {
     {(sp.quote === "sent" || sp.quote === "delivered" || sp.quote === "declined") && /^[A-Za-z0-9-]{1,40}$/.test(sp.code ?? "") &&
       <div role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-900">
         {fill(sp.quote === "sent" ? copy.quote.sent : sp.quote === "delivered" ? copy.quote.delivered : copy.quote.declined, { code: sp.code! })}
+      </div>}
+    {sp.files === "failed" && /^[A-Za-z0-9-]{1,40}$/.test(sp.code ?? "") &&
+      <div role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">
+        {fill(copy.quote.files.failed, { code: sp.code! })}
       </div>}
     {sp.quote === "publish_pending" && /^[A-Za-z0-9-]{1,40}$/.test(sp.code ?? "") &&
       <div role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">

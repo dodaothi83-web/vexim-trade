@@ -147,4 +147,19 @@ assert.match(action, /result\.intent === "quote" && result\.direct[\s\S]*publish
 assert.doesNotMatch(action, /presentShortlistToBuyer/);
 assert.match(read('app/supplier/portal/rfqs/quote-form.tsx'), /name="buyer_note"/);
 assert.match(read('app/supplier/portal/rfqs/quote-form.tsx'), /name="note"/);
+// Tệp kèm báo giá (RFQ chung): chỉ khi đang giữ suất, đúng cuộc riêng của RFQ và của chính NCC; lỗi tệp không mất báo giá.
+assert.match(action, /isOpenPolicyRfq\(rfq\) \|\| !canSupplierChatAboutRfq\(rfq, match\)/);
+assert.match(action, /conversation\.supplier_id !== access\.supplier\.id \|\| conversation\.rfq_id !== rfq\.id/);
+assert.match(action, /uploaderKey: `supplier:\$\{access\.supplier\.id\}`/);
+assert.match(action, /filesFailed = true/);
+const filesAction = read('app/supplier/portal/rfqs/[matchId]/actions.ts');
+assert.match(filesAction, /export async function prepareQuoteFilesAction[\s\S]*supplierOfferAccess[\s\S]*isOpenPolicyRfq\(access\.rfq\) \|\| !canSupplierChatAboutRfq/);
+assert.match(read('app/supplier/portal/rfqs/quote-form.tsx'), /\{openSlot && <QuoteFiles/);
+assert.match(read('app/supplier/portal/rfqs/quote-form.tsx'), /disabled=\{pending \|\| filesBusy\}/);
+const offer = read('app/(public)/buyer/account/requests/[id]/offers/[matchId]/page.tsx');
+assert.match(offer, /open && quote && buyer\?\.email \? await supplierFilesForOpenRfq/);
+const quoteFiles = read('lib/rfq/quote-files.ts');
+assert.match(quoteFiles, /conversation\.rfq_id !== input\.rfqId/);
+assert.match(quoteFiles, /m\.sender === "supplier"/);
+assert.match(quoteFiles, /attachmentsByMessage\(store, messages\.map\(\(m\) => m\.id\), "buyer"\)/);
 console.log('✅ Supplier quotes: scoped ownership, separate buyer/private notes, draft snapshots, revisions, CAS, consented direct publishing.');

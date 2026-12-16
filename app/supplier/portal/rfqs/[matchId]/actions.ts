@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { supplierOfferAccess } from "@/lib/rfq/portal-access";
 import { canSupplierChatAboutRfq } from "@/lib/rfq/portal-core";
 import { isOpenPolicyRfq, rfqBuyerContact } from "@/lib/rfq/buyer-contact";
-import { ChatError, startSupplierRfqConversation } from "@/lib/chat/service";
+import { ChatError, openBuyerRfqConversation, startSupplierRfqConversation } from "@/lib/chat/service";
 import { canRateRfqLead, cleanLeadRating, type LeadRatingError } from "@/lib/rfq/lead-rating";
 import { migrationHint } from "@/lib/db/migration-hints";
 import { canReadMediatedDesk, markMediatedRfqRead, sendMediatedRfqMessage, type MediatedError } from "@/lib/rfq/mediated";
@@ -94,4 +94,26 @@ export async function supplierLeadRatingAction(previous: LeadRatingFormState, fd
   revalidatePath(`/crm/rfqs/${access.rfq.id}`);
   revalidatePath(`/crm/buyers/${access.rfq.buyer_id}`);
   return { error: null, saved: true, seq: previous.seq + 1 };
+}
+
+/**
+ * Tệp kèm báo giá (RFQ chung đang giữ suất): tệp tải lên cuộc trò chuyện riêng của RFQ này, như tệp
+ * trong Tin nhắn. Gửi báo giá xong, tệp đi thành một tin của nhà cung cấp và hiện kèm báo giá ở
+ * tài khoản người mua. Chưa có cuộc thì tạo (không gửi tin nào).
+ */
+export async function prepareQuoteFilesAction(matchId: string): Promise<{ conversationId: string | null }> {
+  const access = await supplierOfferAccess(String(matchId ?? ""));
+  if (!isOpenPolicyRfq(access.rfq) || !canSupplierChatAboutRfq(access.rfq, access.match)) return { conversationId: null };
+  try {
+    const buyer = await access.store.getBuyer(access.rfq.buyer_id).catch(() => null);
+    const snapshot = (access.rfq.specs as Record<string, unknown> | null)?.buyer_contact as { email?: unknown } | undefined;
+    const buyerEmail = buyer?.email?.trim() || (typeof snapshot?.email === "string" ? snapshot.email.trim() : "");
+    if (!buyerEmail) return { conversationId: null };
+    const conversation = await openBuyerRfqConversation({ store: access.store, buyerEmail, supplierId: access.supplier.id, rfqId: access.rfq.id,
+      label: [access.rfq.code, access.rfq.product_text?.trim()].filter(Boolean).join(" · ").slice(0, 120) });
+    return { conversationId: conversation.id };
+  } catch (error) {
+    console.error("[rfq-quote-files] conversation not ready", error);
+    return { conversationId: null };
+  }
 }
