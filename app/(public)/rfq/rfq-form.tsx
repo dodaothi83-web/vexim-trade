@@ -702,8 +702,7 @@ export function RfqForm({
               </p>
             ) : (
               <div className="rounded-xl border border-ink-200 bg-ink-50 px-4 py-3 text-[13.5px] leading-relaxed text-ink-700">
-                <p>Describe what you need. Vexim reviews your request, then suppliers in your product category quote you directly.</p>
-                <p className="mt-2">Your company and contact details remain private until you choose to share them.</p>
+                <p>Describe what you need. Vexim reviews your request, then suppliers in your product category quote you directly. Your company and contact details remain private until you choose to share them.</p>
               </div>
             )}
 
