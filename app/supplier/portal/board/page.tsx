@@ -10,7 +10,7 @@ import { PageHeader } from "@/components/page-header";
 import { supplierPortalAccess } from "@/lib/supplier-portal/access";
 import { portalApproved, storefrontSuspended } from "@/lib/supplier-portal/onboarding";
 import { listOpenBoardPosts, followedCategories, type BoardFeedPost } from "@/lib/rfq/board-feed";
-import { boardDaysLeft, countryVi } from "@/lib/rfq/board";
+import { boardBuyerLabel, boardDaysLeft, countryVi } from "@/lib/rfq/board";
 import { boardBuyerSignals, type BoardBuyerSignals } from "@/lib/rfq/board-signals";
 import { getPortalMessages } from "@/lib/i18n/server";
 import { fill } from "@/lib/i18n/format";
@@ -212,10 +212,11 @@ function PostCard({ post, buyer, copy, locale, categoryName, sent, slot, quotaRe
 
   return <article id={`post-${post.id}`} className="scroll-mt-20 rounded-xl border border-ink-200 bg-white p-4 shadow-sm">
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-500">
-      <CountryFlag country={post.destination_country} />
+      {/* Công khai: cờ và nhãn theo nước của công ty người mua; ẩn danh giữ theo thị trường như bài đã duyệt. */}
+      <CountryFlag country={named ? named.country : post.destination_country} />
       {named ? <>
         <span data-testid="buyer-company" className="font-semibold text-ink-900">{named.company}</span>
-        <span aria-hidden>·</span><span>{post.buyer_label}</span>
+        <span aria-hidden>·</span><span data-testid="buyer-origin">{boardBuyerLabel(named.businessType, named.country)}</span>
         {named.website && <><span aria-hidden>·</span><a href={`https://${named.website}`} target="_blank" rel="nofollow noopener noreferrer"
           aria-label={`${copy.buyer.websiteAria}: ${named.website}`} className="font-medium text-brand-700 hover:underline">{named.website}</a></>}
       </> : <span className="font-semibold text-ink-800">{post.buyer_label}</span>}

@@ -66,7 +66,8 @@ export function namedBuyerProfile(rfq: Pick<Rfq, "specs" | "destination_country"
   if (!company) return null;
   return {
     company,
-    country: str(contact.country).slice(0, 80) || rfq.destination_country?.trim().slice(0, 80) || null,
+    // Nước của công ty người mua (không phải nơi giao hàng); thiếu thì không ghi nước.
+    country: str(contact.country).slice(0, 80) || null,
     website: websiteHost(str(contact.website)),
     businessType: str(contact.business_type).slice(0, 60) || null,
   };

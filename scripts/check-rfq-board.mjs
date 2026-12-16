@@ -210,7 +210,7 @@ console.log("✅ RFQ board: chỉ RFQ chung có đồng ý, bản nháp ẩn dan
   assert.match(flagComponent, /aria-hidden="true"/, "Cờ chỉ để trang trí");
   assert.doesNotMatch(flagComponent, /use client/, "Bảng cờ không vào gói trình duyệt");
   for (const file of ["components/public/home-buying-requests.tsx", "app/(public)/buying-requests/page.tsx", "app/supplier/portal/board/page.tsx"])
-    assert.match(read(file), /<CountryFlag country=\{post\.destination_country\}/, `${file} có cờ`);
+    assert.match(read(file), /<CountryFlag country=\{(?:named \? named\.country : )?post\.destination_country\}/, `${file} có cờ`);
 }
 
 // Số chỗ báo giá đổi màu theo mức: còn nhiều (navy), 1 đến 2 chỗ (đỏ), hết (xám); chữ đổi theo
@@ -240,6 +240,12 @@ console.log("✅ RFQ board: chỉ RFQ chung có đồng ý, bản nháp ẩn dan
   const named = display.namedBuyerProfile({ ...base, specs: { ...base.specs, board_display: "named", buyer_company_checked: checked } });
   assert.deepEqual({ ...named }, { company: "Acme Foods GmbH", country: "Germany", website: "acme.de", businessType: "Importer" });
   assert.doesNotMatch(JSON.stringify(named), /anna|1234567|Anna/, "Không bao giờ có email, điện thoại hay người liên hệ");
+  const abroad = display.namedBuyerProfile({ destination_country: "Germany", specs: { ...base.specs, buyer_contact: { ...contact, country: "Netherlands" }, board_display: "named", buyer_company_checked: checked } });
+  assert.equal(abroad.country, "Netherlands", "Công khai: nước của công ty người mua, không phải nơi giao hàng");
+  assert.equal(display.namedBuyerProfile({ destination_country: "Germany", specs: { ...base.specs, buyer_contact: { ...contact, country: "" }, board_display: "named", buyer_company_checked: checked } }).country, null, "Thiếu nước người mua thì không mượn nơi giao hàng");
+  assert.equal(board.boardBuyerLabel("Importer / Distributor", "Netherlands"), "Nhà nhập khẩu tại Hà Lan");
+  assert.match(read("app/supplier/portal/board/page.tsx"), /CountryFlag country=\{named \? named\.country : post\.destination_country\}/);
+  assert.match(read("app/supplier/portal/board/page.tsx"), /boardBuyerLabel\(named\.businessType, named\.country\)/);
   assert.equal(display.namedBuyerProfile({ ...base, specs: { ...base.specs, buyer_contact: { ...contact, company: " " }, board_display: "named", buyer_company_checked: checked } }), null);
   assert.equal(display.cleanVolumeNote("  200 to 500 MT / year "), "200 to 500 MT / year");
   assert.equal(display.cleanVolumeNote("call +84 912 345 678"), null, "Ghi chú khối lượng không mang số điện thoại");
