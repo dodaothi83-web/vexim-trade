@@ -254,3 +254,37 @@ console.log("✅ RFQ board: chỉ RFQ chung có đồng ý, bản nháp ẩn dan
   assert.match(read("app/(public)/buyer/account/requests/[id]/actions.ts"), /requireOwnedBuyerEnquiry[\s\S]*if \(!rfqBoardOptIn\(rfq\)\) redirect/);
 }
 console.log("RFQ board display checks passed.");
+
+// Tín hiệu người mua trên cổng NCC (PR2): tên chỉ khi đã kiểm tra; lịch sử tính từ dữ liệu thật; trang công khai không gọi.
+{
+  const display = load("lib/rfq/board-display.ts", {});
+  const signalsLib = load("lib/rfq/board-signals.ts", { "@/lib/rfq/board-display": display });
+  const contact = { company: "Acme Foods GmbH", email: "anna@acme.de", phone: "+49 30 1234567", website: "acme.de", business_type: "Importer", country: "Germany" };
+  const check = { by: "sale@vexim", at: "2026-12-16T00:00:00Z" };
+  const rfqs = {
+    r1: { id: "r1", buyer_id: "b1", destination_country: "Germany", specs: { board_opt_in: true, buyer_contact: contact, board_display: "named", buyer_company_checked: check, buyer_volume_note: "200 to 500 MT/year" } },
+    r2: { id: "r2", buyer_id: "b2", destination_country: "France", specs: { board_opt_in: true, buyer_contact: { ...contact, company: "Hidden SARL" }, board_display: "named" } },
+    old1: { id: "old1", buyer_id: "b1", closed_reason: "buyer_selected_quote", specs: {} },
+  };
+  const store = {
+    getRfq: async (id) => rfqs[id] ?? null,
+    listRfqBoardPosts: async () => [{ rfq_id: "r1", published_at: "2026-12-10" }, { rfq_id: "old1", published_at: "2026-11-01" }, { rfq_id: "r2", published_at: "2026-12-12" }],
+    listRfqs: async ({ buyerId }) => Object.values(rfqs).filter((r) => r.buyer_id === buyerId),
+  };
+  const out = await signalsLib.boardBuyerSignals(store, [{ id: "p1", rfq_id: "r1" }, { id: "p2", rfq_id: "r2" }]);
+  assert.equal(out.get("p1").named.company, "Acme Foods GmbH");
+  assert.equal(out.get("p1").checked, true);
+  assert.equal(out.get("p1").volume, "200 to 500 MT/year");
+  assert.deepEqual({ ...out.get("p1").history }, { posted: 2, selected: 1 });
+  assert.equal(out.get("p2").named, null, "Chưa kiểm tra công ty: vẫn ẩn danh");
+  assert.equal(out.get("p2").checked, false);
+  assert.equal(out.get("p2").history, null, "Một bài, chưa chọn báo giá: không hiện lịch sử");
+  assert.doesNotMatch(JSON.stringify([...out.values()]), /anna@|1234567|Hidden SARL/);
+  const portal = read("app/supplier/portal/board/page.tsx");
+  assert.match(portal, /boardBuyerSignals\(store, posts\)/, "Cổng NCC đọc tín hiệu người mua");
+  assert.match(portal, /named \? <>[\s\S]*named\.company/, "Thẻ hiện tên công ty khi được phép");
+  assert.match(portal, /rel="nofollow noopener noreferrer"/);
+  for (const file of ["app/(public)/buying-requests/page.tsx", "components/public/home-buying-requests.tsx", "lib/email/board.ts"].filter((f) => fs.existsSync(new URL(`../${f}`, import.meta.url))))
+    assert.doesNotMatch(read(file), /board-signals|boardBuyerSignals/, `${file} không hiện tên người mua`);
+}
+console.log("RFQ board buyer signals checks passed.");
