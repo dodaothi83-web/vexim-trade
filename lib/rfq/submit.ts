@@ -287,7 +287,7 @@ async function submitRfqChecked(input: SubmitRfqInput): Promise<SubmitRfqResult>
   // Never silently turn an invalid/disabled named RFQ into a Vexim sourcing job.
   // Only suppliers with an approved active portal may receive a NEW RFQ.
   if (raw.source_product_id && !publishedSource) {
-    return { ok: false, message: "This product is no longer available for a direct RFQ. Please start a new sourcing request." };
+    return { ok: false, message: "This product is no longer available for a direct RFQ. Please post a buying request instead." };
   }
   if (raw.preferred_supplier_ids?.length && preferredIds.length !== new Set(raw.preferred_supplier_ids).size) {
     return { ok: false, message: "A selected supplier is no longer available. Please review your selection." };
@@ -552,8 +552,8 @@ async function submitRfqChecked(input: SubmitRfqInput): Promise<SubmitRfqResult>
   let message = direct
     ? portalReleased === preferredIds.length ? "Your request is available to the selected supplier(s) in their portals."
       : "Your direct request is saved; portal delivery is pending an automatic retry."
-    : "Your sourcing request is saved in your account. Vexim will coordinate the quotes here.";
-  if (rfqStatus === "needs_review") message = "Your sourcing request is saved and under review in your account.";
+    : "Your buying request is saved in your account. After Vexim reviews it, suppliers can quote you directly.";
+  if (rfqStatus === "needs_review") message = "Your buying request is saved and under review in your account.";
   if (rfqStatus === "spam") message = "Your request has been received and is under review.";
 
   // 9) AI trích xuất trường còn thiếu — TUỲ CHỌN và KHÔNG CHẶN.

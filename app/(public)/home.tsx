@@ -278,7 +278,7 @@ export default async function HomeContent({
               href="/rfq"
               className="inline-flex items-center gap-1.5 rounded-lg border border-brand-200 bg-white px-4 py-2 text-xs font-bold text-brand-800 shadow-2xs transition hover:border-brand-400 hover:bg-brand-50"
             >
-              {isVi ? "Gửi yêu cầu tìm nguồn hàng riêng" : "Submit custom sourcing request"}{" "}
+              {isVi ? "Đăng yêu cầu mua hàng" : "Post a buying request"}{" "}
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>

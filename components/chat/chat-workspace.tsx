@@ -502,7 +502,7 @@ export function ChatWorkspace({ side, labels, locale, initialId = null, product 
           {side === "buyer" && thread.conversation.veximFollowingUp && labels.followUp && <div role="status" data-testid="chat-vexim-follow-up"
             className="mx-auto flex max-w-md items-start gap-2.5 rounded-xl border border-ink-200 bg-white px-3.5 py-3 text-[12.5px] leading-5 text-ink-700 shadow-sm">
             <VeximPlatformSupportIcon size={20} strokeWidth={2.4} className="mt-0.5 shrink-0 text-brand-700" />
-            <p>{labels.followUp}{labels.followUpAction && <> <Link href="/buyer/account?tab=vexim" className="font-semibold text-brand-700 underline underline-offset-2">{labels.followUpAction}</Link></>}</p>
+            <p>{labels.followUp}{labels.followUpAction && <> <Link href="/rfq" className="font-semibold text-brand-700 underline underline-offset-2">{labels.followUpAction}</Link></>}</p>
           </div>}
           <div ref={endRef} />
         </div>

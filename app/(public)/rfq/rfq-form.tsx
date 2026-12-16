@@ -440,7 +440,7 @@ export function RfqForm({
       if (res.statusPageUrl) {
         router.push(res.statusPageUrl);
       } else {
-        setHeldMsg("Your sourcing request is saved and under review. Check your account for updates.");
+        setHeldMsg("Your buying request is saved and under review. Check your account for updates.");
       }
     });
   }
@@ -692,18 +692,18 @@ export function RfqForm({
                 )}
 
                 <p className="mt-4 border-t border-ink-100 pt-3 text-[12.5px] leading-relaxed text-ink-600">
-                  This request goes straight to the selected supplier. Vexim does not review or manage your direct transaction. If it does not work out, send a new general RFQ to Vexim.
+                  This request goes straight to the selected supplier. Vexim does not review or manage your direct transaction. If it does not work out, post a buying request instead.
                 </p>
               </section>
             ) : initialSuppliers.length > 0 ? (
               <p className="rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-[13.5px] leading-relaxed text-ink-700">
                 You are requesting a quote from <strong className="text-ink-900">{initialSuppliers.map((s) => s.name).join(", ")}</strong>.
-                This request goes straight to the selected supplier(s). Vexim does not review or manage your direct transaction. If it does not work out, send a new general RFQ to Vexim.
+                This request goes straight to the selected supplier(s). Vexim does not review or manage your direct transaction. If it does not work out, post a buying request instead.
               </p>
             ) : (
               <div className="rounded-xl border border-ink-200 bg-ink-50 px-4 py-3 text-[13.5px] leading-relaxed text-ink-700">
-                <p>Not sure which supplier fits? Tell us what you need. Vexim will select verified suppliers that match your specs, quantity and market, and send you their quotes to compare.</p>
-                <p className="mt-2">Suppliers are matched on your requirements only. Paid listings never affect who we recommend.</p>
+                <p>Not sure which supplier fits? Describe what you need. After Vexim reviews your request, up to 8 suppliers in your category can quote you directly.</p>
+                <p className="mt-2">Your company and contact stay hidden until you choose to share them. Paid plans never move a supplier ahead.</p>
               </div>
             )}
 

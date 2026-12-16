@@ -17,8 +17,8 @@ import { publicMediaUrlAt } from "@/lib/media/public-url";
 import { pageTitle } from "@/lib/site";
 
 export const metadata = {
-  title: pageTitle("Request a quote"),
-  description: "Send a sourcing request and get matched with suitable Vietnamese suppliers.",
+  title: pageTitle("Post a buying request (RFQ)"),
+  description: "Get quotes directly from Vietnamese suppliers in your product category. Your details always stay private.",
   robots: { index: false, follow: true },
 };
 
@@ -94,14 +94,15 @@ export default async function RfqPage({
       <Breadcrumbs
         items={[
           { label: "Home", href: "/" },
-          { label: "Request a quote" },
+          { label: directRfq ? "Request a quote" : "Post a buying request" },
         ]}
       />
       <h1 className="mt-4 text-[34px] font-bold leading-tight tracking-tight text-ink-900 sm:text-[44px]">
-        Request a quote
+        {directRfq ? "Request a quote" : "Post a buying request"}
       </h1>
       <p className="mt-3 max-w-2xl text-[15.5px] leading-relaxed text-ink-700">
-        Tell us what you need: grade, volume, destination and timeline.
+        {directRfq ? "Tell the supplier what you need: grade, volume, destination and timeline."
+          : "Get quotes directly from suppliers in your product category. Your details always stay private."}
       </p>
       {/* Ba cam kết có thật: miễn phí, mốc xem xét của Vexim (chỉ RFQ chung), liên hệ không lộ. */}
       <ul aria-label="What to expect" className="mt-4 flex flex-wrap gap-2 text-[12.5px] font-medium text-ink-700">
@@ -120,7 +121,7 @@ export default async function RfqPage({
 
       {unavailableDirect ? <div role="alert" className="mt-8 rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm leading-6 text-amber-950">
         A selected supplier does not currently have an active RFQ portal. No request has been sent.
-        <Link href="/rfq" className="ml-2 font-semibold underline">Start a new general sourcing RFQ with Vexim</Link>.
+        <Link href="/rfq" className="ml-2 font-semibold underline">Post a buying request instead</Link>.
       </div> : <>
       {productChoices.length > 0 && <section aria-labelledby="rfq-product-choice" className="mt-8 rounded-xl border border-ink-200 bg-white p-5">
         <h2 id="rfq-product-choice" className="text-[16px] font-bold text-ink-900">Which product are you asking about?</h2>

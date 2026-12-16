@@ -366,7 +366,7 @@ export default async function HowItWorksPage({
             href="/rfq"
             className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/15"
           >
-            {isVi ? "Gửi yêu cầu báo giá" : "Request a quote"}
+            {isVi ? "Đăng yêu cầu mua hàng" : "Post a buying request"}
           </Link>
         </div>
       </div>

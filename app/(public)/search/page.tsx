@@ -567,11 +567,11 @@ function SearchResults({ results, state, params, categoryFacets, selected }: {
             <PackageSearch className="mx-auto h-10 w-10 text-ink-300" aria-hidden="true" />
             <h2 className="mt-4 break-words text-lg font-bold text-ink-900">{isVi ? "Không tìm thấy kết quả" : "No matching results"}</h2>
             <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-600">
-              {isVi ? "Hãy thử từ khóa ngắn hơn, chọn danh mục khác hoặc gửi yêu cầu tìm nguồn hàng." : "Try fewer words, choose another category, or send us your sourcing requirements."}
+              {isVi ? "Hãy thử từ khóa ngắn hơn, chọn danh mục khác hoặc đăng yêu cầu mua hàng." : "Try fewer words, choose another category, or post a buying request."}
             </p>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
               <Link href={localHref("/rfq", state.lang)} className="btn btn-primary inline-flex items-center gap-1.5">
-                {isVi ? "Gửi yêu cầu báo giá" : "Request a quote"}<ArrowRight className="h-4 w-4" aria-hidden="true" />
+                {isVi ? "Đăng yêu cầu mua hàng" : "Post a buying request"}<ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link href={localHref("/#categories", state.lang)} className="btn inline-flex items-center gap-1.5 border border-ink-200 bg-white">
                 {isVi ? "Xem danh mục" : "Browse categories"}

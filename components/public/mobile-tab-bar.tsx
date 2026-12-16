@@ -18,9 +18,9 @@ import { cx } from "@/components/ui";
 export const MOBILE_TAB_BAR_HEIGHT = "3.75rem";
 
 const COPY = {
-  en: { nav: "Main menu", home: "Home", products: "Products", sourcing: "Sourcing", messages: "Messages", account: "Account",
+  en: { nav: "Main menu", home: "Home", products: "Products", sourcing: "Get quotes", messages: "Messages", account: "Account",
     supplierMessages: "Supplier messages", support: "Chat with Vexim", unread: "unread" },
-  vi: { nav: "Menu chính", home: "Trang chủ", products: "Sản phẩm", sourcing: "Tìm nguồn", messages: "Tin nhắn", account: "Tài khoản",
+  vi: { nav: "Menu chính", home: "Trang chủ", products: "Sản phẩm", sourcing: "Báo giá", messages: "Tin nhắn", account: "Tài khoản",
     supplierMessages: "Tin nhắn nhà cung cấp", support: "Chat với Vexim", unread: "chưa đọc" },
 };
 
