@@ -167,7 +167,7 @@ assert.ok(step2.includes('Port, purchase frequency, samples.'), 'Tóm tắt chi 
 assert.ok(step3.includes('Website, business type. Helps'), 'Form gửi thẳng NCC: chi tiết bước 3 không có ghi chú cho Vexim');
 
 /* Trạng thái 2: vào từ menu */
-for (const needle of ['What do you need?', 'What you need', '0/6 required', 'Not sure which supplier fits?', 'Category, grade, packing.', 'Website, business type, notes for Vexim.']) {
+for (const needle of ['What do you need?', 'What you need', '0/6 required', 'Describe what you need.', 'Category, grade, packing.', 'Website, business type, notes for Vexim.']) {
   assert.ok(menuOnly.includes(needle), `Trạng thái menu phải render "${needle}"`);
 }
 for (const absent of ['You are asking about', 'Your requirements', 'Supplier holds:', 'Supplier MOQ:']) {
