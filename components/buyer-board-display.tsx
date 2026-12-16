@@ -5,7 +5,7 @@ const COPY = {
   en: {
     title: "How your post appears on the buying requests board",
     anonymous: ["Anonymous", "Suppliers see your business type and country only."],
-    named: ["Company name", "Signed-in suppliers see your company name, country, website and business type once Vexim checks your company."],
+    named: ["Public", "Signed-in suppliers see your company name, country, website and business type once Vexim checks your company."],
     pending: "Vexim has not checked your company yet, so the post still shows as anonymous.",
     warning: "Suppliers may find your website and contact you directly. Email and phone are never shown.",
     save: "Save",
@@ -14,7 +14,7 @@ const COPY = {
   vi: {
     title: "Cách bài của bạn hiện trên bảng yêu cầu mua hàng",
     anonymous: ["Ẩn danh", "Nhà cung cấp chỉ thấy loại hình và quốc gia của bạn."],
-    named: ["Hiện tên công ty", "Nhà cung cấp đã đăng nhập thấy tên công ty, quốc gia, website và loại hình sau khi Vexim kiểm tra công ty."],
+    named: ["Công khai", "Nhà cung cấp đã đăng nhập thấy tên công ty, quốc gia, website và loại hình sau khi Vexim kiểm tra công ty."],
     pending: "Vexim chưa kiểm tra công ty của bạn nên bài vẫn hiện ẩn danh.",
     warning: "Nhà cung cấp có thể tìm website và liên hệ trực tiếp với bạn. Email và điện thoại không bao giờ hiện.",
     save: "Lưu",
