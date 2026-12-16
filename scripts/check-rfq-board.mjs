@@ -187,7 +187,8 @@ console.log("✅ RFQ board: chỉ RFQ chung có đồng ý, bản nháp ẩn dan
   assert.match(home, /HOME_BOARD_MIN_POSTS = 3/, "Dưới 3 bài thì ẩn khu");
   assert.match(read("app/(public)/home.tsx"), /<HomeBuyingRequests lang=\{lang\}/);
   const actions = read("app/crm/rfqs/[id]/board-actions.ts");
-  assert.equal((actions.match(/revalidateHomeShell\(\)/g) ?? []).length, 2, "Đăng và đóng bài làm mới trang chủ");
+  assert.equal((actions.match(/revalidatePublicBoard\(\)/g) ?? []).length, 2, "Đăng và đóng bài làm mới bảng công khai");
+  assert.match(read("lib/public/revalidate-board.ts"), /revalidateHomeShell\(\)/, "Làm mới bảng công khai cũng làm mới trang chủ");
 }
 
 // Cờ quốc gia: SVG tự lưu (không emoji, không tải ngoài), tên tiếng Anh ngắn, không đoán cờ

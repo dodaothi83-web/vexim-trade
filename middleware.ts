@@ -28,6 +28,9 @@
  *    giữ nguyên — sang bản dựng sẵn /products/category-render/<lang>/<slug>. Người có cookie phiên
  *    hợp lệ giữ bản động (xem trước danh mục nháp). Xem lib/public/category-route.ts.
  *
+ *  - Bảng /buying-requests (không ?cat=): viết lại sang bản dựng sẵn /buying-requests/render/<lang>.
+ *    Xem lib/public/board-route.ts.
+ *
  * Không can thiệp vào API hay static assets.
  */
 import { NextResponse } from "next/server";
@@ -37,6 +40,7 @@ import { verifySessionTokenEdge } from "@/lib/auth/session-token-edge";
 import { homeRenderPath, publicHomeUrlFor } from "@/lib/public/home-route";
 import { publicProductUrlFor, staffProductViewPath } from "@/lib/public/product-route";
 import { categoryRenderTarget, publicCategoryUrlFor } from "@/lib/public/category-route";
+import { boardRenderTarget, publicBoardUrlFor } from "@/lib/public/board-route";
 
 // Edge runtime (mặc định của middleware.ts): chạy ở điểm CDN gần người dùng. Trước đây
 // file này đặt runtime = "nodejs" chỉ để xác minh cookie bằng node:crypto — middleware Node
@@ -132,6 +136,21 @@ export function middleware(req: NextRequest): NextResponse | Promise<NextRespons
   // Route nội bộ của trang danh mục dựng sẵn: không để lộ thành URL thứ hai (trùng nội dung).
   const publicCategory = publicCategoryUrlFor(pathname);
   if (publicCategory) return NextResponse.redirect(new URL(publicCategory, req.url), 308);
+
+  // Route nội bộ của bảng yêu cầu mua hàng dựng sẵn: không để lộ thành URL thứ hai.
+  const publicBoard = publicBoardUrlFor(pathname);
+  if (publicBoard) return NextResponse.redirect(new URL(publicBoard, req.url), 308);
+
+  // Bảng yêu cầu mua hàng không lọc: mọi người nhận bản dựng sẵn (trang không đọc phiên nên không cần xác minh cookie).
+  const boardTarget = req.method === "GET" || req.method === "HEAD"
+    ? boardRenderTarget(pathname, req.nextUrl.searchParams) : null;
+  if (boardTarget) {
+    const target = req.nextUrl.clone();
+    target.pathname = boardTarget;
+    // Ngôn ngữ đã nằm trong đường dẫn; bỏ query (utm_*, gclid…) để mọi lượt xem dùng chung một bản cache.
+    target.search = "";
+    return finish(req, target);
+  }
 
   // Trang danh mục: khách nhận bản dựng sẵn; người có phiên hợp lệ giữ bản động.
   const categoryTarget = req.method === "GET" || req.method === "HEAD"

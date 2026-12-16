@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { getSession, guard } from "@/lib/auth/session";
 import { getStore } from "@/lib/db";
+import { revalidatePublicBoard } from "@/lib/public/revalidate-board";
 import { rejectOpenRfqQuote, removeOpenRfqSlot, selectOpenRfqQuote, shareOpenRfqContact } from "@/lib/rfq/open-buyer";
 import { staffEnteredOpenRfq } from "@/lib/rfq/open-rules";
 import { assertStaffMayProcessRfq } from "@/lib/rfq/staff-access";
@@ -24,6 +25,7 @@ function finish(rfqId: string, notice: string): never {
   revalidatePath("/crm/rfqs");
   revalidatePath("/supplier/portal/rfqs");
   revalidatePath("/supplier/portal/board");
+  revalidatePublicBoard();
   redirect(`/crm/rfqs/${encodeURIComponent(rfqId)}?open=${notice}#suppliers`);
 }
 

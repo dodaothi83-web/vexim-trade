@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 
 import { getSession, guard } from "@/lib/auth/session";
 import { getStore } from "@/lib/db";
-import { revalidateHomeShell } from "@/lib/public/revalidate-home";
+import { revalidatePublicBoard } from "@/lib/public/revalidate-board";
 import { assertStaffMayProcessRfq } from "@/lib/rfq/staff-access";
 import { BOARD_POST_DAYS, boardTextLeaks, rfqBoardEligible, rfqBuyerIdentity } from "@/lib/rfq/board";
 import { boardDisplayChoice, boardDisplaySpec, buyerCompanyCheck, parseBoardDisplay } from "@/lib/rfq/board-display";
@@ -39,8 +39,7 @@ export async function saveBoardPostAction(fd: FormData) {
       action: intent === "close" ? "board_post_closed" : "board_post_rejected", before: { status: existing?.status ?? null } });
     revalidatePath(`/crm/rfqs/${rfqId}`);
     revalidatePath("/supplier/portal/board");
-    revalidatePath("/buying-requests");
-    revalidateHomeShell();
+    revalidatePublicBoard();
     back(intent === "close" ? "closed" : "rejected");
   }
 
@@ -85,7 +84,7 @@ export async function saveBoardPostAction(fd: FormData) {
     before: { status: existing?.status ?? null }, after: { status: publish ? "published" : existing?.status ?? "draft" } });
   revalidatePath(`/crm/rfqs/${rfqId}`);
   revalidatePath("/supplier/portal/board");
-  if (publish) { revalidatePath("/buying-requests"); revalidateHomeShell(); }
+  if (publish) revalidatePublicBoard();
   back(publish ? (alreadyLive ? "updated" : "published") : "saved");
 }
 

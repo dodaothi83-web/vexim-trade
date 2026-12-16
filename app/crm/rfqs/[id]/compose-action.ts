@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getStore } from "@/lib/db";
+import { revalidatePublicBoard } from "@/lib/public/revalidate-board";
 import { getSession, guard } from "@/lib/auth/session";
 import { notifyBuyerRfqStatus } from "@/lib/rfq/buyer-notify";
 import { notifySelectedSupplier, recordSupplierSelection } from "@/lib/rfq/outreach";
@@ -95,6 +96,8 @@ export async function markLostAction(fd: FormData): Promise<void> {
   const notified = await notifyBuyerRfqStatus(rfq, "lost");
   revalidatePath("/crm/rfqs");
   revalidatePath(`/crm/rfqs/${rfqId}`);
+  // Bài trên bảng công khai tự ẩn khi RFQ mất.
+  if (before.status !== "lost") revalidatePublicBoard();
   if (!notified.sent && notified.reason !== "already_sent" && notified.reason !== "pending") {
     throw new Error("Đã lưu trạng thái lost nhưng chưa gửi được thông báo cho người mua. Hãy thử lại.");
   }

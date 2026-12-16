@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cache } from "react";
 import { ArrowRight, Clock, Lock, Users } from "lucide-react";
 
 import { Breadcrumbs } from "@/components/ui";
@@ -9,9 +10,12 @@ import { boardDaysLeft, countryVi } from "@/lib/rfq/board";
 import { countryShortEn } from "@/lib/public/country";
 import { CountryFlag } from "@/components/public/country-flag";
 import { SlotStatus } from "@/components/public/slot-status";
+import { isPrebuiltBoardRender } from "@/lib/public/board-render-mode";
 import type { Category } from "@/lib/types";
 
-export const dynamic = "force-dynamic";
+// Không còn "force-dynamic": lượt xem không lọc được middleware viết lại sang bản dựng sẵn
+// app/(public)/buying-requests/render/[lang] (lib/public/board-route.ts). Trang này vẫn render động
+// khi có ?cat= vì đọc searchParams.
 
 type Lang = "en" | "vi";
 type Params = { lang?: string; cat?: string };
@@ -22,14 +26,24 @@ type Params = { lang?: string; cat?: string };
  * Mô tả, giá mục tiêu, chứng nhận và phần Vexim làm rõ chỉ có trong cổng nhà cung cấp.
  * Không bao giờ đọc liên hệ người mua; thứ tự chỉ theo ngày đăng.
  */
-async function loadBoard() {
+// cache(): metadata và trang dùng chung một lần đọc CSDL trong cùng request.
+const loadBoard = cache(async () => {
   const store = getStore();
+  // Bản dựng sẵn ném lỗi thay vì lưu trang "chưa tải được" vào cache: Next.js giữ bản cũ còn tốt.
+  const prebuilt = isPrebuiltBoardRender();
   const [posts, categories] = await Promise.all([
-    listOpenBoardPosts(store).catch((error) => { console.error("[buying-requests] feed unavailable", error); return null; }),
-    store.listCategories({ publishedOnly: true }).catch(() => [] as Category[]),
+    listOpenBoardPosts(store).catch((error) => {
+      console.error("[buying-requests] feed unavailable", error);
+      if (prebuilt) throw error;
+      return null;
+    }),
+    store.listCategories({ publishedOnly: true }).catch((error) => {
+      if (prebuilt) throw error;
+      return [] as Category[];
+    }),
   ]);
   return { posts, categories };
-}
+});
 
 export async function generateMetadata({ searchParams }: { searchParams?: Promise<Params> }): Promise<Metadata> {
   const sp = searchParams ? await searchParams : undefined;

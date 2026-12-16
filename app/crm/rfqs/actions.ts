@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 
 import { getStore } from "@/lib/db";
+import { revalidatePublicBoard } from "@/lib/public/revalidate-board";
 import { guard, getSession } from "@/lib/auth/session";
 import type { RfqStatus } from "@/lib/types";
 import { MANUAL_RFQ_STATUSES } from "@/lib/rfq/workflow";
@@ -45,5 +46,7 @@ export async function updateRfqStatusFormAction(fd: FormData) {
   }
   revalidatePath("/crm/rfqs");
   revalidatePath(`/crm/rfqs/${id}`);
+  // RFQ chốt/mất/spam thì bài trên bảng tự ẩn.
+  if (previousStatus !== status) revalidatePublicBoard();
   redirect(`/crm/rfqs/${id}`);
 }
