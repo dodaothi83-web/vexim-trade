@@ -205,15 +205,15 @@ async function sendDigest(audience: Audience, to: string[], entries: Entry[]): P
 
 /** Trần mỗi lượt quét, để một lần chạy không gửi ồ ạt. */
 export const UNANSWERED_MAX_PER_RUN = 40;
-/** Nơi người mua gửi yêu cầu tìm nguồn chung cho Vexim. */
-const SOURCING_URL = `${SITE_URL}/buyer/account?tab=vexim`;
+/** Form đăng yêu cầu mua hàng: nhà cung cấp cùng ngành báo giá trực tiếp. */
+const SOURCING_URL = `${SITE_URL}/rfq`;
 
 export interface UnansweredRunResult { escalated: number; buyerEmails: number; failed: number }
 
 /**
  * Nhà cung cấp không trả lời người mua sau 48 giờ (thường là không còn vào tài khoản):
  *  1. Người mua nhận một thư nói rõ chưa có trả lời, Vexim đang liên hệ nhà cung cấp, và có thể
- *     gửi yêu cầu tìm nguồn chung nếu cần gấp. Không tự chuyển tin sang nhà cung cấp khác.
+ *     đăng yêu cầu mua hàng nếu cần gấp. Không tự chuyển tin sang nhà cung cấp khác.
  *  2. Đội Vexim nhận một thư gộp; việc cũng hiện ở "Việc cần làm" cho tới khi nhà cung cấp
  *     trả lời hoặc nhân viên ghi đã liên hệ.
  * Mỗi tin của người mua chỉ chuyển một lần (nhận việc bằng cập nhật có điều kiện). Thư cho
@@ -261,8 +261,8 @@ async function sendUnansweredBuyerNotice(to: string, items: { chat: ChatConversa
   const entries: Entry[] = items.map((i) => ({ from: i.supplier, product: i.chat.product_name, preview: null, kind: "first",
     href: `${SITE_URL}/buyer/account/messages?c=${encodeURIComponent(i.chat.id)}` }));
   const next = "Our team is now contacting the supplier for you. Your message stays in the conversation and you will get an email as soon as they reply.";
-  const alt = "Need an answer sooner? Send a sourcing request and Vexim will look for matching suppliers. We will not pass your message to another supplier without asking you.";
-  const html = `<p>${escapeHtml(intro)}</p>${rows(entries, "Open conversation")}<p>${escapeHtml(next)}</p><p>${escapeHtml(alt)}</p>${button(SOURCING_URL, "Send a sourcing request")}
+  const alt = "Need an answer sooner? Post a buying request and suppliers in your category can quote you directly. We will not pass your message to another supplier without asking you.";
+  const html = `<p>${escapeHtml(intro)}</p>${rows(entries, "Open conversation")}<p>${escapeHtml(next)}</p><p>${escapeHtml(alt)}</p>${button(SOURCING_URL, "Post a buying request")}
     <p style="color:${brandColors.muted};font-size:12.5px;">Please do not reply to this email. Your email address stays private.</p>`;
   const res = await transport({ to: [to], from: FROM_ADDRESS, subject, html: wrapPlainEmail({ title: escapeHtml(subject), body: html }),
     text: `${intro}\n\n${textRows(entries)}\n\n${next}\n\n${alt}\n${SOURCING_URL}\n\nPlease do not reply to this email.` });

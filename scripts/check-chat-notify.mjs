@@ -171,7 +171,7 @@ const [toBuyer, toStaff] = sent.slice(mark);
 assert.equal(sent.length - mark, 2, 'Một thư cho người mua, một thư gộp cho đội Vexim');
 assert.deepEqual([...toBuyer.to], ['buyer@acme.de']);
 assert.match(toBuyer.subject, /No reply yet from 2 suppliers/);
-assert.match(toBuyer.html, /\/buyer\/account\/messages\?c=q1/); assert.match(toBuyer.html, /\/buyer\/account\?tab=vexim/);
+assert.match(toBuyer.html, /\/buyer\/account\/messages\?c=q1/); assert.match(toBuyer.html, /\/rfq"/);
 assert.match(toBuyer.html, /will not pass your message to another supplier without asking/);
 assert.doesNotMatch(toBuyer.html + toBuyer.text, /owner@mekong|contact@mekong|veximtrade\.com\/crm/i, 'Người mua không thấy liên hệ nhà cung cấp hay đường dẫn nội bộ');
 assert.deepEqual([...toStaff.to], ['hello@veximtrade.com']);

@@ -18,8 +18,8 @@ import { MobileTabBar, hasContextualActionBar } from "@/components/public/mobile
 const UNREAD_POLL_MS = 30_000;
 
 const COPY = {
-  en: { rail: "Quick actions", open: "Open quick actions", close: "Close quick actions", messages: "Messages", sourcing: "Sourcing request", support: "Chat with Vexim", unread: "unread" },
-  vi: { rail: "Lối tắt", open: "Mở lối tắt", close: "Đóng lối tắt", messages: "Tin nhắn", sourcing: "Yêu cầu tìm nguồn", support: "Chat với Vexim", unread: "chưa đọc" },
+  en: { rail: "Quick actions", open: "Open quick actions", close: "Close quick actions", messages: "Messages", sourcing: "Get quotes", support: "Chat with Vexim", unread: "unread" },
+  vi: { rail: "Lối tắt", open: "Mở lối tắt", close: "Đóng lối tắt", messages: "Tin nhắn", sourcing: "Nhận báo giá", support: "Chat với Vexim", unread: "chưa đọc" },
 };
 
 /**

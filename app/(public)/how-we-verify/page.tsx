@@ -122,14 +122,14 @@ export default function HowWeVerifyPage() {
           Ready to source from reviewed suppliers?
         </p>
         <h2 className="mt-2 text-[24px] font-bold leading-snug sm:text-[28px]">
-          Send a sourcing request and track updates in your account.
+          Post a buying request and get quotes in your account.
         </h2>
         <div className="mt-5 flex flex-wrap gap-3">
           <Link
             href="/rfq"
             className="inline-flex items-center gap-2 rounded-md bg-white px-5 py-2.5 text-[14px] font-semibold text-ink-900 hover:bg-ink-100"
           >
-            Request a quote <ArrowRight className="h-4 w-4" />
+            Post a buying request <ArrowRight className="h-4 w-4" />
           </Link>
           <Link
             href="/"

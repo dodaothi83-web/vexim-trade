@@ -65,7 +65,7 @@ function assertSignIn(html, lang, label) {
 
 let html = renderToStaticMarkup(React.createElement(PublicHeaderControls));
 assertSignIn(html, 'en', 'Sign in');
-assert.match(html, /<a[^>]*href="\/rfq"[^>]*aria-label="Sourcing request"/);
+assert.match(html, /<a[^>]*href="\/rfq"[^>]*aria-label="Get quotes"/);
 assert.equal((html.match(/href="\/rfq"/g) ?? []).length, 1, "Only the Sourcing button links to the RFQ form");
 assert.match(html, /Language switcher \/ Chuyển đổi ngôn ngữ/);
 assert.match(html, /href="\/for-suppliers"/);
@@ -73,15 +73,15 @@ assert.match(html, /href="\/for-suppliers"/);
 params = new URLSearchParams('lang=vi');
 html = renderToStaticMarkup(React.createElement(PublicHeaderControls));
 assertSignIn(html, 'vi', 'Đăng nhập');
-assert.match(html, /<a[^>]*href="\/rfq"[^>]*aria-label="Yêu cầu tìm nguồn"/);
+assert.match(html, /<a[^>]*href="\/rfq"[^>]*aria-label="Nhận báo giá"/);
 assert.match(html, /href="\/\?lang=vi#categories"/);
-assert.match(html, /Tìm nguồn/);
+assert.match(html, />Nhận báo giá</);
 
 // The Suspense fallback must remain usable while search parameters are loading.
 suspend = true;
 html = renderToStaticMarkup(React.createElement(PublicHeaderControls));
 assertSignIn(html, 'en', 'Sign in');
-assert.match(html, /<a[^>]*href="\/rfq"[^>]*aria-label="Sourcing request"/);
+assert.match(html, /<a[^>]*href="\/rfq"[^>]*aria-label="Get quotes"/);
 assert.equal((html.match(/href="\/rfq"/g) ?? []).length, 1, "Only the Sourcing button links to the RFQ form");
 suspend = false;
 

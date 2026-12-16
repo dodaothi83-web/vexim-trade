@@ -142,7 +142,7 @@ for (const needle of [
   '$6.90–7.10/kg',
   'updated 2 Nov 2026',
   'This request goes straight to the selected supplier.',
-  'If it does not work out, send a new general RFQ to Vexim.',
+  'If it does not work out, post a buying request instead.',
   '1/6 required',
 ]) {
   assert.ok(withCard.includes(needle), `Thẻ sản phẩm phải render "${needle}"`);
