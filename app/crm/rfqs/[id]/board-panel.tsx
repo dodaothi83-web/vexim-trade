@@ -72,13 +72,13 @@ export async function RfqBoardPanel({ rfq, store, categories, canManage, notice 
     <div className="mt-4 rounded-lg border border-ink-200 bg-ink-50/60 p-3 text-[12.5px] text-ink-700">
       <h3 className="text-[13px] font-semibold text-ink-900">Người mua trên bảng</h3>
       <p className="mt-1">
-        Người mua chọn: <strong className="font-semibold text-ink-900">{display === "named" ? "Hiện tên công ty" : "Ẩn danh"}</strong>
+        Người mua chọn: <strong className="font-semibold text-ink-900">{display === "named" ? "Công khai" : "Ẩn danh"}</strong>
         {display === "named" && <> · {String(contact?.company ?? "") || "chưa có tên công ty"}{contact?.website ? ` · ${String(contact.website)}` : ""}</>}
       </p>
       {volume && <p className="mt-1">Khối lượng người mua nhập: {volume}</p>}
       <p className="mt-1 text-ink-600">
         {display === "named"
-          ? "Tên công ty chỉ hiện cho nhà cung cấp đã đăng nhập, sau khi đánh dấu đã kiểm tra. Trang công khai và email vẫn ẩn danh."
+          ? "Tên công ty chỉ hiện cho nhà cung cấp đã đăng nhập, sau khi đánh dấu đã kiểm tra. Trang /buying-requests, trang chủ và email vẫn ẩn danh."
           : "Bài hiện ẩn danh. Dấu đã kiểm tra hiện cho nhà cung cấp là “Vexim đã kiểm tra người mua”."}
       </p>
       {canManage ? (
@@ -88,7 +88,7 @@ export async function RfqBoardPanel({ rfq, store, categories, canManage, notice 
             <label className="flex items-center gap-2">Cách hiện
               <select name="board_display" defaultValue={display} className="input min-h-9 py-1 text-[12.5px]">
                 <option value="anonymous">Ẩn danh</option>
-                <option value="named">Hiện tên công ty (người mua đã đồng ý)</option>
+                <option value="named">Công khai (người mua đã đồng ý)</option>
               </select>
             </label>
           )}

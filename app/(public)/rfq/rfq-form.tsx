@@ -531,7 +531,7 @@ export function RfqForm({
         ...row("Website", data.website),
         ...row("Business type", data.business_type),
         ...row("Notes for Vexim", !directForm && data.message.trim()),
-        ...row("Board post", !directForm && data.board_opt_in && (data.board_display === "named" ? "Company name, after Vexim checks your company" : "Anonymous")),
+        ...row("Board post", !directForm && data.board_opt_in && (data.board_display === "named" ? "Public, after Vexim checks your company" : "Anonymous")),
         ...row("Typical volume", !directForm && data.board_opt_in && data.buyer_volume_note.trim()),
       ],
     },
@@ -1123,7 +1123,7 @@ export function RfqForm({
                   <legend className="sr-only">How your post appears</legend>
                   {([
                     ["anonymous", "Anonymous (recommended)", "Suppliers see your business type and country only."],
-                    ["named", "Show my company name", "Signed-in suppliers see your company name, country, website and business type once Vexim checks your company."],
+                    ["named", "Public", "Signed-in suppliers see your company name, country, website and business type once Vexim checks your company."],
                   ] as const).map(([value, title, hint]) => (
                     <label key={value} className="flex items-start gap-2 text-[12.5px] leading-relaxed text-ink-700">
                       <input type="radio" name="rfq-board_display" value={value} className="mt-0.5 h-4 w-4 shrink-0 border-ink-300 text-brand-600 focus:ring-brand-500"

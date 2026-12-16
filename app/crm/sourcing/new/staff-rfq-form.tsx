@@ -112,10 +112,10 @@ export function StaffRfqForm({ categories }: { categories: Array<{ slug: string;
         <span>Đăng lên bảng yêu cầu mua hàng. Nhà cung cấp chỉ giữ suất báo giá qua bảng, không đăng thì chưa ai báo giá được. Bài nháp vẫn qua bước duyệt đăng trong trang RFQ.</span>
       </label>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Cách hiện trên bảng" hint="Chỉ chọn hiện tên khi người mua đã đồng ý. Tên chỉ hiện sau khi đánh dấu đã kiểm tra công ty trong trang RFQ.">
+        <Field label="Cách hiện trên bảng" hint="Công khai: nhà cung cấp đã đăng nhập thấy tên công ty và website, sau khi đánh dấu đã kiểm tra công ty. Chỉ chọn khi người mua đồng ý.">
           <select name="board_display" defaultValue="anonymous" className="input mt-1 w-full">
             <option value="anonymous">Ẩn danh</option>
-            <option value="named">Hiện tên công ty</option>
+            <option value="named">Công khai</option>
           </select>
         </Field>
         <Field label="Khối lượng tham khảo" hint="Hiện cho nhà cung cấp, ví dụ 200 đến 500 MT/năm.">
