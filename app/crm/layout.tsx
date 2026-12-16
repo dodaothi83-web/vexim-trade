@@ -1,7 +1,6 @@
 import { supportHasUnread } from "@/lib/chat/support-core";
 import { countPaidPlansExpiring } from "@/lib/supplier-portal/plan-expiry-server";
-import { sourcingStore } from "@/lib/sourcing/store";
-import { rfqChannel, UNCLAIMED_RFQ_STATUSES } from "@/lib/rfq/channel";
+import { countOpenRfqsAwaitingReview } from "@/lib/rfq/review-queue";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 
@@ -99,15 +98,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const waitingSupplierSignups = canSuppliers && !badgeScope
     ? await countOrZero("tài khoản chưa nộp hồ sơ", () => store.countSupplierLoginsWithoutProfile()) : 0;
 
-  // RFQ chung (không chọn nhà cung cấp) cần Vexim ghép nên đếm ở Tìm nguồn, không ở RFQ.
-  const pendingRouting = hasPermission(session.role, "rfq.view")
-    ? await store.listPendingRfqRouting().catch((error) => { console.error("[crm] đếm việc chờ yêu cầu người mua lỗi", error); return null; })
-    : [];
-  const sourcingRfqs = pendingRouting?.filter((r) => rfqChannel(r) === "sourcing" && UNCLAIMED_RFQ_STATUSES.includes(r.status)).length ?? 0;
-  const pendingSourcing = hasPermission(session.role, "rfq.view") && pendingRouting ? await (async () => {
-    try { return (await sourcingStore().countNewSourcingRequests()) + sourcingRfqs; }
-    catch (error) { console.error("[crm] sourcing count unavailable", error); return null; }
-  })() : hasPermission(session.role, "rfq.view") ? null : 0;
+  // RFQ chung chờ Vexim duyệt đăng lên bảng: việc duy nhất của Vexim trong luồng RFQ.
+  const pendingSourcing = hasPermission(session.role, "rfq.view")
+    ? await countOpenRfqsAwaitingReview(store).catch((error) => { console.error("[crm] đếm RFQ chung chờ duyệt lỗi", error); return null; })
+    : 0;
   // RFQ trực tiếp chỉ để xem, câu hỏi cũ chỉ là lịch sử: không tạo việc CRM.
 
   // Người mua nhắn Vexim mà nhân viên chưa đọc. Lỗi đếm không được làm hỏng CRM.
@@ -134,7 +128,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     { href: "/crm/suppliers?plan=upgrade", label: "Nhà cung cấp xin nâng gói", count: pendingPlanUpgrades },
     { href: "/crm/service-requests", label: "Yêu cầu dịch vụ mới", count: pendingServiceRequests },
     { href: "/crm/suppliers?plan=expiring", label: "Gói trả phí hết hạn trong 30 ngày", count: expiringPlans },
-    { href: "/crm/sourcing", label: "Yêu cầu tìm nguồn chờ tiếp nhận", count: pendingSourcing ?? 0 },
+    { href: "/crm/sourcing", label: "RFQ chung chờ duyệt đăng", count: pendingSourcing ?? 0 },
     { href: "/crm/support", label: "Người mua đang chờ trả lời chat", count: pendingSupport },
     { href: "/crm/suppliers", label: "Nhà cung cấp chờ xác nhận quyền cổng", count: pendingSuppliers },
     { href: "/crm/settings/users", label: "Tài khoản nhà cung cấp đã đăng ký, chờ họ nộp hồ sơ", count: waitingSupplierSignups },

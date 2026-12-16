@@ -40,7 +40,6 @@ const dashboard = load('../lib/supplier-portal/dashboard.ts', {
   '@/lib/rfq/buyer-contact': contact, '@/lib/rfq/slots': slots,
   '@/lib/rfq/channel': channel,
   '@/lib/rfq/shipping': rfqShippingModule,
-  '@/lib/rfq/mediated': { deskHasNewReply: (thread, side) => !!thread && !!(side === 'staff' ? thread.last_party_message_at : thread.last_staff_message_at) },
   '@/lib/rfq/portal-core': core,
   '@/lib/public/display-name': displayName,
   '@/lib/i18n/format': loadFormat(),
@@ -101,21 +100,12 @@ assert.equal(dashboard.buildSupplierDashboard({ ...input, invites: [withoutNamed
   'Product-addressed RFQ with missing supplier ID cannot reveal contact');
 assert.equal(base.tasks.length, 1);
 assert.equal(base.tasks[0].directToBuyer, true);
-const sourced = dashboard.buildSupplierRfqBoard({ ...input, invites: [{ ...match, rfq: { ...match.rfq, sourcing_request_id: 'req-1' } }] });
-assert.equal(sourced.tasks[0].directToBuyer, false, 'Linked sourcing RFQ must not promise direct buyer delivery');
 const submitted = { ...match, status: 'quoted', quote_price: 6.35 };
-for (const [language, directPending, sourcingPending, revisionPending] of [
-  ['en', 'Quote saved · publication pending', 'Awaiting publication', 'Revision awaiting publication'],
-  ['vi', 'Đã lưu · chờ công bố', 'Chờ công bố', 'Bản điều chỉnh chờ công bố'],
-]) {
+for (const [language, directPending] of [['en', 'Quote saved · not sent yet'], ['vi', 'Đã lưu · chưa gửi được']]) {
   const board = (invite) => dashboard.buildSupplierRfqBoard({ ...input, language, invites: [invite] }).invites[0];
-  assert.equal(board(submitted).status, directPending, 'Direct quote may have been saved while automatic publication awaits retry');
-  assert.equal(board({ ...submitted, rfq: { ...submitted.rfq, sourcing_request_id: 'req-1' } }).status, sourcingPending,
-    'Submitted sourcing price is not buyer-visible until Vexim publishes it');
-  assert.equal(board({ ...submitted, sent_to_buyer_at: '2026-10-17T10:00:00Z',
-    rfq: { ...submitted.rfq, sourcing_request_id: 'req-1' } }).status, revisionPending,
-    'A pending revision does not replace the last published quote');
+  assert.equal(board(submitted).status, directPending, 'Direct quote may have been saved while automatic delivery awaits retry');
 }
+assert.doesNotMatch(fs.readFileSync(new URL('../lib/i18n/portal/rfqs.ts', import.meta.url), 'utf8'), /công bố|publication/, 'Không còn bước Vexim công bố báo giá');
 const closedRfq = dashboard.buildSupplierRfqBoard({ ...input, invites: [{ ...match, rfq: { ...match.rfq, status: 'won' } }] });
 assert.equal(closedRfq.tasks.length, 0, 'A closed RFQ is history, not an impossible action');
 assert.equal(base.report.sent, 1, 'Period based on sent timestamp, not buyer creation');
@@ -296,14 +286,13 @@ assert.match(productPage, /product_id=\$\{encodeURIComponent\(card\.id\)\}/);
 {
   const real = Date.now();
   const iso = (h) => new Date(real + h * 3600_000).toISOString();
-  const openSpec = contact.buyerContactConsentSpec(consent.buyer_contact, '2026-12-16T00:00:00Z', 'rfq_form', 'open');
+  const openSpec = contact.buyerContactConsentSpec(consent.buyer_contact, '2026-12-16T00:00:00Z', 'rfq_form', true);
   const openRfq = { ...match.rfq, ...openSpec, source_product_id: null, preferred_supplier_ids: [] };
   const held = { ...match, rfq_id: 'r-open', rfq: openRfq, slot_claimed_at: iso(-1), response_due_at: iso(47), slot_released_at: null };
   const view = (invite, language = 'vi') => dashboard.buildSupplierRfqBoard({ ...input, language, invites: [invite] }).invites[0];
   const active = view(held);
   assert.equal(active.canQuote, true, 'Đang giữ chỗ thì báo giá được');
   assert.equal(active.directToBuyer, true, 'Báo giá đến thẳng người mua');
-  assert.equal(active.viaVexim, false);
   assert.equal(active.buyerContact, null, 'Chưa chia sẻ thì không lộ liên hệ');
   assert.equal(active.openSlot.quoteDue, true);
   assert.equal(active.status, 'Đang giữ suất · chờ báo giá');
@@ -313,7 +302,7 @@ assert.match(productPage, /product_id=\$\{encodeURIComponent\(card\.id\)\}/);
   assert.equal(expired.status, 'Hết hạn giữ suất');
   assert.equal(view({ ...held, status: 'no_response', slot_released_at: iso(-1), slot_release_reason: 'expired' }).canQuote, false);
   const removed = view({ ...held, status: 'declined', slot_released_at: iso(-1), slot_release_reason: 'removed' });
-  assert.equal(removed.status, 'Vexim đã gỡ suất');
+  assert.notEqual(removed.status, 'Vexim đã gỡ suất', 'Vexim không gỡ suất nữa');
   const quoted = view({ ...held, status: 'quoted', quote_price: 6.1, response_due_at: iso(-5) });
   assert.equal(quoted.canQuote, true, 'Đã báo giá thì vẫn điều chỉnh được sau 48 giờ');
   const shared = { ...held, rfq: { ...openRfq, buyer_contact_shares: [{ supplier_id: 's-a', at: iso(-1), by: 'buyer' }] } };

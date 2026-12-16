@@ -21,7 +21,7 @@ const contact = load("lib/rfq/buyer-contact.ts", {});
 const shipping = load("lib/rfq/shipping.ts", {});
 const countries = load("lib/countries.ts", {});
 const publicCountry = load("lib/public/country.ts", { "@/lib/countries": countries });
-const board = load("lib/rfq/board.ts", { "@/lib/rfq/channel": channel, "@/lib/buyer/request-summary": summary, "@/lib/countries": countries, "@/lib/public/country": publicCountry });
+const board = load("lib/rfq/board.ts", { "@/lib/rfq/channel": channel, "@/lib/rfq/buyer-contact": contact, "@/lib/buyer/request-summary": summary, "@/lib/countries": countries, "@/lib/public/country": publicCountry });
 const rfqLib = { generateAccessToken: () => "tok", rfqDayKey: () => "20261215", generateRfqCode: (n, d) => `RFQ-${d}-${String(n).padStart(5, "0")}` };
 const intake = load("lib/rfq/staff-intake.ts", {});
 const boardDisplay = load("lib/rfq/board-display.ts", {});
@@ -47,7 +47,7 @@ const base = {
   product_text: "Cashew kernels W320 for Hamburg Foods GmbH snack line", category_slug: "cashew", grade: "W320", packaging: "Vacuum 2x10kg",
   certifications: "HACCP", quantity: "18", unit: "MT", frequency: "Monthly", destination_country: "Germany", destination_port: "Hamburg",
   incoterm: "CIF", shipment_month: "2027-03", shipping_method: "sea_fcl", target_price: "6.5", target_price_currency: "USD", target_price_unit: "kg",
-  notes: "Gặp ở Gulfood", channel: "trade_fair", intake_note: "Gulfood 2027", board_opt_in: true, send_ack: false,
+  notes: "Gặp ở Gulfood", channel: "trade_fair", intake_note: "Gulfood 2027", send_ack: false,
 };
 const actor = { id: "u-staff", email: "staff@vexim.test" };
 
@@ -68,7 +68,7 @@ assert.equal(result.ok, true);
 const rfq = result.rfq;
 assert.equal(rfq.code, "RFQ-20261215-00004", "Mã tiếp theo trong ngày");
 assert.equal(rfq.source_page, "/rfq", "Cùng nguồn với RFQ người mua tự gửi");
-assert.equal(channel.rfqChannel(rfq), "sourcing", "Luồng tìm nguồn qua Vexim");
+assert.equal(channel.rfqChannel(rfq), "sourcing", "RFQ chung, lên bảng sau khi duyệt");
 assert.deepEqual([...rfq.preferred_supplier_ids], []);
 assert.equal(rfq.status, "new", "SLA áp dụng như RFQ mới");
 assert.equal(rfq.assigned_to, "u-staff", "Người nhập chủ trì");
@@ -80,19 +80,21 @@ assert.equal(result.buyer.email, "anna@hamburgfoods.de");
 assert.equal(result.buyer.source, "crm_staff");
 assert.equal(store.state.audit[0].action, "staff_create");
 
-// Liên hệ: Vexim mời được NCC, nhưng không bao giờ chia sẻ liên hệ
-assert.equal(contact.sourcingInviteConsent(rfq, "s-1"), true, "Mời được nhà cung cấp");
-assert.equal(contact.authorizedBuyerContact(rfq.specs, "s-1"), null, "Không có quyền chia sẻ liên hệ");
+// Liên hệ: RFQ chung theo chính sách mở. Vexim không mời NCC và không chia sẻ liên hệ thay người mua.
+assert.equal(rfq.specs.buyer_contact_policy_version, contact.RFQ_OPEN_POLICY_VERSION);
+assert.equal(rfq.specs.buyer_contact_consent_source, "staff_entry");
+assert.equal(contact.sourcingInviteConsent, undefined, "Không còn mời nhà cung cấp");
+assert.equal(contact.authorizedBuyerContact(rfq.specs, "s-1"), null, "Chưa được người mua chia sẻ");
 assert.equal(contact.rfqBuyerContact(rfq, "s-1"), null, "NCC không nhận liên hệ người mua");
-assert.equal(contact.sourcingInviteConsent({ specs: { ...rfq.specs, buyer_contact_policy_version: contact.RFQ_CONTACT_POLICY_VERSION } }, "s-1"), false,
-  "staff_entry không bao giờ đi với chính sách chia sẻ liên hệ");
+assert.equal(contact.addContactShare(rfq, { supplier_id: "s-1", at: "2026-12-15T00:00:00Z", by: "staff", note: "Người mua đồng ý qua điện thoại" }).ok, false,
+  "Nhân viên không chia sẻ liên hệ thay người mua, kể cả khi ghi chú kênh");
 assert.throws(() => contact.buyerContactConsentSpec({ company: "X", email: "x@y.z" }, "2026-12-15T00:00:00Z", "staff_entry", false));
 
-// Bảng yêu cầu: đủ điều kiện khi nhân viên bật; bản nháp không có tên công ty / người liên hệ
+// Bảng yêu cầu: mọi RFQ chung đủ điều kiện; bản nháp không có tên công ty / người liên hệ
 assert.equal(board.rfqBoardEligible(rfq), true);
 const draft = board.draftBoardPost(rfq, "cashew");
 assert.doesNotMatch(JSON.stringify(draft), /Hamburg Foods|Anna|staff_intake|Gulfood|trade_fair|staff@vexim/, "Bản nháp ẩn danh, không có nguồn nội bộ");
-assert.equal(board.rfqBoardEligible({ ...rfq, specs: { ...rfq.specs, board_opt_in: undefined } }), false, "Không bật thì không đăng");
+assert.doesNotMatch(read("lib/rfq/staff-create.ts"), /board_opt_in/, "Không còn ô chọn đăng bảng");
 
 // Người mua đã có trong CRM: giữ nguyên hồ sơ
 const existing = { id: "b-old", email: "anna@hamburgfoods.de", company: "Old name", source: "rfq_form" };

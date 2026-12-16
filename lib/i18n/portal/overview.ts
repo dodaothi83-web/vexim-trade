@@ -91,7 +91,7 @@ const en = {
     views: "Your profile and products had {count} views in the last 7 days.",
     viewsLink: "See traffic",
   },
-  footer: "Direct RFQs show buyer contact only for a selected, invited supplier. General sourcing RFQs do not share buyer contact.",
+  footer: "Direct RFQs show buyer contact to the supplier the buyer chose. Open RFQs show it only when the buyer shares it with you.",
   levelChip: { approved: "Verified", pending: "In review", off: "Not verified" },
   pendingRefresh: "The status refreshes on its own while this page stays open.",
   verificationPanel: {
@@ -200,7 +200,7 @@ const vi: OverviewMessages = {
     views: "Hồ sơ và sản phẩm của bạn có {count} lượt xem trong 7 ngày qua.",
     viewsLink: "Xem lượt truy cập",
   },
-  footer: "RFQ đích danh hiện liên hệ người mua cho nhà cung cấp được chọn và đã mời. RFQ tìm nguồn không chia sẻ liên hệ.",
+  footer: "RFQ đích danh hiện liên hệ người mua cho nhà cung cấp được chọn. RFQ chung chỉ hiện liên hệ khi người mua chia sẻ.",
   levelChip: { approved: "Đã xác thực", pending: "Đang kiểm tra", off: "Chưa xác thực" },
   pendingRefresh: "Trạng thái tự cập nhật khi trang đang mở.",
   verificationPanel: {

@@ -1,4 +1,4 @@
-import type { Certificate, RfqMediatedThread, Supplier, SupplierNoticeRead, SupplierProduct, SupplierRfqInvitation, SupplierSubmission, SupplierVerificationRequest, Verification } from "@/lib/types";
+import type { Certificate, Supplier, SupplierNoticeRead, SupplierProduct, SupplierRfqInvitation, SupplierSubmission, SupplierVerificationRequest, Verification } from "@/lib/types";
 import { withoutDirectContacts } from "@/lib/public/product-selection";
 import { publicProductTitle } from "@/lib/public/display-name";
 import type { Locale } from "@/lib/i18n/config";
@@ -8,9 +8,8 @@ import { noticesMessages } from "@/lib/i18n/portal/notices";
 import { formatCertificateDate } from "@/lib/certificate-supplier-copy";
 import { supplierRejectionMessage } from "@/lib/certificate-rejection";
 import { rfqsMessages } from "@/lib/i18n/portal/rfqs";
-import { isOpenPolicyRfq, rfqBuyerContact, sourcingInviteConsent, type RfqBuyerContact } from "@/lib/rfq/buyer-contact";
+import { isOpenPolicyRfq, rfqBuyerContact, type RfqBuyerContact } from "@/lib/rfq/buyer-contact";
 import { holdsSlot } from "@/lib/rfq/slots";
-import { deskHasNewReply } from "@/lib/rfq/mediated";
 import { rfqChannel } from "@/lib/rfq/channel";
 import { shippingMethodLabel, targetPriceText } from "@/lib/rfq/shipping";
 
@@ -63,18 +62,15 @@ export interface PortalInvite {
   buyerContact: RfqBuyerContact | null;
   /** Quotes can be revised; pending sourcing revisions do not overwrite the published snapshot. */
   canQuote: boolean;
-  /** Same channel as the quote action: direct RFQs publish automatically; sourcing waits for Vexim. */
+  /** Same channel as the quote action: direct RFQs and open RFQ slots publish straight to the buyer. */
   directToBuyer: boolean;
-  /** Distinguish channel from contact consent: an older direct RFQ may lack consent. */
-  viaVexim: boolean;
   /** A direct RFQ without the buyer's contact consent: visible, but it cannot be answered. */
   blocked: boolean;
   /**
    * RFQ chung theo chính sách mở (nhà cung cấp tự giữ chỗ): hạn 48 giờ, chỗ còn hiệu lực không,
-   * lý do mất chỗ. Null với RFQ trực tiếp và RFQ chung kiểu cũ.
+   * lý do mất chỗ. Null với RFQ trực tiếp.
    */
   openSlot: { dueAt: string | null; active: boolean; quoteDue: boolean; released: string | null } | null;
-  newBuyerMessage: boolean;
   publishedAt: string | null;
   /** Giá trị điền sẵn cho form báo giá (bản nháp hiện tại hoặc yêu cầu). */
   quoteDefaults: { price: string; currency: string; unit: string; incoterm: string; leadTimeDays: string; validUntil: string; buyerNote?: string };
@@ -150,12 +146,12 @@ function projectInvites(relevant: SupplierRfqInvitation[], products: SupplierPro
       .filter((part, index, all): part is string => !!part && all.findIndex((other) => other?.toLowerCase() === part.toLowerCase()) === index)
       .join(" · ");
     const direct = rfqChannel({ source_page: rfq.source_page, source_product_id: rfq.source_product_id,
-      preferred_supplier_ids: rfq.preferred_supplier_ids ?? [], specs: { sourcing_request_id: rfq.sourcing_request_id } }) === "direct";
+      preferred_supplier_ids: rfq.preferred_supplier_ids ?? [], specs: {} }) === "direct";
     const openPolicy = !direct && isOpenPolicyRfq({ specs: rfq as Record<string, unknown> });
-    // Chính sách mở: liên hệ chỉ có khi người mua (hoặc nhân viên thay người mua) đã chia sẻ với đúng nhà cung cấp này.
+    // RFQ chung: liên hệ chỉ có khi chính người mua đã chia sẻ với đúng nhà cung cấp này.
     const directContact = direct || openPolicy ? rfqBuyerContact({ specs: rfq as Record<string, unknown>,
       source_product_id: rfq.source_product_id, preferred_supplier_ids: rfq.preferred_supplier_ids }, supplierId) : null;
-    const authorized = direct ? !!directContact : sourcingInviteConsent({ specs: rfq as Record<string, unknown> }, supplierId);
+    const authorized = direct ? !!directContact : openPolicy;
     const open = !["won", "lost", "spam"].includes(rfq.status ?? "");
     const slotActive = openPolicy && !!m.slot_claimed_at && holdsSlot(m, now);
     const openSlot = openPolicy ? {
@@ -169,16 +165,12 @@ function projectInvites(relevant: SupplierRfqInvitation[], products: SupplierPro
     const description = text(rfq.product_text, 4_000) || fallback.title;
     return {
       matchId: m.id, code: rfq.code, title, matchStatus: m.status,
-      // Quoted is a saved draft until an immutable version is published. Direct
-      // quotes auto-publish; Vexim must publish sourcing quotes or revisions.
+      // Quoted is a saved draft until an immutable version is published; direct and open quotes auto-publish.
       status: blocked ? copyStatus.blocked
-        : openSlot?.released === "removed" ? copyStatus.slotRemoved
         : openSlot?.released === "expired" ? copyStatus.slotExpired
         : openSlot?.quoteDue ? copyStatus.slotHeld
         : m.status === "quoted" && m.quote_price != null
-        ? direct || openPolicy ? copyStatus.directPending
-          : m.sent_to_buyer_at ? rfqsMessages[language].status.revisionAwaitingVexim
-            : rfqsMessages[language].status.awaitingVexim
+        ? copyStatus.directPending
         : statusLabel(m.status, language),
       sentAt: m.sent_to_supplier_at!,
       dueAt: m.response_due_at ?? null,
@@ -209,12 +201,9 @@ function projectInvites(relevant: SupplierRfqInvitation[], products: SupplierPro
         (!openPolicy || slotActive),
       blocked,
       openSlot,
-      // RFQ trực tiếp: tin của người mua nằm ở Tin nhắn (huy hiệu riêng). Chỉ còn mạch Vexim của RFQ tìm nguồn.
-      newBuyerMessage: false,
       publishedAt: m.sent_to_buyer_at ?? null,
       // Chính sách mở: báo giá đến thẳng người mua dù liên hệ chưa được chia sẻ.
       directToBuyer: (direct && !!directContact) || slotActive,
-      viaVexim: !direct && !openPolicy,
       quoteDefaults: {
         price: m.quote_price != null ? String(m.quote_price) : "",
         currency: m.quote_currency || "USD",
@@ -265,12 +254,10 @@ export function buildSupplierReport(input: { supplierId: string; invites: Suppli
 export type SupplierRfqBoard = ReturnType<typeof buildSupplierRfqBoard>;
 
 /** Toàn bộ dữ liệu cho trang RFQ: danh sách, việc cần trả lời và báo cáo. */
-export function buildSupplierRfqBoard(input: { supplierId: string; invites: SupplierRfqInvitation[]; products: SupplierProduct[]; days: 7 | 30 | 90; now?: Date; language?: Locale; mediatedThreads?: RfqMediatedThread[] }) {
+export function buildSupplierRfqBoard(input: { supplierId: string; invites: SupplierRfqInvitation[]; products: SupplierProduct[]; days: 7 | 30 | 90; now?: Date; language?: Locale }) {
   const language = input.language ?? "vi";
   const relevant = relevantInvites(input.supplierId, input.invites);
-  const desks = new Map((input.mediatedThreads ?? []).filter((t) => t.audience === "supplier").map((t) => [t.id, t]));
-  const invites = projectInvites(relevant, input.products, input.supplierId, language).map((item) =>
-    !item.viaVexim ? item : { ...item, newBuyerMessage: deskHasNewReply(desks.get(item.matchId), "party") });
+  const invites = projectInvites(relevant, input.products, input.supplierId, language);
   return {
     invites,
     tasks: buildSupplierTasks(invites, relevant),

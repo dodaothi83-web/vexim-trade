@@ -73,7 +73,7 @@ export default async function HowItWorksPage({
         {
           icon: Lock,
           title: "Liên hệ theo đúng luồng",
-          desc: "RFQ đích danh: nhà cung cấp được chọn, đã mời mới thấy liên hệ bạn đồng ý chia sẻ. Tìm nguồn: Vexim giữ liên hệ.",
+          desc: "RFQ đích danh: chỉ nhà cung cấp bạn chọn thấy liên hệ. RFQ chung: nhà cung cấp chỉ thấy khi bạn chia sẻ.",
         },
         {
           icon: Handshake,
@@ -90,7 +90,7 @@ export default async function HowItWorksPage({
         {
           icon: Lock,
           title: "Contact stays in the right channel",
-          desc: "Only selected, invited direct suppliers see consented contact details. For sourcing, Vexim keeps your contact private.",
+          desc: "Direct RFQs: only the supplier you choose sees your contact. Open RFQs: suppliers see it only if you share it.",
         },
         {
           icon: Handshake,
@@ -241,8 +241,8 @@ export default async function HowItWorksPage({
                         : "Request a quote from a supplier you choose: "}
                     </span>
                     {isVi
-                      ? "Chỉ nhà cung cấp bạn chọn nhận RFQ. Không phù hợp? Hãy gửi yêu cầu tìm nguồn MỚI cho Vexim."
-                      : "Only your chosen supplier receives this RFQ. If it does not work out, create a NEW sourcing RFQ for Vexim."}
+                      ? "Chỉ nhà cung cấp bạn chọn nhận RFQ. Không phù hợp? Hãy đăng RFQ chung mới."
+                      : "Only your chosen supplier receives this RFQ. If it does not work out, post a new open RFQ."}
                   </li>
                   <li className="rounded-lg bg-slate-50 px-3.5 py-2.5">
                     <span className="font-semibold text-ink-900">
@@ -251,8 +251,8 @@ export default async function HowItWorksPage({
                         : "Send an open quote request: "}
                     </span>
                     {isVi
-                      ? "Vexim chọn và mời nhà cung cấp qua cổng. Bạn xem từng báo giá trong tài khoản và chỉ trao đổi với Vexim."
-                      : "Vexim invites suitable suppliers through their portals and presents each quote in your account. Discuss sourcing with Vexim."}
+                      ? "Vexim duyệt rồi đăng lên bảng yêu cầu mua hàng. Tối đa 8 nhà cung cấp báo giá thẳng cho bạn; bạn tự chọn."
+                      : "Vexim reviews and posts it on the buying requests board. Up to 8 suppliers quote you directly, and you choose."}
                   </li>
                   <li className="rounded-lg bg-slate-50 px-3.5 py-2.5">
                     <span className="font-semibold text-ink-900">
@@ -294,8 +294,8 @@ export default async function HowItWorksPage({
                 </div>
                 <p className="mt-2 text-sm leading-relaxed text-ink-700">
                   {isVi
-                    ? "RFQ đích danh: bạn trao đổi với nhà cung cấp. Tìm nguồn: bạn trao đổi với Vexim về báo giá. Hai bên tự ký và thanh toán."
-                    : "For direct RFQs, discuss quotes with the supplier. For sourcing, discuss the quotes with Vexim. Contract and pay your supplier directly."}
+                    ? "Bạn trao đổi trực tiếp với nhà cung cấp, tự chọn báo giá và tự quyết chia sẻ liên hệ. Hai bên tự ký và thanh toán."
+                    : "Talk to suppliers directly, choose a quote and decide when to share your contact. Contract and pay your supplier directly."}
                 </p>
               </div>
             </div>

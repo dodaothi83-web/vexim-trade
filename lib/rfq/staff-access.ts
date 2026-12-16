@@ -8,7 +8,7 @@ export async function assertStaffMayProcessRfq(store: DataStore, rfqId: string) 
   const rfq = await store.getRfq(rfqId);
   if (!rfq) throw new Error("RFQ không tồn tại.");
   if (rfqChannel(rfq) !== "sourcing") {
-    throw new Error("Chỉ Vexim mới xử lý RFQ tìm nguồn; RFQ đích danh và câu hỏi NCC cũ chỉ được xem trong CRM.");
+    throw new Error("Chỉ RFQ chung mới có việc duyệt đăng; RFQ trực tiếp chỉ được xem trong CRM.");
   }
   return rfq;
 }

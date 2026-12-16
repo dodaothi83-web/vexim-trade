@@ -1083,20 +1083,6 @@ export interface RfqBoardPost {
   created_at: string;
   updated_at: string;
 }
-export type RfqBoardResponseKind = "interest" | "question";
-export interface RfqBoardResponse {
-  id: string;
-  post_id: string;
-  supplier_id: string;
-  kind: RfqBoardResponseKind;
-  product_id: string | null;
-  price_note: string | null;
-  capacity_note: string | null;
-  note: string | null;
-  match_id: string | null;
-  handled_at: string | null;
-  created_at: string;
-}
 export interface SupplierBoardFollow {
   supplier_id: string;
   category_slug: string;
@@ -1177,7 +1163,7 @@ export interface RfqMatch {
   slot_claimed_at?: string | null;
   /** Lúc chỗ được trả (quá hạn, người mua từ chối, Vexim gỡ, RFQ đóng). */
   slot_released_at?: string | null;
-  slot_release_reason?: "expired" | "rejected" | "removed" | "rfq_closed" | null;
+  slot_release_reason?: "expired" | "rejected" | "rfq_closed" | null;
   /** Lượt báo giá của tháng được hoàn (không tính vào hạn mức). */
   slot_refunded_at?: string | null;
   created_at: string;
@@ -1230,43 +1216,6 @@ export interface RfqLeadRating {
   updated_at: string;
 }
 
-/** Sourcing has two disjoint audiences: one buyer desk per RFQ, one supplier desk per match. */
-export interface RfqMediatedThread {
-  id: string;
-  rfq_id: string;
-  match_id: string | null;
-  audience: "buyer" | "supplier";
-  party_last_read_at: string | null;
-  staff_last_read_at: string | null;
-  last_party_message_at: string | null;
-  last_staff_message_at: string | null;
-}
-
-export interface RfqMediatedMessage {
-  id: string;
-  thread_id: string;
-  sender: "buyer" | "supplier" | "staff";
-  /** Audit only: never send another participant's address in a portal response. */
-  sender_email: string;
-  body: string;
-  created_at: string;
-}
-
-export interface RfqMediatedAlert {
-  id: string;
-  message_id: string;
-  thread_id: string;
-  recipient: "party" | "staff";
-  event_at: string;
-  not_before: string;
-  status: "pending" | "sending" | "sent" | "failed" | "skipped";
-  attempts: number;
-  claimed_at: string | null;
-  sent_at: string | null;
-  last_error: string | null;
-  created_at: string;
-}
-
 /** Delivery attempts for a quote or message; the in-app update already exists. */
 export interface RfqPortalAlert {
   id: string;
@@ -1317,8 +1266,6 @@ export type SupplierRfqInvitation = Pick<RfqMatch,
       target_price_unit?: unknown;
       /** Target price is shown to the supplier only when this is true (the public form always sets it). */
       share_target_price?: unknown;
-      /** Internal channel marker for correct quote-delivery copy; not returned to the client. */
-      sourcing_request_id?: unknown;
       /** Whitelisted contact snapshot; the board only uses it after verifying RFQ-specific consent. */
       buyer_contact?: unknown;
       buyer_contact_policy_version?: unknown;
@@ -2001,29 +1948,6 @@ export interface SponsoredPushInput {
   note?: string | null;
 }
 
-
-export type SourcingStatus = "new" | "in_progress" | "needs_info" | "closed";
-export interface SourcingAttachment { id: string; name: string; size: number; mime: string; key: string }
-export interface SourcingRequest {
-  id: string;
-  buyer_email: string;
-  submission_key: string;
-  content: string;
-  attachments: SourcingAttachment[];
-  /** Null for pre-policy sourcing requests. Never infer consent from an account/CRM profile. */
-  buyer_contact_consent_at?: string | null;
-  /** Only details supplied by the buyer when sending this request; no CRM notes. */
-  buyer_contact?: import("@/lib/rfq/buyer-contact").RfqBuyerContact | null;
-  /** Người mua đồng ý đăng ẩn danh lên bảng Yêu cầu mua hàng. Null = không đồng ý hoặc yêu cầu cũ. */
-  board_opt_in_at?: string | null;
-  status: SourcingStatus;
-  assigned_to: string | null;
-  internal_note: string | null;
-  buyer_reply: string | null;
-  version: number;
-  created_at: string;
-  updated_at: string;
-}
 
 /* --------- CHAT NGƯỜI MUA ↔ NHÀ CUNG CẤP (thay luồng email của "Ask supplier") --------- */
 

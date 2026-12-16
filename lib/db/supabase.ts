@@ -1,4 +1,4 @@
-import type { ChatAttachment, ChatConversation, ChatMessage, SourcingRequest, SupplierServiceRequest, SupportConversation, SupportMessage } from "@/lib/types";
+import type { ChatAttachment, ChatConversation, ChatMessage, SupplierServiceRequest, SupportConversation, SupportMessage } from "@/lib/types";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { PRODUCT_EXTRAS_COLUMNS, type ProductExtrasColumn } from "@/lib/products/product-extras";
 
@@ -34,16 +34,12 @@ import type {
   Rfq,
   RfqAttachment,
   RfqBoardPost,
-  RfqBoardResponse,
   RfqBoardStatus,
   SupplierBoardFollow,
   RfqMatch,
   RfqQuoteVersion,
   RfqThreadMessage,
   RfqPortalAlert,
-  RfqMediatedThread,
-  RfqMediatedMessage,
-  RfqMediatedAlert,
   RfqLeadRating,
   SponsoredPush,
   SponsoredPushDaily,
@@ -2071,43 +2067,6 @@ export const supabaseStore: DataStore = {
     if (error) fail("deleteSubmissionLink", error);
   },
 
-  // --- RFQs ---
-  async listSourcingRequests(email) {
-    const rows = await readAllById<SourcingRequest>("listSourcingRequests", (after) => {
-      let q = must().from("sourcing_requests").select("*").order("id", { ascending: true }).limit(READ_PAGE_SIZE);
-      if (email) q = q.eq("buyer_email", email.trim().toLowerCase());
-      if (after) q = q.gt("id", after);
-      return q;
-    });
-    return rows.sort((a, b) => b.created_at.localeCompare(a.created_at));
-  },
-  async getSourcingRequest(id) {
-    const { data, error } = await must().from("sourcing_requests").select("*").eq("id", id).maybeSingle();
-    if (error) fail("getSourcingRequest", error); return data as SourcingRequest | null;
-  },
-  async findSourcingSubmission(email, key) {
-    const { data, error } = await must().from("sourcing_requests").select("*").eq("buyer_email", email.trim().toLowerCase()).eq("submission_key", key).maybeSingle();
-    if (error) fail("findSourcingSubmission", error); return data as SourcingRequest | null;
-  },
-  async createSourcingRequest(input) {
-    const { data, error } = await must().from("sourcing_requests").insert(input).select().single();
-    if (error?.code === "23505") {
-      const existing = await supabaseStore.findSourcingSubmission(input.buyer_email, input.submission_key);
-      if (existing) return existing;
-    }
-    if (error) fail("createSourcingRequest", error); return data as SourcingRequest;
-  },
-  async updateSourcingRequest(id, version, patch) {
-    const { data, error } = await must().from("sourcing_requests").update({ ...patch, version: version + 1, updated_at: new Date().toISOString() })
-      .eq("id", id).eq("version", version).select().maybeSingle();
-    if (error) fail("updateSourcingRequest", error); return data as SourcingRequest | null;
-  },
-  async countNewSourcingRequests() {
-    const { count, error } = await must().from("sourcing_requests").select("id", { count: "exact", head: true }).eq("status", "new");
-    if (error) fail("countNewSourcingRequests", error);
-    if (count === null) throw new Error("countNewSourcingRequests: missing count");
-    return count;
-  },
   async putSourcingFile(key, bytes, mime) {
     const { error } = await must().storage.from("sourcing-files").upload(key, bytes, { contentType: mime, upsert: false });
     if (error) fail("putSourcingFile", error);
@@ -2157,7 +2116,6 @@ export const supabaseStore: DataStore = {
     }
     // LIKE metacharacters must match literally; a day prefix has none, but stay exact.
     if (options?.codePrefix) q = q.like("code", `${options.codePrefix.replace(/[\\%_]/g, (value) => "\\" + value)}%`);
-    if (options?.sourcingRequestId) q = q.contains("specs", { sourcing_request_id: options.sourcingRequestId });
     const { data, error } = await q;
     if (error) fail("listRfqs", error);
     return (data ?? []) as Rfq[];
@@ -2233,29 +2191,6 @@ export const supabaseStore: DataStore = {
       .select().single();
     if (error) fail("saveRfqBoardPost", error);
     return data as RfqBoardPost;
-  },
-  async listRfqBoardResponses(options) {
-    let query = must().from("rfq_board_responses").select("*");
-    if (options.postId) query = query.eq("post_id", options.postId);
-    if (options.postIds) {
-      if (!options.postIds.length) return [];
-      query = query.in("post_id", options.postIds);
-    }
-    if (options.supplierId) query = query.eq("supplier_id", options.supplierId);
-    const { data, error } = await query.order("created_at", { ascending: true }).limit(2000);
-    if (error) fail("listRfqBoardResponses", error);
-    return (data ?? []) as RfqBoardResponse[];
-  },
-  async createRfqBoardResponse(input) {
-    const { data, error } = await must().from("rfq_board_responses").insert(cleanPatch(input)).select().single();
-    if (error?.code === "23505") return null;
-    if (error) fail("createRfqBoardResponse", error);
-    return data as RfqBoardResponse;
-  },
-  async updateRfqBoardResponse(id, patch) {
-    const { data, error } = await must().from("rfq_board_responses").update(cleanPatch(patch)).eq("id", id).select().single();
-    if (error) fail("updateRfqBoardResponse", error);
-    return data as RfqBoardResponse;
   },
   async listSupplierBoardFollows(supplierId) {
     const { data, error } = await must().from("supplier_board_follows").select("*").eq("supplier_id", supplierId);
@@ -2357,7 +2292,7 @@ export const supabaseStore: DataStore = {
       let query = must().from("rfq_matches")
         .select("id,rfq_id,supplier_id,status,sent_to_supplier_at,response_due_at,supplier_replied_at,quote_price,quote_currency,quote_unit,quote_incoterm,quote_lead_time_days,quote_valid_until,quote_buyer_note,sent_to_buyer_at,buyer_last_read_at,supplier_last_read_at,last_thread_message_at,last_thread_sender,last_buyer_message_at,last_supplier_message_at,slot_claimed_at,slot_released_at,slot_release_reason,created_at,updated_at,rfq:rfqs!inner(" +
           "code,product_text,quantity,unit,frequency,destination_country,incoterm,needed_by,target_price,target_price_currency,wants_samples,wants_inspection,wants_video_call,source_product_id,source_page,status,preferred_supplier_ids," +
-          "grade:specs->>grade,packaging:specs->>packaging,certifications:specs->>certifications,destination_port:specs->>destination_port,shipment_month:specs->>shipment_month,sourcing_request_id:specs->>sourcing_request_id," +
+          "grade:specs->>grade,packaging:specs->>packaging,certifications:specs->>certifications,destination_port:specs->>destination_port,shipment_month:specs->>shipment_month," +
           "shipping_method:specs->>shipping_method,target_price_unit:specs->>target_price_unit,share_target_price:specs->share_target_price," +
           "buyer_contact:specs->buyer_contact,buyer_contact_policy_version:specs->>buyer_contact_policy_version,buyer_contact_consent_at:specs->>buyer_contact_consent_at,buyer_contact_consent_source:specs->>buyer_contact_consent_source,buyer_contact_supplier_ids:specs->buyer_contact_supplier_ids,buyer_contact_shares:specs->buyer_contact_shares)")
         .eq("supplier_id", supplierId).not("sent_to_supplier_at", "is", null).neq("status", "proposed")
@@ -2500,65 +2435,6 @@ export const supabaseStore: DataStore = {
     const { data, error } = await ("rfqId" in filter ? query.eq("rfq_id", filter.rfqId) : query.eq("buyer_id", filter.buyerId));
     if (error) fail("listRfqLeadRatings", error);
     return (data ?? []) as RfqLeadRating[];
-  },
-  async listRfqMediatedThreads(rfqIds) {
-    return readByIds<RfqMediatedThread>("listRfqMediatedThreads", "rfq_mediated_threads", "rfq_id", rfqIds);
-  },
-  async listRfqMediatedMessages(threadId) {
-    // A PostgREST row cap can truncate a short range response: exhaust the
-    // stable ID keyset before sorting for display, never skip older history.
-    const rows = await readAllById<RfqMediatedMessage>("listRfqMediatedMessages", (after) => {
-      let query = must().from("rfq_mediated_messages")
-        .select("id,thread_id,sender,body,created_at").eq("thread_id", threadId)
-        .order("id", { ascending: true }).limit(READ_PAGE_SIZE);
-      if (after) query = query.gt("id", after);
-      return query;
-    });
-    return rows.sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
-  },
-  async postRfqMediatedMessage(input) {
-    const { data, error } = await must().rpc("post_rfq_mediated_message", {
-      p_rfq_id: input.rfqId, p_match_id: input.matchId, p_sender: input.sender,
-      p_email: input.email, p_body: input.body,
-    });
-    if (error) fail("postRfqMediatedMessage", error);
-    return data as RfqMediatedMessage;
-  },
-  async markRfqMediatedRead(threadId, side, at) {
-    const { error } = await must().rpc("mark_rfq_mediated_read", { p_thread_id: threadId, p_side: side, p_at: at });
-    if (error) fail("markRfqMediatedRead", error);
-  },
-  async listDueRfqMediatedAlerts(now, limit, threadIds) {
-    if (threadIds && !threadIds.length) return [];
-    const stale = new Date(Date.parse(now) - 20 * 60_000).toISOString();
-    const pendingQuery = must().from("rfq_mediated_alerts").select("*").in("status", ["pending", "failed"])
-      .lte("not_before", now).order("not_before", { ascending: true }).limit(limit);
-    const stuckQuery = must().from("rfq_mediated_alerts").select("*").eq("status", "sending")
-      .lt("claimed_at", stale).lte("not_before", now).order("not_before", { ascending: true }).limit(limit);
-    const [pending, stuck] = await Promise.all([
-      threadIds ? pendingQuery.in("thread_id", threadIds) : pendingQuery,
-      threadIds ? stuckQuery.in("thread_id", threadIds) : stuckQuery,
-    ]);
-    if (pending.error) fail("listDueRfqMediatedAlerts", pending.error);
-    if (stuck.error) fail("listDueRfqMediatedAlerts.stuck", stuck.error);
-    return [...(pending.data ?? []), ...(stuck.data ?? [])].sort((a, b) =>
-      a.not_before.localeCompare(b.not_before) || a.created_at.localeCompare(b.created_at)).slice(0, limit) as RfqMediatedAlert[];
-  },
-  async claimRfqMediatedAlert(alert, at) {
-    let query = must().from("rfq_mediated_alerts")
-      .update({ status: "sending", claimed_at: at, attempts: alert.attempts + 1 })
-      .eq("id", alert.id).eq("status", alert.status).eq("attempts", alert.attempts).lte("not_before", at);
-    query = alert.claimed_at ? query.eq("claimed_at", alert.claimed_at) : query.is("claimed_at", null);
-    if (alert.status === "sending") query = query.lt("claimed_at", new Date(Date.parse(at) - 20 * 60_000).toISOString());
-    const { data, error } = await query.select("id").maybeSingle();
-    if (error) fail("claimRfqMediatedAlert", error);
-    return !!data;
-  },
-  async finishRfqMediatedAlert(id, claimedAt, patch) {
-    const { data, error } = await must().from("rfq_mediated_alerts").update(patch)
-      .eq("id", id).eq("status", "sending").eq("claimed_at", claimedAt).select("id").maybeSingle();
-    if (error) fail("finishRfqMediatedAlert", error);
-    return !!data;
   },
   async listRfqMatchUpdates(rfqIds) {
     if (!rfqIds.length) return [];

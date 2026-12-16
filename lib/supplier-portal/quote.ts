@@ -2,11 +2,11 @@ import type { DataStore } from "@/lib/db/types";
 import type { EmailMessage, RfqMatch, RfqMatchStatus, Supplier } from "@/lib/types";
 import { withoutDirectContacts } from "@/lib/public/product-selection";
 import { canDirectPublishRfqQuote, cleanQuoteBuyerNote, openSlotActive } from "@/lib/rfq/portal-core";
-import { isOpenPolicyRfq, sourcingInviteConsent, rfqBuyerContact } from "@/lib/rfq/buyer-contact";
+import { isOpenPolicyRfq, rfqBuyerContact } from "@/lib/rfq/buyer-contact";
 import { rfqChannel } from "@/lib/rfq/channel";
 
-/** Drafts remain private until publication. Direct RFQs publish after saving; sourcing
- * revisions wait for Vexim again. Published versions are immutable buyer snapshots. */
+/** Drafts remain private until publication. Direct RFQs and open RFQ slots publish after
+ * saving. Published versions are immutable buyer snapshots. */
 
 export const QUOTE_CURRENCIES = ["USD", "EUR", "VND"] as const;
 export const QUOTE_INCOTERMS = ["EXW", "FCA", "FOB", "CFR", "CIF", "CPT", "CIP", "DAP", "DDP"] as const;
@@ -66,7 +66,7 @@ export async function recordSupplierPortalQuote(input: {
   if (!match || match.supplier_id !== supplier.id || !match.sent_to_supplier_at) throw new Error("notFound");
   const rfq = await store.getRfq(match.rfq_id);
   if (!rfq || rfqChannel(rfq) === "question" ||
-      !(rfqChannel(rfq) === "sourcing" ? sourcingInviteConsent(rfq, supplier.id) : rfqBuyerContact(rfq, supplier.id))) {
+      !(rfqChannel(rfq) === "sourcing" ? isOpenPolicyRfq(rfq) : rfqBuyerContact(rfq, supplier.id))) {
     throw new Error("notFound");
   }
   if (CLOSED_RFQ.includes(rfq.status) || !QUOTABLE_MATCH_STATUSES.includes(match.status) ||

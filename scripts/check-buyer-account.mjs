@@ -76,16 +76,10 @@ let redirectAttempt = false;
 let emptyDashboard = false;
 const roleIcons = load('components/brand/account-role-icons.tsx', { 'react/jsx-runtime': jsx });
 const dashboardIcons = load('components/brand/buyer-dashboard-icons.tsx', { 'react/jsx-runtime': jsx });
-const sourcingStatus = load('lib/sourcing/status.ts', {});
 const portalCore = load('lib/rfq/portal-core.ts', {
   '@/lib/public/product-selection': { withoutDirectContacts: (s) => s },
   './buyer-contact': load('lib/rfq/buyer-contact.ts', {}),
   './channel': load('lib/rfq/channel.ts', {}),
-});
-const SourcingHistory = load('components/buyer-sourcing-history.tsx', {
-  'react/jsx-runtime': jsx,
-  'next/link': { default: ({ children, ...props }) => React.createElement('a', props, children) },
-  '@/lib/sourcing/status': sourcingStatus,
 });
 const buyerNav = load('components/buyer-account-nav.tsx', {
   'react/jsx-runtime': jsx,
@@ -97,11 +91,6 @@ const dashboard = load('app/(public)/buyer/account/page.tsx', {
   react: React,
   '@/components/brand/account-role-icons': roleIcons,
   '@/components/brand/buyer-dashboard-icons': dashboardIcons,
-  '@/components/buyer-sourcing-history': SourcingHistory,
-  '@/lib/sourcing/store': { sourcingStore: () => ({ listSourcingRequests: async (email) => {
-    assert.equal(email, session.email);
-    return [{ id: 'my-sourcing', content: 'My sourcing requirement', status: 'new', created_at: '2026-11-04T00:00:00Z', internal_note: 'SOURCING SECRET', assigned_to: 'PRIVATE ASSIGNEE' }];
-  } }) },
   'react/jsx-runtime': jsx,
   'next/link': { default: ({ children, prefetch, ...props }) => React.createElement('a', props, children) },
   'lucide-react': new Proxy({}, { get: () => icon }),
@@ -114,7 +103,7 @@ const dashboard = load('app/(public)/buyer/account/page.tsx', {
       { id: 'sent-direct', code: 'RFQ-SENT', product_text: 'Sent direct request', status: 'matching', preferred_supplier_ids: ['s1'], created_at: '2026-11-04T00:00:00Z' },
       { id: 'older-direct', code: 'RFQ-OLD', product_text: 'Unconfirmed legacy delivery', status: 'new', preferred_supplier_ids: ['s1'], created_at: '2026-11-04T00:00:00Z' },
       { id: 'my-question', code: 'RFQ-2', product_text: 'My product question', status: 'matching', created_at: '2026-11-04T00:00:00Z', access_token: 'question-token', specs: { inquiry_kind: 'supplier_question' } },
-      { id: 'vexim', code: 'RFQ-4', product_text: 'Mediated quote request', status: 'quoted', created_at: '2026-11-03T00:00:00Z', specs: { buyer_contact_policy_version: 'rfq_mediated_v1', sourcing_request_id: 'my-sourcing' } },
+      { id: 'vexim', code: 'RFQ-4', product_text: 'Open quote request', status: 'quoted', created_at: '2026-11-03T00:00:00Z', specs: { buyer_contact_policy_version: 'rfq_open_v1' } },
       { id: 'legacy', code: 'RFQ-3', product_text: 'Older request being rechecked', status: 'quoted', created_at: '2026-11-02T00:00:00Z' },
     ]; },
     listRfqMatchUpdates: async (ids) => { assert.ok(ids.every((id) => ['mine', 'pending-direct', 'sent-direct', 'older-direct', 'legacy', 'vexim'].includes(id)),
@@ -123,8 +112,6 @@ const dashboard = load('app/(public)/buyer/account/page.tsx', {
         { id: 'my-offer', rfq_id: 'mine', sent_to_buyer_at: '2026-11-05T00:00:00Z', buyer_last_read_at: null, last_thread_sender: null },
         { id: 'vexim-offer', rfq_id: 'vexim', sent_to_buyer_at: '2026-11-05T00:00:00Z', buyer_last_read_at: null, last_thread_sender: null },
       ] : []; },
-    listRfqMediatedThreads: async (ids) => { assert.ok(ids.every((id) => ['vexim', 'legacy'].includes(id)), 'Only Vexim RFQs have a buyer desk');
-      return ids.includes('vexim') ? [{ id: 'vexim', rfq_id: 'vexim', audience: 'buyer', last_staff_message_at: '2026-11-05T00:00:01Z', party_last_read_at: null }] : []; },
     listCategories: async () => [],
   }) },
   '@/lib/i18n/server': { getLocale: async () => lang },
@@ -140,7 +127,6 @@ const dashboard = load('app/(public)/buyer/account/page.tsx', {
   '@/lib/rfq/portal-core': portalCore,
   '@/lib/rfq/channel': load('lib/rfq/channel.ts', {}),
   '@/lib/rfq/product-text': load('lib/rfq/product-text.ts', {}),
-  '@/lib/rfq/mediated': { deskHasNewReply: (thread, side) => !!thread && side === 'party' && !thread.party_last_read_at && !!thread.last_staff_message_at },
 });
 async function resolve(element) {
   if (!element || typeof element !== 'object') return element;
@@ -157,10 +143,10 @@ for (const locale of ['en', 'vi']) {
     assert.ok(html.includes(`lang="${locale}"`));
     assert.match(html, /data-vexim-account-icon="buyer-account"/);
     assert.doesNotMatch(html, /data-vexim-buyer-icon="enquiries"|data-vexim-buyer-icon="saved-products"/, 'Populated sections do not render empty-state artwork');
-    assert.doesNotMatch(html, /NEVER RENDER THIS|SOURCING SECRET|PRIVATE ASSIGNEE|javascript:|PRIVATE SNAPSHOT|href="\/products"/);
+    assert.doesNotMatch(html, /NEVER RENDER THIS|javascript:|PRIVATE SNAPSHOT|href="\/products"/);
     if (tab === 'overview') {
-      assert.match(html, locale === 'vi' ? />6<\/strong><span[^>]*>RFQ và tìm nguồn/ : />6<\/strong><span[^>]*>RFQs &amp; sourcing/,
-        'Converted sourcing requests are counted once; historical questions are not RFQs');
+      assert.match(html, locale === 'vi' ? />6<\/strong><span[^>]*>RFQ đã gửi/ : />6<\/strong><span[^>]*>RFQs sent/,
+        'Historical questions are not RFQs');
       assert.match(html, locale === 'vi' ? />6<\/strong><span[^>]*>Đang mở/ : />6<\/strong><span[^>]*>Open requests/);
     }
     if (tab === 'requests' || tab === 'overview') {
@@ -184,21 +170,17 @@ for (const locale of ['en', 'vi']) {
       }
     }
     if (tab === 'vexim' || tab === 'overview') {
-      assert.match(html, /\/buyer\/account\/sourcing\/my-sourcing/);
-      assert.match(html, locale === 'vi' ? /Xem RFQ RFQ-4 và trao đổi/ : /View RFQ RFQ-4 and messages/, 'A source request links to its owned converted RFQ');
-      assert.match(html, locale === 'vi' ? /RFQ và tìm nguồn/ : /RFQs &amp; sourcing/, 'Stats count each linked RFQ once');
       assert.match(html, /\/buyer\/account\/requests\/vexim/);
-      assert.match(html, /Mediated quote request/);
-      assert.match(html, locale === 'vi' ? /Có cập nhật mới/ : /New update/,
-        'Vexim tab combines unread supplier quotes and buyer-desk replies');
+      assert.match(html, /Open quote request/);
+      assert.match(html, locale === 'vi' ? /Có cập nhật mới/ : /New update/, 'Unread supplier quotes are flagged');
+      assert.doesNotMatch(html, /\/buyer\/account\/sourcing\/|Trao đổi với Vexim|Talk to Vexim|tìm nguồn|sourcing request/i);
       const legacyAt = html.indexOf('RFQ-3 ·');
-      assert.ok(legacyAt > 0, 'Legacy sourcing RFQ remains in Vexim history');
-      const legacyCard = html.slice(legacyAt, legacyAt + 450);
-      assert.match(legacyCard, locale === 'vi' ? /Chưa có báo giá công bố/ : /No published quote yet/,
-        'A historical price without a recoverable published version is not shown as available');
-      assert.doesNotMatch(legacyCard, locale === 'vi' ? /Có báo giá/ : /Quote available/);
+      assert.ok(legacyAt > 0, 'Older open requests remain listed');
+      assert.doesNotMatch(html.slice(legacyAt, legacyAt + 450), locale === 'vi' ? /Có báo giá/ : /Quote available/,
+        'A historical price without a published version is not shown as available');
     }
-    if (tab === 'requests') assert.doesNotMatch(html, /Mediated quote request|Older request being rechecked|My sourcing requirement/);
+    if (tab === 'vexim') assert.match(html, locale === 'vi' ? /bạn tự chọn và tự quyết chia sẻ liên hệ/ : /you choose and decide when to share your contact/);
+    if (tab === 'requests') assert.doesNotMatch(html, /Open quote request|Older request being rechecked/);
     if (tab === 'vexim') assert.doesNotMatch(html, /My product request|My product question/);
     if (tab === 'saved') assert.match(html, /data-remove-id="hidden"/);
     if (tab === 'profile') assert.match(html, /me@example.com/);

@@ -3,7 +3,7 @@ import { ClipboardList, Headphones, Heart, LayoutDashboard, MessageCircle, Searc
 
 /**
  * Cột menu "Buyer account" dùng chung cho mọi mục của tài khoản người mua (Tổng quan, Tin nhắn, RFQ
- * trực tiếp, Tìm nguồn, Đã lưu, Tài khoản). Điện thoại: một hàng cuộn ngang; máy tính: cột dọc dính.
+ * trực tiếp, RFQ chung, Đã lưu, Tài khoản). Điện thoại: một hàng cuộn ngang; máy tính: cột dọc dính.
  */
 export type BuyerAccountTab = "overview" | "messages" | "requests" | "vexim" | "saved" | "profile";
 
@@ -19,7 +19,7 @@ export function buyerAccountHref(id: BuyerAccountTab): string {
 export function BuyerAccountNav({ active, vi, unread = {} }: { active: BuyerAccountTab; vi: boolean; unread?: Partial<Record<BuyerAccountTab, number>> }) {
   const labels: Record<BuyerAccountTab, string> = {
     overview: vi ? "Tổng quan" : "Overview", messages: vi ? "Tin nhắn" : "Messages", requests: vi ? "RFQ trực tiếp" : "Direct RFQs",
-    vexim: vi ? "Tìm nguồn" : "Sourcing", saved: vi ? "Đã lưu" : "Saved", profile: vi ? "Tài khoản" : "Account",
+    vexim: vi ? "RFQ chung" : "Open RFQs", saved: vi ? "Đã lưu" : "Saved", profile: vi ? "Tài khoản" : "Account",
   };
   return <aside className="min-w-0 lg:sticky lg:top-24">
     <p className="mb-2 px-3 text-xs font-bold uppercase tracking-wider text-ink-500 lg:mb-4">{vi ? "Tài khoản người mua" : "Buyer account"}</p>

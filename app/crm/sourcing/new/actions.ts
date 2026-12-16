@@ -19,7 +19,7 @@ const TEXT_FIELDS = [
   "channel", "intake_note", "website", "board_display", "buyer_volume_note",
 ] as const;
 
-/** Nhân viên tạo RFQ thay người mua. Đi luồng tìm nguồn qua Vexim; NCC thấy như RFQ thường. */
+/** Nhân viên tạo RFQ thay người mua. RFQ chung lên bảng sau khi duyệt; nhà cung cấp thấy như RFQ người mua tự gửi. */
 export async function createStaffRfqAction(_prev: StaffRfqFormState, fd: FormData): Promise<StaffRfqFormState> {
   const denied = await guard("rfq.manage");
   if (denied) return { error: denied.message };
@@ -29,7 +29,7 @@ export async function createStaffRfqAction(_prev: StaffRfqFormState, fd: FormDat
   const store = getStore();
   let result: Awaited<ReturnType<typeof createStaffRfq>>;
   try {
-    result = await createStaffRfq(store, { ...input, board_opt_in: fd.get("board_opt_in") === "on", send_ack: fd.get("send_ack") === "on" } satisfies StaffRfqInput,
+    result = await createStaffRfq(store, { ...input, send_ack: fd.get("send_ack") === "on" } satisfies StaffRfqInput,
       { id: actor.uid, email: actor.email });
   } catch (error) {
     console.error("[rfq] staff create failed", error);

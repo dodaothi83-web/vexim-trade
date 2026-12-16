@@ -11,7 +11,7 @@ import type { DataStore } from "@/lib/db/types";
 import { transport } from "@/lib/email/send";
 import { wrapPlainEmail } from "@/lib/email/templates";
 import { isSyntheticSupplier } from "@/lib/public/supplier-seo";
-import { rfqChannel, UNCLAIMED_RFQ_STATUSES } from "@/lib/rfq/channel";
+import { countOpenRfqsAwaitingReview } from "@/lib/rfq/review-queue";
 import { daysSinceSeen } from "@/lib/supplier-portal/inactivity-core";
 import { notificationOrigin } from "@/lib/supplier-portal/notify";
 import { portalApproved } from "@/lib/supplier-portal/onboarding";
@@ -74,12 +74,7 @@ async function adminContent(store: DataStore, shared: Shared, now: number): Prom
     count("submissions pending", () => store.countSubmissionsPendingReview(null)),
     count("certificates pending", () => store.countCertificatesPendingReview(null)),
   ]);
-  const routing = await safe("rfq routing", [], () => store.listPendingRfqRouting());
-  const sourcingRfqs = routing.filter((r) => rfqChannel(r) === "sourcing" && UNCLAIMED_RFQ_STATUSES.includes(r.status)).length;
-  const sourcingRequests = await safe("sourcing requests", 0, async () => {
-    const { sourcingStore } = await import("@/lib/sourcing/store");
-    return sourcingStore().countNewSourcingRequests();
-  });
+  const awaitingReview = await safe("open rfq review", 0, () => countOpenRfqsAwaitingReview(store));
   const support = await safe("support chats", 0, async () =>
     (await store.listSupportConversations({ limit: 500 })).filter((c) => supportHasUnread(c, "staff")).length);
   const unanswered = await safe("unanswered chats", 0, async () =>
@@ -93,7 +88,7 @@ async function adminContent(store: DataStore, shared: Shared, now: number): Prom
     { label: "Đợt kiểm chờ duyệt", count: reviews, href: "/crm/verifications" },
     { label: "Hồ sơ xác thực nhà cung cấp tự gửi", count: submissions, href: "/crm/verifications/submissions" },
     { label: "Giấy chứng nhận chờ duyệt", count: certificates, href: "/crm/certificates" },
-    { label: "Yêu cầu tìm nguồn chờ tiếp nhận", count: sourcingRfqs + sourcingRequests, href: "/crm/sourcing" },
+    { label: "RFQ chung chờ duyệt đăng", count: awaitingReview, href: "/crm/sourcing" },
     { label: "Người mua đang chờ trả lời chat", count: support, href: "/crm/support" },
     { label: "Người mua chờ nhà cung cấp trả lời quá 48 giờ", count: unanswered, href: "/crm/tasks" },
     { label: "Nhà cung cấp xin nâng gói", count: upgrades, href: "/crm/suppliers?plan=upgrade" },

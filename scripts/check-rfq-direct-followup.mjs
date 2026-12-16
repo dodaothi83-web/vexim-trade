@@ -143,7 +143,7 @@ const reset = () => { sentMail.length = 0; failMail = false; };
   reset();
   const store = makeStore();
   store.db.rfqs.push(
-    rfq('s1', { preferred_supplier_ids: [], specs: { ...grant, direct_delivery_version: 'portal_direct_v2', sourcing_request_id: 'src-1' } }),
+    rfq('s1', { preferred_supplier_ids: [], specs: { ...grant, direct_delivery_version: 'portal_direct_v2' } }),
     rfq('s2', { specs: { ...grant } }),
     rfq('s3', { status: 'lost' }),
     rfq('s4', { preferred_supplier_ids: ['supplier-a'] }),
@@ -197,7 +197,7 @@ const reset = () => { sentMail.length = 0; failMail = false; };
   assert.equal(await followup.notifyBuyerDirectMatch(store, request, declined, 'declined'), 'sent');
   assert.equal(await followup.notifyBuyerDirectMatch(store, request, declined, 'declined'), 'already');
   assert.equal(await followup.notifyBuyerDirectMatch(store, request, { ...declined, status: 'quoted' }, 'declined'), 'skipped');
-  const sourcing = rfq('r8', { preferred_supplier_ids: [], specs: { ...grant, sourcing_request_id: 'src-2' } });
+  const sourcing = rfq('r8', { preferred_supplier_ids: [], specs: { ...grant } });
   assert.equal(await followup.notifyBuyerDirectMatch(store, sourcing, match('m8', 'r8', { status: 'declined' }), 'declined'), 'skipped');
   assert.equal(sentMail.length, 1);
   // Concurrent insert loses the unique index and does not send a duplicate.
@@ -292,7 +292,6 @@ const submitSource = read('lib/rfq/submit.ts');
 assert.doesNotMatch(submitSource, /message: "[^"]*[àáảãạăâđêôơưệộ]/i, 'Buyer-facing submit errors are English');
 assert.match(submitSource, /store\.listRfqs\(\{ codePrefix \}\)/, 'Code allocation reads only today\'s RFQs');
 assert.doesNotMatch(submitSource, /store\.listRfqs\(\)/, 'Submit never loads the whole RFQ table');
-assert.doesNotMatch(read('lib/sourcing/to-rfq.ts'), /store\.listRfqs\(\)/, 'Sourcing conversion never loads the whole RFQ table');
 assert.match(read('lib/db/supabase.ts'), /q\.like\("code",/);
 assert.match(submitSource, /duplicate key\|23505/, 'A code collision takes the next number instead of failing');
 assert.match(read('lib/db/supabase.ts'), /\.select\("id,rfq_id,status,sent_to_supplier_at,sent_to_buyer_at,/);

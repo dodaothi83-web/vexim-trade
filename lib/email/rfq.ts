@@ -33,23 +33,23 @@ export async function sendRfqAckBuyer({ rfq, buyer }: { rfq: Rfq; buyer: Buyer }
   }).catch((error) => console.error("[rfq] buyer notice not logged", error));
 }
 
-/** Sourcing only: direct RFQs must not enter the staff intake/SLA queue. */
+/** RFQ chung only: direct RFQs must not enter the staff review queue. */
 export async function sendRfqNewInternal({ rfq }: { rfq: Rfq; buyer: Buyer }): Promise<void> {
   if (rfqChannel(rfq) !== "sourcing") return;
-  const subject = `${rfq.status === "spam" ? "[SPAM]" : rfq.status === "needs_review" ? "[REVIEW]" : "[New sourcing RFQ]"} ${rfq.code}`;
+  const subject = `${rfq.status === "spam" ? "[SPAM]" : rfq.status === "needs_review" ? "[REVIEW]" : "[RFQ chung chờ duyệt]"} ${rfq.code}`;
   const link = `${SITE_URL}/crm/rfqs/${encodeURIComponent(rfq.id)}`;
   const html = wrapPlainEmail({ title: escapeHtml(subject), body:
-    `<p>A sourcing request is available for staff triage in CRM.</p><p><a href="${escapeHtml(link)}">Open the RFQ in CRM</a></p><p>This email is a notification only.</p>` });
+    `<p>Có RFQ chung mới chờ duyệt đăng lên bảng.</p><p><a href="${escapeHtml(link)}">Mở RFQ trong CRM</a></p><p>Thư chỉ để báo tin.</p>` });
   await transport({ to: [DESK_INBOX], from: FROM_ADDRESS, subject, html, text: `${subject}\n${link}` });
 }
 
-export async function sendSlaAlert({ kind, rfq, assignedToEmail }: { kind: "unassigned_4h" | "response_due_4h";
-  rfq: Rfq; buyer: Buyer; assignedToEmail?: string | null }): Promise<void> {
+/** Báo nhân viên: RFQ chung chờ duyệt đăng quá lâu (việc duy nhất của Vexim với RFQ chung). */
+export async function sendSlaAlert({ rfq, assignedToEmail }: { rfq: Rfq; assignedToEmail?: string | null }): Promise<void> {
   if (rfqChannel(rfq) !== "sourcing") return;
-  const subject = `${kind === "unassigned_4h" ? "Sourcing request unassigned" : "Sourcing response due soon"} (Ref ${rfq.code})`;
+  const subject = `RFQ chờ duyệt đăng lên bảng (${rfq.code})`;
   const link = `${SITE_URL}/crm/rfqs/${encodeURIComponent(rfq.id)}`;
   const html = wrapPlainEmail({ title: escapeHtml(subject), body:
-    `<p>A sourcing request needs attention in CRM.</p><p><a href="${escapeHtml(link)}">Open the request</a></p>` });
+    `<p>Một RFQ chung đang chờ duyệt đăng. Nhà cung cấp chưa thấy yêu cầu cho tới khi bài được đăng.</p><p><a href="${escapeHtml(link)}">Mở RFQ trong CRM</a></p>` });
   const result = await transport({ to: [...new Set([DESK_INBOX, assignedToEmail].filter((s): s is string => !!s))],
     from: FROM_ADDRESS, subject, html, text: `${subject}\n${link}` });
   if (!result.ok || result.status !== "sent") throw new Error(`Cảnh báo SLA chưa được gửi: ${result.error ?? "Resend chưa gửi thật"}`);

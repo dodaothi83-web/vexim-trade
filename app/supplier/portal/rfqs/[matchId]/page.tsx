@@ -1,14 +1,12 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Clock3, ImageIcon, MessageCircle, ShieldCheck } from "lucide-react";
 import { RfqChatStart } from "@/components/rfq-chat-start";
-import { RfqMediatedThread } from "@/components/rfq-mediated-thread";
 import { getPortalMessages } from "@/lib/i18n/server";
 import { buildSupplierRfqBoard } from "@/lib/supplier-portal/dashboard";
 import { supplierOfferAccess } from "@/lib/rfq/portal-access";
 import { canReadRfqThread, canSupplierChatAboutRfq, lastPublishedQuote } from "@/lib/rfq/portal-core";
 import { quotePortalCopy } from "@/lib/rfq/portal-copy";
 import { rfqChannel } from "@/lib/rfq/channel";
-import { canReadMediatedDesk, canUseMediatedDesk, safeMediatedMessages } from "@/lib/rfq/mediated";
 import { QUOTE_CURRENCIES, QUOTE_INCOTERMS } from "@/lib/supplier-portal/quote";
 import { canRateRfqLead } from "@/lib/rfq/lead-rating";
 import { fill } from "@/lib/i18n/format";
@@ -19,7 +17,7 @@ import { SupplierQuoteForm } from "../quote-form";
 import type { MediaAsset } from "@/lib/types";
 import { privateMediaUrl, supplierVisibleProductMedia } from "@/lib/supplier-portal/product-view";
 import { publicProductCategorySlug } from "@/lib/public/product-selection";
-import { supplierRfqChatAction, supplierVeximMessageAction, supplierVeximReadAction } from "./actions";
+import { supplierRfqChatAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "RFQ & conversation | Vexim Trade", robots: { index: false, follow: false } };
@@ -76,10 +74,8 @@ export default async function SupplierOfferPage({ params, searchParams }: {
     // RFQ chung: chỉ cuộc riêng của RFQ này (cuộc chung hiện tên công ty người mua).
     return email ? await store.findChatConversation(email, supplier.id, item.openSlot ? rfq.id : null).catch(() => null) : null;
   })() : null;
-  // RFQ chung theo chính sách mở: không có bàn Vexim; người mua nhắn trực tiếp qua Tin nhắn.
+  // RFQ chung: nhà cung cấp giữ suất, người mua nhắn trực tiếp qua Tin nhắn. Vexim không ở giữa.
   const slot = item.openSlot;
-  const deskReadable = sourcing && !slot && canReadMediatedDesk(rfq, match);
-  const deskMessages = deskReadable ? safeMediatedMessages(await store.listRfqMediatedMessages(match.id)) : [];
   const date = (value: string) => new Intl.DateTimeFormat(intl, {
     dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh",
   }).format(new Date(value));
@@ -93,7 +89,6 @@ export default async function SupplierOfferPage({ params, searchParams }: {
   const showLeadRating = canRateLead && leadRating !== undefined;
   const hoursLeft = slot?.quoteDue && slot.dueAt ? Math.floor((Date.parse(slot.dueAt) - Date.now()) / 3_600_000) : null;
   const slotNotice = !slot ? null
-    : slot.released === "removed" ? copy.slot.removed
     : slot.released === "expired" ? fill(copy.slot.expired, { date: slot.dueAt ? date(slot.dueAt) : "" })
     : slot.released === "rejected" || match.status === "not_selected" ? copy.slot.rejected
     : slot.released === "rfq_closed" ? copy.slot.closed : null;
@@ -151,7 +146,7 @@ export default async function SupplierOfferPage({ params, searchParams }: {
             <p className="mt-1 text-[12.5px] text-ink-700">{quote.quote_incoterm || "—"} · {quote.quote_lead_time_days ? `${quote.quote_lead_time_days} ${copy.days}` : "—"}</p>
             {quote.buyer_note && <p className="mt-2 whitespace-pre-wrap break-words border-t border-brand-100 pt-2 text-[13px] text-ink-800">{quote.buyer_note}</p>}
           </div>}
-          {match.status === "quoted" && <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-[13px] text-amber-900">{quote ? copy.pendingRevision : sourcing && !slot ? copy.pendingInitialSourcing : copy.pendingInitialDirect}</p>}
+          {match.status === "quoted" && <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-[13px] text-amber-900">{quote ? copy.pendingRevision : copy.pendingInitialDirect}</p>}
           {item.canQuote && <div className="mt-5 border-t border-ink-100 pt-5">
             <p className="mb-3 text-[13px] text-ink-600">{quote ? (item.directToBuyer ? copy.reviseHint : copy.pendingHint) : m.rfqs.quote.intro}</p>
             <SupplierQuoteForm matchId={match.id} code={rfq.code} defaults={item.quoteDefaults}
@@ -172,12 +167,8 @@ export default async function SupplierOfferPage({ params, searchParams }: {
         {slot && (openChat || buyerChat) && <RfqChatStart matchId={match.id} canStart={openChat} action={supplierRfqChatAction}
           labels={{ ...copy.chat, title: copy.slot.chatTitle, body: copy.slot.chatBody }}
           conversationHref={buyerChat ? `/supplier/portal/messages?c=${encodeURIComponent(buyerChat.id)}` : null} />}
-        {slot ? null : sourcing ? <>
-          {deskReadable ? <RfqMediatedThread rfqId={rfq.id} matchId={match.id} side="supplier" messages={deskMessages}
-            lastVisibleAt={deskMessages.at(-1)?.created_at ?? null} canPost={canUseMediatedDesk(rfq, match)} locale={locale}
-            sendAction={supplierVeximMessageAction} markRead={supplierVeximReadAction.bind(null, match.id)} />
-            : <p className="rounded-xl border border-ink-200 bg-ink-50 p-4 text-[13px] text-ink-700">{copy.noConsent}</p>}
-        </> : readable ? <RfqChatStart matchId={match.id} canStart={canSupplierChatAboutRfq(rfq, match)} labels={copy.chat} action={supplierRfqChatAction}
+        {slot ? null : sourcing ? <p className="rounded-xl border border-ink-200 bg-ink-50 p-4 text-[13px] text-ink-700">{copy.noConsent}</p>
+          : readable ? <RfqChatStart matchId={match.id} canStart={canSupplierChatAboutRfq(rfq, match)} labels={copy.chat} action={supplierRfqChatAction}
           conversationHref={buyerChat ? `/supplier/portal/messages?c=${encodeURIComponent(buyerChat.id)}` : null} />
           : <div className="flex items-start gap-3 rounded-2xl border border-ink-200 bg-ink-50 p-5 text-[13px] leading-6 text-ink-700"><MessageCircle className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" aria-hidden="true" />{copy.noConsent}</div>}
       </div>
@@ -190,7 +181,7 @@ export default async function SupplierOfferPage({ params, searchParams }: {
             <div><dt className="text-ink-500">{m.rfqs.buyer.name}</dt><dd className="break-words font-semibold text-ink-900">{item.buyerContact.contact_name || "—"}</dd></div>
             <div><dt className="text-ink-500">{m.rfqs.buyer.email}</dt><dd className="break-all font-semibold text-ink-900">{item.buyerContact.email}</dd></div>
             <p className="border-t border-ink-100 pt-3 text-[12px] leading-5 text-ink-500">{m.rfqs.buyer.scope}</p>
-          </dl> : <p className="mt-3 text-[13px] leading-6 text-ink-600">{slot ? copy.slot.contactHidden : sourcing ? (locale === "vi" ? "Vexim điều phối yêu cầu này. Liên hệ người mua không được chia sẻ; hãy trao đổi ngay trong cổng." : "Vexim coordinates this request. Buyer contact is not shared; use the conversation in your portal.") : m.rfqs.buyer.unavailableDirect}</p>}
+          </dl> : <p className="mt-3 text-[13px] leading-6 text-ink-600">{slot || sourcing ? copy.slot.contactHidden : m.rfqs.buyer.unavailableDirect}</p>}
         </section>
         {showLeadRating ? <LeadRatingForm matchId={match.id} copy={m.rfqs.leadRating}
           current={leadRating ? { rating: leadRating.rating, reasons: leadRating.reasons, note: leadRating.note } : null} />

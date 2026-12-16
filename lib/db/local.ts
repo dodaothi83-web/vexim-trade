@@ -1,4 +1,4 @@
-import type { ChatAttachment, ChatConversation, ChatMessage, SourcingRequest, SupplierServiceRequest, SupportConversation, SupportMessage } from "@/lib/types";
+import type { ChatAttachment, ChatConversation, ChatMessage, SupplierServiceRequest, SupportConversation, SupportMessage } from "@/lib/types";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -39,16 +39,12 @@ import type {
   Rfq,
   RfqAttachment,
   RfqBoardPost,
-  RfqBoardResponse,
   RfqBoardStatus,
   SupplierBoardFollow,
   RfqMatch,
   RfqQuoteVersion,
   RfqThreadMessage,
   RfqPortalAlert,
-  RfqMediatedThread,
-  RfqMediatedMessage,
-  RfqMediatedAlert,
   RfqLeadRating,
   SupplierNoticeRead,
   Supplier,
@@ -73,7 +69,7 @@ import { PREVIEW_PEPPER_HARVEST, previewCategories, previewSeedRows } from "@/li
 import { DEMO_SUPPLIERS } from "@/lib/db/demo-suppliers";
 import { isTestOnlyProduct, productBelongsToCategory, productReviewApproved, withoutDirectContacts } from "@/lib/public/product-selection";
 import { rfqChannel } from "@/lib/rfq/channel";
-import { isOpenPolicyRfq, rfqBuyerContact, sourcingInviteConsent } from "@/lib/rfq/buyer-contact";
+import { isOpenPolicyRfq, rfqBuyerContact } from "@/lib/rfq/buyer-contact";
 import { slotClaimDecision, slotClaimsThisMonth, slotDueAt, slotExpired, slotReleasePatch } from "@/lib/rfq/slots";
 import { isExpired } from "@/lib/media/readiness";
 import {
@@ -101,7 +97,6 @@ function guardFactoryPending(row: SupplierSubmission, patch: Partial<SupplierSub
 }
 
 interface LocalShape {
-  sourcing_requests?: SourcingRequest[];
   chat_conversations?: ChatConversation[];
   chat_messages?: ChatMessage[];
   chat_attachments?: ChatAttachment[];
@@ -142,16 +137,12 @@ interface LocalShape {
   rfqs: Rfq[];
   rfq_attachments: RfqAttachment[];
   rfq_board_posts?: RfqBoardPost[];
-  rfq_board_responses?: RfqBoardResponse[];
   supplier_board_follows?: SupplierBoardFollow[];
   rfq_board_digests?: Array<{ supplier_id: string; digest_date: string; post_ids: string[]; status: string }>;
   rfq_matches: RfqMatch[];
   rfq_quote_versions?: RfqQuoteVersion[];
   rfq_thread_messages?: RfqThreadMessage[];
   rfq_portal_alerts?: RfqPortalAlert[];
-  rfq_mediated_threads?: RfqMediatedThread[];
-  rfq_mediated_messages?: RfqMediatedMessage[];
-  rfq_mediated_alerts?: RfqMediatedAlert[];
   rfq_lead_ratings?: RfqLeadRating[];
   supplier_portal_notice_reads?: SupplierNoticeRead[];
   introductions: Introduction[];
@@ -636,9 +627,6 @@ function migrateRfqDefaults(db: LocalShape) {
   db.rfq_quote_versions ??= [];
   db.rfq_thread_messages ??= [];
   db.rfq_portal_alerts ??= [];
-  db.rfq_mediated_threads ??= [];
-  db.rfq_mediated_messages ??= [];
-  db.rfq_mediated_alerts ??= [];
   db.rfq_lead_ratings ??= [];
   // Same as the SQL migration: only an already-presented quote becomes a public
   // historical version. Never treat a private staff note as a buyer-facing message.
@@ -2697,28 +2685,6 @@ export const localStore: DataStore = {
     return (load().verifications ?? []).find((v) => v.report_code === code && v.status === "approved") ?? null;
   },
 
-  async listSourcingRequests(email) {
-    return (load().sourcing_requests ?? []).filter((r) => !email || r.buyer_email === email.trim().toLowerCase()).sort((a, b) => b.created_at.localeCompare(a.created_at));
-  },
-  async getSourcingRequest(id) { return (load().sourcing_requests ?? []).find((r) => r.id === id) ?? null; },
-  async findSourcingSubmission(email, key) { return (load().sourcing_requests ?? []).find((r) => r.buyer_email === email.trim().toLowerCase() && r.submission_key === key) ?? null; },
-  async createSourcingRequest(input) {
-    return mutateSponsoredRequest((db) => {
-      const rows = db.sourcing_requests ??= [];
-      const existing = rows.find((r) => r.buyer_email === input.buyer_email && r.submission_key === input.submission_key);
-      if (existing) return existing;
-      rows.push(input); return input;
-    });
-  },
-  async updateSourcingRequest(id, version, patch) {
-    return mutateSponsoredRequest((db) => {
-      const row = db.sourcing_requests?.find((r) => r.id === id && r.version === version);
-      if (!row) return null;
-      Object.assign(row, patch, { version: version + 1, updated_at: new Date().toISOString() });
-      return row;
-    });
-  },
-  async countNewSourcingRequests() { return (load().sourcing_requests ?? []).filter((r) => r.status === "new").length; },
   async putSourcingFile(key, bytes) {
     if (!/^[a-f0-9-]{36}\/[a-f0-9-]{36}$/.test(key)) throw new Error("Invalid sourcing file key");
     const dest = path.join(process.cwd(), "data", "sourcing-files", key);
@@ -2761,7 +2727,6 @@ export const localStore: DataStore = {
       rows = rows.filter((r) => r.assigned_to === options.assignedTo);
     }
     if (options?.codePrefix) rows = rows.filter((r) => r.code.startsWith(options.codePrefix!));
-    if (options?.sourcingRequestId) rows = rows.filter((r) => r.specs?.sourcing_request_id === options.sourcingRequestId);
     return rows;
   },
   async listRetryableDirectRfqs() {
@@ -2861,31 +2826,6 @@ export const localStore: DataStore = {
           } as RfqBoardPost;
       db.rfq_board_posts = [...posts.filter((p) => p.rfq_id !== rfqId), row];
       return row;
-    });
-  },
-  async listRfqBoardResponses(options) {
-    return (load().rfq_board_responses ?? []).filter((r) =>
-      (!options.postId || r.post_id === options.postId) &&
-      (!options.postIds || options.postIds.includes(r.post_id)) &&
-      (!options.supplierId || r.supplier_id === options.supplierId));
-  },
-  async createRfqBoardResponse(input) {
-    return mutate((db) => {
-      const rows = db.rfq_board_responses ?? [];
-      if (input.kind === "interest" && rows.some((r) => r.kind === "interest" && r.post_id === input.post_id && r.supplier_id === input.supplier_id)) return null;
-      const row: RfqBoardResponse = { id: randomUUID(), match_id: null, handled_at: null, created_at: new Date().toISOString(), ...input };
-      db.rfq_board_responses = [...rows, row];
-      return row;
-    });
-  },
-  async updateRfqBoardResponse(id, patch) {
-    return mutate((db) => {
-      const rows = db.rfq_board_responses ?? [];
-      const index = rows.findIndex((r) => r.id === id);
-      if (index < 0) throw new Error("Board response not found");
-      rows[index] = { ...rows[index], ...cleanPatch(patch) };
-      db.rfq_board_responses = rows;
-      return rows[index];
     });
   },
   async listSupplierBoardFollows(supplierId) {
@@ -3002,7 +2942,6 @@ export const localStore: DataStore = {
           source_page: r.source_page, status: r.status, preferred_supplier_ids: r.preferred_supplier_ids,
           grade: specs.grade, packaging: specs.packaging, certifications: specs.certifications,
           destination_port: specs.destination_port, shipment_month: specs.shipment_month,
-          sourcing_request_id: specs.sourcing_request_id,
           shipping_method: specs.shipping_method, target_price_unit: specs.target_price_unit,
           share_target_price: specs.share_target_price,
           buyer_contact: specs.buyer_contact,
@@ -3237,88 +3176,6 @@ export const localStore: DataStore = {
     return (load().rfq_lead_ratings ?? []).filter((r) =>
       "rfqId" in filter ? r.rfq_id === filter.rfqId : r.buyer_id === filter.buyerId)
       .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
-  },
-  async listRfqMediatedThreads(rfqIds) {
-    const ids = new Set(rfqIds);
-    return (load().rfq_mediated_threads ?? []).filter((t) => ids.has(t.rfq_id));
-  },
-  async listRfqMediatedMessages(threadId) {
-    return (load().rfq_mediated_messages ?? []).filter((m) => m.thread_id === threadId)
-      .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
-  },
-  async postRfqMediatedMessage(input) {
-    return mutate((db) => {
-      const rfq = db.rfqs.find((r) => r.id === input.rfqId);
-      if (!rfq || rfqChannel(rfq) !== "sourcing" || ["won", "lost", "spam"].includes(rfq.status)) {
-        throw new Error("Sourcing RFQ is not open");
-      }
-      const match = input.matchId ? db.rfq_matches.find((m) => m.id === input.matchId && m.rfq_id === rfq.id) : null;
-      if (input.matchId ? !match || !match.sent_to_supplier_at || ["proposed", "declined", "not_selected"].includes(match.status) ||
-          !sourcingInviteConsent(rfq, match.supplier_id) || !["supplier", "staff"].includes(input.sender)
-        : !["buyer", "staff"].includes(input.sender)) throw new Error("Supplier not invited to sourcing RFQ");
-      const body = input.body.trim();
-      if (!body || body.length > 2000 || !input.email.trim() || input.email.length > 320) throw new Error("Invalid RFQ message");
-      if (match && input.sender === "staff" && withoutDirectContacts(body) !== body) {
-        throw new Error("RFQ desk contact details not allowed");
-      }
-      const id = match?.id ?? rfq.id;
-      const stamp = new Date().toISOString();
-      if ((db.rfq_mediated_messages ?? []).filter((m) => m.thread_id === id && m.sender === input.sender &&
-        Date.parse(m.created_at) > Date.parse(stamp) - 10 * 60_000).length >= 12) throw new Error("RFQ desk rate limited");
-      let thread = (db.rfq_mediated_threads ?? []).find((t) => t.id === id);
-      if (thread && (thread.rfq_id !== rfq.id || thread.match_id !== (match?.id ?? null))) throw new Error("RFQ thread scope mismatch");
-      if (!thread) {
-        thread = { id, rfq_id: rfq.id, match_id: match?.id ?? null, audience: match ? "supplier" : "buyer",
-          party_last_read_at: null, staff_last_read_at: null, last_party_message_at: null, last_staff_message_at: null };
-        db.rfq_mediated_threads = [...(db.rfq_mediated_threads ?? []), thread];
-      }
-      const message: RfqMediatedMessage = { id: randomUUID(), thread_id: id, sender: input.sender,
-        sender_email: input.email.trim().toLowerCase(), body, created_at: stamp };
-      db.rfq_mediated_messages = [...(db.rfq_mediated_messages ?? []), message];
-      if (input.sender === "staff") thread.last_staff_message_at = stamp;
-      else thread.last_party_message_at = stamp;
-      db.rfq_mediated_alerts = [...(db.rfq_mediated_alerts ?? []), { id: randomUUID(), message_id: message.id,
-        thread_id: id, recipient: input.sender === "staff" ? "party" : "staff", event_at: stamp,
-        not_before: new Date(Date.parse(stamp) + 10 * 60_000).toISOString(), status: "pending",
-        attempts: 0, claimed_at: null, sent_at: null, last_error: null, created_at: stamp }];
-      return message;
-    });
-  },
-  async markRfqMediatedRead(threadId, side, at) {
-    mutate((db) => {
-      const thread = (db.rfq_mediated_threads ?? []).find((t) => t.id === threadId);
-      const events = (db.rfq_mediated_messages ?? []).filter((m) => m.thread_id === threadId);
-      if (!thread || !events.length || !["party", "staff"].includes(side) || !Number.isFinite(Date.parse(at))) return;
-      const latest = Math.max(...events.map((m) => Date.parse(m.created_at)));
-      const timestamp = new Date(Math.min(Date.parse(at), latest, Date.now())).toISOString();
-      const key = side === "party" ? "party_last_read_at" : "staff_last_read_at";
-      if (!thread[key] || Date.parse(thread[key]) < Date.parse(timestamp)) thread[key] = timestamp;
-    });
-  },
-  async listDueRfqMediatedAlerts(now, limit, threadIds) {
-    const expired = Date.parse(now) - 20 * 60_000;
-    const scope = threadIds && new Set(threadIds);
-    return (load().rfq_mediated_alerts ?? []).filter((a) =>
-      (!scope || scope.has(a.thread_id)) && a.not_before <= now && (["pending", "failed"].includes(a.status) ||
-        (a.status === "sending" && !!a.claimed_at && Date.parse(a.claimed_at) < expired)))
-      .sort((a, b) => a.not_before.localeCompare(b.not_before) || a.created_at.localeCompare(b.created_at)).slice(0, limit);
-  },
-  async claimRfqMediatedAlert(alert, at) {
-    return mutate((db) => {
-      const row = (db.rfq_mediated_alerts ?? []).find((a) => a.id === alert.id);
-      if (!row || row.status !== alert.status || row.attempts !== alert.attempts || row.claimed_at !== alert.claimed_at ||
-          row.not_before > at || (row.status === "sending" && (!row.claimed_at || Date.parse(row.claimed_at) >= Date.parse(at) - 20 * 60_000))) return false;
-      Object.assign(row, { status: "sending", claimed_at: at, attempts: row.attempts + 1 });
-      return true;
-    });
-  },
-  async finishRfqMediatedAlert(id, claimedAt, patch) {
-    return mutate((db) => {
-      const row = (db.rfq_mediated_alerts ?? []).find((a) => a.id === id && a.status === "sending" && a.claimed_at === claimedAt);
-      if (!row) return false;
-      Object.assign(row, patch);
-      return true;
-    });
   },
   async listRfqMatchUpdates(rfqIds) {
     const ids = new Set(rfqIds);

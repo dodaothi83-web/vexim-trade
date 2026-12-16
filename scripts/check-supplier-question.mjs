@@ -126,7 +126,6 @@ const page = fs.readFileSync(new URL('../app/(public)/rfq/page.tsx', import.meta
 const status = fs.readFileSync(new URL('../components/buyer-enquiry-detail.tsx', import.meta.url), 'utf8');
 const crm = fs.readFileSync(new URL('../app/crm/rfqs/[id]/page.tsx', import.meta.url), 'utf8');
 const crmList = fs.readFileSync(new URL('../app/crm/rfqs/page.tsx', import.meta.url), 'utf8');
-const crmActions = fs.readFileSync(new URL('../app/crm/rfqs/[id]/actions.ts', import.meta.url), 'utf8');
 const outreach = fs.readFileSync(new URL('../lib/rfq/outreach.ts', import.meta.url), 'utf8');
 assert.match(productPage, /grid grid-cols-2 gap-3/);
 assert.match(productPage, /<AskSupplierDialog/);
@@ -166,12 +165,12 @@ assert.match(status, /This question is read-only/);
 // Người mua tự ký hợp đồng và tự thanh toán: trạng thái sau khi chọn nhà cung cấp không được
 // nói Vexim nhận đơn hay điều phối sản xuất/vận chuyển (trái Điều khoản sử dụng).
 assert.doesNotMatch(status, /Order confirmed|coordinate production and shipment/);
-assert.match(status, /You and the supplier arrange the contract and payment/);
-assert.match(crm, /canManageRfq = hasManagePermission && channel === "sourcing"/);
+assert.match(status, /You arrange the contract and payment together/);
+assert.match(crm, /const canManage = hasPermission\(session\.role, "rfq\.manage"\) && open;/, 'RFQ trực tiếp và câu hỏi cũ chỉ xem trong CRM');
 assert.match(crmList, /Câu hỏi cũ · lịch sử/);
 assert.match(crmList, /return !isSupplierQuestion\(rfq\) && rfq\.status === tab/);
 assert.doesNotMatch(crmList, /slaInfo\(|RfqAssignmentSelect/, 'Direct RFQs and historical questions have no CRM assignment or SLA');
-assert.match(crmActions, /updateMatchQuoteAction[\s\S]*throw new Error\("Nhà cung cấp tự nộp giá trên cổng/, 'Staff cannot alter direct quote pricing');
-assert.match(outreach, /rfqChannel\(rfq\) !== "sourcing"/);
+assert.ok(!fs.existsSync(new URL('../app/crm/rfqs/[id]/actions.ts', import.meta.url)), 'CRM không còn thao tác sửa giá hay ghép nhà cung cấp');
+assert.doesNotMatch(outreach, /sourcing|mediated/, "Thư mời chỉ dùng cho RFQ trực tiếp");
 
 console.log('✅ Supplier question: Ask supplier mở chat, form RFQ chỉ còn báo giá, câu hỏi kiểu cũ bị từ chối, câu hỏi cũ trong CRM vẫn đọc được.');

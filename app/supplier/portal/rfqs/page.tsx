@@ -52,9 +52,7 @@ export default async function SupplierRfqPage({ searchParams }: {
   const days: 7 | 30 | 90 = sp.range === "7" ? 7 : sp.range === "90" ? 90 : 30;
   const filter = ["all", "reply", "quoted", "closed"].includes(sp.filter ?? "") ? sp.filter! : "all";
   const query = (sp.q ?? "").trim().slice(0, 120);
-  const mediatedThreads = await optional(copy.degraded.labelMediated, [] as Awaited<ReturnType<typeof store.listRfqMediatedThreads>>,
-    () => store.listRfqMediatedThreads([...new Set(invites.map((invite) => invite.rfq_id))]));
-  const board = buildSupplierRfqBoard({ supplierId: supplier.id, invites, products, days, language: locale, mediatedThreads });
+  const board = buildSupplierRfqBoard({ supplierId: supplier.id, invites, products, days, language: locale });
   const pendingIds = new Set(board.tasks.map((task) => task.matchId));
   const isMatch = (item: PortalInvite) => {
     const haystack = `${item.code} ${item.title} ${item.request.description} ${item.quantity} ${item.destination}`.toLocaleLowerCase(locale);
@@ -136,7 +134,6 @@ export default async function SupplierRfqPage({ searchParams }: {
             {overdue ? copy.tasks.overdue : copy.tasks.due}{item.dueAt ? date(item.dueAt, intl) : copy.tasks.dueFallback}
           </span>}
           <span className={`rounded-full px-3 py-1 text-[13px] font-semibold ${item.blocked ? "bg-amber-50 text-amber-900" : "bg-brand-50 text-brand-900"}`}>{item.status}</span>
-          {item.newBuyerMessage && <span className="rounded-full bg-amber-50 px-3 py-1 text-[12px] font-bold text-amber-900">{copy.invites.newMessage}</span>}
           <span className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-brand-200 px-3 text-[13px] font-semibold text-brand-800">
             {pending ? copy.tasks.openRequest : copy.invites.openRequest}<ArrowRight className="h-4 w-4" aria-hidden="true" />
           </span>

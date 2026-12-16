@@ -17,7 +17,7 @@ let rfqExists = true, buyerExists = true, buyerId = 'crm-buyer';
 const calls = [];
 const notFound = () => { throw Error('NOT_FOUND'); };
 const navigation = { notFound, redirect: (path) => { throw Error(`REDIRECT:${path}`); } };
-const record = () => ({ id: 'r1', buyer_id: buyerId, access_token: 'old-secret', code: 'RFQ-1', status: 'new', product_text: 'Private product', specs: {}, internal_notes: 'DO NOT RENDER' });
+const record = () => ({ id: 'r1', buyer_id: buyerId, access_token: 'old-secret', code: 'RFQ-1', status: 'matching', source_page: '/rfq', preferred_supplier_ids: [], source_product_id: null, product_text: 'Private product', specs: { buyer_contact_policy_version: 'rfq_open_v1' }, internal_notes: 'DO NOT RENDER' });
 const access = load('lib/buyer/enquiry-access.ts', {
   'server-only': {}, 'next/navigation': navigation,
   '@/lib/auth/buyer-session': { requireBuyerSession: async (next) => {
@@ -62,24 +62,21 @@ const quoteStore = {
   listRfqQuoteVersions: async () => [{ id: 'v1', match_id: 'q1', version: 1, quote_price: 6.35,
     quote_currency: 'USD', quote_unit: 'kg', quote_incoterm: 'FOB', quote_lead_time_days: 20,
     quote_valid_until: null, buyer_note: 'Public packing only', published_at: '2026-11-05T00:00:00Z' }],
-  listRfqMediatedMessages: async () => [],
 };
 const detail = load('app/(public)/buyer/account/requests/[id]/page.tsx', {
   '@/lib/buyer/enquiry-access': access, '@/components/buyer-enquiry-detail': detailComponent,
   '@/lib/db': { getStore: () => quoteStore }, '@/lib/i18n/server': { getLocale: async () => 'en' },
   '@/lib/rfq/portal-core': core, '@/lib/rfq/channel': channel,
   '@/lib/rfq/chat-link': load('lib/rfq/chat-link.ts', {}), '@/lib/chat/service': { supplierChatAvailable: async () => true },
-  '@/components/rfq-mediated-thread': { RfqMediatedThread: () => React.createElement('div', { 'data-vexim-desk': true }) },
-  '@/lib/rfq/mediated': { canUseMediatedDesk: () => true, safeMediatedMessages: (items) => items },
-  './actions': { buyerVeximMessageAction: async () => null, buyerVeximReadAction: async () => {}, buyerBoardDisplayAction: async () => {} },
+  './actions': { buyerBoardDisplayAction: async () => {} },
   '@/components/buyer-board-display': { BuyerBoardDisplay: () => React.createElement('form', { 'data-board-display': true }) },
-  '@/lib/rfq/board': { rfqBoardOptIn: (rfq) => rfq.specs?.board_opt_in === true },
+  '@/lib/rfq/board': { rfqBoardEligible: () => true },
   '@/lib/rfq/board-display': { boardDisplayChoice: () => 'anonymous', buyerCompanyCheck: () => null },
   '@/lib/buyer/introductions': { canPromptIntroductions: () => false, readIntroductions: () => ({}), showOnboarding: () => false, introFrequency: () => 'twice' },
   '@/lib/buyer/introductions-server': { topCategoryOf: async () => null, introCategories: async () => [] },
   '@/components/buyer-introductions': { IntroAccountCard: () => null, IntroOnboardingCard: () => null, IntroPrompt: () => null },
   '@/lib/auth/buyer-session': { getBuyerSession: async () => null },
-  '@/lib/rfq/buyer-contact': { isOpenPolicyRfq: () => false, contactSharedWith: () => false },
+  '@/lib/rfq/buyer-contact': contact,
   '@/lib/rfq/open-rules': { openRfqSummary: () => ({ quoted: 0, held: 0, total: 8 }) },
 });
 for (const [page, params, next] of [
@@ -106,9 +103,9 @@ await assert.rejects(legacy.default({ params: Promise.resolve({ token: 'old-secr
 let tree = await detail.default({ params: Promise.resolve({ id: 'r1' }) });
 let html = renderToStaticMarkup(React.createElement(tree.type, tree.props));
 assert.match(html, /Private product/);
-assert.match(html, /All sourcing requests/);
-assert.match(html, /Sourcing quotes \(1\)/, 'Buyer sees only published sourcing offers in their account');
-assert.match(html, /data-vexim-desk/, 'Sourcing buyer sees a private Vexim conversation');
+assert.match(html, /All open RFQs/);
+assert.match(html, /Quotes received \(1\)/, 'Buyer sees only published offers in their account');
+assert.doesNotMatch(html, /data-vexim-desk|Talk to Vexim/, 'No Vexim desk between buyer and suppliers');
 assert.match(html, /Shown Supplier[\s\S]*6\.35 USD \/ kg/);
 assert.doesNotMatch(html, /Hidden Supplier|9\.99/, 'Unpublished quotes and pending revisions stay hidden');
 assert.match(html, /Public packing only/);

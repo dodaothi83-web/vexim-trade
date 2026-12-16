@@ -28,8 +28,6 @@ const FILES = [
   'lib/email/buyer-auth.ts',
   'lib/email/signature.ts',
   'lib/chat/notify.ts',
-  'lib/sourcing/mail.ts',
-  'lib/rfq/mediated-alerts.ts',
   'lib/rfq/portal-alerts.ts',
   'lib/rfq/direct-followup.ts',
   'app/api/auth/forgot-password/route.ts',

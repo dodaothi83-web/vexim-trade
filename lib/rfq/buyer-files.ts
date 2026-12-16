@@ -4,10 +4,10 @@ import { rfqChannel } from "./channel";
 /**
  * Tệp người mua đính kèm RFQ từ form công khai (spec sheet, ảnh mẫu).
  *
- * Chỉ RFQ tìm nguồn do Vexim điều phối nhận tệp: Vexim xem tệp trước khi chuyển cho nhà
- * cung cấp, vì tệp có thể lộ liên hệ của người mua (giấy tiêu đề, chữ ký email). RFQ gửi
- * thẳng nhà cung cấp không qua Vexim nên không có ô đính kèm.
- * Giới hạn giống "Sourcing request": tối đa 3 tệp PDF/JPG/PNG/WEBP, mỗi tệp 2 MB.
+ * Chỉ RFQ chung nhận tệp. Tệp chỉ hiện trong CRM để Vexim xem khi duyệt đăng, không hiện cho
+ * nhà cung cấp, vì tệp có thể lộ liên hệ của người mua (giấy tiêu đề, chữ ký email). RFQ gửi
+ * thẳng nhà cung cấp không có ô đính kèm.
+ * Tối đa 3 tệp PDF/JPG/PNG/WEBP, mỗi tệp 2 MB.
  */
 export const RFQ_MAX_FILES = 3;
 export const RFQ_MAX_FILE_BYTES = 2 * 1024 * 1024;

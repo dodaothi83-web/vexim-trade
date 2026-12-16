@@ -6,127 +6,76 @@ import {
   Building2,
   CalendarClock,
   Check,
-  ChevronDown,
-  Clock4,
-  FlaskConical,
   Globe,
   Mail,
-  MessageCircle,
   MapPin,
   Package,
   Phone,
-  Send,
   ShieldAlert,
   Tag,
   Timer,
-  Trophy,
 } from "lucide-react";
 
 import { Breadcrumbs, Badge } from "@/components/ui";
-import { STAFF_INTAKE_LABELS, staffIntakeOf } from "@/lib/rfq/staff-create";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { ActionForm, PendingButton } from "@/components/action-form";
 import { MessageTimeline } from "@/components/message-timeline";
+import { LEAD_RATING_STAFF_NOTE, LeadRatingList } from "@/components/crm/lead-ratings";
 import { toTimelineItem } from "@/lib/mail/timeline";
-import { sourcingThreadId } from "@/lib/rfq/reply-routing";
 import { getStore } from "@/lib/db";
 import { requirePagePermission } from "@/lib/auth/session";
-import { updateRfqStatusFormAction } from "../actions";
-import { RfqAssignmentSelect } from "../assignment-select";
-import { assigneeLabel, rfqAssigneeOptions } from "@/lib/rfq/assignees";
-import {
-  addMatchAction,
-  removeMatchAction,
-  updateMatchStatusAction,
-} from "./actions";
-import {
-  presentShortlistAction,
-  selectSupplierAction,
-  sendRfqToSuppliersAction,
-} from "./outreach-actions";
-import {
-  markLostAction,
-  markSamplingAction,
-} from "./compose-action";
 import { hasPermission } from "@/lib/auth/permissions";
-import { uploadRfqAttachmentAction } from "./upload-action";
-import { addRfqNoteAction } from "./note-action";
-import type { Rfq, RfqMatch, RfqStatus, Supplier } from "@/lib/types";
-import { approvedL2Scope, approvedVerificationSteps, type PublicL2Scope } from "@/lib/verification-status";
-import { spamFlagDetail } from "@/lib/rfq/spam-flags";
-import {
-  CLOSED_RFQ_STATUSES,
-  MANUAL_MATCH_STATUSES,
-  MANUAL_RFQ_STATUSES,
-  isSupplierQuestionRfq,
-} from "@/lib/rfq/workflow";
-import { linkedSourcingRequestId, rfqChannel } from "@/lib/rfq/channel";
-import { sourcingInviteConsent } from "@/lib/rfq/buyer-contact";
-import { canUseMediatedDesk, canReadMediatedDesk, safeMediatedMessages, deskHasNewReply } from "@/lib/rfq/mediated";
-import { RfqMediatedThread } from "@/components/rfq-mediated-thread";
-import { staffVeximMessageAction, staffVeximReadAction } from "./mediation-actions";
-import { RfqBoardPanel } from "./board-panel";
-import { removeOpenSlotAction, staffOpenBuyerAction } from "./open-actions";
-import { contactShares, isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
-import { openBuyerActions, openRfqSummary, staffEnteredOpenRfq } from "@/lib/rfq/open-rules";
-import { portalApproved } from "@/lib/supplier-portal/onboarding";
-import { LEAD_RATING_STAFF_NOTE, LeadRatingList } from "@/components/crm/lead-ratings";
 import { migrationHint } from "@/lib/db/migration-hints";
+import { STAFF_INTAKE_LABELS, staffIntakeOf } from "@/lib/rfq/staff-create";
+import { assigneeLabel, rfqAssigneeOptions } from "@/lib/rfq/assignees";
+import { spamFlagDetail } from "@/lib/rfq/spam-flags";
+import { rfqChannel } from "@/lib/rfq/channel";
+import { contactSharedWith, isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
+import { openRfqSummary } from "@/lib/rfq/open-rules";
+import { OPEN_RFQ_STAGE_LABEL, openRfqStage, type OpenRfqStage } from "@/lib/rfq/open-stage";
+import { holdsSlot } from "@/lib/rfq/slots";
 import { rfqProductParts } from "@/lib/rfq/product-text";
 import { shippingMethodLabel } from "@/lib/rfq/shipping";
+import type { RfqMatch, Supplier } from "@/lib/types";
+import { RfqAssignmentSelect } from "../assignment-select";
+import { quarantineRfqAction } from "../actions";
+import { RfqBoardPanel } from "./board-panel";
+import { uploadRfqAttachmentAction } from "./upload-action";
+import { addRfqNoteAction } from "./note-action";
 
-
-/** Tên xác thực theo thuộc tính, tiếng Việt cho CRM (docs/brand-identity.md). Không dùng cấp độ. */
-function verificationLabelVi(level: number, scope: PublicL2Scope): string {
-  if (level === 1) return "Xác thực doanh nghiệp";
-  if (level === 3) return "Xác thực lịch sử xuất khẩu";
-  if (scope === "partner_contract") return "Xác thực nhà máy đối tác";
-  if (scope === "both") return "Xác thực nhà máy và nhà máy đối tác";
-  return "Xác thực nhà máy";
-}
 export const dynamic = "force-dynamic";
 
-const STATUS_LABEL: Record<RfqStatus, { label: string; dot: string }> = {
-  new: { label: "Mới tiếp nhận", dot: "bg-slate-400" },
-  needs_review: { label: "Cần duyệt", dot: "bg-rose-500" },
-  in_progress: { label: "Đang xử lý", dot: "bg-sky-500" },
-  matching: { label: "Đang ghép nhà cung cấp", dot: "bg-amber-500" },
-  quoted: { label: "Đã nhận báo giá", dot: "bg-amber-600" },
-  sampling: { label: "Đang gửi mẫu", dot: "bg-violet-500" },
-  won: { label: "Thành công", dot: "bg-emerald-500" },
-  lost: { label: "Thất bại", dot: "bg-ink-400" },
-  spam: { label: "Cách ly spam", dot: "bg-red-500" },
+/**
+ * Trang một RFQ trong CRM.
+ * - RFQ chung: việc của Vexim chỉ là duyệt đăng lên bảng (hoặc cách ly spam trước khi đăng). Sau khi đăng,
+ *   nhà cung cấp tự nhận chỗ và báo giá, người mua tự xem, chọn và chia sẻ liên hệ. CRM chỉ theo dõi.
+ * - RFQ trực tiếp (gửi từ trang sản phẩm hoặc trang nhà cung cấp): chỉ xem.
+ */
+
+const STAGE_TONE: Record<OpenRfqStage, string> = {
+  review: "bg-amber-500", spam: "bg-red-500", not_posted: "bg-ink-400", collecting: "bg-sky-500",
+  quoted: "bg-emerald-500", expired: "bg-ink-400", selected: "bg-emerald-600", closed: "bg-ink-400",
 };
 
-/** Các bước hiển thị trên thanh tiến trình; gửi mẫu là bước tuỳ chọn. */
-const STEPS: { label: string; statuses: RfqStatus[] }[] = [
-  { label: "Tiếp nhận", statuses: ["new", "needs_review", "in_progress"] },
-  { label: "Ghép nhà cung cấp", statuses: ["matching"] },
-  { label: "Báo giá", statuses: ["quoted"] },
-  { label: "Gửi mẫu (tuỳ chọn)", statuses: ["sampling"] },
-  { label: "Kết quả", statuses: ["won", "lost"] },
-];
+const STEPS = ["Duyệt đăng", "Nhận báo giá", "Người mua chọn"] as const;
 
-const MATCH_STATUS: Record<string, { label: string; dot: string }> = {
-  proposed: { label: "Đề xuất", dot: "bg-slate-400" },
-  sent_to_supplier: { label: "Đã gửi nhà cung cấp", dot: "bg-sky-500" },
-  quoted: { label: "Đã có báo giá", dot: "bg-emerald-500" },
-  declined: { label: "Nhà cung cấp từ chối", dot: "bg-red-500" },
-  no_response: { label: "Không phản hồi", dot: "bg-ink-400" },
-  presented_to_buyer: { label: "Đã trình người mua", dot: "bg-violet-500" },
-  selected: { label: "Được chọn", dot: "bg-emerald-600" },
-  not_selected: { label: "Không được chọn", dot: "bg-ink-300" },
+function stepIndex(stage: OpenRfqStage): number {
+  if (stage === "review") return 0;
+  if (stage === "collecting" || stage === "quoted") return 1;
+  return 2;
+}
+
+const DIRECT_STATUS: Record<string, string> = {
+  new: "Chưa tới nhà cung cấp", needs_review: "Chờ kiểm tra spam", in_progress: "Đã tới nhà cung cấp",
+  matching: "Đã tới nhà cung cấp", quoted: "Nhà cung cấp đã báo giá", sampling: "Đang gửi mẫu",
+  won: "Người mua đã chọn", lost: "Đã đóng", spam: "Cách ly spam",
 };
 
-const LOST_REASONS: [string, string][] = [
-  ["price", "Giá chưa cạnh tranh"],
-  ["lead_time", "Không đáp ứng lead time"],
-  ["quality", "Chất lượng / chứng chỉ chưa đủ"],
-  ["no_response", "Nhà cung cấp không phản hồi"],
-  ["buyer_went_elsewhere", "Người mua chọn nhà cung cấp khác"],
-  ["cancelled", "Người mua huỷ yêu cầu"],
-  ["other", "Khác"],
-];
+const QUARANTINE_NOTICE: Record<string, { ok: boolean; text: string }> = {
+  spam: { ok: true, text: "Đã cách ly RFQ. Bài không lên bảng, người mua không nhận thêm thông báo." },
+  restored: { ok: true, text: "Đã bỏ cách ly. RFQ quay lại hàng chờ duyệt đăng." },
+  posted: { ok: false, text: "Bài đã lên bảng: Vexim không can thiệp nữa, nên không cách ly được." },
+};
 
 /** Tháng giao hàng dạng MM/YYYY; RFQ cũ vẫn dùng needed_by. */
 function deliveryLabel(rfq: { needed_by?: string | null; specs?: unknown }) {
@@ -140,8 +89,7 @@ function deliveryLabel(rfq: { needed_by?: string | null; specs?: unknown }) {
 
 function fmtDate(iso?: string | null) {
   if (!iso) return "—";
-  const d = new Date(iso);
-  return d.toLocaleString("vi-VN", { hour12: false });
+  return new Date(iso).toLocaleString("vi-VN", { hour12: false, timeZone: "Asia/Ho_Chi_Minh" });
 }
 
 function supplierName(sup: Supplier | undefined, fallback: string) {
@@ -157,6 +105,19 @@ function quoteSummary(m: RfqMatch) {
   ].filter(Boolean).join(" · ");
 }
 
+const RELEASE_LABEL: Record<string, string> = {
+  expired: "Hết 48 giờ, chưa báo giá", rejected: "Người mua chọn Không phù hợp", rfq_closed: "RFQ đã đóng",
+};
+
+/** Trạng thái một chỗ báo giá, đọc từ dữ liệu: CRM chỉ theo dõi. */
+function slotLabel(m: RfqMatch, now: Date): { text: string; dot: string } {
+  if (m.status === "selected") return { text: "Người mua đã chọn", dot: "bg-emerald-600" };
+  if (m.slot_released_at) return { text: RELEASE_LABEL[m.slot_release_reason ?? ""] ?? "Đã trả chỗ", dot: "bg-ink-300" };
+  if (m.sent_to_buyer_at) return { text: "Đã báo giá", dot: "bg-emerald-500" };
+  if (holdsSlot(m, now)) return { text: `Đang giữ chỗ, hạn báo giá ${fmtDate(m.response_due_at)}`, dot: "bg-sky-500" };
+  return { text: "Hết hạn giữ chỗ", dot: "bg-ink-300" };
+}
+
 export default async function RfqDetailPage({
   params,
   searchParams,
@@ -165,280 +126,118 @@ export default async function RfqDetailPage({
   searchParams?: Promise<Record<string, string>>;
 }) {
   const session = await requirePagePermission("rfq.view", "/crm/dashboard");
-  const hasManagePermission = hasPermission(session.role, "rfq.manage");
   const { id } = await params;
   const sp = await searchParams;
   const store = getStore();
   const rfq = await store.getRfq(id);
   if (!rfq) notFound();
-  const channel = rfqChannel(rfq);
-  const canManageRfq = hasManagePermission && channel === "sourcing";
-  const [buyer, matches, suppliers, users, attachments, category, products, messages, leadRatings] = await Promise.all([
+  const open = rfqChannel(rfq) === "sourcing" && isOpenPolicyRfq(rfq);
+  const canManage = hasPermission(session.role, "rfq.manage") && open;
+  const [buyer, matches, suppliers, users, attachments, category, messages, leadRatings, post] = await Promise.all([
     store.getBuyer(rfq.buyer_id).catch(() => null),
-    store.listRfqMatches(rfq.id).catch(() => []),
+    store.listRfqMatches(rfq.id).catch(() => [] as RfqMatch[]),
     store.listSuppliers().catch(() => []),
     store.listUsers().catch(() => []),
     store.listRfqAttachments(rfq.id).catch(() => []),
     rfq.category_id ? store.getCategory(rfq.category_id).catch(() => null) : Promise.resolve(null),
-    store.listProducts().catch(() => []),
     store.listMessagesForRfq(rfq.id).catch(() => []),
     store.listRfqLeadRatings({ rfqId: rfq.id }).catch((error) => {
       console.error("[rfq-lead-rating] could not load", migrationHint(error) ?? error);
       return [];
     }),
+    open ? store.getRfqBoardPostByRfq(rfq.id).catch(() => null) : Promise.resolve(null),
   ]);
-
-  const reviewedSteps = new Map<string, Array<1 | 2 | 3>>();
-  const reviewedL2Scopes = new Map<string, PublicL2Scope>();
-  const relevant = suppliers.filter((s) => s.status === "published" || matches.some((m) => m.supplier_id === s.id));
-  for (let i = 0; i < relevant.length; i += 40) {
-    await Promise.all(relevant.slice(i, i + 40).map(async (s) => {
-      const reviews = await store.listVerifications(s.id).catch(() => []);
-      reviewedSteps.set(s.id, approvedVerificationSteps(reviews));
-      reviewedL2Scopes.set(s.id, approvedL2Scope(reviews));
-    }));
-  }
+  const now = new Date();
   const supplierMap = new Map(suppliers.map((s) => [s.id, s]));
-  const productsBySupplier = new Map<string, (typeof products)[number][]>();
-  for (const p of products) {
-    const list = productsBySupplier.get(p.supplier_id) ?? [];
-    list.push(p);
-    productsBySupplier.set(p.supplier_id, list);
-  }
-  const matchSupplierIds = new Set(matches.map((m) => m.supplier_id));
-  // NCC buyer đã chỉ định khi gửi RFQ từ trang sản phẩm hoặc trang NCC (không phải NCC Vexim tự chọn).
-  const preferredSupplierIds = rfq.preferred_supplier_ids ?? [];
-  // Chấm điểm theo các lần kiểm đã duyệt thực tế, không suy ra giấy tờ/nhà máy từ mức tối đa.
-  const qText = (rfq.product_text + " " + (category?.name_i18n?.en ?? "")).toLowerCase();
-  const activePortalIds = new Set(users.filter((u) => u.is_active && u.role === "supplier" && u.supplier_id)
-    .map((u) => u.supplier_id));
-  const candidates = suppliers
-    .filter((s) => s.status === "published" && portalApproved(s) && activePortalIds.has(s.id) && !matchSupplierIds.has(s.id))
-    .map((s) => {
-      const prods = productsBySupplier.get(s.id) ?? [];
-      let score = 0;
-      const prodText = prods.map((p) => (p.name + " " + (p.category ?? "") + " " + (p.spec ?? ""))).join(" ").toLowerCase();
-      if (prods.some((p) => qText.split(/\s+/).some((w) => w.length >= 3 && (p.name.toLowerCase().includes(w) || (p.category ?? "").toLowerCase().includes(w))))) score += 3;
-      else if (prodText && qText.split(/\s+/).some((w) => w.length >= 4 && prodText.includes(w))) score += 1;
-      score += (reviewedSteps.get(s.id)?.length ?? 0) * 1.5;
-      if (s.lead_time_days && s.moq_text) score += 1;
-      return { s, score };
-    })
-    .filter((x) => x.score > 0 || suppliers.length <= 30) // Không kết quả khớp thì vẫn hiện
-    .sort((a, b) => b.score - a.score || ((reviewedSteps.get(b.s.id)?.length ?? 0) - (reviewedSteps.get(a.s.id)?.length ?? 0)))
-    .slice(0, 50)
-    .map((x) => x.s);
-
-  // RFQ tạo từ yêu cầu tìm nguồn: thư với người mua trước khi ghép cũng thuộc câu chuyện này.
-  const linkedRequestId = linkedSourcingRequestId(rfq);
-  const timelineMessages = linkedRequestId
-    ? [...messages, ...(await store.listMessagesForThreads([sourcingThreadId(linkedRequestId)]).catch(() => []))]
-      .filter((m, i, all) => all.findIndex((x) => x.id === m.id) === i)
-      .sort((a, b) => b.created_at.localeCompare(a.created_at))
-    : messages;
-
-  // Map match → messages
-  const messagesByMatch = new Map<string, (typeof messages)[number][]>();
-  for (const m of messages) {
-    const mid = (m as unknown as { rfq_match_id?: string | null }).rfq_match_id;
-    if (mid) {
-      const list = messagesByMatch.get(mid) ?? [];
-      list.push(m);
-      messagesByMatch.set(mid, list);
-    }
-  }
-
-  // Người mua và nhà cung cấp trao đổi qua Tin nhắn (chat chung, xem ở /crm/messages), không còn mạch riêng theo RFQ.
-  const isMediated = channel === "sourcing";
-  let mediationUnavailable = false;
-  const mediationThreads = isMediated ? await store.listRfqMediatedThreads([rfq.id])
-    .catch((error) => { console.error("[crm] Vexim RFQ conversations unavailable", error); mediationUnavailable = true; return []; }) : [];
-  const mediationById = new Map(mediationThreads.map((t) => [t.id, t]));
-  const mediationMessages = new Map(await Promise.all(mediationThreads.map(async (t) => [t.id,
-    safeMediatedMessages(await store.listRfqMediatedMessages(t.id).catch((error) => {
-      console.error("[crm] RFQ desk messages unavailable", error); mediationUnavailable = true; return [];
-    }))] as const)));
-  const quoteVersions = await store.listRfqQuoteVersions(matches.filter((m) => !!m.sent_to_buyer_at).map((m) => m.id));
-  const quoteVersionsByMatch = new Map<string, typeof quoteVersions>();
-  for (const version of quoteVersions) quoteVersionsByMatch.set(version.match_id,
-    [...(quoteVersionsByMatch.get(version.match_id) ?? []), version]);
-
   const specs = (rfq.specs as Record<string, unknown> | null) ?? {};
   const productParts = rfqProductParts(rfq);
-  const isSupplierQuestion = isSupplierQuestionRfq(rfq);
-  // RFQ không chọn nhà cung cấp (hoặc tạo từ yêu cầu tìm nguồn) thuộc hộp thư Tìm nguồn.
-  const isSourcing = isMediated;
-  const sourcingRequestId = linkedSourcingRequestId(rfq);
-  const isClosed = CLOSED_RFQ_STATUSES.includes(rfq.status);
-  const canAct = canManageRfq && isSourcing && !isClosed;
-  // RFQ chung theo chính sách mở: nhà cung cấp tự giữ chỗ trên bảng và báo giá thẳng cho người mua.
-  // Vexim không mời, không công bố, không chốt thay; chỉ gỡ nhà cung cấp vi phạm và (với RFQ nhân viên
-  // nhập) thao tác thay người mua.
-  const openRfq = isOpenPolicyRfq(rfq);
-  const staffBuyerSide = staffEnteredOpenRfq(rfq);
-  const slotSummary = openRfq ? openRfqSummary(matches, new Date()) : null;
-  const openBoardPost = openRfq ? await store.getRfqBoardPostByRfq(rfq.id).catch(() => null) : null;
-  const canMediate = canAct && !openRfq;
-  const statusInfo = isSupplierQuestion
-    ? rfq.status === "matching" ? { label: "Đã gửi câu hỏi (lịch sử)", dot: "bg-slate-400" }
-      : rfq.status === "spam" ? { label: "Cách ly (lịch sử)", dot: "bg-slate-400" }
-        : { label: "Chưa xác nhận giao (lịch sử)", dot: "bg-slate-400" }
-    : channel === "direct" && rfq.status === "matching"
-      ? { label: "Đã chuyển tới nhà cung cấp", dot: STATUS_LABEL.matching.dot }
-      : channel === "direct" && rfq.status === "new"
-        ? { label: "Chưa xác nhận chuyển yêu cầu", dot: STATUS_LABEL.new.dot }
-        : channel === "direct" && rfq.status === "quoted"
-          ? { label: "Đã ghi báo giá", dot: STATUS_LABEL.quoted.dot }
-          : STATUS_LABEL[rfq.status] ?? STATUS_LABEL.new;
-  const assignee = users.find((u) => u.id === rfq.assigned_to);
-
-  // Nhóm NCC theo việc cần làm để tính bước tiếp theo.
-  const sendable = matches.filter((m) => m.status === "proposed" && !m.sent_to_supplier_at);
-  const consentedSendable = sendable.filter((m) => sourcingInviteConsent(rfq, m.supplier_id));
-  const awaiting = matches.filter((m) => m.status === "sent_to_supplier");
-  const readyToPresent = matches.filter((m) => m.status === "quoted" && m.quote_price != null);
-  const presented = matches.filter((m) => m.status === "presented_to_buyer" && quoteVersionsByMatch.has(m.id));
-  const selectedMatch = matches.find((m) => m.status === "selected");
-  const stepIndex = STEPS.findIndex((s) => s.statuses.includes(rfq.status));
-
-  type NextStep = { text: React.ReactNode; tone?: "default" | "done" | "alert"; action?: React.ReactNode };
-  const next: NextStep = (() => {
-    if (channel === "direct") return { text: "RFQ đích danh thuộc người mua và nhà cung cấp. CRM chỉ xem để hỗ trợ, không xử lý. Nếu cần, tạo yêu cầu tìm nguồn mới." };
-    if (isSupplierQuestion) return { text: "Câu hỏi cũ chỉ lưu lịch sử. Câu hỏi mới dùng Chat with supplier trên trang sản phẩm." };
-    if (rfq.status === "spam") return { tone: "alert", text: "RFQ đang cách ly spam. Đối chiếu các dấu hiệu bên phải; nếu yêu cầu hợp lệ, chuyển về \"Đang xử lý\" ở mục Thao tác khác." };
-    if (rfq.status === "won") return { tone: "done", text: <>Đã chốt thành công{selectedMatch ? <> với <strong>{supplierName(supplierMap.get(selectedMatch.supplier_id), "nhà cung cấp")}</strong></> : null}.</> };
-    if (openRfq && slotSummary && rfq.status !== "lost") {
-      if (openBoardPost?.status !== "published") return { tone: "alert", text: <>RFQ chung chưa lên bảng yêu cầu mua hàng, nhà cung cấp chưa giữ suất được. Hãy duyệt và đăng bài ẩn danh bên dưới.</>,
-        action: <a href="#board" className="btn btn-primary btn-sm">Đến mục đăng bài <ArrowRight className="h-3.5 w-3.5" /></a> };
-      return { text: <>RFQ chung: <strong>{slotSummary.held}/{slotSummary.total}</strong> suất đang giữ, <strong>{slotSummary.quoted}</strong> báo giá đã gửi thẳng người mua. Vexim không duyệt hay công bố báo giá, chỉ gỡ nhà cung cấp vi phạm.{staffBuyerSide ? " RFQ do nhân viên nhập: thao tác thay người mua ở từng dòng nhà cung cấp." : ""}</> };
-    }
-    if (rfq.status === "lost") return { tone: "done", text: <>Đã đóng thất bại · lý do: <strong>{LOST_REASONS.find(([v]) => v === rfq.lost_reason)?.[1] ?? rfq.lost_reason ?? "—"}</strong>{rfq.closed_reason ? ` · ${rfq.closed_reason}` : ""}.</> };
-
-    if (!canManageRfq) return { text: "Bạn đang ở chế độ chỉ xem." };
-    if (rfq.status === "sampling" && selectedMatch) {
-      const name = supplierName(supplierMap.get(selectedMatch.supplier_id), "nhà cung cấp");
-      return {
-        text: <>Đang gửi mẫu với <strong>{name}</strong>. Khi người mua đồng ý mẫu, chốt thành công.</>,
-        action: (
-          <form action={selectSupplierAction}>
-            <input type="hidden" name="rfq_id" value={rfq.id} />
-            <input type="hidden" name="match_id" value={selectedMatch.id} />
-            <ConfirmSubmitButton className="btn btn-primary btn-sm" message={`Chốt thành công với ${name}? RFQ sẽ chuyển sang Thành công.`}>
-              <Trophy className="h-3.5 w-3.5" /> Chốt thành công
-            </ConfirmSubmitButton>
-          </form>
-        ),
-      };
-    }
-    if (readyToPresent.length > 0) return {
-      text: <>Có <strong>{readyToPresent.length}</strong> báo giá/bản điều chỉnh chờ trình. Công bố trong tài khoản người mua; email chỉ báo có cập nhật.</>,
-      action: (
-        <form action={presentShortlistAction}>
-          <input type="hidden" name="rfq_id" value={rfq.id} />
-          {readyToPresent.map((m) => <input key={m.id} type="hidden" name="publish_version" value={`${m.id}:${m.updated_at}`} />)}
-          <ConfirmSubmitButton className="btn btn-primary btn-sm" message={`Công bố ${readyToPresent.length} báo giá/bản điều chỉnh vào tài khoản người mua? Email chỉ dùng để báo tin.`}>
-            <Send className="h-3.5 w-3.5" /> Công bố báo giá
-          </ConfirmSubmitButton>
-        </form>
-      ),
-    };
-    if (presented.length > 0) return { text: <>Chờ người mua chọn. Khi có phản hồi, bấm <strong>Gửi mẫu</strong> hoặc <strong>Chốt</strong> ở dòng nhà cung cấp tương ứng.</> };
-    if (sendable.length > 0 && consentedSendable.length === 0) return { tone: "alert", text: <>RFQ chưa có đồng ý tìm nguồn riêng cho yêu cầu này. Không gửi cho nhà cung cấp cho đến khi người mua xác nhận.</> };
-    if (sendable.length > 0) return { text: <>Có <strong>{sendable.length}</strong> nhà cung cấp chưa nhận RFQ. Chỉ mời bên có cổng đã duyệt; liên hệ người mua vẫn ở Vexim.</>, action: <a href="#suppliers" className="btn btn-primary btn-sm">Đến danh sách <ArrowRight className="h-3.5 w-3.5" /></a> };
-    if (awaiting.length > 0) return { text: <>Đang chờ <strong>{awaiting.length}</strong> nhà cung cấp báo giá trên cổng. Trao đổi riêng với từng bên qua Vexim bên dưới.</> };
-    return { text: "Chưa có nhà cung cấp phù hợp. Thêm nhà cung cấp vào shortlist để bắt đầu.", action: <a href="#suppliers" className="btn btn-primary btn-sm">Thêm nhà cung cấp <ArrowRight className="h-3.5 w-3.5" /></a> };
-  })();
-
-  const deliveryText = deliveryLabel(rfq);
+  const stage = open ? openRfqStage(rfq, post, matches, now) : null;
+  const slots = open ? openRfqSummary(matches, now) : null;
+  const posted = !!post && post.status !== "draft";
   const staffIntake = staffIntakeOf(rfq);
+  const assignee = users.find((u) => u.id === rfq.assigned_to);
+  const slotRows = open ? matches.filter((m) => !!m.slot_claimed_at || m.status === "selected") : matches;
+  const quarantine = sp?.quarantine ? QUARANTINE_NOTICE[sp.quarantine] : null;
+
+  const statusText = stage ? OPEN_RFQ_STAGE_LABEL[stage] : DIRECT_STATUS[rfq.status] ?? rfq.status;
+  const statusDot = stage ? STAGE_TONE[stage] : "bg-ink-400";
+  const next: { text: React.ReactNode; tone: "todo" | "info" | "alert"; action?: React.ReactNode } = !open
+    ? { tone: "info", text: "RFQ trực tiếp: người mua gửi thẳng cho nhà cung cấp đã chọn. Hai bên tự làm việc trong cổng, CRM chỉ xem." }
+    : stage === "review"
+      ? { tone: "todo", text: "Đọc lại bài đăng, chọn ngành hàng rồi duyệt đăng. Có dấu hiệu bất thường thì cách ly spam.",
+        action: <a href="#board" className="btn btn-primary btn-sm">Đến mục duyệt đăng <ArrowRight className="h-3.5 w-3.5" /></a> }
+      : stage === "spam"
+        ? { tone: "alert", text: "RFQ đang cách ly spam, không lên bảng. Nếu yêu cầu hợp lệ, bỏ cách ly ở cột bên phải." }
+        : stage === "not_posted"
+          ? { tone: "info", text: "Vexim đã chọn không đăng yêu cầu này. Nhà cung cấp không thấy bài." }
+          : stage === "collecting" || stage === "quoted"
+            ? { tone: "info", text: <>Bài đang trên bảng: <strong>{slots!.held}/{slots!.total}</strong> chỗ đã nhận, <strong>{slots!.quoted}</strong> báo giá đã gửi người mua. Vexim không cần thao tác: hai bên làm việc trực tiếp trong cổng.</> }
+            : { tone: "info", text: stage === "selected" ? "Người mua đã chọn báo giá. RFQ đã đóng." : stage === "expired" ? "Bài đã hết hạn trên bảng. Nhà cung cấp không nhận chỗ được nữa." : "RFQ đã đóng." };
 
   return (
     <div className="min-w-0">
       <Breadcrumbs items={[
         { label: "Tổng quan", href: "/crm/dashboard" },
-        isSourcing ? { label: "Tìm nguồn", href: "/crm/sourcing?status=working" } : { label: "RFQ", href: "/crm/rfqs" },
+        open ? { label: "RFQ chung", href: "/crm/sourcing" } : { label: "RFQ trực tiếp", href: "/crm/rfqs" },
         { label: rfq.code },
       ]} />
 
-      {/* Đầu trang: mã, trạng thái, người chủ trì */}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-          <Link href={isSourcing ? "/crm/sourcing?status=working" : "/crm/rfqs"} className="btn btn-ghost btn-sm" aria-label={isSourcing ? "Quay lại hộp thư tìm nguồn" : "Quay lại hộp thư RFQ"}>
+          {/* Menu bên trái đánh dấu đúng mục: RFQ chung hay RFQ trực tiếp. */}
+          <span hidden data-crm-nav={open ? "/crm/sourcing" : "/crm/rfqs"} />
+          <Link href={open ? "/crm/sourcing" : "/crm/rfqs"} className="btn btn-ghost btn-sm" aria-label="Quay lại danh sách">
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <h1 className="font-mono text-xl font-bold text-ink-900">{rfq.code}</h1>
           <Badge className="inline-flex items-center gap-1">
-            <span className={"h-2 w-2 shrink-0 rounded-full " + statusInfo.dot} />
-            {statusInfo.label}
+            <span className={"h-2 w-2 shrink-0 rounded-full " + statusDot} />{statusText}
           </Badge>
-          {isSupplierQuestion && <Badge color="#0f766e">Lịch sử câu hỏi nhà cung cấp</Badge>}
-          {channel === "direct" && <Badge color="#0f766e">Đích danh · CRM chỉ xem</Badge>}
-          {isSourcing && <Badge color="#0f766e">Tìm nguồn · Vexim ghép nhà cung cấp</Badge>}
-          {rfq.status === "spam" && (
-            <Badge color="#b91c1c" className="inline-flex items-center gap-1">
-              <ShieldAlert className="h-3.5 w-3.5" /> Điểm rủi ro {rfq.spam_score}
-            </Badge>
-          )}
+          <Badge color="#0f766e">{open ? "RFQ chung" : "RFQ trực tiếp · chỉ xem"}</Badge>
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-[12px] text-ink-500">
-          <span>{channel === "direct" ? "Liên hệ hỗ trợ" : "Chủ trì"}</span>
-          {canManageRfq
+        {open && <div className="flex flex-wrap items-center gap-2 text-[12px] text-ink-500">
+          <span>Người theo dõi RFQ</span>
+          {canManage
             ? <RfqAssignmentSelect rfqId={rfq.id} assignedTo={rfq.assigned_to ?? null} users={rfqAssigneeOptions(users, rfq.assigned_to)} />
-            : <span className="text-ink-800">{assignee ? assigneeLabel(assignee) : "Chưa phân công"}</span>}
-
-        </div>
+            : <span className="text-ink-800">{assignee ? assigneeLabel(assignee) : "Chưa có"}</span>}
+        </div>}
       </div>
 
-      {sp?.created === "1" && <div role="status" className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">{openRfq
-        ? "Đã tạo RFQ. Bước tiếp theo: duyệt và đăng bài ở mục Bảng yêu cầu mua hàng để nhà cung cấp nhận suất báo giá."
-        : "Đã tạo RFQ. Bước tiếp theo: ghép nhà cung cấp phù hợp và gửi lời mời báo giá."}</div>}
-      {/* Nguồn nội bộ: chỉ nhân viên thấy; không có trong dữ liệu gửi nhà cung cấp. */}
+      {sp?.created === "1" && <div role="status" className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
+        Đã tạo RFQ. Bước tiếp theo: duyệt và đăng bài ở mục Bảng yêu cầu mua hàng.</div>}
+      {quarantine && <div role="status" className={`mt-4 rounded-lg border p-3 text-sm ${quarantine.ok ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-amber-200 bg-amber-50 text-amber-900"}`}>{quarantine.text}</div>}
       {staffIntake && <p className="mt-3 rounded-lg border border-ink-200 bg-ink-50 px-3 py-2 text-[12.5px] text-ink-700">
         <span className="font-semibold text-ink-900">Nguồn nội bộ:</span> nhân viên nhập · {STAFF_INTAKE_LABELS[staffIntake.channel]}
         {staffIntake.by_email ? ` · ${staffIntake.by_email}` : ""}{staffIntake.note ? ` · ${staffIntake.note}` : ""}
         <span className="text-ink-500"> (nhà cung cấp và người mua không thấy dòng này)</span>
       </p>}
-      {sp?.published && Number(sp.published) > 0 && <div role="status" className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">Đã công bố {Number(sp.published)} báo giá/bản điều chỉnh trong tài khoản người mua. Nếu email thông báo lỗi, hệ thống sẽ thử gửi lại.</div>}
-      {sp?.publish_skipped && Number(sp.publish_skipped) > 0 && <div role="alert" className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Có {Number(sp.publish_skipped)} báo giá chưa công bố do đã thay đổi hoặc không còn hợp lệ. Tải lại trang và kiểm tra nội dung trước khi công bố.</div>}
-      {sp?.selection_email === "failed" && <div role="alert" className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Đã lưu nhà cung cấp được chọn nhưng email chưa gửi được. Hãy liên hệ ngoài hệ thống, đừng chọn lại.</div>}
-      {sp?.selection_email === "sent" && <div role="status" className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">Đã gửi email báo nhà cung cấp được chọn. Hệ thống chưa xác nhận tới hộp thư.</div>}
-      {sp?.outreach_sent !== undefined && <div role="status" className={`mt-4 rounded-lg border p-3 text-sm ${Number(sp.outreach_skipped) > 0 ? "border-amber-200 bg-amber-50 text-amber-900" : "border-emerald-200 bg-emerald-50 text-emerald-900"}`}>
-        Đã gửi {Number(sp.outreach_sent) || 0} lời mời nhà cung cấp; {Number(sp.outreach_skipped) || 0} yêu cầu chưa gửi (có thể đã gửi trước hoặc NCC chưa có cổng duyệt). Kiểm tra từng nhà cung cấp trước khi thử lại.
-      </div>}
 
-      {isSupplierQuestion && <p role="note" className="mt-4 rounded-xl border border-ink-200 bg-ink-50 p-4 text-sm leading-6 text-ink-700">Câu hỏi cũ chỉ để xem; CRM không xử lý lại. Câu hỏi mới dùng Chat with supplier trên trang sản phẩm.</p>}
-      {channel === "direct" && <p role="note" className="mt-4 rounded-xl border border-brand-200 bg-brand-50 p-4 text-sm leading-6 text-brand-900">
-        <strong>Chỉ hỗ trợ/tranh chấp.</strong> Buyer và NCC đã chọn tự xem báo giá, trao đổi và chốt giao dịch trong cổng.
-        CRM không phân công, đổi trạng thái, nhập giá hoặc gửi lời mời cho RFQ này. Nếu chưa chốt được, buyer tạo RFQ tìm nguồn MỚI.
-      </p>}
-
-      {/* Tiến trình + bước tiếp theo */}
       <section className="card mt-4 p-4 sm:p-5">
-        {isSourcing && rfq.status !== "spam" && (
-          <ol className="mb-4 grid grid-cols-5 gap-1.5" aria-label="Tiến trình RFQ">
-            {STEPS.map((step, i) => {
-              const done = i < stepIndex;
-              const current = i === stepIndex;
-              const label = i === STEPS.length - 1 && current ? STATUS_LABEL[rfq.status].label : step.label;
+        {stage && stage !== "spam" && stage !== "not_posted" && (
+          <ol className="mb-4 grid grid-cols-3 gap-1.5" aria-label="Tiến trình RFQ chung">
+            {STEPS.map((label, i) => {
+              const at = stepIndex(stage);
+              const done = i < at || (i === 2 && stage === "selected");
+              const current = i === at && !done;
+              const text = i === 1 && slots ? `${label} (${slots.quoted}/${slots.total})` : i === 2 && at === 2 ? OPEN_RFQ_STAGE_LABEL[stage] : label;
               return (
-                <li key={step.label} aria-current={current ? "step" : undefined} className="min-w-0">
-                  <div className={"h-1.5 rounded-full " + (done ? "bg-brand-600" : current ? (rfq.status === "lost" ? "bg-ink-400" : "bg-brand-400") : "bg-ink-100")} />
+                <li key={label} aria-current={current ? "step" : undefined} className="min-w-0">
+                  <div className={"h-1.5 rounded-full " + (done ? "bg-brand-600" : current ? "bg-brand-400" : "bg-ink-100")} />
                   <p className={"mt-1.5 truncate text-[11.5px] " + (current ? "font-semibold text-ink-900" : done ? "text-ink-600" : "text-ink-400")}>
-                    {done && <Check className="mr-0.5 inline h-3 w-3 text-brand-600" />}{label}
+                    {done && <Check className="mr-0.5 inline h-3 w-3 text-brand-600" />}{text}
                   </p>
                 </li>
               );
             })}
           </ol>
         )}
-        <div className={"flex flex-wrap items-center justify-between gap-3 rounded-md px-3 py-2.5 text-[13px] " + (next.tone === "alert" ? "bg-red-50 text-red-900" : next.tone === "done" ? "bg-ink-50 text-ink-700" : "bg-brand-50 text-ink-800")}>
-          <p className="min-w-0 flex-1"><span className="mr-1 font-semibold text-brand-900">{!isSourcing ? "Lưu ý:" : next.tone === "done" ? "Kết quả:" : "Bước tiếp theo:"}</span>{next.text}</p>
+        <div className={"flex flex-wrap items-center justify-between gap-3 rounded-md px-3 py-2.5 text-[13px] " + (next.tone === "alert" ? "bg-red-50 text-red-900" : next.tone === "todo" ? "bg-amber-50 text-ink-800" : "bg-brand-50 text-ink-800")}>
+          <p className="min-w-0 flex-1"><span className="mr-1 font-semibold text-brand-900">{next.tone === "todo" ? "Việc của Vexim:" : "Tình trạng:"}</span>{next.text}</p>
           {next.action}
         </div>
       </section>
 
       <div className="mt-5 grid items-start gap-5 xl:grid-cols-3">
-        {/* CỘT CHÍNH */}
         <div className="min-w-0 space-y-5 xl:col-span-2">
           <section className="card p-4 sm:p-5">
             <h2 className="text-sm font-semibold uppercase tracking-wider text-ink-500">Yêu cầu</h2>
@@ -447,7 +246,7 @@ export default async function RfqDetailPage({
                 {productParts.product}
                 {category && (
                   <span className="ml-2 inline-flex items-center gap-1 rounded-md bg-brand-50 px-1.5 py-0.5 text-[11px] text-brand-700">
-                    <Tag className="h-3 w-3" /> {String(category.name_i18n.en ?? category.name_i18n.vi ?? "")}
+                    <Tag className="h-3 w-3" /> {String(category.name_i18n.vi ?? category.name_i18n.en ?? "")}
                   </span>
                 )}
               </Field>
@@ -467,34 +266,25 @@ export default async function RfqDetailPage({
                 <span className="text-ink-500"> · {rfq.incoterm ?? "—"}</span>
                 {shippingMethodLabel(specs.shipping_method, "vi") && <span className="text-ink-500"> · {shippingMethodLabel(specs.shipping_method, "vi")}</span>}
               </Field>
-              <Field icon={<CalendarClock className="h-4 w-4" />} label="Giao hàng">{deliveryText}</Field>
+              <Field icon={<CalendarClock className="h-4 w-4" />} label="Giao hàng">{deliveryLabel(rfq)}</Field>
               <Field icon={<Tag className="h-4 w-4" />} label="Giá mục tiêu">
                 {rfq.target_price
                   ? `${rfq.target_price} ${rfq.target_price_currency ?? ""}${String(specs.target_price_unit ?? "") ? ` / ${String(specs.target_price_unit)}` : ""}`
                   : "—"}
                 {rfq.target_price && (
                   <span className="ml-1 text-[11px] text-ink-500">
-                    {specs.share_target_price === true ? "đã đồng ý chia sẻ cho nhà cung cấp" : "chưa chia sẻ cho nhà cung cấp"}
+                    {specs.share_target_price === true ? "người mua chia sẻ cho nhà cung cấp" : "người mua chưa chia sẻ"}
                   </span>
                 )}
               </Field>
               <Field icon={<Timer className="h-4 w-4" />} label="Yêu cầu thêm">
-                {[
-                  rfq.wants_samples && "gửi mẫu",
-                  rfq.wants_inspection && "kiểm định",
-                  rfq.wants_video_call && "video call",
-                ].filter(Boolean).join(", ") || "—"}
+                {[rfq.wants_samples && "gửi mẫu", rfq.wants_inspection && "kiểm định", rfq.wants_video_call && "video call"]
+                  .filter(Boolean).join(", ") || "—"}
               </Field>
               <Field icon={<CalendarClock className="h-4 w-4" />} label="Nhận lúc">{fmtDate(rfq.created_at)}</Field>
-              {sourcingRequestId && (
-                <p className="sm:col-span-2 rounded-md border border-teal-200 bg-teal-50 px-3 py-2 text-[12.5px] text-teal-900">
-                  Tạo từ yêu cầu tìm nguồn {sourcingRequestId.slice(0, 8).toUpperCase()}.{" "}
-                  <Link href={`/crm/sourcing?status=all&open=${sourcingRequestId}`} className="font-semibold underline">Xem yêu cầu gốc và tệp đính kèm</Link>
-                </p>
-              )}
               {String(specs.notes ?? "") && (
                 <div className="sm:col-span-2">
-                  <dt className="text-[11px] uppercase tracking-wider text-ink-400">{isSupplierQuestion ? "Câu hỏi từ người mua" : sourcingRequestId ? "Nội dung yêu cầu tìm nguồn" : "Ghi chú từ người mua"}</dt>
+                  <dt className="text-[11px] uppercase tracking-wider text-ink-400">Ghi chú của người mua cho Vexim</dt>
                   <dd className="mt-1 whitespace-pre-line rounded-md bg-ink-50 p-3 text-[13px] text-ink-700">{String(specs.notes)}</dd>
                 </div>
               )}
@@ -504,7 +294,7 @@ export default async function RfqDetailPage({
             {buyer ? (
               <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 text-[13.5px] sm:grid-cols-2">
                 <Field icon={<Building2 className="h-4 w-4" />} label="Công ty">
-                  {buyer.company}
+                  <Link href={`/crm/buyers/${buyer.id}`} className="text-brand-700 hover:underline">{buyer.company}</Link>
                   {(buyer.business_type || buyer.country) && <span className="text-ink-500"> · {[buyer.business_type, buyer.country].filter(Boolean).join(" · ")}</span>}
                 </Field>
                 <Field icon={<Mail className="h-4 w-4" />} label="Liên hệ">
@@ -524,240 +314,56 @@ export default async function RfqDetailPage({
             )}
           </section>
 
-          {/* Nhà cung cấp */}
+          {open && <RfqBoardPanel rfq={rfq} post={post} categories={await store.listCategories().catch(() => [])} canManage={canManage && !posted && rfq.status !== "spam"} notice={sp?.board} />}
+
           <section className="card scroll-mt-20 p-4 sm:p-5" id="suppliers">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold uppercase tracking-wider text-ink-500">
-                Nhà cung cấp ({matches.length})
-              </h2>
-              {canMediate && consentedSendable.length > 0 && (
-                <form id="rfq-dispatch" action={sendRfqToSuppliersAction} className="flex flex-wrap items-center gap-2">
-                  <input type="hidden" name="rfq_id" value={rfq.id} />
-                  <label className="flex items-center gap-1 whitespace-nowrap text-[12px] text-ink-600">
-                    Hạn phản hồi
-                    <select name="deadline_days" defaultValue="3" className="input py-1 text-[12px]">
-                      <option value="2">2 ngày</option>
-                      <option value="3">3 ngày</option>
-                      <option value="5">5 ngày</option>
-                      <option value="7">7 ngày</option>
-                    </select>
-                  </label>
-                  <ConfirmSubmitButton className="btn btn-primary btn-sm" message="Mời các nhà cung cấp đã chọn qua cổng? Liên hệ người mua vẫn riêng tư; email chỉ thông báo.">
-                    <Mail className="h-3.5 w-3.5" /> Gửi yêu cầu báo giá
-                  </ConfirmSubmitButton>
-                </form>
-              )}
-            </div>
-
-            {openRfq && sp?.open && <p role="status" className={`mt-3 rounded-md px-3 py-2 text-[12.5px] ${OPEN_NOTICES[sp.open]?.ok ? "bg-emerald-50 text-emerald-900" : "bg-amber-50 text-amber-900"}`}>
-              {OPEN_NOTICES[sp.open]?.text ?? OPEN_NOTICES.not_allowed.text}</p>}
-            {preferredSupplierIds.length > 0 && (
-              <p className="mt-3 rounded-md border border-brand-200 bg-brand-50 px-3 py-2 text-[12.5px] leading-relaxed text-ink-700">
-                <strong className="text-brand-900">Người mua chỉ định nhà cung cấp:</strong>{" "}
-                {preferredSupplierIds.map((pid) => supplierName(supplierMap.get(pid), pid)).join(", ")}.{" "}
-                {isSupplierQuestion
-                  ? "Người mua chỉ đồng ý liên hệ nhà cung cấp này. Không thêm nhà cung cấp khác khi chưa có đồng ý mới."
-                  : "Chỉ gửi cho đơn vị người mua chỉ định. Gửi cho nhà cung cấp khác cần có đồng ý riêng."}
-              </p>
-            )}
-            {canMediate && sendable.length > 0 && (
-              <p className="mt-2 text-[12px] text-ink-500">Tích ô ở đầu dòng để chọn nhà cung cấp nhận yêu cầu báo giá.</p>
-            )}
-
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-ink-500">
+              {open ? `Nhà cung cấp nhận chỗ (${slots!.held}/${slots!.total})` : `Nhà cung cấp người mua chọn (${matches.length})`}
+            </h2>
+            <p className="mt-1 text-[12.5px] text-ink-600">
+              {open
+                ? "Nhà cung cấp nhận suất và báo giá thẳng cho người mua. Người mua tự chọn, tự chia sẻ liên hệ. CRM chỉ xem."
+                : "Người mua gửi thẳng cho nhà cung cấp này. Hai bên tự trao đổi trong cổng."}
+            </p>
             <ul className="mt-2 divide-y divide-ink-100">
-              {matches.length === 0 && (
-                <li className="py-6 text-center text-[13px] text-ink-500">Chưa ghép nhà cung cấp nào.</li>
-              )}
-              {matches.map((m) => {
-                const sup = supplierMap.get(m.supplier_id);
-                const name = supplierName(sup, m.supplier_id);
-                const ms = MATCH_STATUS[m.status] ?? MATCH_STATUS.proposed;
-                const isSendable = m.status === "proposed" && !m.sent_to_supplier_at;
-                const canFollowUp = isSourcing && canReadMediatedDesk(rfq, m);
-                const versions = quoteVersionsByMatch.get(m.id) ?? [];
-                const canDecide = !openRfq && m.status === "presented_to_buyer" && versions.length > 0 && rfq.status !== "sampling";
-                const thread = messagesByMatch.get(m.id) ?? [];
-                const passed = reviewedSteps.get(m.supplier_id) ?? [];
+              {slotRows.length === 0 && <li className="py-6 text-center text-[13px] text-ink-500">{open ? "Chưa có nhà cung cấp nhận chỗ." : "Chưa có nhà cung cấp."}</li>}
+              {slotRows.map((m) => {
+                const name = supplierName(supplierMap.get(m.supplier_id), m.supplier_id);
+                const label = open ? slotLabel(m, now) : { text: m.sent_to_buyer_at ? "Đã báo giá" : "Chưa báo giá", dot: m.sent_to_buyer_at ? "bg-emerald-500" : "bg-ink-300" };
                 const quote = quoteSummary(m);
                 return (
                   <li key={m.id} className="py-3">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                      {canAct && isSendable && sourcingInviteConsent(rfq, m.supplier_id) && (
-                        <input type="checkbox" name="match_ids" form="rfq-dispatch" value={m.id} defaultChecked
-                          aria-label={`Gửi yêu cầu cho ${name}`} className="h-4 w-4 rounded border-ink-300 text-brand-600" />
-                      )}
                       <Link href={`/crm/suppliers/${m.supplier_id}`} className="text-[14px] font-semibold text-ink-900 hover:text-brand-700">{name}</Link>
-                      <Badge className="inline-flex items-center gap-1 text-[11px]">
-                        <span className={"h-1.5 w-1.5 rounded-full " + ms.dot} />{ms.label}
-                      </Badge>
-                      {preferredSupplierIds.includes(m.supplier_id) && <Badge className="bg-brand-600 text-[10.5px] text-white">Người mua chỉ định</Badge>}
-                      {isSendable && !sourcingInviteConsent(rfq, m.supplier_id) && <Badge className="bg-amber-50 text-[10.5px] text-amber-800">Cần đồng ý tìm nguồn</Badge>}
-                      {passed.map((step) => <Badge key={step} color="#059669" className="text-[10.5px]">{verificationLabelVi(step, reviewedL2Scopes.get(m.supplier_id) ?? null)}</Badge>)}
-
-                      {canAct && (
-                        <div className="ml-auto flex flex-wrap items-center gap-1.5">
-                          {canFollowUp && <a href={`#desk-${m.id}`} className="btn btn-ghost btn-sm">
-                            <MessageCircle className="h-3.5 w-3.5" /> Trao đổi với NCC qua Vexim
-                          </a>}
-                          {canDecide && (
-                            <>
-                              <form action={markSamplingAction}>
-                                <input type="hidden" name="rfq_id" value={rfq.id} />
-                                <input type="hidden" name="selected_match_id" value={m.id} />
-                                <ConfirmSubmitButton className="btn btn-soft btn-sm" title="Người mua chọn nhà cung cấp này và muốn nhận mẫu trước"
-                                  message={`Gửi mẫu với ${name}?\n\n• ${name} được đánh dấu được chọn, các nhà cung cấp khác chuyển "Không được chọn".\n• Hệ thống gửi email cho ${name} và người mua.`}>
-                                  <FlaskConical className="h-3.5 w-3.5" /> Gửi mẫu
-                                </ConfirmSubmitButton>
-                              </form>
-                              <form action={selectSupplierAction}>
-                                <input type="hidden" name="rfq_id" value={rfq.id} />
-                                <input type="hidden" name="match_id" value={m.id} />
-                                <ConfirmSubmitButton className="btn btn-primary btn-sm" title="Người mua chốt đơn, bỏ qua bước mẫu"
-                                  message={`Chốt ${name} và đóng RFQ là Thành công (bỏ qua bước gửi mẫu)?\n\nCác nhà cung cấp khác chuyển "Không được chọn"; ${name} nhận email thông báo có link vào cổng.`}>
-                                  <Trophy className="h-3.5 w-3.5" /> Chốt
-                                </ConfirmSubmitButton>
-                              </form>
-                            </>
-                          )}
-                        </div>
-                      )}
+                      <Badge className="inline-flex items-center gap-1 text-[11px]"><span className={"h-1.5 w-1.5 rounded-full " + label.dot} />{label.text}</Badge>
+                      {open && contactSharedWith(rfq.specs, m.supplier_id) && <Badge className="bg-emerald-50 text-[10.5px] text-emerald-800">Người mua đã chia sẻ liên hệ</Badge>}
                     </div>
-
                     <p className="mt-1 text-[12px] text-ink-500">
-                      {sup?.email && <span>Liên hệ NCC (chỉ nhân viên): {sup.email} · </span>}
+                      {m.slot_claimed_at && <>Nhận chỗ {fmtDate(m.slot_claimed_at)}</>}
                       {quote && <> · <span className="font-medium text-ink-800">{quote}</span></>}
-                      {m.sent_to_supplier_at && <> · đã gửi yêu cầu {fmtDate(m.sent_to_supplier_at)}</>}
-                      {versions.length > 0 && m.sent_to_buyer_at && <> · <span className="text-emerald-700">công bố trên tài khoản người mua {fmtDate(m.sent_to_buyer_at)}</span></>}
-                      {!openRfq && m.status === "quoted" && <> · <span className="font-semibold text-amber-800">{versions.length > 0 ? "Bản điều chỉnh chưa công bố" : "Báo giá chưa công bố"}</span></>}
-                      {thread.length > 0 && <> · {thread.length} thư</>}
+                      {m.sent_to_buyer_at && <> · gửi người mua {fmtDate(m.sent_to_buyer_at)}</>}
                     </p>
-                    {openRfq && <OpenSlotRow rfq={rfq} match={m} name={name} canManage={canManageRfq && !isClosed} staffBuyerSide={staffBuyerSide} />}
-                    {versions.length > 0 && <details className="mt-2 rounded-lg border border-emerald-100 bg-emerald-50/40 px-3 py-2">
-                      <summary className="cursor-pointer text-[12px] font-semibold text-emerald-800">Báo giá đã công bố ({versions.length} phiên bản)</summary>
-                      <ol className="mt-2 space-y-2 border-t border-emerald-100 pt-2">{[...versions].sort((a, b) => b.version - a.version).map((v) =>
-                        <li key={v.id} className="text-[12px] leading-5 text-ink-700">
-                          <strong className="text-ink-900">Bản {v.version}: {v.quote_price} {v.quote_currency}/{v.quote_unit}</strong> · {fmtDate(v.published_at)}
-                          {v.buyer_note && <p className="whitespace-pre-wrap break-words">Lời nhắn: {v.buyer_note}</p>}
-                        </li>)}</ol>
-                    </details>}
-                    {m.quote_buyer_note && <div className="mt-2 rounded-lg border border-brand-100 bg-brand-50/50 px-3 py-2 text-[12px] text-ink-800">
-                      <strong>Lời nhắn nhà cung cấp gửi người mua{m.status === "quoted" ? " (chờ trình)" : ""}:</strong>
-                      <p className="mt-1 whitespace-pre-wrap break-words">{m.quote_buyer_note}</p>
-                    </div>}
-
-                    {canManageRfq && !isClosed && !openRfq && (
-                      <details className="group mt-1.5">
-                        <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-[12px] text-brand-700 hover:underline">
-                          <ChevronDown className="h-3.5 w-3.5 transition group-open:rotate-180" />
-                          Quản lý lời mời / trạng thái
-                        </summary>
-                        <div className="mt-2 space-y-3 rounded-md border border-ink-100 bg-ink-50/50 p-3">
-                          <p className="text-[12px] text-ink-600">Báo giá do nhà cung cấp nộp trên cổng. Vexim chỉ xem và công bố, không nhập hoặc sửa giá thay họ.</p>
-                          <div className="flex flex-wrap items-end gap-2 border-t border-ink-100 pt-3">
-                            {!m.sent_to_buyer_at && <ActionForm action={updateMatchStatusAction} successText="Đã cập nhật trạng thái" className="flex items-end gap-1.5">
-                              <input type="hidden" name="match_id" value={m.id} />
-                              <input type="hidden" name="rfq_id" value={rfq.id} />
-                              <label className="flex flex-col text-[11px] text-ink-500">
-                                Cập nhật tay (không gửi email)
-                                <select name="status" defaultValue={m.status === "proposed" && !m.sent_to_supplier_at || ["declined", "no_response"].includes(m.status) ? m.status : ""} className="input mt-1 py-1 text-[13px]">
-                                  {!(m.status === "proposed" && !m.sent_to_supplier_at || ["declined", "no_response"].includes(m.status)) && <option value="" disabled>{ms.label}</option>}
-                                  {MANUAL_MATCH_STATUSES.filter((v) => v === "proposed" ? !m.sent_to_supplier_at : v !== "sent_to_supplier" && !!m.sent_to_supplier_at).map((v) => <option key={v} value={v}>{MATCH_STATUS[v].label}</option>)}
-                                </select>
-                              </label>
-                              <PendingButton>Lưu</PendingButton>
-                            </ActionForm>}
-                            {!m.sent_to_supplier_at && !m.sent_to_buyer_at && <form action={removeMatchAction} className="ml-auto">
-                              <input type="hidden" name="match_id" value={m.id} />
-                              <input type="hidden" name="rfq_id" value={rfq.id} />
-                              <ConfirmSubmitButton className="text-[12px] text-red-600 hover:underline" message={`Xoá ${name} khỏi RFQ này? Báo giá đã nhập của nhà cung cấp này sẽ mất.`}>
-                                Xoá khỏi RFQ
-                              </ConfirmSubmitButton>
-                            </form>}
-                          </div>
-
-                          {thread.length > 0 && (
-                            <ul className="space-y-1 border-t border-ink-100 pt-3">
-                              {thread.slice(0, 3).map((msg) => (
-                                <li key={msg.id} className="flex items-center gap-2 text-[12px]">
-                                  {msg.kind === "inbound" ? <Mail className="h-3 w-3 shrink-0 text-sky-700" /> : <Send className="h-3 w-3 shrink-0 text-brand-700" />}
-                                  <span className="min-w-0 flex-1 truncate text-ink-700">{msg.subject}</span>
-                                  <span className="shrink-0 text-[11px] text-ink-400">{fmtDate(msg.created_at)}</span>
-                                </li>
-                              ))}
-                              {thread.length > 3 && <li className="text-[11px] text-ink-400">… còn {thread.length - 3} thư trong timeline bên dưới.</li>}
-                            </ul>
-                          )}
-                        </div>
-                      </details>
-                    )}
                   </li>
                 );
               })}
             </ul>
-
-            {canMediate && (
-              <ActionForm action={addMatchAction} successText="Đã thêm vào shortlist" className="flex flex-wrap items-center gap-2" wrapperClassName="mt-3 border-t border-ink-100 pt-3">
-                <input type="hidden" name="rfq_id" value={rfq.id} />
-                <select name="supplier_id" required aria-label="Thêm nhà cung cấp đã duyệt" className="input min-w-0 flex-1 py-1.5 text-[13px] sm:max-w-sm">
-                  <option value="">+ Thêm nhà cung cấp đã duyệt…</option>
-                  {candidates.map((s) => (
-                    <option key={s.id} value={s.id}>{supplierName(s, s.id)}{s.country ? ` (${s.country})` : ""}</option>
-                  ))}
-                </select>
-                <PendingButton>Thêm vào shortlist</PendingButton>
-              </ActionForm>
-            )}
           </section>
 
-          {isSourcing && <RfqBoardPanel rfq={rfq} store={store} categories={await store.listCategories().catch(() => [])} canManage={canAct} notice={sp?.board} />}
-
-          {isSourcing && !openRfq && <section id="vexim-conversations" className="scroll-mt-20 space-y-4" aria-label="Trao đổi RFQ qua Vexim">
-            <div className="card p-4 sm:p-5">
-              <h2 className="text-sm font-semibold uppercase tracking-wider text-ink-600">Trao đổi qua Vexim</h2>
-              <p className="mt-2 text-[13px] leading-5 text-ink-600">Mạch người mua và từng nhà cung cấp tách riêng qua Vexim. Không chuyển tiếp tin của bên này cho bên kia.</p>
-              {mediationUnavailable && <p role="alert" className="mt-3 rounded-lg bg-amber-50 p-3 text-[13px] text-amber-900">Không tải được toàn bộ trao đổi; tạm khóa gửi tin để tránh nhầm mạch. Thử tải lại trang sau.</p>}
-            </div>
-            {!mediationUnavailable && <>
-              <div className="relative">
-                {deskHasNewReply(mediationById.get(rfq.id), "staff") && <Badge className="absolute -right-1 -top-2 z-10 bg-amber-100 text-amber-900">Người mua có tin mới</Badge>}
-                <RfqMediatedThread rfqId={rfq.id} side="staff" messages={mediationMessages.get(rfq.id) ?? []}
-                  lastVisibleAt={mediationMessages.get(rfq.id)?.at(-1)?.created_at ?? null} canPost={canManageRfq && canUseMediatedDesk(rfq, null)} locale="vi"
-                  sendAction={staffVeximMessageAction} markRead={staffVeximReadAction.bind(null, rfq.id, null)} />
-              </div>
-              {matches.filter((m) => canReadMediatedDesk(rfq, m)).map((m) => <div key={m.id} className="relative">
-                <p className="mb-2 text-[13px] font-semibold text-ink-800">Nhà cung cấp: {supplierName(supplierMap.get(m.supplier_id), m.supplier_id)}</p>
-                {deskHasNewReply(mediationById.get(m.id), "staff") && <Badge className="absolute -right-1 top-3 z-10 bg-amber-100 text-amber-900">Nhà cung cấp có tin mới</Badge>}
-                <RfqMediatedThread rfqId={rfq.id} matchId={m.id} side="staff" messages={mediationMessages.get(m.id) ?? []}
-                  lastVisibleAt={mediationMessages.get(m.id)?.at(-1)?.created_at ?? null} canPost={canManageRfq && canUseMediatedDesk(rfq, m)} locale="vi"
-                  sendAction={staffVeximMessageAction} markRead={staffVeximReadAction.bind(null, rfq.id, m.id)} />
-              </div>)}
-            </>}
-          </section>}
-
-          {/* Timeline */}
-          <MessageTimeline title="Lưu vết thông báo / báo giá qua cổng và email cũ (chỉ đọc)" items={timelineMessages.map((msg) => {
+          <MessageTimeline title="Thông báo hệ thống đã gửi (chỉ đọc)" items={messages.map((msg) => {
             const sup = msg.rfq_match_id ? supplierMap.get(matches.find((m) => m.id === msg.rfq_match_id)?.supplier_id ?? "") : null;
             return toTimelineItem(msg, sup ? { name: supplierName(sup, sup.id), href: `/crm/suppliers/${sup.id}` } : null);
-          })} empty="Chưa có bản ghi thông báo hoặc báo giá trên cổng. Trao đổi mới nằm ở các mạch riêng phía trên." />
+          })} empty="Chưa có thông báo nào." />
         </div>
 
         {/* CỘT PHỤ */}
         <div className="min-w-0 space-y-5">
-          {isSourcing && <section className="card p-4 sm:p-5">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-ink-500">SLA tìm nguồn</h2>
-            <dl className="mt-3 space-y-1.5 text-[13px]">
-              <div className="flex justify-between"><dt className="text-ink-500">Phản hồi đầu</dt><dd>{rfq.first_response_at ? fmtDate(rfq.first_response_at) : "chưa"}</dd></div>
-              <div className="flex justify-between"><dt className="text-ink-500">Mục tiêu</dt><dd>24h làm việc</dd></div>
-            </dl>
-          </section>}
-
           {rfq.spam_flags.length > 0 && (
             <section className={`card p-4 sm:p-5 ${rfq.status === "spam" ? "border-red-200 bg-red-50/40" : "border-amber-200 bg-amber-50/40"}`}>
               <h2 className={"flex items-center gap-1.5 text-sm font-semibold " + (rfq.status === "spam" ? "text-red-700" : "text-amber-800")}>
                 <ShieldAlert className="h-4 w-4 shrink-0" /> Dấu hiệu cần kiểm tra
               </h2>
               <p className="mt-1.5 text-[12px] leading-5 text-ink-600">
-                Đây là tín hiệu tự động, không có nghĩa người mua là spam. Hãy đối chiếu thông tin trước khi xử lý.
+                Tín hiệu tự động, không có nghĩa người mua là spam. Đối chiếu thông tin trước khi duyệt đăng.
               </p>
               <ul className="mt-3 space-y-2">
                 {rfq.spam_flags.map((flag) => {
@@ -770,6 +376,23 @@ export default async function RfqDetailPage({
                   );
                 })}
               </ul>
+            </section>
+          )}
+
+          {canManage && !posted && (
+            <section className="card p-4 sm:p-5">
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-ink-500">Cách ly spam</h2>
+              <p className="mt-1.5 text-[12px] leading-5 text-ink-600">
+                {rfq.status === "spam" ? "RFQ đang cách ly. Bỏ cách ly để đưa lại vào hàng chờ duyệt đăng." : "Chỉ dùng trước khi đăng, khi yêu cầu rõ ràng là spam."}
+              </p>
+              <form action={quarantineRfqAction} className="mt-3">
+                <input type="hidden" name="id" value={rfq.id} />
+                <input type="hidden" name="op" value={rfq.status === "spam" ? "restore" : "spam"} />
+                <ConfirmSubmitButton className={rfq.status === "spam" ? "btn btn-soft btn-sm" : "btn btn-danger btn-sm"}
+                  message={rfq.status === "spam" ? "Bỏ cách ly RFQ này?" : "Cách ly RFQ này là spam? Bài sẽ không lên bảng."}>
+                  {rfq.status === "spam" ? "Bỏ cách ly" : "Cách ly spam"}
+                </ConfirmSubmitButton>
+              </form>
             </section>
           )}
 
@@ -787,7 +410,7 @@ export default async function RfqDetailPage({
                 {String(specs.notes_internal)}
               </pre>
             )}
-            {canManageRfq ? (
+            {canManage ? (
               <ActionForm action={addRfqNoteAction} successText="Đã thêm ghi chú" resetOnSuccess className="space-y-2" wrapperClassName="mt-3">
                 <input type="hidden" name="rfq_id" value={rfq.id} />
                 <textarea name="note" rows={2} required placeholder="Ghi chú chỉ đội ngũ nhìn thấy…" className="input text-[13px]" />
@@ -807,9 +430,9 @@ export default async function RfqDetailPage({
                 ))}
               </ul>
             ) : (
-              <p className="mt-3 text-[12.5px] text-ink-500">Chưa có spec sheet, catalogue hay báo giá đính kèm.</p>
+              <p className="mt-3 text-[12.5px] text-ink-500">Chưa có tệp đính kèm.</p>
             )}
-            {canManageRfq && (
+            {canManage && !posted && staffIntake && (
               <ActionForm action={uploadRfqAttachmentAction} successText="Đã tải tệp lên" resetOnSuccess className="flex flex-wrap items-center gap-2" wrapperClassName="mt-3">
                 <input type="hidden" name="rfq_id" value={rfq.id} />
                 <input name="file" type="file" required aria-label="Chọn tệp (tối đa 10MB)" className="min-w-0 flex-1 text-[12.5px]" />
@@ -817,45 +440,6 @@ export default async function RfqDetailPage({
               </ActionForm>
             )}
           </section>
-
-          {canManageRfq && (
-            <section className="card p-4 sm:p-5">
-              <h2 className="text-sm font-semibold uppercase tracking-wider text-ink-500">Thao tác khác</h2>
-              <ActionForm action={updateRfqStatusFormAction} successText="Đã cập nhật trạng thái" className="flex items-end gap-2" wrapperClassName="mt-3">
-                <input type="hidden" name="id" value={rfq.id} />
-                <label className="flex min-w-0 flex-1 flex-col text-[12px] text-ink-600">
-                  Trạng thái hành chính
-                  <select name="status" required defaultValue={MANUAL_RFQ_STATUSES.includes(rfq.status) ? rfq.status : ""} className="input mt-1 py-1.5 text-[13px]">
-                    {!MANUAL_RFQ_STATUSES.includes(rfq.status) && <option value="" disabled>{statusInfo.label}</option>}
-                    {MANUAL_RFQ_STATUSES.map((v) => (
-                      <option key={v} value={v}>{isSupplierQuestion && v === "matching" ? "Đã gửi câu hỏi" : STATUS_LABEL[v].label}</option>
-                    ))}
-                  </select>
-                </label>
-                <PendingButton variant="soft">Lưu</PendingButton>
-              </ActionForm>
-              <p className="mt-1.5 text-[11px] leading-4 text-ink-500">
-                Công bố báo giá, gửi mẫu và kết thúc chỉ đổi bằng nút nghiệp vụ. Email chỉ báo có thay đổi; không trả lời RFQ qua email.
-              </p>
-
-              {!isSupplierQuestion && rfq.status !== "lost" && rfq.status !== "spam" && (
-                <details className="mt-4 border-t border-ink-100 pt-3">
-                  <summary className="cursor-pointer text-[12.5px] font-medium text-red-700 hover:underline">Đóng RFQ là thất bại…</summary>
-                  <form action={markLostAction} className="mt-2 space-y-2">
-                    <input type="hidden" name="rfq_id" value={rfq.id} />
-                    <select name="lost_reason" required defaultValue="" aria-label="Lý do mất đơn" className="input py-1.5 text-[13px]">
-                      <option value="" disabled>— Chọn lý do (bắt buộc) —</option>
-                      {LOST_REASONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                    </select>
-                    <textarea name="note" rows={2} placeholder="Ghi chú thêm (không bắt buộc)" className="input text-[13px]" />
-                    <ConfirmSubmitButton className="btn btn-danger btn-sm w-full" message="Đóng RFQ là thất bại? Người mua sẽ nhận email thông báo.">
-                      Đóng là thất bại
-                    </ConfirmSubmitButton>
-                  </form>
-                </details>
-              )}
-            </section>
-          )}
         </div>
       </div>
     </div>
@@ -872,61 +456,4 @@ function Field({ icon, label, wide, children }: { icon: React.ReactNode; label: 
       </div>
     </div>
   );
-}
-
-const OPEN_NOTICES: Record<string, { ok: boolean; text: string }> = {
-  removed: { ok: true, text: "Đã gỡ nhà cung cấp, hoàn lượt và báo cho họ. Suất đã mở lại trên bảng." },
-  shared: { ok: true, text: "Đã chia sẻ liên hệ người mua với nhà cung cấp này." },
-  selected: { ok: true, text: "Đã chọn báo giá thay người mua. RFQ đã đóng, các nhà cung cấp khác được báo." },
-  rejected: { ok: true, text: "Đã đánh dấu không phù hợp. Suất mở lại cho nhà cung cấp khác." },
-  note_required: { ok: false, text: "Cần ghi chú: lý do gỡ, hoặc kênh người mua đã đồng ý (Zalo, điện thoại, email)." },
-  changed: { ok: false, text: "Dữ liệu vừa thay đổi. Tải lại trang rồi thử lại." },
-  not_allowed: { ok: false, text: "Thao tác này không còn dùng được cho dòng này." },
-};
-
-const SLOT_RELEASE_LABEL: Record<string, string> = {
-  expired: "quá 48 giờ không báo giá", rejected: "người mua đánh dấu không phù hợp", removed: "Vexim gỡ", rfq_closed: "RFQ đã đóng",
-};
-
-/** Một dòng nhà cung cấp của RFQ chung: thời hạn chỗ, trạng thái liên hệ, gỡ, và thao tác thay người mua. */
-function OpenSlotRow({ rfq, match, name, canManage, staffBuyerSide }: {
-  rfq: Rfq; match: RfqMatch; name: string; canManage: boolean; staffBuyerSide: boolean;
-}) {
-  const share = contactShares(rfq.specs).find((row) => row.supplier_id === match.supplier_id);
-  const buyerActions = staffBuyerSide ? openBuyerActions(rfq, match).filter((a) => a !== "message") : [];
-  const canRemove = canManage && !!match.slot_claimed_at && !match.slot_released_at && match.status !== "selected";
-  const hidden = <><input type="hidden" name="rfq_id" value={rfq.id} /><input type="hidden" name="match_id" value={match.id} /></>;
-  return <div className="mt-1.5 space-y-1.5">
-    <p className="text-[12px] text-ink-600">
-      {match.slot_claimed_at ? <>Giữ suất {fmtDate(match.slot_claimed_at)}</> : "Không giữ suất trên bảng"}
-      {match.slot_claimed_at && !match.slot_released_at && match.status === "sent_to_supplier" && match.response_due_at && <> · hạn báo giá {fmtDate(match.response_due_at)}</>}
-      {match.slot_released_at && <> · <span className="font-semibold text-ink-800">đã trả suất {fmtDate(match.slot_released_at)} ({SLOT_RELEASE_LABEL[match.slot_release_reason ?? ""] ?? "khác"})</span></>}
-      {match.slot_refunded_at && <> · đã hoàn lượt</>}
-      {share && <> · <span className="text-emerald-700">đã chia sẻ liên hệ{share.by === "staff" ? ` (nhân viên, ${share.note ?? ""})` : " (người mua)"}</span></>}
-    </p>
-    {(canRemove || (canManage && buyerActions.length > 0)) && <details className="group">
-      <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-[12px] text-brand-700 hover:underline">
-        <ChevronDown className="h-3.5 w-3.5 transition group-open:rotate-180" />{buyerActions.length ? "Thao tác thay người mua / gỡ nhà cung cấp" : "Gỡ nhà cung cấp"}
-      </summary>
-      <div className="mt-2 space-y-3 rounded-md border border-ink-100 bg-ink-50/50 p-3">
-        {canManage && buyerActions.length > 0 && <form action={staffOpenBuyerAction} className="space-y-2">
-          {hidden}
-          <p className="text-[12px] text-ink-600">Chỉ làm theo yêu cầu của người mua. Chia sẻ liên hệ hay chọn báo giá: ghi kênh người mua đã đồng ý.</p>
-          <input name="note" maxLength={500} placeholder="Kênh người mua đồng ý, ví dụ: Zalo 16/12 với anh Minh" aria-label="Kênh người mua đồng ý" className="input w-full py-1.5 text-[13px]" />
-          <div className="flex flex-wrap gap-1.5">
-            {buyerActions.includes("share") && <ConfirmSubmitButton name="op" value="share" className="btn btn-soft btn-sm" message={`Chia sẻ liên hệ người mua với ${name}? Chỉ làm khi người mua đã đồng ý.`}>Chia sẻ liên hệ</ConfirmSubmitButton>}
-            {buyerActions.includes("select") && <ConfirmSubmitButton name="op" value="select" className="btn btn-primary btn-sm" message={`Chọn báo giá của ${name} thay người mua? RFQ sẽ đóng, ${name} thấy liên hệ người mua, các nhà cung cấp khác được báo.`}>Chọn báo giá này</ConfirmSubmitButton>}
-            {buyerActions.includes("reject") && <ConfirmSubmitButton name="op" value="reject" className="btn btn-ghost btn-sm" message={`Đánh dấu báo giá của ${name} là không phù hợp? Suất mở lại, không hoàn lượt.`}>Không phù hợp</ConfirmSubmitButton>}
-          </div>
-        </form>}
-        {canRemove && <form action={removeOpenSlotAction} className="space-y-2 border-t border-ink-100 pt-3 first:border-0 first:pt-0">
-          {hidden}
-          <label className="block text-[12px] text-ink-600">Gỡ khi nhà cung cấp vi phạm quy định. Lượt được hoàn, suất mở lại cho bên khác.
-            <input name="reason" required maxLength={500} placeholder="Lý do gỡ (chỉ lưu trong CRM)" className="input mt-1 w-full py-1.5 text-[13px]" />
-          </label>
-          <ConfirmSubmitButton className="text-[12px] font-semibold text-red-600 hover:underline" message={`Gỡ ${name} khỏi RFQ chung này? Nhà cung cấp nhận email báo đã gỡ.`}>Gỡ nhà cung cấp</ConfirmSubmitButton>
-        </form>}
-      </div>
-    </details>}
-  </div>;
 }

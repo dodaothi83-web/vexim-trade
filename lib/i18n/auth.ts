@@ -88,7 +88,7 @@ const en = {
       "are free to open and reviewed within one working day; once your profile is approved you list products and receive quote requests. The supplier application form is in Vietnamese.",
     shellCaption: "Meet the team that checks the factory before you do.",
     shellPoints: [
-      "Buyers: choose suppliers for direct RFQs or ask Vexim to coordinate sourcing.",
+      "Buyers: send a direct RFQ to a chosen supplier, or post an open RFQ for suppliers to quote.",
       "Suppliers: sign up free, get reviewed within one working day, then list products and receive quote requests.",
       "Buyers pay nothing and contract directly with the supplier they choose.",
     ],
@@ -359,7 +359,7 @@ const vi: AuthMessages = {
     shellPoints: [
       "Dành cho nhà cung cấp và đội ngũ Vexim.",
       "Người mua đăng nhập bằng mã email trước khi gửi RFQ.",
-      "Chỉ nhà cung cấp được chọn trong RFQ đích danh thấy liên hệ đã đồng ý; tìm nguồn qua Vexim giữ riêng tư.",
+      "RFQ đích danh: chỉ nhà cung cấp được chọn thấy liên hệ. RFQ chung: chỉ khi người mua chia sẻ.",
     ],
   },
   register: {
@@ -379,7 +379,7 @@ const vi: AuthMessages = {
       "đăng ký miễn phí và được duyệt trong 1 ngày làm việc; khi hồ sơ được duyệt, bạn đăng sản phẩm và nhận yêu cầu báo giá. Hồ sơ lưu nháp được, nộp khi đã đủ giấy tờ.", // copy-allow: đoạn giải thích dài, hiển thị thành khối riêng
     shellCaption: "Gặp đội ngũ kiểm tra nhà máy trước khi bạn đặt hàng.",
     shellPoints: [
-      "Người mua: chọn nhà cung cấp để gửi RFQ đích danh, hoặc nhờ Vexim tìm nguồn.",
+      "Người mua: chọn nhà cung cấp để gửi RFQ đích danh, hoặc đăng RFQ chung lên bảng yêu cầu mua hàng.",
       "Nhà cung cấp: đăng ký miễn phí, duyệt hồ sơ trong 1 ngày làm việc, rồi đăng sản phẩm và nhận yêu cầu báo giá.",
       "Người mua không mất phí và ký hợp đồng trực tiếp với nhà cung cấp mình chọn.",
     ],

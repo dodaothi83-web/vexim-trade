@@ -36,7 +36,7 @@ const rfqs = Array.from({ length: 65 }, (_, i) => ({ id: id(i + 1), code: `RFQ-$
 const awaitingPublish = { ...rfqs[0], id: id(66), code: 'RFQ-66', status: 'matching' };
 rfqs.push(awaitingPublish,
   { ...rfqs[0], id: id(67), code: 'RFQ-OLD-STAFF-QUOTE', status: 'quoted', specs: { ...grant } },
-  { ...rfqs[0], id: id(68), code: 'RFQ-SOURCING', preferred_supplier_ids: [], specs: { ...marked, sourcing_request_id: 'source-1' } },
+  { ...rfqs[0], id: id(68), code: 'RFQ-SOURCING', preferred_supplier_ids: [], specs: { ...marked } },
   { ...rfqs[0], id: id(69), code: 'RFQ-SPAM', spam_score: 60 },
   { ...rfqs[0], id: id(70), code: 'RFQ-QUESTION', source_page: '/rfq?intent=question', specs: { ...marked, inquiry_kind: 'supplier_question' } },
   { ...rfqs[0], id: id(71), code: 'RFQ-NO-DIRECT-GRANT', specs: { direct_delivery_version: 'portal_direct_v2' } });
@@ -46,9 +46,7 @@ const quoted = (n, rfqId) => ({ id: id(n), rfq_id: rfqId, supplier_id: 'supplier
 const matches = [quoted(800, awaitingPublish.id), quoted(801, id(67))];
 for (let i = 0; i < 21; i++) matches.push({ id: id(1000 + i), rfq_id: id(1), supplier_id: `other-${i}`,
   status: 'proposed', sent_to_supplier_at: null, created_at: new Date(Date.now() - i * 60_000).toISOString() });
-const messages = Array.from({ length: 29 }, (_, i) => ({ id: id(1200 + i), thread_id: i === 28 ? 'another-desk' : 'desk-1',
-  sender: 'supplier', body: `Message ${i}`, created_at: new Date(Date.now() - i * 60_000).toISOString() }));
-const tables = { rfqs, rfq_matches: matches, rfq_mediated_messages: messages };
+const tables = { rfqs, rfq_matches: matches };
 let cap = 7;
 let failAfterCursor = false;
 const requests = [];
@@ -104,9 +102,6 @@ const supabase = load('lib/db/supabase.ts', {
 assert.equal((await supabase.listRetryableDirectRfqs()).length, 69, 'Raw read pages all marked non-spam RFQs, even ones later rejected by the flow');
 assert.ok(requests.filter((r) => r.table === 'rfqs').length > 7, 'A short page does not end the scan');
 assert.equal((await supabase.listRfqMatches(id(1))).length, 21, 'A direct RFQ may have more matches than the server cap');
-assert.equal((await supabase.listRfqMediatedMessages('desk-1')).length, 28, 'Complete the full desk history under a short page cap');
-const ordered = await supabase.listRfqMediatedMessages('desk-1');
-assert.equal(ordered[0].body, 'Message 27', 'Display order is chronological, not UUID order');
 failAfterCursor = true;
 await assert.rejects(supabase.listRetryableDirectRfqs(), /simulated middle-page outage/, 'Never treat a partial retry scan as complete');
 failAfterCursor = false;
@@ -191,4 +186,4 @@ assert.equal(invitations.length, 67, 'Supplier can see older invited RFQs beyond
 assert.ok(invitations.every((m) => m.supplier_id === supplier.id && m.sent_to_supplier_at && m.status !== 'proposed'));
 assert.ok(requests.some((r) => r.table === 'rfq_matches' && r.params.get('id')?.startsWith('gt.')),
   'Supplier projection and match reads use a keyset, not a short first page');
-console.log('✅ Direct retry: 66 RFQs under a 7-row cap, no historical quote replay, no duplicate invites or mail, complete supplier/desk reads.');
+console.log('✅ Direct retry: 66 RFQs under a 7-row cap, no historical quote replay, no duplicate invites or mail, complete supplier reads.');

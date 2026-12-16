@@ -8,7 +8,6 @@ import { isOpenPolicyRfq, rfqBuyerContact } from "@/lib/rfq/buyer-contact";
 import { ChatError, openBuyerRfqConversation, startSupplierRfqConversation } from "@/lib/chat/service";
 import { canRateRfqLead, cleanLeadRating, type LeadRatingError } from "@/lib/rfq/lead-rating";
 import { migrationHint } from "@/lib/db/migration-hints";
-import { canReadMediatedDesk, markMediatedRfqRead, sendMediatedRfqMessage, type MediatedError } from "@/lib/rfq/mediated";
 
 export type RfqChatState = { error: "unavailable" | "empty" | "too_long" | "rate_limited" | "contact" | "unknown" | null; body: string };
 
@@ -42,34 +41,6 @@ export async function supplierRfqChatAction(_previous: RfqChatState, fd: FormDat
     return { error: "unknown", body };
   }
   redirect(`/supplier/portal/messages?c=${encodeURIComponent(conversationId)}`);
-}
-
-export type SupplierDeskState = { error: MediatedError | "unknown" | null; body: string; sent: boolean; seq: number };
-
-export async function supplierVeximMessageAction(previous: SupplierDeskState, fd: FormData): Promise<SupplierDeskState> {
-  const matchId = String(fd.get("match_id") ?? "");
-  const access = await supplierOfferAccess(matchId);
-  const body = String(fd.get("body") ?? "").slice(0, 4001);
-  try {
-    const result = await sendMediatedRfqMessage({ store: access.store, rfq: access.rfq, match: access.match,
-      sender: "supplier", email: access.user.email, body });
-    if (!result.ok) return { error: result.error, body, sent: false, seq: previous.seq };
-  } catch (error) {
-    console.error("[rfq-mediated] supplier message not saved", error);
-    return { error: "unknown", body, sent: false, seq: previous.seq };
-  }
-  revalidatePath(`/supplier/portal/rfqs/${matchId}`);
-  revalidatePath("/supplier/portal/rfqs");
-  revalidatePath(`/crm/rfqs/${access.rfq.id}`);
-  return { error: null, body: "", sent: true, seq: previous.seq + 1 };
-}
-
-export async function supplierVeximReadAction(matchId: string, visibleAt: string): Promise<void> {
-  const access = await supplierOfferAccess(matchId);
-  if (!canReadMediatedDesk(access.rfq, access.match)) return;
-  await markMediatedRfqRead({ store: access.store, threadId: access.match.id, side: "party", visibleAt });
-  revalidatePath("/supplier/portal/rfqs");
-  revalidatePath("/supplier/portal");
 }
 
 export type LeadRatingFormState = { error: LeadRatingError | "unknown" | null; saved: boolean; seq: number };

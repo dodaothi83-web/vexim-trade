@@ -23,7 +23,7 @@ for (const [full, classes] of cards) {
 assert.ok(page.includes('<section className={`card p-4 sm:p-5'), "thẻ dấu hiệu rủi ro cũng phải giữ padding chuẩn");
 
 // Tiêu đề và nhóm trạng thái được phép xuống dòng, không đẩy nút thao tác lệch lề.
-const headerEnd = page.indexOf('{sp?.selection_email');
+const headerEnd = page.indexOf('{sp?.created === "1"');
 const header = page.slice(page.indexOf("<Breadcrumbs"), headerEnd);
 assert.match(header, /flex flex-wrap items-center justify-between gap-3/);
 assert.match(header, /<h1 className="font-mono text-xl font-bold text-ink-900">\{rfq\.code\}<\/h1>/);

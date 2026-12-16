@@ -48,7 +48,6 @@ const boardModule = loadTs(read('lib/supplier-portal/dashboard.ts'), {
   '@/lib/rfq/buyer-contact': contact, '@/lib/rfq/slots': slots,
   '@/lib/rfq/channel': channel,
   '@/lib/rfq/shipping': rfqShippingModule,
-  '@/lib/rfq/mediated': { deskHasNewReply: (thread, side) => !!thread && !!(side === 'staff' ? thread.last_party_message_at : thread.last_staff_message_at) },
   '@/lib/rfq/portal-core': core,
   '@/lib/public/display-name': displayName,
   '@/lib/certificate-supplier-copy': certificateCopy,
@@ -66,8 +65,7 @@ const oldId = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
 const supplierId = 'supplier-1';
 const consent = contact.buyerContactConsentSpec({ company: 'Consented Buyer', contact_name: 'Jane',
   email: 'allowed@example.com', phone: '1234567', country: 'VN', website: null, business_type: null },
-  '2026-10-17T00:00:00Z', 'rfq_form');
-const mediatedConsent = contact.buyerContactConsentSpec(consent.buyer_contact, '2026-10-17T00:00:00Z', 'rfq_form', true);
+  '2026-10-17T00:00:00Z', 'rfq_form', false);
 const db = {
   rfqs: [
     { id: 'r-new', code: 'RFQ-20261110-00001', product_text: 'Mixed dried fruit chips, vacuum packed. Call buyer@private.io',
@@ -75,7 +73,7 @@ const db = {
       frequency: 'Monthly', destination_country: 'India', incoterm: 'FOB', needed_by: null,
       wants_samples: true, wants_inspection: false, wants_video_call: false,
       source_product_id: 'p1', source_page: '/products/p1', preferred_supplier_ids: [supplierId], status: 'matching',
-      specs: { ...mediatedConsent, sourcing_request_id: 'req-1', grade: 'Mixed grades', packaging: 'Vacuum bags, 10 kg', certifications: 'HACCP',
+      specs: { ...consent, grade: 'Mixed grades', packaging: 'Vacuum bags, 10 kg', certifications: 'HACCP',
         destination_port: 'Chennai', shipment_month: '2027-01', notes: 'PRIVATE-INTERNAL-NOTE',
         } },
     { id: 'r-old', code: 'RFQ-20261017-00002', product_text: 'Cashew W320', buyer_id: 'PRIVATE-BUYER-ID',
@@ -166,7 +164,7 @@ assert.equal(boardModule.buildSupplierRfqBoard({ ...input, invites: [
 ] }).invites[0].linkedProduct, null, 'Foreign source product cannot appear in this supplier portal');
 assert.match(board.tasks[0].request.description, /Mixed dried fruit chips, vacuum packed/);
 assert.doesNotMatch(board.tasks[0].request.description, /buyer@private.io/);
-assert.equal(board.tasks[0].buyerContact, null, 'Old RFQ does not gain contact consent from a stored object alone');
+assert.equal(board.tasks[0].buyerContact?.email, 'allowed@example.com', 'The named supplier of a consented direct RFQ sees the contact');
 assert.equal(board.invites[1].buyerContact.email, 'allowed@example.com');
 assert.doesNotMatch(JSON.stringify(board), /PRIVATE-TOKEN|PRIVATE-INTERNAL-NOTE|PRIVATE-BUYER-ID|buyer@private\.io|private@secret\.io|PRIVATE-PRODUCT-NOTE|PRIVATE-FOREIGN-PRODUCT/);
 
@@ -343,7 +341,7 @@ assert.doesNotMatch(read('app/supplier/portal/rfqs/page.tsx'), /supplier-rfq-rep
 // B2B request layout: order terms, then product requirements, then the buyer's own words.
 // A product-page RFQ whose buyer typed nothing must not repeat the product name as a note.
 {
-  const base = { ...rows[0], rfq: { ...rows[0].rfq, sourcing_request_id: null, source_page: '/rfq',
+  const base = { ...rows[0], rfq: { ...rows[0].rfq, buyer_contact_policy_version: null, source_page: '/rfq',
     destination_country: 'Chennai', destination_port: 'chennai' } };
   const item = (rfq) => boardModule.buildSupplierRfqBoard({ ...input,
     invites: [{ ...base, rfq: { ...base.rfq, ...rfq } }] }).invites[0];

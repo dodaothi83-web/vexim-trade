@@ -2,11 +2,12 @@ import { canonicalCountryName } from "@/lib/countries";
 import { countryShortEn } from "@/lib/public/country";
 import type { Rfq, RfqBoardPost } from "@/lib/types";
 import { rfqChannel } from "@/lib/rfq/channel";
+import { isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
 import { buyerProductTitle } from "@/lib/buyer/request-summary";
 
 /**
  * Bảng "Yêu cầu mua hàng" (15/12/2026). Quy tắc chung, dùng ở CRM, cổng NCC và email:
- * - Chỉ RFQ chung (Vexim điều phối) mà người mua đã bật "đăng ẩn danh"; RFQ gửi thẳng NCC không bao giờ lên bảng.
+ * - Mọi RFQ chung (người mua không chọn nhà cung cấp) lên bảng sau khi Vexim duyệt; RFQ gửi thẳng NCC không bao giờ lên bảng.
  * - Bài đăng là bản sao đã ẩn danh do nhân viên duyệt. Không có tên công ty, người liên hệ, email,
  *   điện thoại, website, tệp đính kèm hay cảng cụ thể; số lượng hiện theo khoảng.
  * - Giá mục tiêu chỉ hiện khi người mua đã chia sẻ giá cho nhà cung cấp (specs.share_target_price).
@@ -15,13 +16,12 @@ import { buyerProductTitle } from "@/lib/buyer/request-summary";
 export const BOARD_POST_DAYS = 30;
 const CLOSED_RFQ = new Set(["won", "lost", "spam"]);
 
-export function rfqBoardOptIn(rfq: Pick<Rfq, "specs">): boolean {
-  return rfq.specs?.board_opt_in === true;
-}
-
-/** RFQ được phép tạo bài đăng: RFQ chung, người mua đồng ý, chưa đóng, không nghi spam. */
-export function rfqBoardEligible(rfq: Pick<Rfq, "specs" | "status" | "spam_score" | "source_page" | "source_product_id" | "preferred_supplier_ids">): boolean {
-  return rfqChannel(rfq) === "sourcing" && rfqBoardOptIn(rfq) && !CLOSED_RFQ.has(rfq.status) && (rfq.spam_score ?? 0) < 40;
+/**
+ * RFQ được phép đăng: RFQ chung, chưa đóng, không bị cách ly spam. Điểm spam tự động chỉ là tín hiệu:
+ * nhân viên đọc dấu hiệu rồi tự cách ly hoặc duyệt đăng.
+ */
+export function rfqBoardEligible(rfq: Pick<Rfq, "specs" | "status" | "source_page" | "source_product_id" | "preferred_supplier_ids">): boolean {
+  return rfqChannel(rfq) === "sourcing" && isOpenPolicyRfq(rfq) && !CLOSED_RFQ.has(rfq.status);
 }
 
 /** Bài đang mở: đã duyệt, chưa hết hạn, RFQ gốc chưa chốt/mất/spam. */

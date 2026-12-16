@@ -311,8 +311,8 @@ export default async function BuyerDetailPage({
               <ContactRow icon={<Phone className="h-3.5 w-3.5" />} label="Điện thoại"
                 value={buyer.phone ? <a href={`tel:${buyer.phone.replace(/[^\d+]/g, "")}`} className="text-brand-700 hover:underline">{buyer.phone}</a> : null} />
               <ContactRow icon={<Globe2 className="h-3.5 w-3.5" />} label="Quốc gia" value={buyer.country} />
-              <ContactRow icon={<UserRound className="h-3.5 w-3.5" />} label="Người phụ trách"
-                value={buyer.owner} empty={<span className="font-semibold text-amber-700">Chưa phân công</span>} />
+              <ContactRow icon={<UserRound className="h-3.5 w-3.5" />} label="Sale phụ trách khách"
+                value={buyer.owner} empty={<span className="font-semibold text-amber-700">Chưa có sale phụ trách</span>} />
               <ContactRow icon={<Tag className="h-3.5 w-3.5" />} label="Nguồn" value={buyerSourceLabel(buyer.source)} />
               {buyer.linkedin && <ContactRow icon={<Link2 className="h-3.5 w-3.5" />} label="LinkedIn" value={buyer.linkedin} />}
               {buyer.instagram && <ContactRow icon={<AtSign className="h-3.5 w-3.5" />} label="Instagram" value={buyer.instagram} />}

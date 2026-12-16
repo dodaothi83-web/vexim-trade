@@ -48,6 +48,8 @@ export interface DigestContent {
 }
 
 const nf = new Intl.NumberFormat("vi-VN");
+/** Chữ thường giữa câu, nhưng giữ nguyên từ viết tắt đứng đầu (RFQ). */
+const lower = (label: string) => /^[A-Z]{2,}\b/.test(label) ? label : label.toLowerCase();
 
 export function digestHasContent(content: Pick<DigestContent, "todo" | "watch">): boolean {
   return content.todo.some((l) => l.count > 0) || content.watch.some((l) => l.count > 0);
@@ -57,10 +59,10 @@ export function buildDigestEmail(content: DigestContent): { subject: string; htm
   const escapeHtml = (v: string) => v.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
   const todo = content.todo.filter((l) => l.count > 0);
   const watch = content.watch.filter((l) => l.count > 0);
-  const lead = todo.slice(0, 2).map((l) => `${nf.format(l.count)} ${l.label.toLowerCase()}`);
+  const lead = todo.slice(0, 2).map((l) => `${nf.format(l.count)} ${lower(l.label)}`);
   const subject = todo.length
     ? `Việc hôm nay trên Vexim: ${lead.join(", ")}${todo.length > 2 ? ` và ${todo.length - 2} việc khác` : ""}`
-    : `Vexim hôm nay: ${watch.slice(0, 2).map((l) => `${nf.format(l.count)} ${l.label.toLowerCase()}`).join(", ")}`;
+    : `Vexim hôm nay: ${watch.slice(0, 2).map((l) => `${nf.format(l.count)} ${lower(l.label)}`).join(", ")}`;
   const greeting = content.recipientName?.trim() ? `Chào ${content.recipientName.trim()},` : "Chào bạn,";
   const intro = content.scope === "sale"
     ? "Đây là việc của các nhà cung cấp và người mua bạn đang phụ trách."
@@ -69,8 +71,8 @@ export function buildDigestEmail(content: DigestContent): { subject: string; htm
 
   const section = (title: string, lines: DigestLine[]) => lines.length ? {
     html: `<p><strong>${escapeHtml(title)}</strong></p><ul>${lines.map((l) =>
-      `<li><a href="${escapeHtml(link(l.href))}">${escapeHtml(`${nf.format(l.count)} ${l.label.toLowerCase()}`)}</a>${l.detail ? `<br/><span style="color:#64748b">${escapeHtml(l.detail)}</span>` : ""}</li>`).join("")}</ul>`,
-    text: [title, ...lines.map((l) => `- ${nf.format(l.count)} ${l.label.toLowerCase()}${l.detail ? ` (${l.detail})` : ""}: ${link(l.href)}`), ""],
+      `<li><a href="${escapeHtml(link(l.href))}">${escapeHtml(`${nf.format(l.count)} ${lower(l.label)}`)}</a>${l.detail ? `<br/><span style="color:#64748b">${escapeHtml(l.detail)}</span>` : ""}</li>`).join("")}</ul>`,
+    text: [title, ...lines.map((l) => `- ${nf.format(l.count)} ${lower(l.label)}${l.detail ? ` (${l.detail})` : ""}: ${link(l.href)}`), ""],
   } : null;
 
   const parts = [section("Việc cần làm", todo), section("Cần để ý", watch)].filter((p): p is NonNullable<typeof p> => !!p);

@@ -113,7 +113,7 @@ export default function HowWeVerifyPage() {
         </h2>
         <p className="mt-3 text-[14.5px] leading-relaxed text-ink-700">
           Verification helps you shortlist with confidence. They do not guarantee product quality or a deal outcome,
-          and they do not replace your own inspection, sample approval or legal review. For general sourcing RFQs, Vexim coordinates quotes and samples; on direct RFQs, you and the supplier discuss them.
+          and they do not replace your own inspection, sample approval or legal review. Quotes and samples are discussed between you and the supplier.
         </p>
       </section>
 

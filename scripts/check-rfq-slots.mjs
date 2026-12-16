@@ -2,7 +2,7 @@
 // RFQ chung (kế hoạch 15/12/2026): 8 chỗ báo giá, ai giữ trước được trước, hạn 48 giờ, một chỗ mỗi
 // nhà cung cấp, lượt tháng theo gói; liên hệ người mua chỉ tới nhà cung cấp được chia sẻ.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import fs, { readFileSync } from 'node:fs';
 import * as slots from '../lib/rfq/slots.ts';
 import * as contact from '../lib/rfq/buyer-contact.ts';
 
@@ -54,7 +54,6 @@ assert.equal(slots.slotExpired(claim('a', { response_due_at: hours(-0.1) }), now
 assert.equal(slots.slotExpired(claim('a', { status: 'quoted', response_due_at: hours(-1) }), now), false, 'Đã báo giá thì không trả');
 assert.deepEqual(slots.slotReleasePatch(claim('a'), 'expired', now), { slot_released_at: now.toISOString(), slot_release_reason: 'expired', status: 'no_response' }, 'Quá hạn: không hoàn lượt');
 assert.equal(slots.slotReleasePatch(claim('a', { status: 'quoted' }), 'rejected', now).slot_refunded_at, undefined, 'Người mua từ chối: không hoàn');
-assert.equal(slots.slotReleasePatch(claim('a'), 'removed', now).slot_refunded_at, now.toISOString(), 'Vexim gỡ: hoàn lượt');
 assert.equal(slots.slotReleasePatch(claim('a'), 'rfq_closed', now).slot_refunded_at, now.toISOString(), 'Người mua huỷ trước hạn: hoàn');
 assert.equal(slots.slotReleasePatch(claim('a', { status: 'quoted' }), 'rfq_closed', now).slot_refunded_at, undefined, 'Đã báo giá thì lượt đã dùng');
 assert.equal(slots.slotReminderDue(claim('a', { response_due_at: hours(11) }), now), true);
@@ -62,10 +61,10 @@ assert.equal(slots.slotReminderDue(claim('a', { response_due_at: hours(13) }), n
 
 // Liên hệ người mua theo chính sách mở
 const buyer = { company: 'Hamburg Foods GmbH', contact_name: 'Anna', email: 'anna@example.com', phone: '+49 40 555 0100', country: 'Germany', website: null, business_type: null };
-const open = contact.buyerContactConsentSpec(buyer, '2026-12-20T09:00:00Z', 'rfq_form', 'open');
+const open = contact.buyerContactConsentSpec(buyer, '2026-12-20T09:00:00Z', 'rfq_form', true);
 assert.equal(open.buyer_contact_policy_version, 'rfq_open_v1');
 assert.equal(contact.isOpenPolicyRfq({ specs: open }), true);
-assert.equal(contact.sourcingInviteConsent({ specs: open }, 'sup-1'), true, 'Chính sách mở cho phép giữ chỗ/mời');
+assert.equal(contact.sourcingInviteConsent, undefined, 'Không còn quyền mời kiểu Vexim điều phối');
 assert.equal(contact.authorizedBuyerContact(open, 'sup-1'), null, 'Chưa chia sẻ: nhà cung cấp không thấy liên hệ');
 assert.equal(contact.rfqBuyerContact({ specs: open, preferred_supplier_ids: [] }, 'sup-1'), null);
 const shared = contact.addContactShare(open, { supplier_id: 'sup-1', at: '2026-12-21T00:00:00Z', by: 'buyer', actor_email: 'anna@example.com' });
@@ -76,21 +75,17 @@ const again = contact.addContactShare(shared.specs, { supplier_id: 'sup-1', at: 
 assert.equal(contact.contactShares(again.specs).length, 1, 'Chia sẻ lại không nhân đôi');
 assert.equal(contact.contactShares(again.specs)[0].at, '2026-12-21T00:00:00Z', 'Giữ lần chia sẻ đầu');
 
-// RFQ nhân viên nhập: theo chính sách mở được, chia sẻ thay phải ghi người mua đồng ý qua kênh nào
-const staff = contact.buyerContactConsentSpec(buyer, '2026-12-20T09:00:00Z', 'staff_entry', 'open');
-assert.equal(contact.sourcingInviteConsent({ specs: staff }, 'sup-1'), true);
-assert.deepEqual(contact.addContactShare(staff, { supplier_id: 'sup-1', at: '2026-12-21T00:00:00Z', by: 'staff', actor_email: 'sale@vexim' }),
-  { ok: false, error: 'note_required' }, 'Nhân viên chia sẻ thay phải ghi chú');
-const staffShared = contact.addContactShare(staff, { supplier_id: 'sup-1', at: '2026-12-21T00:00:00Z', by: 'staff', actor_email: 'sale@vexim', note: 'Gọi điện 21/12, người mua đồng ý' });
-assert.equal(contact.authorizedBuyerContact(staffShared.specs, 'sup-1')?.company, 'Hamburg Foods GmbH');
-assert.equal(contact.authorizedBuyerContact({ ...staff, buyer_contact_shares: [{ supplier_id: 'sup-1', at: '2026-12-21T00:00:00Z', by: 'staff' }] }, 'sup-1'), null,
-  'Bản ghi nhân viên không có ghi chú bị bỏ qua');
+// RFQ nhân viên nhập: luôn theo chính sách mở; chỉ chính người mua chia sẻ liên hệ, Vexim không làm thay
+const staff = contact.buyerContactConsentSpec(buyer, '2026-12-20T09:00:00Z', 'staff_entry', true);
+assert.equal(contact.isOpenPolicyRfq({ specs: staff }), true);
 assert.throws(() => contact.buyerContactConsentSpec(buyer, '2026-12-20T09:00:00Z', 'staff_entry', false), 'staff_entry vẫn cấm chính sách chia sẻ thẳng');
-const staffMediated = contact.buyerContactConsentSpec(buyer, '2026-12-20T09:00:00Z', 'staff_entry', true);
-assert.deepEqual(contact.addContactShare(staffMediated, { supplier_id: 'sup-1', at: 'x', by: 'buyer', actor_email: null }), { ok: false, error: 'not_open' },
-  'RFQ điều phối cũ không chia sẻ liên hệ được');
-assert.equal(contact.authorizedBuyerContact({ ...staffMediated, buyer_contact_shares: [{ supplier_id: 'sup-1', at: '2026-12-21T00:00:00Z', by: 'buyer' }] }, 'sup-1'), null,
-  'Danh sách chia sẻ không có tác dụng ngoài chính sách mở');
+assert.equal(contact.addContactShare(staff, { supplier_id: 'sup-1', at: '2026-12-21T00:00:00Z', by: 'staff', actor_email: 'sale@vexim', note: 'Gọi điện' }).ok, false,
+  'Nhân viên không chia sẻ thay người mua');
+assert.equal(contact.authorizedBuyerContact({ ...staff, buyer_contact_shares: [{ supplier_id: 'sup-1', at: '2026-12-21T00:00:00Z', by: 'staff', note: 'Gọi điện' }] }, 'sup-1'), null,
+  'Bản ghi chia sẻ cũ do nhân viên làm thay bị bỏ qua');
+const direct = contact.buyerContactConsentSpec(buyer, '2026-12-20T09:00:00Z', 'rfq_form', false);
+assert.deepEqual(contact.addContactShare(direct, { supplier_id: 'sup-1', at: 'x', by: 'buyer', actor_email: null }), { ok: false, error: 'not_open' },
+  'RFQ trực tiếp không dùng danh sách chia sẻ');
 
 // SQL: khoá, 8 chỗ, 48 giờ, lượt tháng giờ VN, chỉ service_role
 const sql = read('supabase/migrations/20270107_rfq_quote_slots.sql');
@@ -120,20 +115,18 @@ assert.match(read('lib/supplier-plan-catalog.ts'), /from\("supplier_plan_catalog
 const boardActions = read('app/supplier/portal/board/actions.ts');
 assert.match(boardActions, /export async function claimQuoteSlotAction[\s\S]{0,400}isOpenPolicyRfq\(rfq\)[\s\S]{0,300}store\.claimRfqQuoteSlot\(rfq\.id, supplier\.id, monthlyQuoteSlotLimit\(supplier, catalog\)\)/,
   'Giữ chỗ qua hàm SQL với hạn mức tháng theo gói');
-assert.match(boardActions, /sendBoardInterestAction[\s\S]{0,300}if \(isOpenPolicyRfq\(rfq\)\) redirect/, 'RFQ mở không qua bước quan tâm');
+assert.doesNotMatch(boardActions, /sendBoardInterestAction|askBoardQuestionAction/, 'Không còn bước quan tâm hay hỏi Vexim');
 assert.match(boardActions, /async function openPostFor[\s\S]{0,500}boardAccess\(access\.supplier\)[\s\S]{0,400}boardPostOpen\(post, rfq\.status\)/,
   'Giữ chỗ chỉ khi được xem bảng, gian hàng không tạm ngưng và bài đang mở');
 const quoteLib = read('lib/supplier-portal/quote.ts');
 assert.match(quoteLib, /isOpenPolicyRfq\(rfq\) && !openSlotActive\(rfq, match\)\) throw new Error\(match\.slot_claimed_at \? "expired" : "notFound"\)/,
   'Không nhận báo giá khi chỗ đã hết hạn hoặc bị trả');
-const mediated = read('lib/rfq/mediated.ts');
-assert.match(mediated, /canUseMediatedDesk[\s\S]{0,200}isOpenPolicyRfq\(rfq\)/, 'RFQ mở không dùng bàn Vexim');
-assert.match(mediated, /canReadMediatedDesk[\s\S]{0,200}!isOpenPolicyRfq\(rfq\)/);
+assert.ok(!fs.existsSync('lib/rfq/mediated.ts'), 'Không còn bàn trao đổi qua Vexim');
 const offer = read('app/supplier/portal/rfqs/[matchId]/page.tsx');
-assert.match(offer, /deskReadable = sourcing && !slot && canReadMediatedDesk/, 'Trang báo giá RFQ mở không hiện bàn Vexim');
+assert.doesNotMatch(offer, /Mediated|deskReadable/, 'Trang báo giá không có bàn Vexim');
 assert.match(offer, /\(!sourcing \|\| slot\) && item\.buyerContact/, 'Liên hệ chỉ hiện khi đã được chia sẻ (buyerContact)');
 const feedSrc = read('lib/rfq/board-feed.ts');
-assert.match(feedSrc, /isOpenPolicyRfq\(rfqs\.get\(post\.rfq_id\)!\)[\s\S]{0,200}slotsLeft\(await store\.listRfqMatches\(post\.rfq_id\), at\)/);
+assert.match(feedSrc, /isOpenPolicyRfq\(rfq\) && boardPostOpen\(post, rfq\.status, now\)[\s\S]{0,300}slotsLeft\(await store\.listRfqMatches\(post\.rfq_id\), at\)/, 'Bảng chỉ có RFQ chung, kèm số suất còn trống');
 assert.doesNotMatch(feedSrc, /supplier_id/, 'Bảng công khai chỉ có số chỗ, không có ai đang giữ chỗ');
 const reminders = read('lib/rfq/slot-reminders.ts');
 assert.match(reminders, /slotReminderDue\(match, now\)/);

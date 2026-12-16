@@ -7,7 +7,7 @@ import type { Rfq, RfqMatch } from "@/lib/types";
  * - Mỗi nhà cung cấp một chỗ trên một RFQ (ràng buộc unique rfq_id + supplier_id); mất chỗ thì
  *   không giữ lại được trên RFQ đó, nhưng vẫn báo giá được RFQ khác của cùng người mua.
  * - Giữ chỗ trừ một lượt báo giá của tháng theo gói (null là không giới hạn). Lượt chỉ được trả lại
- *   khi người mua huỷ RFQ trước hạn hoặc Vexim gỡ nhà cung cấp; tự để quá hạn hay bị người mua
+ *   khi người mua huỷ RFQ trước hạn; tự để quá hạn hay bị người mua
  *   bấm "Không phù hợp" thì không trả.
  * Gói dịch vụ và xác thực không giúp giành chỗ.
  *
@@ -21,7 +21,7 @@ export const RFQ_SLOT_REMIND_BEFORE_MS = 12 * 60 * 60_000;
 /** Lượt báo giá tính theo tháng dương lịch giờ Việt Nam. */
 export const RFQ_SLOT_TIMEZONE_OFFSET_MS = 7 * 60 * 60_000;
 
-export type RfqSlotReleaseReason = "expired" | "rejected" | "removed" | "rfq_closed";
+export type RfqSlotReleaseReason = "expired" | "rejected" | "rfq_closed";
 export type RfqSlotClaimError = "not_open" | "closed" | "already" | "full" | "quota";
 
 type SlotMatch = Pick<RfqMatch, "supplier_id" | "status" | "response_due_at"> &
@@ -107,7 +107,6 @@ export function slotReminderDue(match: SlotMatch, now: Date): boolean {
  * Trả chỗ. Trạng thái lượt mời sau khi trả, và lượt có được hoàn không:
  * - expired: quá 48 giờ chưa báo giá → no_response, không hoàn.
  * - rejected: người mua bấm Không phù hợp → not_selected, không hoàn.
- * - removed: Vexim gỡ (vi phạm) → declined, hoàn lượt (không để lượt treo khi Vexim xử lý).
  * - rfq_closed: người mua huỷ RFQ → không đổi trạng thái; hoàn lượt nếu chưa báo giá và chưa quá hạn.
  */
 export function slotReleasePatch(match: SlotMatch, reason: RfqSlotReleaseReason, now: Date): Partial<RfqMatch> {
@@ -115,7 +114,6 @@ export function slotReleasePatch(match: SlotMatch, reason: RfqSlotReleaseReason,
   const base: Partial<RfqMatch> = { slot_released_at: at, slot_release_reason: reason };
   if (reason === "expired") return { ...base, status: "no_response" };
   if (reason === "rejected") return { ...base, status: "not_selected" };
-  if (reason === "removed") return { ...base, status: "declined", slot_refunded_at: match.slot_claimed_at ? at : null };
   const refundable = match.status === "sent_to_supplier" && !!match.slot_claimed_at && !slotExpired(match, now);
   return { ...base, ...(refundable ? { slot_refunded_at: at } : {}) };
 }

@@ -43,12 +43,17 @@ assert.equal(quote.parseSupplierQuote(form({ intent: 'decline', note: '' }), now
 
 const consent = contact.buyerContactConsentSpec({ company: 'Buyer Co', contact_name: 'Jane',
   email: 'buyer@example.com', phone: null, country: 'VN', website: null, business_type: null },
-'2026-11-04T00:00:00Z', 'rfq_form');
+'2026-11-04T00:00:00Z', 'rfq_form', false);
+const openConsent = contact.buyerContactConsentSpec({ company: 'Buyer Co', contact_name: 'Jane',
+  email: 'buyer@example.com', phone: null, country: 'VN', website: null, business_type: null },
+'2026-11-04T00:00:00Z', 'rfq_form', true);
 const rfqs = { r1: { id: 'r1', code: 'RFQ-1', status: 'matching', source_page: '/rfq',
-  source_product_id: null, preferred_supplier_ids: [], specs: consent } };
+  source_product_id: null, preferred_supplier_ids: [], specs: openConsent } };
+const later = new Date(Date.now() + 40 * 3600_000).toISOString();
 const matches = {
   m1: { id: 'm1', rfq_id: 'r1', supplier_id: 's1', status: 'sent_to_supplier',
     sent_to_supplier_at: '2026-11-01', supplier_replied_at: null, quote_price: null, sent_to_buyer_at: null,
+    slot_claimed_at: '2026-11-01', response_due_at: later, slot_released_at: null,
     updated_at: '2026-11-01T00:00:00Z' },
   other: { id: 'other', rfq_id: 'r1', supplier_id: 's2', status: 'sent_to_supplier',
     sent_to_supplier_at: '2026-11-01', updated_at: '2026-11-01T00:00:00Z' },
@@ -85,14 +90,13 @@ const record = (matchId, value, supplierId = 's1') => quote.recordSupplierPortal
 
 await assert.rejects(record('other', ok.value), /notFound/, 'cannot edit another supplier’s invitation');
 await assert.rejects(record('missing', ok.value), /notFound/);
+// RFQ chung: báo giá trong suất đang giữ đi thẳng tới người mua (tự công bố), không qua Vexim.
 const first = await record('m1', ok.value);
-assert.equal(first.direct, false, 'sourcing requires a staff publication');
+assert.equal(first.direct, true, 'open RFQ slot quotes reach the buyer directly');
 assert.equal(matches.m1.status, 'quoted');
 assert.equal(matches.m1.quote_price, 6.25);
 assert.equal(matches.m1.quote_buyer_note, 'Packed in 10kg cartons');
 assert.equal(matches.m1.internal_note, undefined, 'private note goes to CRM timeline only');
-assert.equal(versions.length, 0, 'an unreviewed draft has no buyer-visible snapshot');
-assert.equal(core.lastPublishedQuote(versions, matches.m1), null);
 assert.equal(messages.at(-1).rfq_match_id, 'm1');
 assert.match(messages.at(-1).body_text, /6.25 USD \/ kg[\s\S]*Internal margin to Vexim only/);
 assert.equal(audit.at(-1).action, 'supplier_portal.quote');
@@ -100,15 +104,19 @@ await store.publishRfqQuotes('r1', ['m1'], { m1: matches.m1.updated_at });
 assert.equal(core.lastPublishedQuote(versions, matches.m1).quote_price, 6.25);
 assert.equal(core.lastPublishedQuote(versions, matches.m1).buyer_note, 'Packed in 10kg cartons');
 assert.doesNotMatch(JSON.stringify(versions), /Internal margin/);
-
-// A sourcing revision stays private until staff publishes it as version 2.
 await record('m1', { ...ok.value, price: 6.1, buyerNote: 'Revised packing' });
-assert.equal(matches.m1.status, 'quoted');
-assert.equal(core.lastPublishedQuote(versions, matches.m1).quote_price, 6.25);
 await store.publishRfqQuotes('r1', ['m1'], { m1: matches.m1.updated_at });
 assert.equal(versions.length, 2);
 assert.equal(core.lastPublishedQuote(versions, matches.m1).version, 2);
 assert.equal(versions[0].quote_price, 6.25, 'version 1 is immutable');
+// Không giữ suất (hết hạn hoặc chưa nhận) thì không báo giá được.
+Object.assign(matches.other, { slot_claimed_at: null });
+await assert.rejects(quote.recordSupplierPortalQuote({ store, supplier: { id: 's2', email: 's2@example.com' }, actorEmail: 's2@example.com',
+  matchId: 'other', quote: ok.value }), /notFound/, 'no slot, no quote');
+// RFQ chung cũ (chính sách trước, không chọn nhà cung cấp) không còn luồng báo giá.
+rfqs.r1.specs = consent;
+await assert.rejects(record('m1', ok.value), /notFound/, 'legacy mediated RFQs have no quote flow');
+rfqs.r1.specs = openConsent;
 
 conflict = true;
 await assert.rejects(record('m1', ok.value), /closed/, 'stale concurrent edits are rejected');
@@ -119,13 +127,13 @@ for (const status of ['won', 'lost', 'spam']) {
 }
 rfqs.r1.status = 'matching'; rfqs.r1.specs = { inquiry_kind: 'supplier_question' };
 await assert.rejects(record('m1', ok.value), /notFound/, 'direct questions have no quote flow');
-rfqs.r1.specs = consent;
+rfqs.r1.specs = openConsent;
 matches.m1.sent_to_supplier_at = null;
 await assert.rejects(record('m1', ok.value), /notFound/, 'an unsent match is invisible');
 matches.m1.sent_to_supplier_at = '2026-11-01';
 
 // Only the supplier named in a consented direct RFQ can auto-publish.
-Object.assign(rfqs.r1, { preferred_supplier_ids: ['s1'], source_product_id: 'p1' });
+Object.assign(rfqs.r1, { preferred_supplier_ids: ['s1'], source_product_id: 'p1', specs: consent });
 assert.equal((await record('m1', { ...ok.value, price: 6.2 })).direct, true);
 assert.equal(core.canDirectPublishRfqQuote(rfqs.r1, matches.other), false);
 rfqs.r1.preferred_supplier_ids = ['s2'];
@@ -162,4 +170,4 @@ const quoteFiles = read('lib/rfq/quote-files.ts');
 assert.match(quoteFiles, /conversation\.rfq_id !== input\.rfqId/);
 assert.match(quoteFiles, /m\.sender === "supplier"/);
 assert.match(quoteFiles, /attachmentsByMessage\(store, messages\.map\(\(m\) => m\.id\), "buyer"\)/);
-console.log('✅ Supplier quotes: scoped ownership, separate buyer/private notes, draft snapshots, revisions, CAS, consented direct publishing.');
+console.log('✅ Supplier quotes: scoped ownership, separate buyer/private notes, open-slot and consented direct publishing, revisions, CAS.');

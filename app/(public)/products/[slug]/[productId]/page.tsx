@@ -426,7 +426,7 @@ export default async function PublicProductDetail({ params }: Props) {
                   detailsHref={`/suppliers/${encodeURIComponent(card.supplierSlug || card.supplierId)}#verification`} detailsTarget="_blank" />
               : <p className="mt-1 text-xs leading-5 text-ink-500">No Vexim check is published for this supplier yet. <Link prefetch={false} href="/how-we-verify" className="font-semibold text-brand-700 underline">How we verify</Link></p>}
             <Link prefetch={false} href={`/suppliers/${encodeURIComponent(card.supplierSlug || card.supplierId)}`} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-brand-800 hover:underline">View supplier profile <ArrowRight className="h-4 w-4" /></Link>
-            <p className="mt-3 text-xs leading-5 text-ink-500">Ask this supplier directly through an RFQ in your account. Vexim coordinates only general sourcing requests. The website is supplier-provided.</p>
+            <p className="mt-3 text-xs leading-5 text-ink-500">Ask this supplier directly through an RFQ in your account. The website is supplier-provided.</p>
             <Link href={`/khieu-nai?product=${encodeURIComponent(card.id)}`} className="mt-3 inline-block text-xs font-semibold text-brand-700 underline">Report this listing</Link>
           </div>
         </aside>

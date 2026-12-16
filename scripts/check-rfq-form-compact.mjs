@@ -108,10 +108,11 @@ assert.match(form, /setStep\(4\);\s*setRestoredMsg\(true\)/, 'Khôi phục nháp
 const review = stepBlock(4);
 assert.match(review, /reviewSections\.map/, 'Bước 4 tóm tắt từng phần');
 assert.match(review, /onClick=\{\(\) => goTo\(section\.step\)\}/, 'Mỗi phần có nút Edit quay về đúng bước');
-assert.equal((review.match(/type="checkbox"/g) ?? []).length, 3, 'Bước 4: ô đồng ý bắt buộc, ô nhận tin tuỳ chọn và ô đăng ẩn danh lên bảng (chỉ RFQ chung)');
-assert.match(review, /\{!directForm && \(\s*<label[\s\S]*?id="rfq-board_opt_in"/, 'Ô đăng ẩn danh chỉ hiện cho RFQ chung');
-assert.match(review, /never shown/, 'Ô đăng ẩn danh nói rõ không lộ tên công ty và liên hệ');
-assert.match(form, /board_opt_in: !directForm && data\.board_opt_in/, 'RFQ gửi thẳng NCC không bao giờ gửi board_opt_in');
+assert.equal((review.match(/type="checkbox"/g) ?? []).length, 2, 'Bước 4: ô đồng ý bắt buộc và ô nhận tin tuỳ chọn; RFQ chung luôn lên bảng, không còn ô chọn');
+assert.doesNotMatch(form, /board_opt_in/, 'Không còn ô chọn đăng bảng');
+assert.match(review, /\{!directForm && \(\s*<fieldset[\s\S]*?Your request goes on Vexim&apos;s buying requests board\./, 'RFQ chung nói rõ sẽ lên bảng');
+assert.match(review, /Your email and phone are never shown/, 'Không lộ liên hệ trên bảng');
+assert.match(form, /board_display: !directForm && data\.board_display === "named" \? "named" : "anonymous"/, 'RFQ gửi thẳng NCC luôn ẩn danh trên dữ liệu bảng');
 assert.match(review, /consent: e\.target\.checked, share_contact_consent: e\.target\.checked/, 'Ô đồng ý duy nhất bật cả hai cờ server đòi');
 assert.match(review, /\{verifiedEmail \? "Send request" : "Verify email and send"\}/, 'Khách chưa đăng nhập thấy rõ bước xác thực email');
 assert.match(review, /Your request is sent after you enter it\./, 'Nói rõ yêu cầu chỉ gửi sau khi nhập mã');
@@ -132,7 +133,7 @@ const uploadRoute = readFileSync(path.join(root, 'app/api/buyer/rfq/[id]/files/r
 assert.match(uploadRoute, /getBuyerSession\(\)/, 'Tải tệp cần phiên người mua');
 assert.match(uploadRoute, /\(buyer\.email \?\? ""\)\.trim\(\)\.toLowerCase\(\) !== session\.email\.trim\(\)\.toLowerCase\(\)/, 'Chỉ chủ RFQ mới tải tệp');
 assert.match(uploadRoute, /rfqAcceptsBuyerFiles\(rfq\)/, 'Route kiểm loại RFQ và hạn 1 giờ');
-assert.match(uploadRoute, /sourcingMime\(data\)/, 'Kiểm loại tệp theo nội dung, không tin tên tệp');
+assert.match(uploadRoute, /uploadMime\(data\)/, 'Kiểm loại tệp theo nội dung, không tin tên tệp');
 const downloadRoute = readFileSync(path.join(root, 'app/api/buyer/rfq/[id]/files/[fileId]/route.ts'), 'utf8');
 assert.match(downloadRoute, /hasPermission\(staff\.role, "rfq\.view"\)/, 'Nhân viên cần quyền rfq.view để tải tệp');
 assert.match(downloadRoute, /"Content-Security-Policy": "sandbox"/, 'Tệp tải về chạy trong sandbox');

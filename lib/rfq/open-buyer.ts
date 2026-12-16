@@ -12,12 +12,11 @@ import { slotReleasePatch } from "./slots";
 /**
  * Thao tác phía người mua trên RFQ chung theo chính sách mở (kế hoạch 15/12/2026): chia sẻ liên hệ,
  * chọn báo giá (đóng RFQ, báo các nhà cung cấp còn lại), "Không phù hợp" (trả chỗ, không hoàn lượt).
- * Người mua tự bấm trong tài khoản; nhân viên làm thay cho RFQ nhân viên nhập (`by: "staff"`, ghi chú
- * bắt buộc khi chia sẻ liên hệ). Quyền sở hữu RFQ kiểm ở nơi gọi. Email cho nhà cung cấp chỉ báo tin
- * kèm link cổng, gửi một lần cho mỗi sự kiện, lỗi email không làm hỏng thao tác.
+ * Chỉ người mua tự bấm trong tài khoản; Vexim không làm thay. Quyền sở hữu RFQ kiểm ở nơi gọi. Email cho
+ * nhà cung cấp chỉ báo tin kèm link cổng, gửi một lần cho mỗi sự kiện, lỗi email không làm hỏng thao tác.
  */
-export type OpenBuyerActor = { by: "buyer" | "staff"; email: string; note?: string | null };
-export type OpenBuyerError = "not_allowed" | "note_required" | "changed";
+export type OpenBuyerActor = { by: "buyer"; email: string; note?: string | null };
+export type OpenBuyerError = "not_allowed" | "changed";
 
 type Mail = { subject: string; html: string; text: string };
 
@@ -37,8 +36,6 @@ export const openSupplierNotice = {
     `Yêu cầu ${rfq.code} đã đóng vì người mua đã chọn báo giá khác. Cảm ơn bạn đã tham gia.`),
   rejected: (rfq: Pick<Rfq, "code">, matchId: string) => supplierMail(rfq, matchId, `[${rfq.code}] Người mua chưa chọn báo giá của bạn`,
     `Người mua đánh dấu báo giá của bạn cho yêu cầu ${rfq.code} là chưa phù hợp. Suất báo giá đã mở lại cho nhà cung cấp khác.`),
-  removed: (rfq: Pick<Rfq, "code">, matchId: string) => supplierMail(rfq, matchId, `[${rfq.code}] Vexim đã gỡ suất báo giá của bạn`,
-    `Vexim đã gỡ suất báo giá của bạn ở yêu cầu ${rfq.code} và hoàn lại lượt báo giá. Liên hệ Vexim nếu bạn cần trao đổi thêm.`),
   cancelled: (rfq: Pick<Rfq, "code">, matchId: string) => supplierMail(rfq, matchId, `[${rfq.code}] Yêu cầu đã đóng`,
     `Yêu cầu ${rfq.code} đã đóng, người mua không tiếp tục. Nếu bạn chưa gửi báo giá, lượt báo giá đã được hoàn lại.`),
 };
@@ -75,7 +72,7 @@ export async function shareOpenRfqContact(store: DataStore, rfqId: string, match
   const { rfq, match } = current;
   const next = addContactShare(rfq.specs, { supplier_id: match.supplier_id, at: new Date().toISOString(), by: actor.by,
     actor_email: actor.email, note: actor.note ?? null });
-  if (!next.ok) return { ok: false, error: next.error === "note_required" ? "note_required" : "not_allowed" };
+  if (!next.ok) return { ok: false, error: "not_allowed" };
   const saved = await store.updateRfq(rfq.id, { specs: next.specs });
   await audit(store, actor, match, "contact_shared", { supplier_id: match.supplier_id, note: actor.note ?? null });
   await notifySupplier(store, saved, match, "shared");
@@ -131,48 +128,4 @@ export async function rejectOpenRfqQuote(store: DataStore, rfqId: string, matchI
   await audit(store, actor, match, "rejected", { supplier_id: match.supplier_id });
   await notifySupplier(store, rfq, saved, "rejected");
   return { ok: true };
-}
-
-/**
- * Vexim gỡ một nhà cung cấp khỏi RFQ chung (vi phạm, báo giá không nghiêm túc): trả chỗ, hoàn lượt,
- * báo nhà cung cấp. Lý do bắt buộc, chỉ lưu trong nhật ký CRM.
- */
-export async function removeOpenRfqSlot(store: DataStore, rfqId: string, matchId: string, actor: { email: string; reason: string }):
-  Promise<{ ok: true } | { ok: false; error: "not_allowed" | "note_required" | "changed" }> {
-  const reason = actor.reason.trim().slice(0, 500);
-  if (!reason) return { ok: false, error: "note_required" };
-  const current = await fresh(store, rfqId, matchId);
-  if (!current || !current.match.slot_claimed_at || current.match.slot_released_at || current.match.status === "selected") return { ok: false, error: "not_allowed" };
-  const { rfq, match } = current;
-  const saved = await store.updateRfqMatchIfState(match.id, match.supplier_id, match.status, match.updated_at,
-    slotReleasePatch(match, "removed", new Date()));
-  if (!saved) return { ok: false, error: "changed" };
-  await audit(store, { by: "staff", email: actor.email }, match, "removed", { supplier_id: match.supplier_id, reason });
-  await notifySupplier(store, rfq, saved, "removed");
-  return { ok: true };
-}
-
-/**
- * RFQ chung bị đóng không chọn ai (người mua huỷ, đóng thất bại, spam): trả mọi chỗ còn giữ. Chỗ chưa
- * kịp báo giá và còn trong hạn được hoàn lượt (slotReleasePatch). Lỗi từng dòng không chặn việc đóng.
- * Gọi TRƯỚC khi đổi trạng thái RFQ: kho không cho sửa lượt mời của RFQ đã đóng.
- */
-export async function releaseOpenRfqSlots(store: DataStore, rfq: Rfq): Promise<number> {
-  if (!isOpenPolicyRfq(rfq)) return 0;
-  const now = new Date();
-  let released = 0;
-  const post = await store.getRfqBoardPostByRfq(rfq.id).catch(() => null);
-  if (post?.status === "published") await store.saveRfqBoardPost(rfq.id, { status: "closed" })
-    .catch((error) => console.error("[rfq-open] board post not closed", error));
-  for (const match of await store.listRfqMatches(rfq.id)) {
-    if (!match.slot_claimed_at || match.slot_released_at || match.status === "selected") continue;
-    const hadQuote = ["quoted", "presented_to_buyer"].includes(match.status);
-    const saved = await store.updateRfqMatchIfState(match.id, match.supplier_id, match.status, match.updated_at,
-      { ...slotReleasePatch(match, "rfq_closed", now), ...(hadQuote ? { status: "not_selected" as const } : {}) })
-      .catch((error) => { console.error("[rfq-open] slot not released on close", match.id, error); return null; });
-    if (!saved) continue;
-    released += 1;
-    await notifySupplier(store, rfq, saved, "cancelled");
-  }
-  return released;
 }

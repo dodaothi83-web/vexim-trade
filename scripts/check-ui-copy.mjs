@@ -37,7 +37,6 @@ const SCOPE = [
   'lib/products/quantity-pricing.ts',
   // Đợt 2: 12 màn hình CRM chính, khung điều hướng CRM và thư báo nội bộ.
   'app/crm/rfqs/[id]/page.tsx',
-  'app/crm/rfqs/[id]/compose-action.ts',
   'app/crm/categories/categories-manager.tsx',
   'app/crm/products/page.tsx',
   'app/crm/products/[slug]/edit/page.tsx',
@@ -79,7 +78,6 @@ const SCOPE = [
   'app/crm/products/[slug]/page.tsx',
   'app/crm/products/import/import-client.tsx',
   'app/crm/products/import/page.tsx',
-  'app/crm/rfqs/[id]/actions.ts',
   'app/crm/rfqs/actions-inline.ts',
   'app/crm/rfqs/page.tsx',
   'app/crm/settings/page.tsx',

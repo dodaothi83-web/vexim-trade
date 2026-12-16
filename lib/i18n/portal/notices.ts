@@ -36,7 +36,7 @@ const en = {
   },
   rfqSelected: {
     title: "Quote {code} was selected",
-    detail: "Open your RFQ to discuss next steps with Vexim. Sourcing buyer contact remains private.",
+    detail: "Open the RFQ to see the buyer's contact and agree the next steps directly.",
   },
   reviewReturned: {
     title: "{label} needs more evidence",
@@ -121,7 +121,7 @@ const vi: NoticesMessages = {
   },
   rfqSelected: {
     title: "Hồ sơ {code} đã được chọn",
-    detail: "Mở RFQ để trao đổi bước tiếp theo với Vexim. Liên hệ người mua trong RFQ tìm nguồn vẫn riêng tư.",
+    detail: "Mở RFQ để xem liên hệ người mua và trao đổi trực tiếp bước tiếp theo.",
   },
   reviewReturned: {
     title: "{label} cần bổ sung",

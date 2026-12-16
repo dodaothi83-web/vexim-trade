@@ -108,7 +108,7 @@ export default async function DashboardPage() {
     href: "/crm/verifications", when: r.requested_at, tone: "bg-ink-500",
   });
   if (canRfqs) for (const r of newSourcingRfqs) queue.push({
-    id: `rfq:${r.id}`, label: r.code || "RFQ tìm nguồn", detail: "Yêu cầu gửi Vexim · cần tiếp nhận",
+    id: `rfq:${r.id}`, label: r.code || "RFQ chung", detail: "RFQ chung · chờ duyệt đăng lên bảng",
     href: "/crm/sourcing", when: r.created_at, tone: "bg-brand-500",
   });
   queue.sort((a, b) => b.when.localeCompare(a.when));
@@ -139,7 +139,7 @@ export default async function DashboardPage() {
         <Metric icon={<FolderTree className="h-5 w-5" />} label="Danh mục đã đăng" value={snapshot.publishedCategories.length}
           note={`${snapshot.categoriesWithOffers} danh mục có sản phẩm hiển thị`} href={canCategories ? "/crm/categories" : undefined} />
         <Metric icon={<ClipboardCheck className="h-5 w-5" />} label="Hồ sơ cần xử lý" value={workload}
-          note={canViewReviews && requests === null ? "Chưa đọc được một phần yêu cầu kiểm định" : "Chờ xác nhận / duyệt / tiếp nhận"} href={workload ? "#marketplace-queue" : undefined} attention={workload > 0} />
+          note={canViewReviews && requests === null ? "Chưa đọc được một phần yêu cầu kiểm định" : "Chờ xác nhận / duyệt"} href={workload ? "#marketplace-queue" : undefined} attention={workload > 0} />
       </div>
 
       {canTraffic && <Link href="/crm/traffic" className="mt-5 flex flex-wrap items-center gap-3 rounded-xl border border-ink-200 bg-white p-4 shadow-sm transition hover:border-brand-300 hover:shadow-md">
@@ -184,8 +184,8 @@ export default async function DashboardPage() {
           </Card>
           {canRfqs && <Card className="p-5">
             <div className="flex items-center gap-2"><FileQuestion className="h-4 w-4 text-brand-700" /><h2 className="text-base font-bold text-ink-900">Nhu cầu từ người mua</h2></div>
-            <p className="mt-2 text-sm text-ink-600">{newSourcingRfqs.length} RFQ tìm nguồn cần Vexim xử lý. {directOnlyRfqs.length} RFQ đích danh chỉ hiện để hỗ trợ hoặc giải quyết tranh chấp; không phân công hay giao dịch thay hai bên.</p>
-            <Link href="/crm/sourcing" className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-brand-700 hover:underline">Mở yêu cầu tìm nguồn <ArrowRight className="h-4 w-4" /></Link>
+            <p className="mt-2 text-sm text-ink-600">{newSourcingRfqs.length} RFQ chung chờ duyệt đăng. {directOnlyRfqs.length} RFQ trực tiếp mới chỉ để xem. Vexim không tham gia giao dịch giữa hai bên.</p>
+            <Link href="/crm/sourcing" className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-brand-700 hover:underline">Mở RFQ chung <ArrowRight className="h-4 w-4" /></Link>
           </Card>}
         </div>
       </div>

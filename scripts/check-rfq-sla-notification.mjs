@@ -15,7 +15,7 @@ function load(file, mocks, env = {}) {
   return exports;
 }
 const rfq = { id: 'rfq-1', code: 'RFQ-001', buyer_id: 'buyer-1', status: 'new', assigned_to: null,
-  first_response_at: null, specs: {}, product_text: 'Cashew', created_at: new Date(Date.now() - 22 * 3600_000).toISOString() };
+  first_response_at: null, source_page: '/rfq', preferred_supplier_ids: [], specs: { buyer_contact_policy_version: 'rfq_open_v1' }, product_text: 'Cashew', created_at: new Date(Date.now() - 22 * 3600_000).toISOString() };
 const buyer = { id: 'buyer-1', company: 'Buyer Co', email: 'buyer@example.com' };
 const directQuestion = { ...rfq, id: 'rfq-q-1', code: 'RFQ-Q-001', status: 'matching',
   source_page: '/rfq?intent=question', specs: { inquiry_kind: 'supplier_question', contact_share_consent: true } };
@@ -35,15 +35,22 @@ const { sendSlaAlert } = load('../lib/email/rfq.ts', {
     ? { ok: false, status, error: 'provider error' }
     : { ok: true, status, error: null }; } },
 });
-await assert.rejects(sendSlaAlert({ kind: 'unassigned_4h', rfq, buyer }), /Resend chưa gửi thật/);
+await assert.rejects(sendSlaAlert({ rfq }), /Resend chưa gửi thật/);
 status = 'failed';
-await assert.rejects(sendSlaAlert({ kind: 'response_due_4h', rfq, buyer }), /provider error/);
+await assert.rejects(sendSlaAlert({ rfq }), /provider error/);
 status = 'sent';
-await sendSlaAlert({ kind: 'unassigned_4h', rfq, buyer });
+mail.length = 0;
+await sendSlaAlert({ rfq });
+assert.match(mail[0].subject, /RFQ chờ duyệt đăng lên bảng \(RFQ-001\)/);
+assert.doesNotMatch(mail[0].html, /báo giá cho người mua|ghép nhà cung cấp|công bố/, 'Thư chỉ nhắc duyệt đăng');
+mail.length = 0;
+await sendSlaAlert({ rfq: directQuote });
+assert.equal(mail.length, 0, 'RFQ trực tiếp không có cảnh báo cho Vexim');
 const updates = [];
 let directSweeps = 0;
 const store = {
   listRfqs: async () => [rfq, directQuestion, directQuote], listBuyers: async () => [buyer], listUsers: async () => [], releaseExpiredRfqSlots: async () => [],
+  getRfqBoardPostByRfq: async () => null,
   updateRfq: async (id, patch) => { assert.equal(id, rfq.id, 'Direct RFQs must not get staff SLA markers');
     updates.push(patch); Object.assign(rfq, patch); return rfq; },
 };
@@ -52,6 +59,7 @@ const { GET } = load('../app/api/cron/rfq-sla/route.ts', {
   '@/lib/db': { getStore: () => store },
   '@/lib/email/rfq': { sendSlaAlert },
   '@/lib/rfq/channel': load('../lib/rfq/channel.ts', {}),
+  '@/lib/rfq/buyer-contact': load('../lib/rfq/buyer-contact.ts', {}),
   '@/lib/rfq/direct-followup': { runDirectRfqFollowUps: async (used) => { assert.equal(used, store); directSweeps += 1;
     return { checked: 0, reminded: 0, noResponse: 0, buyerNotified: 0, failed: 0 }; } },
   '@/lib/certificate-service': { sendCertificateExpiryReminders: async () => ({ checked: 0, reminded: 0, alreadyNotified: 0, failed: 0, details: [] }) },
@@ -83,14 +91,11 @@ assert.equal(updates.length, 0, 'Simulated mail is not delivered');
 status = 'sent';
 result = await GET(request);
 assert.equal(result.status, 200);
-assert.equal((await result.json()).unassigned, 1);
-assert.equal(updates.length, 2);
-assert.ok(rfq.specs.sla_unassigned_alerted_at && rfq.specs.sla_due_alerted_at);
+assert.equal((await result.json()).awaitingReview, 1);
+assert.equal(updates.length, 1);
+assert.ok(rfq.specs.sla_review_alerted_at, 'Đánh dấu đã nhắc duyệt đăng');
 await GET(request);
-assert.equal(updates.length, 2, 'Flags prevent duplicate alerts after confirmed acceptance');
+assert.equal(updates.length, 1, 'Flags prevent duplicate alerts after confirmed acceptance');
 assert.ok(directSweeps >= 4, 'Every authorized run also follows up direct RFQs');
-assert.equal(directQuestion.specs.sla_unassigned_alerted_at, undefined, 'Direct questions do not receive quote assignment alerts');
-assert.equal(directQuestion.specs.sla_due_alerted_at, undefined, 'Direct questions do not receive quote response alerts');
-assert.equal(directQuote.specs.sla_unassigned_alerted_at, undefined, 'Direct quotes are never assigned to Vexim by the SLA cron');
-assert.equal(directQuote.specs.sla_due_alerted_at, undefined, 'Direct quotes are never marked with a staff response SLA');
-console.log('✅ RFQ SLA alerts: failed/simulated sends remain retryable; direct quotes/questions stay outside staff SLA.');
+for (const other of [directQuestion, directQuote]) assert.equal(other.specs.sla_review_alerted_at, undefined, 'RFQ trực tiếp và câu hỏi cũ không có SLA của Vexim');
+console.log('✅ RFQ SLA alerts: failed/simulated sends remain retryable; only open RFQs awaiting review alert staff.');

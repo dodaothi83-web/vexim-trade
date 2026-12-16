@@ -1,16 +1,17 @@
-// RFQ detail: staff may review sourcing quotes and use Vexim-only desks, not compose
-// transactional emails or enter prices for a supplier. Save errors retain typed text.
+// RFQ detail: Vexim chỉ duyệt đăng RFQ chung, ghi chú nội bộ và đính kèm tệp. Không soạn thư giao dịch,
+// không nhập giá thay nhà cung cấp, không trao đổi thay hai bên. Lỗi lưu giữ nguyên chữ đã gõ.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const page = read('app/crm/rfqs/[id]/page.tsx');
-assert.match(page, /canManageRfq = hasManagePermission && channel === "sourcing"/);
-assert.match(page, /<RfqMediatedThread rfqId=\{rfq\.id\} side="staff"/);
-assert.match(page, /<RfqMediatedThread rfqId=\{rfq\.id\} matchId=\{m\.id\} side="staff"/);
-assert.doesNotMatch(page, /<ComposeEmailDialog|<form action=\{composeMatchEmailAction\}|<ActionForm action=\{updateMatchQuoteAction\}/,
-  'Staff must not compose RFQ email or type/edit supplier quotes');
-for (const action of ['addMatchAction', 'addRfqNoteAction', 'uploadRfqAttachmentAction', 'updateRfqStatusFormAction']) {
+assert.match(page, /const canManage = hasPermission\(session\.role, "rfq\.manage"\) && open;/);
+assert.doesNotMatch(page, /RfqMediatedThread|<ComposeEmailDialog|composeMatchEmailAction|updateMatchQuoteAction|addMatchAction|updateRfqStatusFormAction/,
+  'Staff must not mediate, compose RFQ email, add suppliers, set status or type/edit supplier quotes');
+for (const action of ['addRfqNoteAction', 'uploadRfqAttachmentAction']) {
   assert.match(page, new RegExp(`<ActionForm action=\\{${action}\\}`), `${action} reports pending/saved/error states`);
+}
+for (const gone of ['components/rfq-mediated-thread.tsx', 'app/crm/rfqs/[id]/compose-action.ts', 'app/crm/rfqs/[id]/actions.ts']) {
+  assert.ok(!existsSync(new URL(`../${gone}`, import.meta.url)), `${gone}: đã bỏ`);
 }
 const form = read('components/action-form.tsx');
 assert.doesNotMatch(form, /<form[^>]*\saction=\{/, 'Keep inputs on validation/save errors');
@@ -24,16 +25,5 @@ assert.match(chat, /useActionState\(action, INITIAL\)/);
 assert.match(chat, /defaultValue=\{state\.body\}/, 'Keep a failed first message to the buyer');
 assert.match(chat, /disabled=\{pending\}/);
 assert.match(chat, /role="alert"/);
-const thread = read('components/rfq-mediated-thread.tsx');
-assert.match(thread, /useActionState\(sendAction, INITIAL\)/);
-assert.match(thread, /defaultValue=\{state\.body\}/, 'Keep a failed message draft');
-assert.match(thread, /disabled=\{pending\}/);
-assert.match(thread, /role="alert"/);
-assert.match(thread, /role="status"/);
-assert.match(thread, /<RfqReadTracker at=\{lastVisibleAt\} markRead=\{markRead\}/, 'Mediated desks must track the end of the last message');
 assert.match(read('components/rfq-read-tracker.tsx'), /IntersectionObserver[\s\S]*observer\.observe\(element\)/, 'Viewport-only read marker lives on the latest content');
-const compose = read('app/crm/rfqs/[id]/compose-action.ts');
-assert.match(compose, /composeMatchEmailAction[\s\S]*Email không còn là kênh giao dịch RFQ/);
-assert.match(compose, /sendFollowUpAction[\s\S]*không gửi RFQ qua email/);
-assert.match(read('app/crm/rfqs/[id]/actions.ts'), /updateMatchQuoteAction[\s\S]*Nhà cung cấp tự nộp giá trên cổng/);
-console.log('✅ RFQ feedback: Vexim-only desks, visible read markers, safe saved/error states and no staff price/email bypass.');
+console.log('✅ RFQ feedback: CRM chỉ duyệt đăng, ghi chú và tệp; trạng thái lưu/lỗi an toàn; không nhập giá hay gửi thư thay hai bên.');

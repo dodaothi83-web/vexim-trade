@@ -1,7 +1,7 @@
 // Scoped buyer/supplier access, conversation actions, read markers and independent mail alerts.
 // VM mocks only: no live accounts, Supabase or Resend credentials.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
@@ -94,8 +94,6 @@ const supplierActions = load('app/supplier/portal/rfqs/[matchId]/actions.ts', {
   // Lead ratings have their own check (check-rfq-lead-rating.mjs).
   '@/lib/rfq/lead-rating': { canRateRfqLead: () => false, cleanLeadRating: () => ({ ok: false, error: 'rating' }) },
   '@/lib/db/migration-hints': { migrationHint: () => null },
-  '@/lib/rfq/mediated': { sendMediatedRfqMessage: async () => ({ ok: false, error: 'unavailable' }),
-    canReadMediatedDesk: () => false, markMediatedRfqRead: async () => {} },
 });
 const buyerActions = load('app/(public)/buyer/account/requests/[id]/offers/actions.ts', {
   'next/cache': { revalidatePath: (p) => revalidated.push(p) },
@@ -121,9 +119,9 @@ await assert.rejects(supplierActions.supplierRfqChatAction(initial, fd('m2', 'He
 assert.equal(core.canReadRfqThread(requests.r2, matches.m3), false);
 Object.assign(matches.m3, { status: 'presented_to_buyer', sent_to_buyer_at: '2026-11-07T00:00:00Z' });
 assert.equal((await buyerAccess.buyerOfferAccess('r2', 'm3')).match.id, 'm3');
-assert.equal(core.canSupplierChatAboutRfq(requests.r2, matches.m3), false, 'Sourcing RFQs stay mediated by Vexim, even after an offer is published');
+assert.equal(core.canSupplierChatAboutRfq(requests.r2, matches.m3), false, 'Legacy sourcing RFQs (before the open board) have no chat');
 assert.equal((await supplierActions.supplierRfqChatAction(initial, fd('m3', 'Hello buyer'))).error, 'unavailable');
-assert.equal(chats.length, 1, 'No chat is opened for a sourcing RFQ');
+assert.equal(chats.length, 1, 'No chat is opened for a legacy sourcing RFQ');
 assert.equal(core.lastPublishedQuote([], { ...matches.m3, status: 'quoted' }), null, 'Pending revisions never fall back to the draft');
 assert.equal(core.lastPublishedQuote([], { ...matches.m3, status: 'presented_to_buyer' }), null, 'A timestamp alone is not a published snapshot');
 const parsed = core.cleanRfqMessage('Message sent, price is 6.50 USD/kg');
@@ -216,8 +214,7 @@ await Promise.all([notifier.runRfqPortalAlerts(alertStore, { nowMs: dueAt + 26 *
 assert.equal(mail.length, beforeMail + 1, 'Two workers must not send the same notification twice');
 assert.equal(mail.at(-1).to[0], 'owner@example.com');
 assert.match(mail.at(-1).html, /\/supplier\/portal\/rfqs\/m1/);
-// Staff can publish only the exact draft revision reviewed, never a newer one
-// slipped into the same RFQ after the confirmation page rendered.
+// Vexim không còn nhập giá, đổi trạng thái hay công bố báo giá thay nhà cung cấp.
 const staffRfqs = { direct: { ...requests.r1, id: 'direct' }, sourcing: { ...requests.r2, id: 'sourcing' } };
 const staffMatches = {
   d1: { ...matches.m1, id: 'd1', rfq_id: 'direct', quote_price: null, sent_to_buyer_at: null, status: 'sent_to_supplier', updated_at: '2026-11-01T00:00:00Z' },
@@ -247,46 +244,9 @@ const staffStore = {
 };
 const staffNavigation = { redirect: (url) => { throw Error(`REDIRECT ${url}`); } };
 const mailDown = { runRfqPortalAlerts: async () => { alertAttempts++; throw Error('mail down'); } };
-const workflow = load('lib/rfq/workflow.ts');
-const staffAccess = load('lib/rfq/staff-access.ts', { './channel': channel });
-const staffQuoteActions = load('app/crm/rfqs/[id]/actions.ts', {
-  'next/cache': { revalidatePath: (p) => revalidated.push(p) }, 'next/navigation': staffNavigation,
-  'crypto': { randomUUID: () => 'id' }, '@/lib/db': { getStore: () => staffStore },
-  '@/lib/auth/session': { guard: async () => null }, '@/lib/rfq/workflow': workflow,
-  '@/lib/supplier-portal/onboarding': { canInviteSupplier: async () => true },
-  '@/lib/rfq/staff-access': staffAccess,
-});
-const staffQuoteForm = (rfqId, matchId) => { const input = new FormData();
-  for (const [key, value] of Object.entries({ rfq_id: rfqId, match_id: matchId, quote_price: '6.1256',
-    quote_currency: 'USD', quote_unit: 'kg', quote_incoterm: 'FOB', quote_lead_time_days: '12' })) input.set(key, value);
-  return input; };
-await assert.rejects(staffQuoteActions.updateMatchQuoteAction(staffQuoteForm('direct', 'd1')), /Nhà cung cấp tự nộp giá trên cổng/);
-await assert.rejects(staffQuoteActions.updateMatchQuoteAction(staffQuoteForm('sourcing', 's1')), /Nhà cung cấp tự nộp giá trên cổng/);
-assert.equal(snapshots.length, 0, 'Neither direct nor sourcing prices can be entered by staff');
-const forgedStatus = staffQuoteForm('direct', 'd1'); forgedStatus.set('status', 'quoted');
-await assert.rejects(staffQuoteActions.updateMatchStatusAction(forgedStatus), /Trạng thái này do nút nghiệp vụ|chỉ được xem/);
-
-const publishAction = load('app/crm/rfqs/[id]/outreach-actions.ts', {
-  'next/cache': { revalidatePath: (p) => revalidated.push(p) }, 'next/navigation': staffNavigation,
-  '@/lib/auth/session': { guard: async () => null, getSession: async () => ({ uid: 'staff' }) },
-  '@/lib/rfq/outreach': { dispatchRfqToSuppliers() {}, selectSupplier() {} },
-  '@/lib/db': { getStore: () => staffStore }, '@/lib/rfq/portal-alerts': mailDown,
-  '@/lib/rfq/channel': channel, '@/lib/rfq/staff-access': staffAccess,
-});
-const approval = new FormData(); approval.set('rfq_id', 'sourcing');
-approval.append('publish_version', `s1:${staffMatches.s1.updated_at}`);
-approval.append('publish_version', `s2:${staffMatches.s2.updated_at}`);
-staffMatches.s1.updated_at = new Date(Date.parse(staffMatches.s1.updated_at) + 2000).toISOString();
-await assert.rejects(publishAction.presentShortlistAction(approval), /published=1&publish_skipped=1/);
-assert.equal(staffMatches.s1.status, 'quoted', 'A newly changed quote is not published under stale approval');
-assert.equal(staffMatches.s2.status, 'presented_to_buyer');
-assert.equal(staffMatches.s3.status, 'quoted', 'An unreviewed quote cannot sneak into the same batch');
-assert.equal(snapshots.length, 1);
-assert.equal(alertAttempts, 1, 'Staff publication survives the notification failure');
-const directPublish = new FormData(); directPublish.set('rfq_id', 'direct');
-directPublish.append('publish_version', `d1:${staffMatches.d1.updated_at}`);
-await assert.rejects(publishAction.presentShortlistAction(directPublish), /chỉ được xem/);
-assert.equal(staffMatches.d1.sent_to_buyer_at, null, 'Staff cannot publish direct quotes');
+for (const gone of ['app/crm/rfqs/[id]/actions.ts', 'app/crm/rfqs/[id]/outreach-actions.ts']) {
+  assert.equal(existsSync(new URL(`../${gone}`, import.meta.url)), false, `${gone}: đã bỏ`);
+}
 // The supplier's form distinguishes a saved draft from a successfully published
 // direct quote. An SMTP failure after publication still reports buyer visibility.
 let supplierEnabled = true;
@@ -312,13 +272,13 @@ staffMatches.d1.status = 'quoted'; staffMatches.d1.quote_price = 7;
 reviewedAt = staffMatches.d1.updated_at;
 const supplierQuoteFd = new FormData(); supplierQuoteFd.set('match_id', 'd1');
 await assert.rejects(supplierQuoteAction.submitSupplierQuoteAction({ error: null }, supplierQuoteFd), /quote=delivered/);
-assert.equal(snapshots.length, 2);
-assert.equal(alertAttempts, 2, 'Mail failure leaves the buyer-visible direct version intact');
+assert.equal(snapshots.length, 1);
+assert.equal(alertAttempts, 1, 'Mail failure leaves the buyer-visible direct version intact');
 staffMatches.d1.status = 'quoted'; staffMatches.d1.quote_price = 7.5;
 staffMatches.d1.updated_at = new Date(Date.parse(reviewedAt) + 2000).toISOString();
 // Another writer changed the match since the form's quote revision was saved.
 await assert.rejects(supplierQuoteAction.submitSupplierQuoteAction({ error: null }, supplierQuoteFd), /quote=publish_pending/);
-assert.equal(snapshots.length, 2, 'Unpublished direct revision is never mislabeled as visible');
+assert.equal(snapshots.length, 1, 'Unpublished direct revision is never mislabeled as visible');
 supplierEnabled = false;
 await assert.rejects(supplierQuoteAction.submitSupplierQuoteAction({ error: null }, supplierQuoteFd), /REDIRECT \/supplier\/portal/);
-console.log('✅ RFQ portal flow: IDOR/consent, buyer vs supplier actions, read scope, rate checks and mail retry/claim isolation and staff/supplier reviewed-revision publishing.');
+console.log('✅ RFQ portal flow: IDOR/consent, buyer vs supplier actions, read scope, rate checks and mail retry/claim isolation and supplier reviewed-revision publishing.');

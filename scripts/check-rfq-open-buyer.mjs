@@ -30,7 +30,7 @@ assert.deepEqual(summary, { quoted: 1, held: 2, total: 8 }, '"1/8 chỗ đã có
 
 // Gửi RFQ chung từ /rfq dùng chính sách mở; RFQ gửi thẳng giữ nguyên.
 const submit = read('lib/rfq/submit.ts');
-assert.match(submit, /"rfq_form", direct \? false : "open"\)/);
+assert.match(submit, /"rfq_form", !direct\)/);
 const form = read('app/(public)/rfq/rfq-form.tsx');
 assert.match(form, /Up to 8 suppliers can quote and message me in my Vexim account\./);
 
@@ -58,40 +58,37 @@ assert.match(migration, /\(buyer_email, supplier_id, rfq_id\) where rfq_id is no
 assert.match(read('lib/db/supabase.ts'), /rfqId \? query\.eq\("rfq_id", rfqId\) : query\.is\("rfq_id", null\)/);
 assert.match(read('lib/rfq/portal-core.ts'), /if \(isOpenRfq\(rfq\)\) return openSlotActive\(rfq, match\)/, 'NCC nhắn được khi đang giữ chỗ');
 
-// Trang người mua: không còn bàn Vexim cho RFQ chung; có số chỗ và nhãn từng báo giá.
+// Trang người mua: không có bàn Vexim; có số chỗ và nhãn từng báo giá.
 const page = read('app/(public)/buyer/account/requests/[id]/page.tsx');
-assert.match(page, /if \(sourcing && !openRfq\)/);
+assert.doesNotMatch(page, /Mediated|mediatedThread/);
 const detail = read('components/buyer-enquiry-detail.tsx');
 assert.match(detail, /copy\.open\.slotsQuoted/);
-assert.match(detail, /\{sourcing && !open && <a href="#vexim-conversation"/);
+assert.doesNotMatch(detail, /vexim-conversation|mediatedThread/);
 const offer = read('app/(public)/buyer/account/requests/[id]/offers/[matchId]/page.tsx');
 assert.match(offer, /data-testid="buyer-open-actions"/);
-assert.match(offer, /\{sourcing && !open && <Link/);
+assert.doesNotMatch(offer, /vexim-conversation/);
 
 // Bản dịch cổng: không dùng gạch dài.
 const copy = read('lib/rfq/portal-copy.ts');
 const openBlock = copy.slice(copy.indexOf('    open: {'), copy.indexOf('    slot: {'));
 assert.ok(!/[—–]/.test(openBlock));
-// PR4 (CRM): RFQ nhân viên nhập theo chính sách mở; nhân viên thao tác thay người mua, ghi kênh đồng ý.
-assert.equal(rules.staffEnteredOpenRfq(rfq({ specs: { buyer_contact_policy_version: contact.RFQ_OPEN_POLICY_VERSION, buyer_contact_consent_source: 'staff_entry' } })), true);
-assert.equal(rules.staffEnteredOpenRfq(rfq({ specs: { buyer_contact_policy_version: contact.RFQ_OPEN_POLICY_VERSION, buyer_contact_consent_source: 'rfq_form' } })), false, 'RFQ người mua tự gửi: nhân viên không làm thay');
-assert.equal(rules.staffEnteredOpenRfq(rfq({ specs: { buyer_contact_policy_version: 'rfq_mediated_v1', buyer_contact_consent_source: 'staff_entry' } })), false);
-assert.deepEqual(contact.addContactShare({ buyer_contact_policy_version: contact.RFQ_OPEN_POLICY_VERSION }, { supplier_id: 's1', at: 'x', by: 'staff' }), { ok: false, error: 'note_required' });
-assert.match(read('lib/rfq/staff-create.ts'), /"staff_entry", "open"\)/);
-const crmActions = read('app/crm/rfqs/[id]/open-actions.ts');
-assert.match(crmActions, /guard\("rfq\.manage"\)/);
-assert.match(crmActions, /if \(!staffEnteredOpenRfq\(rfq\)\) finish\(rfqId, "not_allowed"\)/, 'Chỉ RFQ nhân viên nhập');
-assert.match(crmActions, /\(op === "share" \|\| op === "select"\) && !actor\.note/, 'Chia sẻ/chọn thay người mua phải ghi kênh đồng ý');
-assert.match(buyer, /export async function removeOpenRfqSlot[\s\S]*if \(!reason\) return \{ ok: false, error: "note_required" \}[\s\S]*slotReleasePatch\(match, "removed"/, 'Gỡ cần lý do, hoàn lượt');
-assert.match(buyer, /export async function releaseOpenRfqSlots[\s\S]*saveRfqBoardPost\(rfq\.id, \{ status: "closed" \}\)[\s\S]*"rfq_closed"/);
-assert.match(read('app/crm/rfqs/[id]/compose-action.ts'), /releaseOpenRfqSlots\(store, before\)[\s\S]*status: "lost"/, 'Đóng thất bại: trả chỗ trước khi đóng');
-assert.match(read('app/crm/rfqs/actions.ts'), /status === "spam"\) await releaseOpenRfqSlots\(store, before\)[\s\S]*updateRfq\(id, \{ status \}\)/);
+// CRM: Vexim chỉ tạo RFQ và duyệt đăng. Không chọn báo giá, chia sẻ liên hệ hay gỡ suất thay người mua.
+assert.equal(rules.staffEnteredOpenRfq, undefined);
+assert.equal(contact.addContactShare({ buyer_contact_policy_version: contact.RFQ_OPEN_POLICY_VERSION }, { supplier_id: 's1', at: 'x', by: 'staff', note: 'Gọi điện' }).ok, false);
+assert.match(read('lib/rfq/staff-create.ts'), /"staff_entry", true\)/);
+assert.match(read('lib/rfq/staff-create.ts'), /Chọn kênh Vexim nhận yêu cầu\./, 'RFQ nhân viên tạo phải ghi kênh người mua gửi yêu cầu');
+for (const gone of ['app/crm/rfqs/[id]/open-actions.ts', 'app/crm/rfqs/[id]/compose-action.ts', 'app/crm/rfqs/[id]/mediation-actions.ts', 'app/crm/rfqs/[id]/outreach-actions.ts']) {
+  assert.throws(() => read(gone), `${gone}: đã bỏ`);
+}
+assert.doesNotMatch(buyer, /removeOpenRfqSlot|"removed"/, 'Vexim không gỡ suất của nhà cung cấp');
+assert.doesNotMatch(buyer, /by: "staff"/);
+const quarantine = read('app/crm/rfqs/actions.ts');
+assert.match(quarantine, /export async function quarantineRfqAction/);
+assert.match(quarantine, /post && post\.status !== "draft"/, 'Chỉ cách ly trước khi bài được duyệt');
 assert.match(buyer, /released\.push\(saved\);\n  \}\n  const closedRfq = await store\.updateRfq/, 'Chọn báo giá: trả chỗ trước khi đóng RFQ');
 const crmPage = read('app/crm/rfqs/[id]/page.tsx');
-assert.match(crmPage, /const canMediate = canAct && !openRfq;/);
-assert.match(crmPage, /\{canMediate && consentedSendable\.length > 0 && \(/, 'RFQ chung: không mời NCC kiểu điều phối');
-assert.match(crmPage, /\{isSourcing && !openRfq && <section id="vexim-conversations"/);
-assert.match(crmPage, /const canDecide = !openRfq &&/);
+assert.doesNotMatch(crmPage, /canMediate|vexim-conversations|consentedSendable|OpenRfqActions/, 'Trang CRM không còn thao tác thay hai bên');
+assert.match(crmPage, /Việc của Vexim:/);
 assert.match(read('app/crm/plans/actions.ts'), /max_quote_slots_month: quoteSlots/);
 assert.match(read('app/crm/plans/catalog-editor.tsx'), /name="max_quote_slots_month"/);
 console.log('check-rfq-open-buyer: ok');

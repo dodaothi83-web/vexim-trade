@@ -63,10 +63,10 @@ export default async function BuyersPage({
         </Link>
         {unassignedCount > 0 && (
           <Link
-            href="/buyers?owner=unassigned"
+            href="/crm/buyers?owner=unassigned"
             className={ownerFilter === "unassigned" ? "btn btn-primary" : "btn btn-ghost"}
           >
-            Chưa phân công ({unassignedCount})
+            Chưa có sale phụ trách ({unassignedCount})
           </Link>
         )}
       </div>
