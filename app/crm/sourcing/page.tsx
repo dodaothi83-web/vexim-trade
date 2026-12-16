@@ -105,7 +105,9 @@ export default async function SourcingInbox({ searchParams }: { searchParams: Pr
         {manage && <Link href="/crm/sourcing/new" className="btn btn-primary btn-sm">Tạo RFQ</Link>}
       </div>
       <p className="mt-2 text-sm text-ink-500">
-        Người mua chưa chọn nhà cung cấp. Bấm <strong>Ghép nhà cung cấp</strong> để mở shortlist, mời bên có cổng đã duyệt rồi trao đổi qua mạch Vexim riêng. Liên hệ người mua không chuyển cho NCC; báo giá chỉ hiện khi Vexim công bố. Email cũ và email thông báo chỉ để xem; sau khi mở RFQ, trao đổi trong cổng.
+        Người mua chưa chọn nhà cung cấp. Mở RFQ, duyệt và đăng bài lên <strong>bảng yêu cầu mua hàng</strong>.
+        Nhà cung cấp nhận suất (tối đa 8, giữ 48 giờ) và báo giá thẳng cho người mua. Vexim gỡ suất khi có vi phạm.
+        Liên hệ người mua chỉ chia sẻ khi người mua đồng ý. RFQ tạo trước khi có bảng vẫn ghép và công bố báo giá như cũ.
       </p>
     </header>
 

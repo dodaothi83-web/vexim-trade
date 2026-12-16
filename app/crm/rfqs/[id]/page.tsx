@@ -52,7 +52,7 @@ import { hasPermission } from "@/lib/auth/permissions";
 import { uploadRfqAttachmentAction } from "./upload-action";
 import { addRfqNoteAction } from "./note-action";
 import type { Rfq, RfqMatch, RfqStatus, Supplier } from "@/lib/types";
-import { approvedL2Scope, approvedVerificationSteps, verificationLabel, type PublicL2Scope } from "@/lib/verification-status";
+import { approvedL2Scope, approvedVerificationSteps, type PublicL2Scope } from "@/lib/verification-status";
 import { spamFlagDetail } from "@/lib/rfq/spam-flags";
 import {
   CLOSED_RFQ_STATUSES,
@@ -75,6 +75,15 @@ import { migrationHint } from "@/lib/db/migration-hints";
 import { rfqProductParts } from "@/lib/rfq/product-text";
 import { shippingMethodLabel } from "@/lib/rfq/shipping";
 
+
+/** Tên xác thực theo thuộc tính, tiếng Việt cho CRM (docs/brand-identity.md). Không dùng cấp độ. */
+function verificationLabelVi(level: number, scope: PublicL2Scope): string {
+  if (level === 1) return "Xác thực doanh nghiệp";
+  if (level === 3) return "Xác thực lịch sử xuất khẩu";
+  if (scope === "partner_contract") return "Xác thực nhà máy đối tác";
+  if (scope === "both") return "Xác thực nhà máy và nhà máy đối tác";
+  return "Xác thực nhà máy";
+}
 export const dynamic = "force-dynamic";
 
 const STATUS_LABEL: Record<RfqStatus, { label: string; dot: string }> = {
@@ -380,7 +389,9 @@ export default async function RfqDetailPage({
         </div>
       </div>
 
-      {sp?.created === "1" && <div role="status" className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">Đã tạo RFQ. Bước tiếp theo: ghép nhà cung cấp phù hợp và gửi lời mời báo giá.</div>}
+      {sp?.created === "1" && <div role="status" className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">{openRfq
+        ? "Đã tạo RFQ. Bước tiếp theo: duyệt và đăng bài ở mục Bảng yêu cầu mua hàng để nhà cung cấp nhận suất báo giá."
+        : "Đã tạo RFQ. Bước tiếp theo: ghép nhà cung cấp phù hợp và gửi lời mời báo giá."}</div>}
       {/* Nguồn nội bộ: chỉ nhân viên thấy; không có trong dữ liệu gửi nhà cung cấp. */}
       {staffIntake && <p className="mt-3 rounded-lg border border-ink-200 bg-ink-50 px-3 py-2 text-[12.5px] text-ink-700">
         <span className="font-semibold text-ink-900">Nguồn nội bộ:</span> nhân viên nhập · {STAFF_INTAKE_LABELS[staffIntake.channel]}
@@ -581,7 +592,7 @@ export default async function RfqDetailPage({
                       </Badge>
                       {preferredSupplierIds.includes(m.supplier_id) && <Badge className="bg-brand-600 text-[10.5px] text-white">Người mua chỉ định</Badge>}
                       {isSendable && !sourcingInviteConsent(rfq, m.supplier_id) && <Badge className="bg-amber-50 text-[10.5px] text-amber-800">Cần đồng ý tìm nguồn</Badge>}
-                      {passed.map((step) => <Badge key={step} color="#059669" className="text-[10.5px]">{verificationLabel(step, reviewedL2Scopes.get(m.supplier_id) ?? null)}</Badge>)}
+                      {passed.map((step) => <Badge key={step} color="#059669" className="text-[10.5px]">{verificationLabelVi(step, reviewedL2Scopes.get(m.supplier_id) ?? null)}</Badge>)}
 
                       {canAct && (
                         <div className="ml-auto flex flex-wrap items-center gap-1.5">
@@ -617,7 +628,7 @@ export default async function RfqDetailPage({
                       {quote && <> · <span className="font-medium text-ink-800">{quote}</span></>}
                       {m.sent_to_supplier_at && <> · đã gửi yêu cầu {fmtDate(m.sent_to_supplier_at)}</>}
                       {versions.length > 0 && m.sent_to_buyer_at && <> · <span className="text-emerald-700">công bố trên tài khoản người mua {fmtDate(m.sent_to_buyer_at)}</span></>}
-                      {m.status === "quoted" && <> · <span className="font-semibold text-amber-800">{versions.length > 0 ? "Bản điều chỉnh chưa công bố" : "Báo giá chưa công bố"}</span></>}
+                      {!openRfq && m.status === "quoted" && <> · <span className="font-semibold text-amber-800">{versions.length > 0 ? "Bản điều chỉnh chưa công bố" : "Báo giá chưa công bố"}</span></>}
                       {thread.length > 0 && <> · {thread.length} thư</>}
                     </p>
                     {openRfq && <OpenSlotRow rfq={rfq} match={m} name={name} canManage={canManageRfq && !isClosed} staffBuyerSide={staffBuyerSide} />}
