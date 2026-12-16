@@ -5,7 +5,7 @@
 const en = {
   metaTitle: "Buying requests",
   title: "Buying requests",
-  sub: "Buyers post anonymously and Vexim reviews every post first. Claim a quote slot and send your quote straight to the buyer within 48 hours.",
+  sub: "Vexim reviews every buyer post first. Claim a quote slot and send your quote straight to the buyer within 48 hours.",
   filtersAria: "Filter by category",
   all: "All",
   followed: "Your categories",
@@ -29,6 +29,13 @@ const en = {
     daysAgo: "{count} days ago",
   },
   verifiedEmail: "Verified email",
+  buyer: {
+    checked: "Vexim checked this buyer",
+    history: "Requests posted: {posted} · Quotes chosen: {selected}",
+    historyPosted: "Requests posted: {posted}",
+    volume: "Typical volume",
+    websiteAria: "Buyer website (opens in a new tab)",
+  },
   specs: {
     quantity: "Quantity",
     terms: "Delivery terms",
@@ -129,7 +136,7 @@ export type BoardMessages = typeof en;
 const vi: BoardMessages = {
   metaTitle: "Yêu cầu mua hàng",
   title: "Yêu cầu mua hàng",
-  sub: "Người mua đăng ẩn danh, Vexim duyệt mọi bài trước khi hiện. Nhận suất báo giá rồi gửi báo giá thẳng cho người mua trong 48 giờ.",
+  sub: "Vexim duyệt mọi bài của người mua trước khi hiện. Nhận suất báo giá rồi gửi báo giá thẳng cho người mua trong 48 giờ.",
   filtersAria: "Lọc theo ngành hàng",
   all: "Tất cả",
   followed: "Ngành bạn theo dõi",
@@ -153,6 +160,13 @@ const vi: BoardMessages = {
     daysAgo: "{count} ngày trước",
   },
   verifiedEmail: "Đã xác thực email",
+  buyer: {
+    checked: "Vexim đã kiểm tra người mua",
+    history: "Đã đăng {posted} yêu cầu · đã chọn báo giá {selected} lần",
+    historyPosted: "Đã đăng {posted} yêu cầu",
+    volume: "Khối lượng tham khảo",
+    websiteAria: "Website người mua (mở tab mới)",
+  },
   specs: {
     quantity: "Số lượng",
     terms: "Điều kiện giao",

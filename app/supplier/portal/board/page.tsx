@@ -11,6 +11,7 @@ import { supplierPortalAccess } from "@/lib/supplier-portal/access";
 import { portalApproved, storefrontSuspended } from "@/lib/supplier-portal/onboarding";
 import { listOpenBoardPosts, followedCategories, type BoardFeedPost } from "@/lib/rfq/board-feed";
 import { boardDaysLeft, countryVi } from "@/lib/rfq/board";
+import { boardBuyerSignals, type BoardBuyerSignals } from "@/lib/rfq/board-signals";
 import { getPortalMessages } from "@/lib/i18n/server";
 import { fill } from "@/lib/i18n/format";
 import type { BoardMessages } from "@/lib/i18n/portal/board";
@@ -61,6 +62,11 @@ export default async function SupplierBoardPage({ searchParams }: {
     failed = true;
   }
   const now = new Date();
+  // Tên công ty và tín hiệu người mua: chỉ ở cổng NCC đã đăng nhập, không bao giờ ở trang công khai.
+  const signals = failed ? new Map<string, BoardBuyerSignals>() : await boardBuyerSignals(store, posts).catch((error) => {
+    console.error("[supplier-portal] board buyer signals unavailable", error);
+    return new Map<string, BoardBuyerSignals>();
+  });
   const [mine, follows, products, categories, myMatches, claims, catalog] = await Promise.all([
     failed ? [] as RfqBoardResponse[] : store.listRfqBoardResponses({ supplierId: supplier.id }).catch(() => [] as RfqBoardResponse[]),
     store.listSupplierBoardFollows(supplier.id).catch(() => []),
@@ -137,7 +143,7 @@ export default async function SupplierBoardPage({ searchParams }: {
             <p>{copy.noMatch}</p>
             <Link href="/supplier/portal/board" className="mt-2 inline-block font-semibold text-brand-700 hover:underline">{copy.clearFilter}</Link>
           </div>
-          : shown.map((post) => <PostCard key={post.id} post={post} copy={copy} locale={locale} categoryName={post.category_slug ? catName(post.category_slug) : null}
+          : shown.map((post) => <PostCard key={post.id} post={post} buyer={signals.get(post.id) ?? null} copy={copy} locale={locale} categoryName={post.category_slug ? catName(post.category_slug) : null}
             sent={interested.has(post.id)} slot={slotByRfq.get(post.rfq_id) ?? null} quotaReached={quotaReached} open={formPost === post.id ? formKind : null} products={products.map((p) => ({ id: p.id, name: (locale === "en" ? p.name_i18n?.en : p.name_i18n?.vi) || p.display_name || p.name }))} />)}
       </div>
 
@@ -183,14 +189,15 @@ function postedLabel(publishedAt: string | null, copy: BoardMessages) {
   return days <= 0 ? copy.posted.today : days === 1 ? copy.posted.yesterday : fill(copy.posted.daysAgo, { count: days });
 }
 
-function PostCard({ post, copy, locale, categoryName, sent, slot, quotaReached, open, products }: {
-  post: BoardFeedPost; copy: BoardMessages; locale: string; categoryName: string | null; sent: boolean;
+function PostCard({ post, buyer, copy, locale, categoryName, sent, slot, quotaReached, open, products }: {
+  post: BoardFeedPost; buyer: BoardBuyerSignals | null; copy: BoardMessages; locale: string; categoryName: string | null; sent: boolean;
   slot: RfqMatch | null; quotaReached: boolean; open: string | null; products: Array<{ id: string; name: string }>;
 }) {
   const month = /^(\d{4})-(\d{2})$/.exec(post.shipment_month ?? "");
   const market = post.destination_country ? (locale === "vi" ? countryVi(post.destination_country) : countryShortEn(post.destination_country)) : null;
   const specs: Array<[string, string | null]> = [
     [copy.specs.quantity, post.quantity_label],
+    [copy.buyer.volume, buyer?.volume ?? null],
     [copy.specs.terms, post.incoterm],
     [copy.specs.market, market],
     [copy.specs.neededBy, month ? fill(copy.monthYear, { month: Number(month[2]), year: month[1] }) : null],
@@ -199,17 +206,29 @@ function PostCard({ post, copy, locale, categoryName, sent, slot, quotaReached, 
     [copy.specs.frequency, post.frequency],
   ];
   const days = boardDaysLeft(post.expires_at);
+  const named = buyer?.named ?? null;
   const base = `/supplier/portal/board`;
   const interestCount = post.interestCount === 0 ? copy.interestedNone : post.interestCount === 1 ? copy.interestedOne : fill(copy.interested, { count: post.interestCount });
 
   return <article id={`post-${post.id}`} className="scroll-mt-20 rounded-xl border border-ink-200 bg-white p-4 shadow-sm">
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-500">
       <CountryFlag country={post.destination_country} />
-      <span className="font-semibold text-ink-800">{post.buyer_label}</span>
+      {named ? <>
+        <span data-testid="buyer-company" className="font-semibold text-ink-900">{named.company}</span>
+        <span aria-hidden>·</span><span>{post.buyer_label}</span>
+        {named.website && <><span aria-hidden>·</span><a href={`https://${named.website}`} target="_blank" rel="nofollow noopener noreferrer"
+          aria-label={`${copy.buyer.websiteAria}: ${named.website}`} className="font-medium text-brand-700 hover:underline">{named.website}</a></>}
+      </> : <span className="font-semibold text-ink-800">{post.buyer_label}</span>}
       <span aria-hidden>·</span><span>{postedLabel(post.published_at, copy)}</span>
       <span aria-hidden>·</span><span className="inline-flex items-center gap-1 text-emerald-700"><CheckCircle2 aria-hidden className="h-3.5 w-3.5" />{copy.verifiedEmail}</span>
       {categoryName && <span className="ml-auto rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-800">{categoryName}</span>}
     </div>
+    {(buyer?.checked || buyer?.history) && <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11.5px]">
+      {buyer.checked && <span data-testid="buyer-checked" className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800 ring-1 ring-emerald-200">
+        <CheckCircle2 aria-hidden className="h-3.5 w-3.5" />{copy.buyer.checked}</span>}
+      {buyer.history && <span data-testid="buyer-history" className="rounded-full bg-ink-50 px-2 py-0.5 font-medium text-ink-700 ring-1 ring-ink-200">
+        {fill(buyer.history.selected > 0 ? copy.buyer.history : copy.buyer.historyPosted, { posted: buyer.history.posted, selected: buyer.history.selected })}</span>}
+    </div>}
     <h2 className="mt-2 text-[16px] font-semibold leading-6 text-ink-900">{post.title}</h2>
     {post.description && <p className="mt-1 whitespace-pre-line text-[13.5px] leading-6 text-ink-700">{post.description}</p>}
     <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
