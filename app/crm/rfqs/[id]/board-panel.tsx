@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { CountryInput } from "@/components/country-input";
+
 import type { DataStore } from "@/lib/db/types";
 import type { Category, Rfq } from "@/lib/types";
 import { boardDaysLeft, boardPostOpen, draftBoardPost, rfqBoardEligible, rfqBoardOptIn } from "@/lib/rfq/board";
@@ -16,6 +18,7 @@ const NOTICES: Record<string, { tone: "ok" | "warn"; text: string }> = {
   leak: { tone: "warn", text: "Nội dung còn email, website, số điện thoại hoặc tên người mua. Sửa rồi đăng lại." },
   missing_category: { tone: "warn", text: "Chọn ngành hàng trước khi đăng để nhà cung cấp đúng ngành nhận email." },
   missing_title: { tone: "warn", text: "Cần tên hiển thị và tiêu đề trước khi lưu." },
+  bad_country: { tone: "warn", text: "Thị trường phải là một nước trong danh sách (tên tiếng Anh)." },
   not_eligible: { tone: "warn", text: "Yêu cầu này không được đăng: người mua chưa đồng ý, RFQ đã đóng hoặc nghi spam." },
   cannot_invite: { tone: "warn", text: "Nhà cung cấp này chưa đủ điều kiện nhận lời mời RFQ." },
   buyer_saved: { tone: "ok", text: "Đã lưu phần người mua trên bảng." },
@@ -119,7 +122,8 @@ export async function RfqBoardPanel({ rfq, store, categories, canManage, notice 
         <div className="grid gap-3 sm:grid-cols-3">
           <label className={label}>Số lượng (theo khoảng)<input name="quantity_label" className={input} defaultValue={values.quantity_label ?? ""} maxLength={80} />
             {rfq.quantity ? <span className="mt-0.5 block font-normal text-ink-400">Thật: {rfq.quantity} {rfq.unit ?? ""}</span> : null}</label>
-          <label className={label}>Thị trường<input name="destination_country" className={input} defaultValue={values.destination_country ?? ""} maxLength={80} /></label>
+          <label className={label}>Thị trường<CountryInput name="destination_country" className={input} defaultValue={values.destination_country ?? ""}
+            placeholder="Gõ tên nước bằng tiếng Anh" invalidMessage="Chọn một nước trong danh sách." /></label>
           <label className={label}>Incoterm<input name="incoterm" className={input} defaultValue={values.incoterm ?? ""} maxLength={20} /></label>
           <label className={label}>Tháng cần hàng<input name="shipment_month" type="month" className={input} defaultValue={values.shipment_month ?? ""} /></label>
           <label className={label}>Giá mục tiêu<input name="target_price_label" className={input} defaultValue={values.target_price_label ?? ""} maxLength={80} />

@@ -17,7 +17,8 @@ function load(file, mocks) {
 
 const channel = load("lib/rfq/channel.ts", {});
 const summary = load("lib/buyer/request-summary.ts", {});
-const board = load("lib/rfq/board.ts", { "@/lib/rfq/channel": channel, "@/lib/buyer/request-summary": summary });
+const countries = load("lib/countries.ts", {});
+const board = load("lib/rfq/board.ts", { "@/lib/rfq/channel": channel, "@/lib/buyer/request-summary": summary, "@/lib/countries": countries });
 const contactLib = load("lib/rfq/buyer-contact.ts", {});
 const slotsLib = load("lib/rfq/slots.ts", {});
 const feed = load("lib/rfq/board-feed.ts", { "@/lib/rfq/board": board, "@/lib/rfq/buyer-contact": contactLib, "@/lib/rfq/slots": slotsLib });
@@ -193,8 +194,8 @@ console.log("✅ RFQ board: chỉ RFQ chung có đồng ý, bản nháp ẩn dan
 
 // Cờ quốc gia: SVG tự lưu (không emoji, không tải ngoài), tên tiếng Anh ngắn, không đoán cờ
 {
-  const src = ts.transpileModule(read("lib/public/country.ts"), { compilerOptions: { module: ts.ModuleKind.ESNext } }).outputText;
-  const country = await import(`data:text/javascript,${encodeURIComponent(src)}`);
+  const src = read("lib/public/country.ts");
+  const country = load("lib/public/country.ts", { "@/lib/countries": countries });
   assert.equal(country.countryCode("United Arab Emirates"), "AE");
   assert.equal(country.countryCode(" germany "), "DE");
   assert.equal(country.countryCode("EU"), null, "Khu vực không có cờ");
@@ -204,8 +205,22 @@ console.log("✅ RFQ board: chỉ RFQ chung có đồng ý, bản nháp ẩn dan
   assert.equal(country.countryShortEn("Germany"), "Germany");
   assert.equal(country.countryShortEn("Atlantis"), "Atlantis");
   const flags = read("lib/public/flag-svgs.ts");
-  for (const code of new Set([...src.slice(0, src.indexOf("SHORT_EN")).matchAll(/: "([A-Z]{2})"/g)].map((m) => m[1])))
-    assert.ok(flags.includes(`  ${code}: '<svg`), `Có cờ cho ${code}`);
+  // Danh sách nước chung (tên tiếng Anh): mọi nước đều có cờ; dữ liệu cũ gõ tự do vẫn nhận ra khi đúng tên.
+  assert.ok(countries.COUNTRIES.length >= 240, "Đủ các nước");
+  for (const { code } of countries.COUNTRIES) assert.ok(flags.includes(`  ${code}: '<svg`), `Có cờ cho ${code}`);
+  assert.equal(country.countryCode("Bangladesh "), "BD", "Tên có khoảng trắng thừa vẫn có cờ");
+  assert.equal(country.countryCode("Chennai"), null, "Thành phố không có cờ");
+  assert.equal(country.countryCode("Đức"), null, "Không nhận tên tiếng Việt");
+  assert.equal(countries.canonicalCountryName("usa"), "United States");
+  assert.equal(countries.canonicalCountryName(" viet nam "), "Vietnam");
+  assert.equal(countries.canonicalCountryName("EU"), null);
+  assert.equal(countries.COUNTRIES.find((c) => /[^\x20-\x7E\u00C0-\u024F]/.test(c.name)), undefined, "Tên nước chỉ dùng chữ Latin");
+  assert.match(read("lib/countries.ts"), /không dùng tên tiếng Việt/);
+  for (const file of ["app/(public)/rfq/rfq-form.tsx", "app/crm/sourcing/new/staff-rfq-form.tsx", "app/crm/rfqs/[id]/board-panel.tsx"])
+    assert.match(read(file), /<CountryInput /, `${file} dùng ô chọn nước chung`);
+  assert.match(read("app/(public)/rfq/rfq-form.tsx"), /<CountryInput id="rfq-country"/, "Form người mua có ô nước của công ty");
+  assert.match(read("lib/rfq/submit.ts"), /canonicalCountryName\(raw\.destination_country\)/, "Server lưu tên nước chuẩn");
+  assert.match(read("app/crm/rfqs/[id]/board-actions.ts"), /back\("bad_country"\)/, "Thị trường trên bài phải là nước trong danh sách");
   assert.doesNotMatch(flags, /https?:\/\/(?!www\.w3\.org)/, "Cờ không tải tài nguyên ngoài");
   const flagComponent = read("components/public/country-flag.tsx");
   assert.match(flagComponent, /aria-hidden="true"/, "Cờ chỉ để trang trí");

@@ -19,13 +19,14 @@ const channel = load("lib/rfq/channel.ts", {});
 const summary = load("lib/buyer/request-summary.ts", {});
 const contact = load("lib/rfq/buyer-contact.ts", {});
 const shipping = load("lib/rfq/shipping.ts", {});
-const board = load("lib/rfq/board.ts", { "@/lib/rfq/channel": channel, "@/lib/buyer/request-summary": summary });
+const countries = load("lib/countries.ts", {});
+const board = load("lib/rfq/board.ts", { "@/lib/rfq/channel": channel, "@/lib/buyer/request-summary": summary, "@/lib/countries": countries });
 const rfqLib = { generateAccessToken: () => "tok", rfqDayKey: () => "20261215", generateRfqCode: (n, d) => `RFQ-${d}-${String(n).padStart(5, "0")}` };
 const intake = load("lib/rfq/staff-intake.ts", {});
 const boardDisplay = load("lib/rfq/board-display.ts", {});
 const staff = load("lib/rfq/staff-create.ts", {
   "@/lib/rfq/staff-intake": intake, "@/lib/rfq": rfqLib, "@/lib/buyer/request-summary": summary, "@/lib/rfq/shipping": shipping, "@/lib/rfq/buyer-contact": contact,
-  "@/lib/rfq/board-display": boardDisplay,
+  "@/lib/rfq/board-display": boardDisplay, "@/lib/countries": countries,
 });
 
 function fakeStore(existingBuyer = null) {
@@ -53,6 +54,9 @@ const actor = { id: "u-staff", email: "staff@vexim.test" };
 assert.match(staff.validateStaffRfq({ ...base, email: "x" }), /email/);
 assert.match(staff.validateStaffRfq({ ...base, quantity: "0" }), /số lượng/);
 assert.match(staff.validateStaffRfq({ ...base, channel: "" }), /kênh/);
+assert.match(staff.validateStaffRfq({ ...base, destination_country: "Chennai" }), /nước nhận hàng trong danh sách/);
+assert.match(staff.validateStaffRfq({ ...base, country: "Đức" }), /quốc gia người mua trong danh sách/);
+assert.equal(staff.validateStaffRfq({ ...base, destination_country: "germany", country: "usa" }), null, "Tên khác quen dùng được nhận");
 assert.match(staff.validateStaffRfq({ ...base, destination_country: " " }), /nước nhận hàng/);
 assert.equal(staff.validateStaffRfq(base), null);
 

@@ -39,7 +39,7 @@ for (const [fn, keys] of [
     // nếu không `focusFirstError()` không tìm thấy phần tử để cuộn tới.
     assert.match(
       form,
-      new RegExp(`<(?:input|select|textarea)[^>]*id="rfq-${key}"|<(?:input|select|textarea)\\s*\\n\\s*id="rfq-${key}"`),
+      new RegExp(`<(?:input|select|textarea|CountryInput)[^>]*id="rfq-${key}"|<(?:input|select|textarea)\\s*\\n\\s*id="rfq-${key}"`),
       `${fn}: control của "${key}" phải có id="rfq-${key}" để cuộn/focus tới được`,
     );
   }

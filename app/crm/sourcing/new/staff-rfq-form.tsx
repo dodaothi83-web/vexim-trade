@@ -7,6 +7,7 @@ import { Loader2 } from "lucide-react";
 import { createStaffRfqAction, type StaffRfqFormState } from "./actions";
 import { SHIPPING_METHODS, SHIPPING_METHOD_LABELS } from "@/lib/rfq/shipping";
 import { STAFF_INTAKE_CHANNELS, STAFF_INTAKE_LABELS, STAFF_RFQ_INCOTERMS, STAFF_RFQ_UNITS } from "@/lib/rfq/staff-intake";
+import { CountryInput } from "@/components/country-input";
 
 const FREQUENCIES = ["One-time", "Monthly", "Quarterly", "Spot", "Contract"];
 
@@ -33,7 +34,9 @@ export function StaffRfqForm({ categories }: { categories: Array<{ slug: string;
           <input name="email" type="email" required maxLength={200} className="input mt-1 w-full" />
         </Field>
         <Field label="Điện thoại / WhatsApp"><input name="phone" maxLength={40} className="input mt-1 w-full" /></Field>
-        <Field label="Quốc gia người mua"><input name="country" maxLength={80} className="input mt-1 w-full" /></Field>
+        <Field label="Quốc gia người mua" hint="Nước của công ty người mua. Hiện cờ trên thẻ khi người mua chọn công khai.">
+          <CountryInput name="country" className="input mt-1 w-full" placeholder="Gõ tên nước bằng tiếng Anh" invalidMessage="Chọn một nước trong danh sách." />
+        </Field>
         <Field label="Website người mua"><input name="website" maxLength={200} className="input mt-1 w-full" placeholder="company.com" /></Field>
       </div>
     </section>
@@ -65,7 +68,9 @@ export function StaffRfqForm({ categories }: { categories: Array<{ slug: string;
             {FREQUENCIES.map((f) => <option key={f}>{f}</option>)}
           </select>
         </Field>
-        <Field label="Nước nhận hàng" required><input name="destination_country" required maxLength={80} className="input mt-1 w-full" /></Field>
+        <Field label="Nước nhận hàng" required>
+          <CountryInput name="destination_country" required className="input mt-1 w-full" placeholder="Gõ tên nước bằng tiếng Anh" invalidMessage="Chọn một nước trong danh sách." />
+        </Field>
         <Field label="Cảng đến"><input name="destination_port" maxLength={120} className="input mt-1 w-full" /></Field>
         <Field label="Incoterm">
           <select name="incoterm" defaultValue="" className="input mt-1 w-full">

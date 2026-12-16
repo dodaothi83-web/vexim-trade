@@ -12,6 +12,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as jsx from 'react/jsx-runtime';
 import * as rfqShippingModule from "../lib/rfq/shipping.ts";
+import * as countriesModule from "../lib/countries.ts";
 
 const file = 'app/(public)/rfq/rfq-form.tsx';
 const output = ts.transpileModule(readFileSync(new URL('../' + file, import.meta.url), 'utf8'), {
@@ -32,6 +33,9 @@ const mocks = {
   '@/components/brand/vexim-icons': { VeximPaymentIcon: () => null },
   '@/app/(public)/buyer/sign-in/actions': { requestBuyerSignInAction: async () => ({ ok: true }), verifyBuyerCodeAction: async () => ({ ok: true }) },
   '@/lib/i18n/buyer-auth': { buyerAuthMessages: { en: { errors: { generic: 'x' }, challenge: {} } } },
+  '@/lib/countries': countriesModule,
+  // Ô chọn nước thật có datalist 250 nước; ở đây chỉ cần ô nhập đúng id và giá trị.
+  '@/components/country-input': { CountryInput: ({ id, value }) => React.createElement('input', { id, value, readOnly: true, 'data-country-input': '' }) },
   '@/lib/buyer/public-session-context': { usePublicSession: () => ({ buyerEmail: null }), usePublicSessionActions: () => ({ setSignedIn() {} }) },
   '@/components/ui': { cx: (...parts) => parts.filter(Boolean).join(' ') },
   '@/lib/rfq/input-limits': await import('../lib/rfq/input-limits.ts'),
@@ -109,7 +113,7 @@ assert.ok(!step4.includes('id="rfq-code"'), 'Ô mã chỉ hiện sau khi đã g�
 assert.match(signedIn, /id="rfq-email"[^>]*readOnly|readonly[^>]*id="rfq-email"|id="rfq-email"[^>]*readonly/i, 'Email của phiên hiện ở dạng chỉ đọc');
 assert.ok(signedIn.includes('value="buyer@example.com"') && signedIn.includes('Signed in with this email.'), 'Đã đăng nhập thì không hỏi xác thực email');
 assert.ok(signedInReview.includes('Send request') && !signedInReview.includes('Verify email and send') && !signedInReview.includes('Confirm with Google'), 'Đã đăng nhập: gửi ngay, không hỏi mã');
-assert.ok(signedIn.includes('2/6 required'), 'Email của phiên được tính là đã điền');
+assert.ok(signedIn.includes('2/7 required'), 'Email của phiên được tính là đã điền');
 
 /* Tệp đính kèm chỉ ở RFQ chung */
 assert.ok(menuSteps[0].includes('Spec sheet or photos (optional)') && menuSteps[0].includes('Up to 3 files, 2 MB each.'), 'RFQ chung có ô đính kèm');
@@ -143,7 +147,7 @@ for (const needle of [
   'updated 2 Nov 2026',
   'This request goes straight to the selected supplier.',
   'If it does not work out, post a buying request instead.',
-  '1/6 required',
+  '1/7 required',
 ]) {
   assert.ok(withCard.includes(needle), `Thẻ sản phẩm phải render "${needle}"`);
 }
@@ -167,7 +171,7 @@ assert.ok(step2.includes('Port, purchase frequency, samples.'), 'Tóm tắt chi 
 assert.ok(step3.includes('Website, business type. Helps'), 'Form gửi thẳng NCC: chi tiết bước 3 không có ghi chú cho Vexim');
 
 /* Trạng thái 2: vào từ menu */
-for (const needle of ['What do you need?', 'What you need', '0/6 required', 'Describe what you need.', 'Category, grade, packing.', 'Website, business type, notes for Vexim.']) {
+for (const needle of ['What do you need?', 'What you need', '0/7 required', 'Describe what you need.', 'Category, grade, packing.', 'Website, business type, notes for Vexim.']) {
   assert.ok(menuOnly.includes(needle), `Trạng thái menu phải render "${needle}"`);
 }
 for (const absent of ['You are asking about', 'Your requirements', 'Supplier holds:', 'Supplier MOQ:']) {

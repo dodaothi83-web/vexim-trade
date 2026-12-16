@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 
 import { getSession, guard } from "@/lib/auth/session";
 import { getStore } from "@/lib/db";
+import { canonicalCountryName } from "@/lib/countries";
 import { revalidatePublicBoard } from "@/lib/public/revalidate-board";
 import { assertStaffMayProcessRfq } from "@/lib/rfq/staff-access";
 import { BOARD_POST_DAYS, boardTextLeaks, rfqBoardEligible, rfqBuyerIdentity } from "@/lib/rfq/board";
@@ -52,7 +53,8 @@ export async function saveBoardPostAction(fd: FormData) {
     description: field(fd, "description", 2000),
     category_slug: optional(fd, "category_slug", 120),
     quantity_label: optional(fd, "quantity_label", 80),
-    destination_country: optional(fd, "destination_country", 80),
+    // Lưu tên chuẩn trong danh sách nước để thẻ có cờ; tên lạ bị chặn bên dưới.
+    destination_country: canonicalCountryName(field(fd, "destination_country", 80)),
     incoterm: optional(fd, "incoterm", 20),
     shipment_month: /^\d{4}-\d{2}$/.test(month) ? month : null,
     target_price_label: optional(fd, "target_price_label", 80),
@@ -61,6 +63,7 @@ export async function saveBoardPostAction(fd: FormData) {
     clarification: optional(fd, "clarification", 1000),
   };
   if (!patch.title || !patch.buyer_label) back("missing_title");
+  if (field(fd, "destination_country", 80) && !patch.destination_country) back("bad_country");
   const identity = rfqBuyerIdentity(rfq);
   if (boardTextLeaks([patch.buyer_label, patch.title, patch.description, patch.clarification, patch.certifications], identity)) back("leak");
 
