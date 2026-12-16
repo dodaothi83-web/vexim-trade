@@ -17,7 +17,7 @@ export async function sendRfqAckBuyer({ rfq, buyer }: { rfq: Rfq; buyer: Buyer }
   const title = `${direct ? "Direct RFQ saved" : "Buying request received"} (Ref ${rfq.code})`;
   const link = buyerUrl(rfq.id);
   const body = `<p>${direct ? (rfq.status === "new" ? "Your direct RFQ is saved; portal delivery is pending an automatic retry." : "Your RFQ is available in your selected supplier(s)' portals. You and the suppliers manage these transactions directly; Vexim Trade is not the intermediary.") :
-    "We have received your buying request. After Vexim reviews it, up to 8 suppliers in your product category can quote you directly. Quotes appear in your account."}</p>
+    "We have received your buying request. Vexim reviews it, then suppliers in your product category quote you directly. Quotes appear in your account."}</p>
     <p><a href="${escapeHtml(link)}">Sign in to view your request, quotes and conversations</a></p>
     <p>${direct ? "If a direct RFQ does not work out, post a buying request instead. " : ""}Do not reply to this notification: email replies do not update your request.</p>`;
   const html = wrapPlainEmail({ title: escapeHtml(title), body });
