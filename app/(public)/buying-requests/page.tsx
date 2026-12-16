@@ -6,7 +6,7 @@ import { ArrowRight, Clock, Lock, Users } from "lucide-react";
 import { Breadcrumbs } from "@/components/ui";
 import { getStore } from "@/lib/db";
 import { listOpenBoardPosts, type BoardFeedPost } from "@/lib/rfq/board-feed";
-import { boardDaysLeft, countryVi } from "@/lib/rfq/board";
+import { boardDaysLeft } from "@/lib/rfq/board";
 import { countryShortEn } from "@/lib/public/country";
 import { CountryFlag } from "@/components/public/country-flag";
 import { SlotStatus } from "@/components/public/slot-status";
@@ -183,7 +183,7 @@ export default async function BuyingRequestsPage({ searchParams }: { searchParam
 
 function PublicPostCard({ post, lang, categoryName }: { post: BoardFeedPost; lang: Lang; categoryName: string | null }) {
   const t = COPY[lang];
-  const country = post.destination_country ? (lang === "vi" ? countryVi(post.destination_country) : countryShortEn(post.destination_country)) : null;
+  const country = post.destination_country ? countryShortEn(post.destination_country) : null;
   const month = /^(\d{4})-(\d{2})$/.exec(post.shipment_month ?? "");
   const posted = post.published_at ? Math.floor((Date.now() - Date.parse(post.published_at)) / 86_400_000) : 0;
   const facts: Array<[string, string | null]> = [

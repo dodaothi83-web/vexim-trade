@@ -3,7 +3,7 @@ import { ArrowRight, Clock } from "lucide-react";
 
 import { getStore } from "@/lib/db";
 import { listOpenBoardPosts, type BoardFeedPost } from "@/lib/rfq/board-feed";
-import { boardDaysLeft, countryVi } from "@/lib/rfq/board";
+import { boardDaysLeft } from "@/lib/rfq/board";
 import { countryShortEn } from "@/lib/public/country";
 import { CountryFlag } from "@/components/public/country-flag";
 import { SlotStatus } from "@/components/public/slot-status";
@@ -93,7 +93,7 @@ export async function HomeBuyingRequests({ lang, categoryName }: { lang: Lang; c
         {/* Điện thoại: thanh trượt ngang, mỗi thẻ ~85% bề rộng để thẻ sau ló ra; từ sm trở lên là lưới. */}
         <ul className="-mx-5 mt-6 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4 [&::-webkit-scrollbar]:hidden">
           {shown.map((post) => {
-            const country = post.destination_country ? (vi ? countryVi(post.destination_country) : countryShortEn(post.destination_country)) : null;
+            const country = post.destination_country ? countryShortEn(post.destination_country) : null;
             const category = post.category_slug ? categoryName(post.category_slug) : null;
             const posted = post.published_at ? Math.floor((now - Date.parse(post.published_at)) / 86_400_000) : 0;
             return (

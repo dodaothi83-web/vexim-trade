@@ -18,7 +18,8 @@ function load(file, mocks) {
 const channel = load("lib/rfq/channel.ts", {});
 const summary = load("lib/buyer/request-summary.ts", {});
 const countries = load("lib/countries.ts", {});
-const board = load("lib/rfq/board.ts", { "@/lib/rfq/channel": channel, "@/lib/buyer/request-summary": summary, "@/lib/countries": countries });
+const publicCountry = load("lib/public/country.ts", { "@/lib/countries": countries });
+const board = load("lib/rfq/board.ts", { "@/lib/rfq/channel": channel, "@/lib/buyer/request-summary": summary, "@/lib/countries": countries, "@/lib/public/country": publicCountry });
 const contactLib = load("lib/rfq/buyer-contact.ts", {});
 const slotsLib = load("lib/rfq/slots.ts", {});
 const feed = load("lib/rfq/board-feed.ts", { "@/lib/rfq/board": board, "@/lib/rfq/buyer-contact": contactLib, "@/lib/rfq/slots": slotsLib });
@@ -216,6 +217,8 @@ console.log("✅ RFQ board: chỉ RFQ chung có đồng ý, bản nháp ẩn dan
   assert.equal(countries.canonicalCountryName("EU"), null);
   assert.equal(countries.COUNTRIES.find((c) => /[^\x20-\x7E\u00C0-\u024F]/.test(c.name)), undefined, "Tên nước chỉ dùng chữ Latin");
   assert.match(read("lib/countries.ts"), /không dùng tên tiếng Việt/);
+  for (const file of ["lib/rfq/board.ts", "components/public/home-buying-requests.tsx", "app/(public)/buying-requests/page.tsx", "app/supplier/portal/board/page.tsx"])
+    assert.doesNotMatch(read(file), /countryVi|COUNTRY_VI/, `${file} không dịch tên nước sang tiếng Việt`);
   for (const file of ["app/(public)/rfq/rfq-form.tsx", "app/crm/sourcing/new/staff-rfq-form.tsx", "app/crm/rfqs/[id]/board-panel.tsx"])
     assert.match(read(file), /<CountryInput /, `${file} dùng ô chọn nước chung`);
   assert.match(read("app/(public)/rfq/rfq-form.tsx"), /<CountryInput id="rfq-country"/, "Form người mua có ô nước của công ty");
@@ -259,7 +262,8 @@ console.log("✅ RFQ board: chỉ RFQ chung có đồng ý, bản nháp ẩn dan
   const abroad = display.namedBuyerProfile({ destination_country: "Germany", specs: { ...base.specs, buyer_contact: { ...contact, country: "Netherlands" }, board_display: "named", buyer_company_checked: checked } });
   assert.equal(abroad.country, "Netherlands", "Công khai: nước của công ty người mua, không phải nơi giao hàng");
   assert.equal(display.namedBuyerProfile({ destination_country: "Germany", specs: { ...base.specs, buyer_contact: { ...contact, country: "" }, board_display: "named", buyer_company_checked: checked } }).country, null, "Thiếu nước người mua thì không mượn nơi giao hàng");
-  assert.equal(board.boardBuyerLabel("Importer / Distributor", "Netherlands"), "Nhà nhập khẩu tại Hà Lan");
+  assert.equal(board.boardBuyerLabel("Importer / Distributor", "Netherlands"), "Nhà nhập khẩu tại Netherlands", "Tên nước tiếng Anh cả trên thẻ tiếng Việt");
+  assert.equal(board.boardBuyerLabel(null, "United Arab Emirates"), "Người mua tại UAE");
   assert.match(read("app/supplier/portal/board/page.tsx"), /CountryFlag country=\{named \? named\.country : post\.destination_country\}/);
   assert.match(read("app/supplier/portal/board/page.tsx"), /boardBuyerLabel\(named\.businessType, named\.country\)/);
   assert.equal(display.namedBuyerProfile({ ...base, specs: { ...base.specs, buyer_contact: { ...contact, company: " " }, board_display: "named", buyer_company_checked: checked } }), null);
