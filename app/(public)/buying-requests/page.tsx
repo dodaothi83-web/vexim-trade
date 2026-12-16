@@ -80,7 +80,7 @@ const COPY = {
   vi: {
     home: "Trang chủ", crumb: "Yêu cầu mua hàng",
     h1: "Yêu cầu mua hàng từ nhà nhập khẩu",
-    sub: "Yêu cầu có thật cho hàng Việt Nam, Vexim duyệt trước khi hiện. Người mua ẩn danh. Nhà cung cấp đăng nhập để xem đầy đủ và nhận 1 trong 8 chỗ báo giá.",
+    sub: "Yêu cầu có thật cho hàng Việt Nam, Vexim duyệt trước khi hiện. Người mua ẩn danh. Nhà cung cấp đăng nhập để xem đầy đủ và nhận 1 trong 8 suất báo giá.",
     supplierCta: "Đăng nhập nhà cung cấp", registerCta: "Đăng ký nhà cung cấp",
     buyerTitle: "Bạn cần mua hàng Việt Nam?", buyerText: "Đăng yêu cầu. Vexim duyệt, sau đó các nhà cung cấp cùng ngành hàng báo giá trực tiếp mà không thấy liên hệ của bạn.", buyerCta: "Đăng yêu cầu mua hàng",
     all: "Tất cả", filtersAria: "Lọc theo ngành hàng",
@@ -93,9 +93,9 @@ const COPY = {
     interest: "Đăng nhập để gửi quan tâm", quote: "Đăng nhập để báo giá",
     interested: (n: number) => n === 0 ? "Chưa có lượt quan tâm" : `${n} nhà cung cấp quan tâm`,
     slots: (left: number, total: number) => ({
-      open: `Còn ${left}/${total} chỗ báo giá`,
-      few: `Chỉ còn ${left} chỗ báo giá`,
-      full: `Đã đủ ${total} chỗ báo giá`,
+      open: `Còn ${left}/${total} suất báo giá`,
+      few: `Chỉ còn ${left} suất báo giá`,
+      full: `Đã đủ ${total} suất báo giá`,
     }),
     daysLeft: (n: number) => n <= 1 ? "Ngày cuối" : `Còn ${n} ngày`,
     posted: (d: number) => d <= 0 ? "Đăng hôm nay" : d === 1 ? "Đăng hôm qua" : `Đăng ${d} ngày trước`,
