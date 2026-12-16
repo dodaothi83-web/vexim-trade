@@ -1,17 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getBuyerSession } from "@/lib/auth/buyer-session";
-import { sourcingStore } from "@/lib/sourcing/store";
-import { sourcingFilename, sourcingMime, sourcingUuid } from "@/lib/sourcing/files";
+import { liveStore } from "@/lib/db/live-store";
+import { safeFilename, uploadMime, isUuid } from "@/lib/rfq/upload-files";
 import { RFQ_MAX_BODY_BYTES, RFQ_MAX_FILE_BYTES, RFQ_MAX_FILES, rfqAcceptsBuyerFiles, rfqFileKey } from "@/lib/rfq/buyer-files";
 
 export const runtime = "nodejs";
 const json = (body: object, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
-/** Người mua tải tệp quy cách cho RFQ tìm nguồn vừa gửi. Chỉ chủ RFQ, trong 1 giờ sau khi gửi. */
+/** Người mua tải tệp quy cách cho RFQ chung vừa gửi. Chỉ chủ RFQ, trong 1 giờ sau khi gửi. */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!sourcingUuid(id)) return json({ error: "Request not found." }, 404);
+  if (!isUuid(id)) return json({ error: "Request not found." }, 404);
   const session = await getBuyerSession();
   if (!session) return json({ error: "Please sign in again.", code: "auth" }, 401);
   let sameOrigin = false;
@@ -20,7 +20,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!request.headers.get("content-type")?.startsWith("multipart/form-data")) return json({ error: "Invalid form." }, 415);
   if (Number(request.headers.get("content-length")) > RFQ_MAX_BODY_BYTES) return json({ error: "Attach up to 3 files, 2 MB each." }, 413);
   const staged: string[] = [];
-  let store: ReturnType<typeof sourcingStore> | undefined;
+  let store: ReturnType<typeof liveStore> | undefined;
   try {
     const reader = request.body?.getReader();
     if (!reader) return json({ error: "Empty form." }, 400);
@@ -40,7 +40,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!files.length) return json({ error: "No file attached." }, 400);
     if (files.some((f) => f.size > RFQ_MAX_FILE_BYTES)) return json({ error: "Attach up to 3 files, 2 MB each." }, 413);
 
-    store = sourcingStore();
+    store = liveStore();
     const rfq = await store.getRfq(id);
     const buyer = rfq ? await store.getBuyer(rfq.buyer_id) : null;
     // Không tiết lộ RFQ của người khác: mọi trường hợp không khớp đều trả 404.
@@ -50,7 +50,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (existing.length + files.length > RFQ_MAX_FILES) return json({ error: "Attach up to 3 files, 2 MB each." }, 400);
     const validated = await Promise.all(files.map(async (f) => {
       const data = new Uint8Array(await f.arrayBuffer());
-      return { data, mime: sourcingMime(data), name: sourcingFilename(f.name) };
+      return { data, mime: uploadMime(data), name: safeFilename(f.name) };
     }));
     if (validated.some((f) => !f.mime)) return json({ error: "Only PDF, JPG, PNG and WEBP files are supported." }, 400);
     const saved: string[] = [];

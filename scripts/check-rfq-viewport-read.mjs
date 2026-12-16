@@ -40,7 +40,6 @@ function load(path, mocks = {}) {
   return module.exports;
 }
 const direct = load('components/rfq-read-tracker.tsx');
-const mediated = load('components/rfq-mediated-thread.tsx', { '@/components/rfq-read-tracker': direct });
 const root = createRoot(document.getElementById('root'));
 const calls = [];
 const mark = async (at) => { calls.push(at); };
@@ -71,29 +70,6 @@ onScreen = true;
 await act(async () => observers.at(-1).trigger(true));
 assert.deepEqual(calls, [one, two], 'Only the displayed timestamp advances');
 
-// Multiple Vexim desks on one CRM page: seeing one header does not read every desk.
-const staffCalls = [];
-const desk = (matchId, at) => React.createElement(mediated.RfqMediatedThread, {
-  rfqId: 'rfq-1', matchId, side: 'staff', messages: [{ id: `msg-${matchId}`, sender: 'supplier', body: `Unread ${matchId}`, created_at: at }],
-  lastVisibleAt: at, canPost: false, locale: 'en', sendAction: async () => ({}),
-  markRead: async (value) => { staffCalls.push([matchId, value]); },
-});
-onScreen = false;
-const start = observers.length;
-await act(async () => root.render(React.createElement('div', null, desk('supplier-1', one), desk('supplier-2', two))));
-const desks = observers.slice(start);
-assert.equal(desks.length, 2);
-for (const observer of desks) {
-  assert.equal(observer.target.previousElementSibling?.tagName, 'OL', 'Marker must follow the final visible message');
-  assert.notEqual(observer.target, observer.target.closest('section'));
-}
-assert.equal(staffCalls.length, 0);
-onScreen = true;
-await act(async () => desks[0].trigger(true));
-assert.deepEqual(staffCalls, [['supplier-1', one]], 'Only the opened desk is read');
-await act(async () => desks[1].trigger(true));
-assert.deepEqual(staffCalls, [['supplier-1', one], ['supplier-2', two]]);
-
 // No IntersectionObserver on older browsers: use viewport geometry on scroll, not mount.
 await act(async () => root.unmount());
 const legacyRoot = createRoot(document.getElementById('root'));
@@ -118,4 +94,5 @@ const buyerPage = read('app/(public)/buyer/account/requests/[id]/offers/[matchId
 assert.match(buyerPage, /<RfqReadTracker at=\{quote\.published_at\}/, 'Quote is read only when its own content is visible');
 assert.doesNotMatch(buyerPage, /\bRfqThread\b|listRfqThreadMessages/, 'The private RFQ thread is gone: buyer and supplier talk in Messages');
 assert.doesNotMatch(buyerPage, /<RfqReadTracker at=\{lastVisibleAt\}/);
-console.log('✅ RFQ viewport reads: visible latest message/quote only, hidden tabs, multiple CRM desks and no-IO scroll fallback.');
+assert.throws(() => read('components/rfq-mediated-thread.tsx'), 'Trao đổi qua Vexim đã bỏ');
+console.log('✅ RFQ viewport reads: visible latest message/quote only, hidden tabs, and no-IO scroll fallback.');

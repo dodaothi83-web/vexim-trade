@@ -2,7 +2,7 @@
 // link-only notification with an English buyer-facing subject and no Reply-To.
 // See check-rfq-email.mjs for rendered content and inbound-alias regression.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const VIETNAMESE = /[àáảãạăằắẳẵặâầấẩẫậđêềếểễệôồốổỗộơờớởỡợưừứửữựýỳỷỹỵ]/i;
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
@@ -19,7 +19,7 @@ function region(file, startMarker, endMarker) {
 
 const builders = [
   region('lib/rfq/buyer-notify.ts', 'function buildBody(', 'export async function notifyBuyerRfqStatus'),
-  region('lib/email/rfq.ts', 'export async function sendRfqAckBuyer', '/** Sourcing only:'),
+  region('lib/email/rfq.ts', 'export async function sendRfqAckBuyer', '/** RFQ chung only:'),
   region('lib/email/templates.ts', 'export function buildBuyerEmail', 'export function buildSupplierEmail'),
 ];
 const stageSource = stripComments(read('lib/email/stage-content.ts'));
@@ -47,7 +47,7 @@ const stageSender = stripComments(read('lib/email/send.ts'));
 assert.match(stageSender, /openThread\(mailTopic\(/);
 assert.match(stageSender, /headers: mailThread\.headers/);
 for (const file of ['lib/email/rfq.ts', 'lib/rfq/buyer-notify.ts', 'lib/rfq/outreach.ts',
-  'lib/rfq/portal-alerts.ts', 'lib/rfq/mediated-alerts.ts', 'lib/sourcing/mail.ts']) {
+  'lib/rfq/portal-alerts.ts']) {
   const source = stripComments(read(file));
   assert.doesNotMatch(source, /\breplyTo\s*:/, `${file}: RFQ/sourcing notices must not offer a reply alias`);
   assert.doesNotMatch(source, /\bopenThread\s*\(/, `${file}: portal notices do not open an email conversation`);
@@ -62,8 +62,6 @@ for (const { file, text } of builders.slice(0, 2)) {
 const portal = stripComments(read('lib/rfq/portal-alerts.ts'));
 assert.match(portal, /"New quote" : "New message"\} for your request \(Ref \$\{rfq\.code\}\)/,
   'Buyer quote/message notices have an English subject and reference at the end');
-const mediation = stripComments(read('lib/rfq/mediated-alerts.ts'));
-assert.match(mediation, /thread\.audience === "buyer" \? `New message about your request \(Ref \$\{rfq\.code\}\)`/,
-  'Buyer desk notice has an English subject and reference at the end');
+for (const gone of ['lib/rfq/mediated-alerts.ts', 'lib/sourcing/mail.ts']) assert.ok(!existsSync(gone), `${gone}: luồng Vexim trung gian đã bỏ`);
 assert.deepEqual(problems, [], `Thư gửi người mua chưa đạt:\n${problems.join('\n')}`);
 console.log(`✅ Buyer email: ${builders.length + stageBlocks.length} English buyer blocks; portal RFQ notices are link-only without Reply-To, stage mail keeps RFC threading.`);

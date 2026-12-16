@@ -89,8 +89,6 @@ export interface SubmitRfqInput {
   // Metadata
   inquiry_kind?: "quote" | "supplier_question";
   share_contact_consent?: boolean;
-  /** RFQ chung: người mua đồng ý đăng ẩn danh lên bảng Yêu cầu mua hàng (Vexim duyệt trước). */
-  board_opt_in?: boolean;
   /** Cách hiện trên bảng: ẩn danh (mặc định) hoặc tên công ty, chỉ sau khi Vexim kiểm tra công ty. */
   board_display?: "anonymous" | "named";
   /** Khối lượng tham khảo người mua tự nhập, hiện cho nhà cung cấp trên bảng. */
@@ -131,7 +129,7 @@ async function firstHeader(name: string): Promise<string | null> {
  * Chỉ KIỂM TRA ở đây; token được đánh dấu đã dùng sau khi RFQ lưu xong (consumeFormChallenge
  * bên dưới). Trước đây token bị tiêu ngay cả khi bước sau từ chối (MX, nhà cung cấp hết khả
  * dụng, thiếu đồng ý…): người mua sửa rồi gửi lại thì bị +60 điểm spam — RFQ trực tiếp kẹt ở
- * "please complete the security check", RFQ tìm nguồn rơi vào needs_review.
+ * "please complete the security check", RFQ chung rơi vào needs_review.
  */
 function verifyFormChallengeForRfq(purpose: ChallengePurpose, token: string | null | undefined): boolean {
   return verifyFormChallenge({ purpose, token, consume: false }).ok;
@@ -479,9 +477,8 @@ async function submitRfqChecked(input: SubmitRfqInput): Promise<SubmitRfqResult>
       share_target_price: raw.share_target_price === true,
       marketing_opt_in: raw.marketing_opt_in === true,
       ...(direct ? { direct_delivery_version: "portal_direct_v2" } : {}),
-      // Chỉ RFQ chung mới được đăng lên bảng; RFQ gửi thẳng NCC luôn riêng tư.
-      ...(!direct && raw.board_opt_in === true ? {
-        board_opt_in: true, board_opt_in_at: new Date().toISOString(),
+      // RFQ chung luôn lên bảng sau khi Vexim duyệt; RFQ gửi thẳng nhà cung cấp luôn riêng tư.
+      ...(!direct ? {
         ...boardDisplaySpec(parseBoardDisplay(raw.board_display), "buyer_form"),
         ...(cleanVolumeNote(raw.buyer_volume_note) ? { buyer_volume_note: cleanVolumeNote(raw.buyer_volume_note) } : {}),
       } : {}),
@@ -489,7 +486,7 @@ async function submitRfqChecked(input: SubmitRfqInput): Promise<SubmitRfqResult>
         company: raw.company, contact_name: raw.contact_name, email: session.email,
         phone: raw.phone ?? null, country: raw.country ?? null, website: web,
         business_type: raw.business_type ?? null,
-      }, new Date().toISOString(), "rfq_form", direct ? false : "open"),
+      }, new Date().toISOString(), "rfq_form", !direct),
     },
     quantity: raw.quantity ?? null,
     unit: raw.unit ?? null,

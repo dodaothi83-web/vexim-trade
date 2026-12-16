@@ -1,8 +1,6 @@
 import { publicMediaUrlAt } from "@/lib/media/public-url";
 import { VeximBuyerAccountIcon } from "@/components/brand/account-role-icons";
 import { VeximBuyerEnquiriesIcon, VeximBuyerSavedProductsIcon } from "@/components/brand/buyer-dashboard-icons";
-import { BuyerSourcingHistory } from "@/components/buyer-sourcing-history";
-import { sourcingStore } from "@/lib/sourcing/store";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Headphones, PackageSearch } from "lucide-react";
@@ -22,8 +20,7 @@ import { introCategories } from "@/lib/buyer/introductions-server";
 import { COMPANY } from "@/lib/config";
 import type { Rfq } from "@/lib/types";
 import { buyerDirectOutcome, buyerMatchHasNewQuote } from "@/lib/rfq/portal-core";
-import { deskHasNewReply } from "@/lib/rfq/mediated";
-import { linkedSourcingRequestId, rfqChannel } from "@/lib/rfq/channel";
+import { rfqChannel } from "@/lib/rfq/channel";
 import { rfqProductParts } from "@/lib/rfq/product-text";
 
 export const metadata: Metadata = { title: "Buyer account | Vexim Trade", robots: { index: false, follow: false } };
@@ -40,21 +37,21 @@ function requestStatus(rfq: Rfq, vi: boolean, published: boolean, outcome: "decl
       ? rfq.specs?.direct_delivery_version === "portal_direct_v2"
         ? (vi ? "Đang chuyển tới nhà cung cấp" : "Supplier delivery pending")
         : (vi ? "Chưa xác nhận đã chuyển" : "Delivery unconfirmed")
-      : (vi ? "Đã nhận" : "Received");
+      : (vi ? "Chờ duyệt đăng" : "Awaiting review");
     case "needs_review": case "spam": return vi ? "Đang kiểm tra yêu cầu" : "Request under review";
     case "matching": return direct
       ? (vi ? "Đã chuyển tới nhà cung cấp" : "Sent to supplier")
-      : (vi ? "Đang điều phối" : "Coordinating");
+      : published ? (vi ? "Có báo giá" : "Quote available") : (vi ? "Đang nhận báo giá" : "Receiving quotes");
     case "quoted": return published
       ? (vi ? "Có báo giá" : "Quote available")
-      : (vi ? "Chưa có báo giá công bố" : "No published quote yet");
+      : (vi ? "Đang nhận báo giá" : "Receiving quotes");
     case "sampling": return direct
       ? (vi ? "Yêu cầu đang mở" : "Request open")
-      : (vi ? "Đang gửi mẫu" : "Samples in progress");
+      : (vi ? "Đang nhận báo giá" : "Receiving quotes");
     case "won": case "lost": return vi ? "Đã kết thúc" : "Closed";
     default: return direct
       ? (vi ? "Yêu cầu đang mở" : "Request open")
-      : (vi ? "Đang xem xét" : "Under review");
+      : (vi ? "Chờ duyệt đăng" : "Awaiting review");
   }
 }
 
@@ -75,16 +72,8 @@ export default async function BuyerAccountPage({ searchParams }: { searchParams:
       // Chỉ để hiển thị: dùng bản catalogue cache 60 giây (như trang chủ, trang sản phẩm).
       getPublicProductRecordsByIds(account.saved.products.slice(i * 20, i * 20 + 20).map((p) => p.id), { cachedCatalog: true }))),
   ]);
-  let sourcingUnavailable = false;
-  const sourcing = await (async () => {
-    try { return await sourcingStore().listSourcingRequests(session.email); }
-    catch (error) { console.error("[buyer] sourcing history unavailable", error); sourcingUnavailable = true; return []; }
-  })();
   const directRequests = requests.filter((r) => rfqChannel(r) !== "sourcing");
   const sourcingRfqs = requests.filter((r) => rfqChannel(r) === "sourcing");
-  const linkedRfqs = new Map(sourcingRfqs.map((r) => [linkedSourcingRequestId(r), { id: r.id, code: r.code }] as const)
-    .filter((entry): entry is readonly [string, { id: string; code: string }] => !!entry[0]));
-  const unlinkedSourcing = sourcing.filter((r) => !linkedRfqs.has(r.id));
   const countedRfqs = requests.filter((r) => rfqChannel(r) !== "question");
   const rfqById = new Map(requests.map((r) => [r.id, r]));
   // Only the verified buyer's RFQ IDs are queried; no other buyer's drafts or supplier data.
@@ -100,12 +89,6 @@ export default async function BuyerAccountPage({ searchParams }: { searchParams:
     if (!request || !buyerMatchHasNewQuote(update)) continue;
     unreadByRequest.set(update.rfq_id, (unreadByRequest.get(update.rfq_id) ?? 0) + 1);
   }
-  let deskUnavailable = false;
-  const desks = await store.listRfqMediatedThreads(sourcingRfqs.map((r) => r.id))
-    .catch((error) => { console.error("[buyer] Vexim conversations unavailable", error); deskUnavailable = true; return []; });
-  for (const desk of desks) if (desk.audience === "buyer" && deskHasNewReply(desk, "party")) {
-    unreadByRequest.set(desk.rfq_id, (unreadByRequest.get(desk.rfq_id) ?? 0) + 1);
-  }
   const unreadDirect = directRequests.filter((r) => unreadByRequest.has(r.id)).length;
   const unreadVexim = sourcingRfqs.filter((r) => unreadByRequest.has(r.id)).length;
   const savedRecords = savedGroups.flat();
@@ -113,14 +96,12 @@ export default async function BuyerAccountPage({ searchParams }: { searchParams:
   const titles = {
     overview: vi ? "Tổng quan" : "Overview",
     requests: vi ? "RFQ trực tiếp và câu hỏi cũ" : "Direct RFQs & previous questions",
-    vexim: vi ? "Tìm nguồn qua Vexim" : "Vexim sourcing",
+    vexim: vi ? "RFQ chung" : "Open RFQs",
     messages: vi ? "Tin nhắn" : "Messages",
     saved: vi ? "Sản phẩm đã lưu" : "Saved products",
     profile: vi ? "Thông tin tài khoản" : "Account details",
   };
-  // A converted free-form request and its linked RFQ are one buyer request.
   // Historical product questions are not RFQs and cannot still be "in progress".
-  const activeSourcing = unlinkedSourcing.filter((r) => r.status !== "closed").length;
   const activeRequests = countedRfqs.filter((r) => !["won", "lost", "spam"].includes(r.status)).length;
   const day = (at: string) => new Intl.DateTimeFormat(vi ? "vi-VN" : "en-GB", { dateStyle: "medium", timeZone: "Asia/Ho_Chi_Minh" }).format(new Date(at));
   // One scannable, fully clickable row per request: what was asked, its reference, its state.
@@ -165,19 +146,19 @@ export default async function BuyerAccountPage({ searchParams }: { searchParams:
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex min-w-0 items-center gap-3"><span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700"><VeximBuyerAccountIcon className="h-8 w-8" /></span><div className="min-w-0"><h1 className="text-xl font-bold text-ink-900">{titles[tab as keyof typeof titles]}</h1><p className="mt-1 break-all text-sm text-ink-500">{account.company_name || account.email}</p></div></div>
               <div className="flex flex-wrap items-center gap-2">
-                <Link href="/rfq" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800">{vi ? "Tạo RFQ tìm nguồn" : "New sourcing RFQ"}<ArrowRight className="h-4 w-4" aria-hidden /></Link>
+                <Link href="/rfq" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800">{vi ? "Tạo RFQ chung" : "New open RFQ"}<ArrowRight className="h-4 w-4" aria-hidden /></Link>
                 <Link href="/suppliers" className="inline-flex min-h-10 items-center rounded-lg border border-ink-200 bg-white px-4 text-sm font-semibold text-ink-800 hover:border-brand-300">{vi ? "Chọn nhà cung cấp" : "Choose a supplier"}</Link>
                 <a href={`mailto:${COMPANY.contactEmail}`} className="inline-flex min-h-10 items-center gap-2 px-2 text-sm font-semibold text-brand-700 hover:underline"><Headphones className="h-4 w-4" aria-hidden />{vi ? "Hỗ trợ" : "Support"}</a>
               </div>
             </div>
-            <div className="mt-5 grid grid-cols-3 divide-x divide-ink-200 border-t border-ink-100 pt-4">{[{ value: sourcingUnavailable ? `${countedRfqs.length}+` : countedRfqs.length + unlinkedSourcing.length, label: vi ? "RFQ và tìm nguồn" : "RFQs & sourcing" }, { value: sourcingUnavailable ? `${activeRequests}+` : activeRequests + activeSourcing, label: vi ? "Đang mở" : "Open requests" }, { value: account.saved.products.length, label: titles.saved }].map((stat, i) => <p key={i} className="px-2 text-center"><strong className="block text-2xl text-ink-900">{stat.value}</strong><span className="mt-1 block text-xs text-ink-500 sm:text-sm">{stat.label}</span></p>)}</div>
+            <div className="mt-5 grid grid-cols-3 divide-x divide-ink-200 border-t border-ink-100 pt-4">{[{ value: countedRfqs.length, label: vi ? "RFQ đã gửi" : "RFQs sent" }, { value: activeRequests, label: vi ? "Đang mở" : "Open requests" }, { value: account.saved.products.length, label: titles.saved }].map((stat, i) => <p key={i} className="px-2 text-center"><strong className="block text-2xl text-ink-900">{stat.value}</strong><span className="mt-1 block text-xs text-ink-500 sm:text-sm">{stat.label}</span></p>)}</div>
           </section>
           {/* Ngay sau khi đăng ký: bước chọn ngành hàng nhận giới thiệu (một lần; Skip là thôi). */}
           {tab === "overview" && showOnboarding(account) && <IntroOnboardingCard categories={introOptions}
             initial={(account.saved.products ?? []).map((p) => introOptions.find((c) => c.slug === p.categorySlug)?.id).filter((id): id is string => !!id)} />}
           {(tab === "overview" || tab === "requests") && <section className={panel} aria-label={titles.requests}>
             <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-bold">{titles.requests}</h2>{tab === "overview" && directRequests.length > 5 && viewAll("/buyer/account?tab=requests", directRequests.length)}</div>
-            {!directRequests.length ? <div className="py-12 text-center"><VeximBuyerEnquiriesIcon className="mx-auto h-12 w-12 text-brand-700" /><p className="mt-4 font-semibold">{vi ? "Chưa có yêu cầu báo giá hoặc câu hỏi sản phẩm." : "No quote or product enquiries yet."}</p><p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-ink-500">{vi ? "Chọn nhà cung cấp hoặc sản phẩm để gửi RFQ trực tiếp. Tìm nguồn chung nằm ở mục Tìm nguồn." : "Choose a supplier or product for a direct RFQ. General sourcing is in the Sourcing tab."}</p></div> : <ul className="mt-2 divide-y divide-ink-100">{(tab === "overview" ? directRequests.slice(0, 5) : directRequests).map((r) => {
+            {!directRequests.length ? <div className="py-12 text-center"><VeximBuyerEnquiriesIcon className="mx-auto h-12 w-12 text-brand-700" /><p className="mt-4 font-semibold">{vi ? "Chưa có yêu cầu báo giá hoặc câu hỏi sản phẩm." : "No quote or product enquiries yet."}</p><p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-ink-500">{vi ? "Chọn nhà cung cấp hoặc sản phẩm để gửi RFQ trực tiếp. RFQ gửi lên bảng nằm ở mục RFQ chung." : "Choose a supplier or product for a direct RFQ. Requests posted on the board are in Open RFQs."}</p></div> : <ul className="mt-2 divide-y divide-ink-100">{(tab === "overview" ? directRequests.slice(0, 5) : directRequests).map((r) => {
               const question = rfqChannel(r) === "question";
               const updates = unreadByRequest.get(r.id) ?? 0;
               return requestRow(r, {
@@ -187,19 +168,17 @@ export default async function BuyerAccountPage({ searchParams }: { searchParams:
                 update: updates ? (vi ? `${updates} cập nhật mới` : `${updates} new update${updates === 1 ? "" : "s"}`) : null,
               });
             })}</ul>}
-            {tab === "requests" && <p className="mt-4 rounded-xl bg-ink-50 p-3 text-xs leading-5 text-ink-500">{vi ? "RFQ trực tiếp trao đổi với nhà cung cấp. Câu hỏi cũ chỉ để xem. Chưa chọn được bên phù hợp? Tạo RFQ tìm nguồn MỚI." : "For direct RFQs, talk to your chosen supplier. Previous questions are read-only; use Chat with supplier for new ones. If no supplier fits, create a NEW sourcing RFQ."}</p>}
+            {tab === "requests" && <p className="mt-4 rounded-xl bg-ink-50 p-3 text-xs leading-5 text-ink-500">{vi ? "RFQ trực tiếp trao đổi với nhà cung cấp. Câu hỏi cũ chỉ để xem. Chưa chọn được bên phù hợp? Tạo RFQ chung mới." : "For direct RFQs, talk to your chosen supplier. Previous questions are read-only; use Chat with supplier for new ones. If no supplier fits, create a new open RFQ."}</p>}
           </section>}
           {(tab === "overview" || tab === "vexim") && <section className={panel} aria-label={titles.vexim}>
             <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-bold">{titles.vexim}</h2>{tab === "overview" && sourcingRfqs.length > 5 && viewAll("/buyer/account?tab=vexim", sourcingRfqs.length)}</div>
-            {tab === "vexim" && <p className="mt-2 text-sm leading-6 text-ink-600">{vi ? "Vexim trình các báo giá đã công bố trong RFQ liên kết. Liên hệ của bạn chỉ ở Vexim; mọi trao đổi tìm nguồn qua Vexim." : "Vexim presents published supplier quotes on the linked RFQ. Your contact stays with Vexim; all sourcing messages go through Vexim."}</p>}
-            {deskUnavailable && <p role="alert" className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{vi ? "Chưa tải được cập nhật trao đổi. Thử lại sau." : "Conversation updates are temporarily unavailable. Please retry."}</p>}
-            {!sourcingRfqs.length ? <p className="mt-4 text-sm text-ink-500">{vi ? "Chưa có RFQ tìm nguồn." : "No sourcing RFQs yet."}</p>
+            {tab === "vexim" && <p className="mt-2 text-sm leading-6 text-ink-600">{vi ? "Vexim duyệt rồi đăng yêu cầu lên bảng. Nhà cung cấp báo giá thẳng cho bạn; bạn tự chọn và tự quyết chia sẻ liên hệ." : "Vexim reviews and posts your request on the board. Suppliers quote you directly; you choose and decide when to share your contact."}</p>}
+            {!sourcingRfqs.length ? <p className="mt-4 text-sm text-ink-500">{vi ? "Chưa có RFQ chung." : "No open RFQs yet."}</p>
               : <ul className="mt-2 divide-y divide-ink-100">{(tab === "overview" ? sourcingRfqs.slice(0, 5) : sourcingRfqs).map((r) => requestRow(r, {
                 status: requestStatus(r, vi, publishedRequests.has(r.id)),
                 update: unreadByRequest.get(r.id) ? (vi ? "Có cập nhật mới" : "New update") : null,
               }))}</ul>}
           </section>}
-          {(tab === "overview" || tab === "vexim") && <BuyerSourcingHistory rows={sourcing} vi={vi} unavailable={sourcingUnavailable} preview={tab === "overview"} linkedRfqs={linkedRfqs} />}
           {tab === "saved" && savedSection(false)}
           {tab === "profile" && <section className={panel}><h2 className="font-bold">{titles.profile}</h2><BuyerAccountProfile email={account.email} company={account.company_name ?? ""} isVi={vi} /></section>}
           {tab === "profile" && <IntroAccountCard categories={introOptions} optIn={account.marketing_opt_in}

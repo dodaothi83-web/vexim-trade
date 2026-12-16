@@ -64,21 +64,6 @@ assert.equal((await store.listBuyerRfqsByEmail('%@example.com')).length, 0);
 console.log('✅ Buyer local store: exact email ownership, duplicate CRM profiles, atomic and bounded saves.');
 
 
-// Separate sourcing persistence, exact ownership, durable rollback and optimistic CRM updates.
-const sourcing = { id: crypto.randomUUID(), buyer_email: account.email, submission_key: crypto.randomUUID(), content: 'Rice', attachments: [], status: 'new', assigned_to: null, internal_note: null, buyer_reply: null, version: 1, created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
-await store.createSourcingRequest(sourcing);
-assert.equal((await store.createSourcingRequest({ ...sourcing, id: crypto.randomUUID() })).id, sourcing.id, 'Unique buyer/submission key');
-assert.equal((await store.listSourcingRequests(other.email)).length, 0, 'Other buyer has no sourcing history');
-assert.equal((await store.listSourcingRequests(account.email.toUpperCase())).length, 1);
-assert.equal(await store.countNewSourcingRequests(), 1);
-const patch = { status: 'in_progress', assigned_to: null, internal_note: 'Private', buyer_reply: 'We are checking suppliers.' };
-const updates = await Promise.all([store.updateSourcingRequest(sourcing.id, 1, patch), store.updateSourcingRequest(sourcing.id, 1, { ...patch, status: 'closed' })]);
-assert.equal(updates.filter(Boolean).length, 1, 'Stale CRM save cannot overwrite newer version');
-assert.equal((await store.getSourcingRequest(sourcing.id)).version, 2);
-assert.equal(await store.countNewSourcingRequests(), 0);
-const writer = mocks['node:fs'].writeFileSync;
-mocks['node:fs'].writeFileSync = () => { throw new Error('Disk full'); };
-await assert.rejects(store.createSourcingRequest({ ...sourcing, id: crypto.randomUUID(), submission_key: crypto.randomUUID() }), /Disk full/);
-mocks['node:fs'].writeFileSync = writer;
-assert.equal((await store.listSourcingRequests(account.email)).length, 1, 'Failed disk write rolls back request instead of acknowledging it');
-console.log('Sourcing local persistence, exact ownership, deduplication, CAS and disk-error rollback passed.');
+// Yêu cầu tìm nguồn viết tự do đã bỏ: kho local không còn phương thức này.
+assert.equal(typeof store.createSourcingRequest, 'undefined');
+assert.equal(typeof store.listSourcingRequests, 'undefined');

@@ -1,4 +1,4 @@
-import type { ChatAttachment, ChatConversation, ChatMessage, SourcingRequest, SupplierServiceRequest, SupportConversation, SupportMessage } from "@/lib/types";
+import type { ChatAttachment, ChatConversation, ChatMessage, SupplierServiceRequest, SupportConversation, SupportMessage } from "@/lib/types";
 import type {
   Activity,
   ActivityType,
@@ -32,16 +32,12 @@ import type {
   Rfq,
   RfqAttachment,
   RfqBoardPost,
-  RfqBoardResponse,
   RfqBoardStatus,
   SupplierBoardFollow,
   RfqMatch,
   RfqQuoteVersion,
   RfqThreadMessage,
   RfqPortalAlert,
-  RfqMediatedThread,
-  RfqMediatedMessage,
-  RfqMediatedAlert,
   RfqLeadRating,
   SponsoredPush,
   SponsoredPushDaily,
@@ -462,13 +458,6 @@ export interface DataStore {
   updateSubmissionLink(id: string, patch: Partial<SupplierSubmissionLink>): Promise<SupplierSubmissionLink>;
   deleteSubmissionLink(id: string): Promise<void>;
 
-  // Private buyer sourcing requests, independent from RFQs.
-  listSourcingRequests(email?: string): Promise<SourcingRequest[]>;
-  getSourcingRequest(id: string): Promise<SourcingRequest | null>;
-  findSourcingSubmission(email: string, key: string): Promise<SourcingRequest | null>;
-  createSourcingRequest(input: SourcingRequest): Promise<SourcingRequest>;
-  updateSourcingRequest(id: string, version: number, patch: Pick<SourcingRequest, "status" | "assigned_to" | "internal_note" | "buyer_reply">): Promise<SourcingRequest | null>;
-  countNewSourcingRequests(): Promise<number>;
   putSourcingFile(key: string, bytes: Uint8Array, mime: string): Promise<void>;
   getSourcingFile(key: string): Promise<Uint8Array>;
   deleteSourcingFile(key: string): Promise<void>;
@@ -481,10 +470,10 @@ export interface DataStore {
   countPendingRfqs(): Promise<number>;
   /** RFQ đang chờ (vài cột để phân luồng), dùng đếm huy hiệu RFQ trực tiếp và Tìm nguồn riêng. */
   listPendingRfqRouting(): Promise<Pick<Rfq, "id" | "status" | "source_page" | "specs" | "preferred_supplier_ids" | "source_product_id">[]>;
-  /** `codePrefix` and `sourcingRequestId` filter in the database, so a targeted lookup
+  /** `codePrefix` filters in the database, so a targeted lookup
    * never depends on the whole table fitting under the PostgREST row cap. */
   listRfqs(options?: { status?: string; assignedTo?: string | null; buyerId?: string;
-    codePrefix?: string; sourcingRequestId?: string }): Promise<Rfq[]>;
+    codePrefix?: string }): Promise<Rfq[]>;
   /** Exhaustive, paginated on Supabase; only new portal-direct RFQs need automatic recovery. */
   listRetryableDirectRfqs(): Promise<Rfq[]>;
   getRfq(id: string): Promise<Rfq | null>;
@@ -505,10 +494,6 @@ export interface DataStore {
   listRfqBoardPosts(options?: { status?: RfqBoardStatus; publishedSince?: string }): Promise<RfqBoardPost[]>;
   /** Tạo hoặc cập nhật theo rfq_id (mỗi RFQ một bài). */
   saveRfqBoardPost(rfqId: string, patch: Partial<RfqBoardPost>): Promise<RfqBoardPost>;
-  listRfqBoardResponses(options: { postId?: string; postIds?: string[]; supplierId?: string }): Promise<RfqBoardResponse[]>;
-  /** Trả null khi nhà cung cấp đã gửi "Muốn báo giá" cho bài này (mỗi NCC một lần). */
-  createRfqBoardResponse(input: Omit<RfqBoardResponse, "id" | "created_at" | "match_id" | "handled_at">): Promise<RfqBoardResponse | null>;
-  updateRfqBoardResponse(id: string, patch: Partial<Pick<RfqBoardResponse, "match_id" | "handled_at">>): Promise<RfqBoardResponse>;
   listSupplierBoardFollows(supplierId: string): Promise<SupplierBoardFollow[]>;
   setSupplierBoardFollow(supplierId: string, categorySlug: string, enabled: boolean): Promise<void>;
   /** Giữ chỗ email bài mới trong ngày; false nếu ngày đó đã có (không gửi trùng). */
@@ -549,16 +534,6 @@ export interface DataStore {
   listRfqThreadMessages(matchId: string): Promise<RfqThreadMessage[]>;
   addRfqThreadMessage(input: Pick<RfqThreadMessage, "match_id" | "sender" | "sender_email" | "body">): Promise<RfqThreadMessage>;
   markRfqThreadRead(matchId: string, side: "buyer" | "supplier", at: string): Promise<void>;
-  /** Audience-scoped sourcing correspondence: never use the direct buyer/supplier thread. */
-  listRfqMediatedThreads(rfqIds: string[]): Promise<RfqMediatedThread[]>;
-  listRfqMediatedMessages(threadId: string): Promise<RfqMediatedMessage[]>;
-  postRfqMediatedMessage(input: { rfqId: string; matchId: string | null;
-    sender: RfqMediatedMessage["sender"]; email: string; body: string }): Promise<RfqMediatedMessage>;
-  markRfqMediatedRead(threadId: string, side: "party" | "staff", at: string): Promise<void>;
-  listDueRfqMediatedAlerts(now: string, limit: number, threadIds?: string[]): Promise<RfqMediatedAlert[]>;
-  claimRfqMediatedAlert(alert: RfqMediatedAlert, at: string): Promise<boolean>;
-  finishRfqMediatedAlert(id: string, claimedAt: string,
-    patch: Pick<RfqMediatedAlert, "status" | "not_before" | "last_error" | "sent_at">): Promise<boolean>;
   /** Supplier lead ratings are private: call only from supplier-portal code that checked
    * match ownership, or from staff CRM pages. Never from a buyer route. */
   getRfqLeadRating(matchId: string): Promise<RfqLeadRating | null>;

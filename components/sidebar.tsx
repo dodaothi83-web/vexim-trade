@@ -53,7 +53,7 @@ const NAV: {
   { href: "/crm/tasks", label: "Việc cần làm", icon: ListTodo, perm: "verifications.view", group: "today" },
   { href: "/crm/dashboard", label: "Tổng quan sàn", icon: LayoutDashboard, group: "today" },
   // Phía người mua: nhu cầu, RFQ, trao đổi trên RFQ và danh sách khách.
-  { href: "/crm/sourcing", label: "Yêu cầu tìm nguồn", icon: FileQuestion, perm: "rfq.view", group: "buyers" },
+  { href: "/crm/sourcing", label: "RFQ chung", icon: FileQuestion, perm: "rfq.view", group: "buyers" },
   { href: "/crm/rfqs", label: "RFQ trực tiếp", icon: FileText, perm: "rfq.view", group: "buyers" },
   { href: "/crm/messages", label: "Giám sát tin nhắn", icon: MessageCircle, perm: "rfq.view", group: "buyers" },
   { href: "/crm/buyers", label: "Người mua", icon: Globe2, perm: "buyers.view", group: "buyers" },
@@ -141,9 +141,16 @@ export function Sidebar({
   // Những trang phụ vẫn đánh dấu mục cha, dù không chiếm riêng một dòng menu.
   const navPath = pathname === "/crm/pipeline" ? "/crm/buyers" :
     pathname === "/crm/templates" ? "/crm/settings" : pathname;
-  const activeHref = NAV.map((i) => i.href)
+  const pathActiveHref = NAV.map((i) => i.href)
     .filter((href) => navPath === href || navPath.startsWith(`${href}/`))
     .sort((a, b) => b.length - a.length)[0];
+  // Trang chi tiết RFQ dùng chung đường dẫn /crm/rfqs/[id]; trang tự báo mục menu qua data-crm-nav.
+  const [pageNav, setPageNav] = useState<{ path: string; href: string } | null>(null);
+  useEffect(() => {
+    const href = document.querySelector<HTMLElement>("[data-crm-nav]")?.dataset.crmNav;
+    setPageNav(href && NAV.some((i) => i.href === href) ? { path: pathname, href } : null);
+  }, [pathname]);
+  const activeHref = pageNav?.path === pathname ? pageNav.href : pathActiveHref;
   const [open, setOpen] = useState(false);
   // Nhóm thu gọn: người dùng mở thì nhớ trong trình duyệt này; đang ở trang trong nhóm thì luôn mở.
   const [openGroups, setOpenGroups] = useState<string[]>([]);
@@ -198,7 +205,7 @@ export function Sidebar({
                   const Icon = item.icon;
                   // Badge = số việc đang chờ đúng khu vực đó, chỉ hiện số (như số thư chưa đọc); ý nghĩa nằm ở title.
                   const badge = item.href === "/crm/mail" ? (unreadMail > 0 ? { text: String(unreadMail), title: "Thư đến chưa đọc" } : null)
-                    : item.href === "/crm/sourcing" ? (pendingSourcing === null ? { text: "!", title: "Chưa tải được yêu cầu tìm nguồn" } : pendingSourcing > 0 ? { text: String(pendingSourcing), title: "Yêu cầu tìm nguồn mới" } : null)
+                    : item.href === "/crm/sourcing" ? (pendingSourcing === null ? { text: "!", title: "Chưa tải được RFQ chung chờ duyệt" } : pendingSourcing > 0 ? { text: String(pendingSourcing), title: "RFQ chung chờ duyệt đăng" } : null)
                     : item.href === "/crm/support" ? (pendingSupport > 0 ? { text: String(pendingSupport), title: "Người mua đang chờ trả lời" } : null)
                     : item.href === "/crm/buyers" ? (newBuyers > 0 ? { text: String(newBuyers), title: "Người mua mới chưa xử lý" } : null)
                     : item.href === "/crm/suppliers" ? (pendingSuppliers > 0 ? { text: String(pendingSuppliers), title: "Hồ sơ nhà cung cấp chờ xác nhận quyền cổng" } : null)
@@ -215,6 +222,7 @@ export function Sidebar({
                       key={item.href}
                       href={item.href}
                       onClick={() => setOpen(false)}
+                      aria-current={active ? "page" : undefined}
                       className={cx(
                         "flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13.5px] font-medium transition focus-visible:-outline-offset-2",
                         active

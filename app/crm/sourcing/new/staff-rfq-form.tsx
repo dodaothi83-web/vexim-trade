@@ -112,10 +112,10 @@ export function StaffRfqForm({ categories }: { categories: Array<{ slug: string;
         </Field>
         <Field label="Ghi chú nguồn"><input name="intake_note" maxLength={1000} className="input mt-1 w-full" placeholder="Gulfood 2027, gian B12" /></Field>
       </div>
-      <label className="flex items-start gap-2 text-[13px] text-ink-800">
-        <input type="checkbox" name="board_opt_in" defaultChecked className="mt-0.5" />
-        <span>Đăng lên bảng yêu cầu mua hàng. Nhà cung cấp chỉ giữ suất báo giá qua bảng, không đăng thì chưa ai báo giá được. Bài nháp vẫn qua bước duyệt đăng trong trang RFQ.</span>
-      </label>
+      <p className="rounded-md bg-ink-50 px-3 py-2 text-[12.5px] text-ink-700">
+        Sau khi tạo, duyệt và đăng bài trong trang RFQ. Người mua đăng nhập bằng email ở trên để xem báo giá, chọn và chia sẻ liên hệ.
+        Vexim không thao tác thay người mua.
+      </p>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Cách hiện trên bảng" hint="Công khai: nhà cung cấp đã đăng nhập thấy tên công ty và website, sau khi đánh dấu đã kiểm tra công ty. Chỉ chọn khi người mua đồng ý.">
           <select name="board_display" defaultValue="anonymous" className="input mt-1 w-full">
@@ -128,7 +128,7 @@ export function StaffRfqForm({ categories }: { categories: Array<{ slug: string;
         </Field>
       </div>
       <label className="flex items-start gap-2 text-[13px] text-ink-800">
-        <input type="checkbox" name="send_ack" className="mt-0.5" />
+        <input type="checkbox" name="send_ack" defaultChecked className="mt-0.5" />
         <span>Gửi email xác nhận cho người mua, kèm link xem yêu cầu trong tài khoản.</span>
       </label>
     </section>

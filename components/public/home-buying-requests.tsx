@@ -54,7 +54,7 @@ const COPY = {
  * Thứ tự chỉ theo ngày đăng như trang /buying-requests; gói và xác thực không ảnh hưởng.
  */
 export function pickHomeBoardPosts(posts: BoardFeedPost[]): BoardFeedPost[] {
-  const shown = posts.filter((post) => !post.slots || post.slots.left > 0);
+  const shown = posts.filter((post) => post.slots.left > 0);
   return shown.length < HOME_BOARD_MIN_POSTS ? [] : shown.slice(0, HOME_BOARD_MAX_POSTS);
 }
 
@@ -104,7 +104,7 @@ export async function HomeBuyingRequests({ lang, categoryName }: { lang: Lang; c
                   <span className="mt-1.5 line-clamp-2 text-[15px] font-semibold leading-6 text-ink-900">{category || post.title}</span>
                   {post.quantity_label && <span className="mt-0.5 text-[13px] text-ink-700">{post.quantity_label}</span>}
                   <span className="mt-auto flex flex-wrap gap-x-3 gap-y-1 border-t border-ink-100 pt-3 text-[12px] text-ink-600">
-                    {post.slots && <SlotStatus left={post.slots.left} total={post.slots.total} labels={t.slots(post.slots.left, post.slots.total)} />}
+                    <SlotStatus left={post.slots.left} total={post.slots.total} labels={t.slots(post.slots.left, post.slots.total)} />
                     <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" aria-hidden />{t.daysLeft(boardDaysLeft(post.expires_at, now))}</span>
                   </span>
                 </Link>

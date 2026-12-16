@@ -16,21 +16,25 @@ function load(file, mocks) {
 }
 
 const channel = load("lib/rfq/channel.ts", {});
+const contact = load("lib/rfq/buyer-contact.ts", {});
 const summary = load("lib/buyer/request-summary.ts", {});
 const countries = load("lib/countries.ts", {});
 const publicCountry = load("lib/public/country.ts", { "@/lib/countries": countries });
-const board = load("lib/rfq/board.ts", { "@/lib/rfq/channel": channel, "@/lib/buyer/request-summary": summary, "@/lib/countries": countries, "@/lib/public/country": publicCountry });
+const board = load("lib/rfq/board.ts", { "@/lib/rfq/channel": channel, "@/lib/rfq/buyer-contact": contact, "@/lib/buyer/request-summary": summary, "@/lib/countries": countries, "@/lib/public/country": publicCountry });
 const contactLib = load("lib/rfq/buyer-contact.ts", {});
 const slotsLib = load("lib/rfq/slots.ts", {});
 const feed = load("lib/rfq/board-feed.ts", { "@/lib/rfq/board": board, "@/lib/rfq/buyer-contact": contactLib, "@/lib/rfq/slots": slotsLib });
 
 // Điều kiện đăng
-const general = { source_page: "/rfq", specs: { board_opt_in: true }, preferred_supplier_ids: [], source_product_id: null, status: "new", spam_score: 0 };
+const OPEN = { buyer_contact_policy_version: "rfq_open_v1" };
+const general = { source_page: "/rfq", specs: { ...OPEN }, preferred_supplier_ids: [], source_product_id: null, status: "new", spam_score: 0 };
 assert.equal(board.rfqBoardEligible(general), true);
-assert.equal(board.rfqBoardEligible({ ...general, specs: {} }), false, "Không có đồng ý thì không đăng");
+assert.equal(board.rfqBoardEligible({ ...general, specs: {} }), false, "RFQ cũ không theo chính sách RFQ chung thì không đăng");
+assert.equal(board.rfqBoardEligible({ ...general, specs: { ...OPEN, board_opt_in: false } }), true, "Không còn ô chọn: mọi RFQ chung đều lên bảng sau khi duyệt");
 assert.equal(board.rfqBoardEligible({ ...general, preferred_supplier_ids: ["s1"] }), false, "RFQ gửi thẳng NCC không lên bảng");
 assert.equal(board.rfqBoardEligible({ ...general, status: "won" }), false);
-assert.equal(board.rfqBoardEligible({ ...general, spam_score: 60 }), false);
+assert.equal(board.rfqBoardEligible({ ...general, spam_score: 60 }), true, "Điểm spam chỉ là tín hiệu; Vexim quyết định khi duyệt");
+assert.equal(board.rfqBoardEligible({ ...general, status: "spam" }), false, "Đã cách ly thì không đăng");
 
 // Bài mở / đóng
 const now = Date.parse("2026-12-15T00:00:00Z");
@@ -58,7 +62,7 @@ assert.equal(board.boardQuantityLabel(18000, "kg"), board.boardQuantityLabel(18,
 // Bản nháp: không chép liên hệ; giá chỉ khi người mua cho phép
 const rfq = { ...general, product_text: "Cashew W320 for Hamburg Foods GmbH", quantity: 18, unit: "MT", destination_country: "Germany",
   incoterm: "CIF", target_price: 6.9, target_price_currency: "USD", frequency: "Monthly",
-  specs: { board_opt_in: true, buyer_contact: { company: "Hamburg Foods GmbH", contact_name: "Anna Weber", email: "anna@hamburgfoods.de", business_type: "importer" } } };
+  specs: { ...OPEN, buyer_contact: { company: "Hamburg Foods GmbH", contact_name: "Anna Weber", email: "anna@hamburgfoods.de", business_type: "importer" } } };
 const draft = board.draftBoardPost(rfq, "cashew");
 assert.ok(!JSON.stringify(draft).includes("Hamburg Foods") && !JSON.stringify(draft).includes("anna@"), "Bản nháp không có danh tính");
 assert.equal(draft.target_price_label, null, "Không chia sẻ giá thì không hiện giá");
@@ -75,12 +79,13 @@ const posts = [
 ];
 const store = {
   listRfqBoardPosts: async () => posts,
-  getRfq: async (id) => ({ id, status: id === "r3" ? "won" : "matching" }),
-  listRfqBoardResponses: async () => [{ post_id: "p1", kind: "interest" }, { post_id: "p1", kind: "interest" }, { post_id: "p1", kind: "question" }],
+  getRfq: async (id) => ({ id, status: id === "r3" ? "won" : "matching", specs: { ...OPEN } }),
+  listRfqMatches: async () => [],
 };
 const open = await feed.listOpenBoardPosts(store, now);
 assert.deepEqual([...open.map((p) => p.id)], ["p2", "p1"], "Mới đăng trước; RFQ đã chốt bị ẩn");
-assert.equal(open.find((p) => p.id === "p1").interestCount, 2, "Câu hỏi không tính là quan tâm");
+assert.deepEqual({ ...open.find((p) => p.id === "p1").slots }, { left: 8, total: 8 }, "Mỗi bài có 8 suất báo giá");
+assert.equal(open[0].interestCount, undefined, "Không còn đếm quan tâm");
 
 // Nguồn: quy tắc trong code
 const feedSrc = read("lib/rfq/board-feed.ts");
@@ -88,7 +93,7 @@ assert.ok(!/plan|verified|verification|ranking_score/i.test(feedSrc.replace(/\/\
 const actions = read("app/supplier/portal/board/actions.ts");
 assert.match(actions, /portalApproved\(access\.supplier\)/, "Chỉ NCC đã duyệt cổng");
 assert.match(actions, /boardPostOpen\(post, rfq\.status\)/, "Chỉ bài đang mở");
-assert.match(actions, /listProductsBySupplier\(supplier\.id\)/, "Sản phẩm phải của chính NCC");
+assert.doesNotMatch(actions, /sendBoardInterestAction|askBoardQuestionAction|createRfqBoardResponse/, "Không còn quan tâm hay hỏi Vexim");
 const page = read("app/supplier/portal/board/page.tsx");
 assert.ok(!/buyer_contact|buyer_id|rfq\.code|email:/.test(page), "Trang cổng không đọc liên hệ người mua");
 assert.ok(!/<textarea[^>]*name="comment"/.test(page), "Không có bình luận công khai");
@@ -96,7 +101,8 @@ const crm = read("app/crm/rfqs/[id]/board-actions.ts");
 assert.match(crm, /guard\("rfq\.manage"\)/);
 assert.match(crm, /rfqBoardEligible/);
 assert.match(crm, /boardTextLeaks/);
-assert.match(crm, /canInviteSupplier/);
+assert.doesNotMatch(crm, /canInviteSupplier|intent === "close"/, "CRM không mời nhà cung cấp, không đóng bài đã đăng");
+assert.match(crm, /existing && existing\.status !== "draft"\) back\("locked"\)/, "Đã quyết định thì không sửa lại");
 assert.match(crm, /publish && !patch.category_slug/, "Đăng bài bắt buộc có ngành hàng");
 const mail = read("lib/rfq/board-mail.ts");
 assert.match(mail, /claimRfqBoardDigest/, "Khoá một thư mỗi ngày");
@@ -106,18 +112,15 @@ assert.match(read("app/api/cron/rfq-sla/route.ts"), /runBoardDigest\(store\)/);
 const sql = read("supabase/migrations/20270106_rfq_board.sql");
 for (const t of ["rfq_board_posts", "rfq_board_responses", "supplier_board_follows", "rfq_board_digests"])
   assert.match(sql, new RegExp(`alter table public\\.${t} enable row level security`, "i"), `${t} bật RLS`);
-assert.match(sql, /where kind = 'interest'/i, "Một lượt quan tâm mỗi NCC mỗi bài");
 const submit = read("lib/rfq/submit.ts");
-assert.match(submit, /!direct && raw\.board_opt_in === true/, "RFQ gửi thẳng không lưu đồng ý đăng bảng");
+assert.doesNotMatch(submit, /board_opt_in/, "Không còn cờ đồng ý đăng bảng");
 
 // Một form duy nhất: mọi nút "Tìm nguồn" mở /rfq (RFQ tạo ngay, có SLA); hộp nhập nhanh đã bỏ.
 assert.ok(!fs.existsSync(new URL("../components/sourcing-composer.tsx", import.meta.url)), "Hộp nhập nhanh đã gỡ");
 assert.match(read("components/sourcing-link.tsx"), /SOURCING_FORM_HREF = "\/rfq"/);
 for (const file of ["components/public-header-controls.tsx", "components/marketplace-rail.tsx", "components/public/mobile-tab-bar.tsx", "app/blog/layout.tsx"])
   assert.match(read(file), /SourcingRequestLink|SOURCING_FORM_HREF/, `${file} mở form RFQ`);
-// Yêu cầu tìm nguồn cũ vẫn mang đồng ý đăng bảng sang RFQ khi nhân viên bắt đầu ghép.
-assert.match(read("lib/sourcing/to-rfq.ts"), /request\.board_opt_in_at \? \{ board_opt_in: true/);
-assert.match(sql, /alter table public\.sourcing_requests add column if not exists board_opt_in_at/);
+assert.ok(!fs.existsSync(new URL("../lib/sourcing/to-rfq.ts", import.meta.url)), "Yêu cầu tìm nguồn viết tự do đã bỏ");
 
 // Cổng NCC: thẻ Tổng quan, số đếm trên menu (chỉ mốc giờ, không nội dung)
 const recent = await feed.recentBoardPostsForSupplier({
@@ -128,10 +131,10 @@ const recent = await feed.recentBoardPostsForSupplier({
     { id: "d", rfq_id: "missing", status: "published", category_slug: "cashew", published_at: "2026-12-13T00:00:00Z", expires_at: "2027-01-12T00:00:00Z" },
   ],
   listSupplierBoardFollows: async () => [],
-  listRfqBoardResponses: async () => [{ post_id: "c", kind: "interest" }],
-  getRfq: async (id) => id === "missing" ? null : { id, status: "matching" },
+  listRfqMatchesBySupplier: async () => [{ rfq_id: "r3" }],
+  getRfq: async (id) => id === "missing" ? null : { id, status: "matching", specs: { ...OPEN } },
 }, { id: "s1", requested_category_slugs: ["cashew"] }, now);
-assert.deepEqual([...recent.map((p) => p.id)], ["a"], "Chỉ ngành theo dõi, chưa phản hồi, RFQ còn tồn tại");
+assert.deepEqual([...recent.map((p) => p.id)], ["a"], "Chỉ ngành theo dõi, chưa nhận suất, RFQ còn tồn tại");
 const summaryApi = read("app/api/supplier/board/summary/route.ts");
 assert.match(summaryApi, /boardAccess\(access\.supplier\)/, "Số đếm menu bỏ qua gian hàng tạm ngưng");
 assert.match(summaryApi, /published: posts\.map\(\(p\) => p\.published_at\)/, "API số đếm chỉ trả mốc giờ");
@@ -150,7 +153,7 @@ assert.match(pub, /robots: !posts\?\.length \|\| sp\?\.cat \? \{ index: false/, 
 assert.match(read("components/public-header-controls.tsx"), /href: isVi \? "\/buying-requests\?lang=vi" : "\/buying-requests"/);
 assert.match(read("app/sitemap.ts"), /\/buying-requests`/);
 
-console.log("✅ RFQ board: chỉ RFQ chung có đồng ý, bản nháp ẩn danh, chặn lộ liên hệ, số lượng theo khoảng, thứ tự theo ngày đăng, quan tâm riêng tư, email 1 thư/ngày.");
+console.log("✅ RFQ board: mọi RFQ chung lên bảng sau khi duyệt, bản nháp ẩn danh, chặn lộ liên hệ, số lượng theo khoảng, thứ tự theo ngày đăng, 8 suất mỗi bài, email 1 thư/ngày.");
 
 /* Tổng quan cổng NCC: yêu cầu mua hàng là thẻ số thứ 5, bấm mở bảng; không còn danh sách bên dưới */
 {
@@ -175,7 +178,7 @@ console.log("✅ RFQ board: chỉ RFQ chung có đồng ý, bản nháp ẩn dan
   assert.equal(boardAccess({ onboarding_status: "pending", status: "published" }), false, "Chưa duyệt cổng không vào được");
   const boardPage = read("app/supplier/portal/board/page.tsx");
   assert.ok(boardPage.indexOf("storefrontSuspended(supplier)") > 0 && boardPage.indexOf("storefrontSuspended(supplier)") < boardPage.indexOf("listOpenBoardPosts(store)"), "Trang bảng chặn trước khi đọc bài");
-  assert.equal((actions.match(/if \(!boardAccess\(access\.supplier\)\) redirect\(BASE\)/g) ?? []).length, 2, "Gửi quan tâm, câu hỏi và lưu theo dõi đều chặn");
+  assert.equal((actions.match(/if \(!boardAccess\(access\.supplier\)\) redirect\(BASE\)/g) ?? []).length, 2, "Nhận suất và lưu theo dõi đều chặn");
   assert.match(read("app/supplier/portal/page.tsx"), /!boardAccess\(supplier\) \? \[\]/, "Thẻ Tổng quan không đếm bài khi tạm ngưng");
 }
 
@@ -189,7 +192,7 @@ console.log("✅ RFQ board: chỉ RFQ chung có đồng ý, bản nháp ẩn dan
   assert.match(home, /HOME_BOARD_MIN_POSTS = 3/, "Dưới 3 bài thì ẩn khu");
   assert.match(read("app/(public)/home.tsx"), /<HomeBuyingRequests lang=\{lang\}/);
   const actions = read("app/crm/rfqs/[id]/board-actions.ts");
-  assert.equal((actions.match(/revalidatePublicBoard\(\)/g) ?? []).length, 2, "Đăng và đóng bài làm mới bảng công khai");
+  assert.equal((actions.match(/revalidatePublicBoard\(\)/g) ?? []).length, 1, "Đăng bài làm mới bảng công khai");
   assert.match(read("lib/public/revalidate-board.ts"), /revalidateHomeShell\(\)/, "Làm mới bảng công khai cũng làm mới trang chủ");
 }
 
@@ -250,7 +253,7 @@ console.log("✅ RFQ board: chỉ RFQ chung có đồng ý, bản nháp ẩn dan
 {
   const display = load("lib/rfq/board-display.ts", {});
   const contact = { company: "Acme Foods GmbH", contact_name: "Anna", email: "anna@acme.de", phone: "+49 30 1234567", country: "Germany", website: "https://www.acme.de/about", business_type: "Importer" };
-  const base = { destination_country: "Germany", specs: { board_opt_in: true, buyer_contact: contact } };
+  const base = { destination_country: "Germany", specs: { ...OPEN, buyer_contact: contact } };
   assert.equal(display.boardDisplayChoice(base), "anonymous", "Mặc định ẩn danh");
   assert.equal(display.parseBoardDisplay("public"), "anonymous", "Giá trị lạ coi như ẩn danh");
   assert.equal(display.namedBuyerProfile({ ...base, specs: { ...base.specs, board_display: "named" } }), null, "Chưa kiểm tra công ty thì vẫn ẩn danh");
@@ -275,9 +278,9 @@ console.log("✅ RFQ board: chỉ RFQ chung có đồng ý, bản nháp ẩn dan
   for (const file of ["app/(public)/buying-requests/page.tsx", "components/public/home-buying-requests.tsx", "lib/rfq/board-feed.ts"])
     assert.doesNotMatch(read(file), /namedBuyerProfile|board-display/, `${file} luôn ẩn danh`);
   // Chỉ RFQ chung mới lưu cách hiện; nhân viên chỉ đổi được ở RFQ nhân viên nhập.
-  assert.match(read("lib/rfq/submit.ts"), /!direct && raw\.board_opt_in === true \? \{[\s\S]*boardDisplaySpec\(parseBoardDisplay\(raw\.board_display\), "buyer_form"\)/);
+  assert.match(read("lib/rfq/submit.ts"), /\.\.\.\(!direct \? \{\s*\.\.\.boardDisplaySpec\(parseBoardDisplay\(raw\.board_display\), "buyer_form"\)/);
   assert.match(read("app/crm/rfqs/[id]/board-actions.ts"), /if \(staffEntry && fd\.has\("board_display"\)/);
-  assert.match(read("app/(public)/buyer/account/requests/[id]/actions.ts"), /requireOwnedBuyerEnquiry[\s\S]*if \(!rfqBoardOptIn\(rfq\)\) redirect/);
+  assert.match(read("app/(public)/buyer/account/requests/[id]/actions.ts"), /requireOwnedBuyerEnquiry[\s\S]*if \(!rfqBoardEligible\(rfq\)\) redirect/);
 }
 console.log("RFQ board display checks passed.");
 
@@ -288,8 +291,8 @@ console.log("RFQ board display checks passed.");
   const contact = { company: "Acme Foods GmbH", email: "anna@acme.de", phone: "+49 30 1234567", website: "acme.de", business_type: "Importer", country: "Germany" };
   const check = { by: "sale@vexim", at: "2026-12-16T00:00:00Z" };
   const rfqs = {
-    r1: { id: "r1", buyer_id: "b1", destination_country: "Germany", specs: { board_opt_in: true, buyer_contact: contact, board_display: "named", buyer_company_checked: check, buyer_volume_note: "200 to 500 MT/year" } },
-    r2: { id: "r2", buyer_id: "b2", destination_country: "France", specs: { board_opt_in: true, buyer_contact: { ...contact, company: "Hidden SARL" }, board_display: "named" } },
+    r1: { id: "r1", buyer_id: "b1", destination_country: "Germany", specs: { ...OPEN, buyer_contact: contact, board_display: "named", buyer_company_checked: check, buyer_volume_note: "200 to 500 MT/year" } },
+    r2: { id: "r2", buyer_id: "b2", destination_country: "France", specs: { ...OPEN, buyer_contact: { ...contact, company: "Hidden SARL" }, board_display: "named" } },
     old1: { id: "old1", buyer_id: "b1", closed_reason: "buyer_selected_quote", specs: {} },
   };
   const store = {

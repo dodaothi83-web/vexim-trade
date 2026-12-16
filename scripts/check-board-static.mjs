@@ -128,11 +128,9 @@ const helper = read("lib/public/revalidate-board.ts");
 assert.match(helper, /revalidatePath\(`\$\{BOARD_RENDER_PREFIX\}\/\[lang\]`, "page"\)/, "Helper clears the prebuilt board");
 assert.match(helper, /revalidateHomeShell\(\)/, "Helper also refreshes the home 'new requests' section");
 for (const [file, count] of [
-  ["app/crm/rfqs/[id]/board-actions.ts", 2],
-  ["app/crm/rfqs/[id]/open-actions.ts", 1],
-  ["app/crm/rfqs/[id]/compose-action.ts", 1],
-  ["app/crm/rfqs/actions.ts", 1],
-  ["app/supplier/portal/board/actions.ts", 2],
+  // Đăng bài (Vexim), nhận suất (nhà cung cấp), chọn báo giá / đóng RFQ (người mua).
+  ["app/crm/rfqs/[id]/board-actions.ts", 1],
+  ["app/supplier/portal/board/actions.ts", 1],
   ["app/(public)/buyer/account/requests/[id]/actions.ts", 1],
 ]) {
   assert.equal((read(file).match(/revalidatePublicBoard\(\)/g) ?? []).length, count, `${file} refreshes the public board`);

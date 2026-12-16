@@ -3,7 +3,7 @@ import { CountryFlag } from "@/components/public/country-flag";
 import { SlotStatus } from "@/components/public/slot-status";
 import { countryShortEn } from "@/lib/public/country";
 import { redirect } from "next/navigation";
-import { CheckCircle2, Clock, MessageCircleQuestion, Search, Users } from "lucide-react";
+import { CheckCircle2, Clock, Search } from "lucide-react";
 
 import { GuideHint } from "@/components/guides/guide-hint";
 import { PageHeader } from "@/components/page-header";
@@ -15,12 +15,12 @@ import { boardBuyerSignals, type BoardBuyerSignals } from "@/lib/rfq/board-signa
 import { getPortalMessages } from "@/lib/i18n/server";
 import { fill } from "@/lib/i18n/format";
 import type { BoardMessages } from "@/lib/i18n/portal/board";
-import type { RfqBoardResponse, RfqMatch } from "@/lib/types";
+import type { RfqMatch } from "@/lib/types";
 import { slotClaimsThisMonth, slotMonthStart } from "@/lib/rfq/slots";
 import { monthlyQuoteSlotLimit } from "@/lib/supplier-plans";
 import { readPlanCatalog } from "@/lib/supplier-plan-catalog";
 import { MarkBoardSeen } from "./mark-seen";
-import { askBoardQuestionAction, claimQuoteSlotAction, saveBoardFollowsAction, sendBoardInterestAction } from "./actions";
+import { claimQuoteSlotAction, saveBoardFollowsAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -28,16 +28,16 @@ export async function generateMetadata() {
   return { title: m.board.metaTitle, robots: { index: false, follow: false } };
 }
 
-const NOTICES = ["interestSent", "interestDuplicate", "questionSent", "closed", "invalid", "followSaved", "slotsFull", "slotQuota", "slotUsed"] as const;
-const OK_NOTICES = new Set<string>(["interestSent", "questionSent", "followSaved"]);
+const NOTICES = ["closed", "followSaved", "slotsFull", "slotQuota", "slotUsed"] as const;
+const OK_NOTICES = new Set<string>(["followSaved"]);
 type Notice = (typeof NOTICES)[number];
 
 /**
- * Yêu cầu mua hàng ẩn danh do Vexim duyệt. Nhà cung cấp đã được duyệt cổng mới xem được.
- * Thứ tự chỉ theo ngày đăng; quan tâm và câu hỏi là riêng tư (chỉ Vexim thấy).
+ * Yêu cầu mua hàng do Vexim duyệt đăng. Nhà cung cấp đã được duyệt cổng mới xem được.
+ * Thứ tự chỉ theo ngày đăng. Nhà cung cấp tự nhận suất và báo giá thẳng cho người mua.
  */
 export default async function SupplierBoardPage({ searchParams }: {
-  searchParams: Promise<{ cat?: string; q?: string; notice?: string; form?: string }>;
+  searchParams: Promise<{ cat?: string; q?: string; notice?: string }>;
 }) {
   const access = await supplierPortalAccess();
   if (!access) redirect("/login");
@@ -67,12 +67,10 @@ export default async function SupplierBoardPage({ searchParams }: {
     console.error("[supplier-portal] board buyer signals unavailable", error);
     return new Map<string, BoardBuyerSignals>();
   });
-  const [mine, follows, products, categories, myMatches, claims, catalog] = await Promise.all([
-    failed ? [] as RfqBoardResponse[] : store.listRfqBoardResponses({ supplierId: supplier.id }).catch(() => [] as RfqBoardResponse[]),
+  const [follows, categories, myMatches, claims, catalog] = await Promise.all([
     store.listSupplierBoardFollows(supplier.id).catch(() => []),
-    store.listProductsBySupplier(supplier.id).catch(() => []),
     store.listCategories().catch(() => []),
-    posts.some((p) => p.slots) ? store.listRfqMatchesBySupplier(supplier.id).catch(() => [] as RfqMatch[]) : [] as RfqMatch[],
+    posts.length ? store.listRfqMatchesBySupplier(supplier.id).catch(() => [] as RfqMatch[]) : [] as RfqMatch[],
     store.listSupplierSlotClaims(supplier.id, slotMonthStart(now)).catch(() => null),
     readPlanCatalog().catch(() => null),
   ]);
@@ -87,7 +85,6 @@ export default async function SupplierBoardPage({ searchParams }: {
   };
   const profileSlugs = supplier.requested_category_slugs ?? [];
   const followed = new Set(followedCategories(profileSlugs, follows));
-  const interested = new Set(mine.filter((r) => r.kind === "interest").map((r) => r.post_id));
 
   const chipSlugs = [...new Set(posts.map((p) => p.category_slug).filter((s): s is string => !!s))];
   const cat = sp.cat === "followed" || chipSlugs.includes(sp.cat ?? "") ? sp.cat! : "all";
@@ -99,7 +96,6 @@ export default async function SupplierBoardPage({ searchParams }: {
     return `${p.title} ${p.description} ${p.destination_country ?? ""} ${p.certifications ?? ""}`.toLocaleLowerCase(locale).includes(query);
   });
   const notice = NOTICES.includes(sp.notice as Notice) ? (sp.notice as Notice) : null;
-  const [formKind, formPost] = (sp.form ?? "").split(":");
   const filterHref = (value: string) => {
     const params = new URLSearchParams();
     if (value !== "all") params.set("cat", value);
@@ -144,7 +140,7 @@ export default async function SupplierBoardPage({ searchParams }: {
             <Link href="/supplier/portal/board" className="mt-2 inline-block font-semibold text-brand-700 hover:underline">{copy.clearFilter}</Link>
           </div>
           : shown.map((post) => <PostCard key={post.id} post={post} buyer={signals.get(post.id) ?? null} copy={copy} locale={locale} categoryName={post.category_slug ? catName(post.category_slug) : null}
-            sent={interested.has(post.id)} slot={slotByRfq.get(post.rfq_id) ?? null} quotaReached={quotaReached} open={formPost === post.id ? formKind : null} products={products.map((p) => ({ id: p.id, name: (locale === "en" ? p.name_i18n?.en : p.name_i18n?.vi) || p.display_name || p.name }))} />)}
+            slot={slotByRfq.get(post.rfq_id) ?? null} quotaReached={quotaReached} />)}
       </div>
 
       <aside className="space-y-4">
@@ -189,9 +185,9 @@ function postedLabel(publishedAt: string | null, copy: BoardMessages) {
   return days <= 0 ? copy.posted.today : days === 1 ? copy.posted.yesterday : fill(copy.posted.daysAgo, { count: days });
 }
 
-function PostCard({ post, buyer, copy, locale, categoryName, sent, slot, quotaReached, open, products }: {
-  post: BoardFeedPost; buyer: BoardBuyerSignals | null; copy: BoardMessages; locale: string; categoryName: string | null; sent: boolean;
-  slot: RfqMatch | null; quotaReached: boolean; open: string | null; products: Array<{ id: string; name: string }>;
+function PostCard({ post, buyer, copy, locale, categoryName, slot, quotaReached }: {
+  post: BoardFeedPost; buyer: BoardBuyerSignals | null; copy: BoardMessages; locale: string; categoryName: string | null;
+  slot: RfqMatch | null; quotaReached: boolean;
 }) {
   const month = /^(\d{4})-(\d{2})$/.exec(post.shipment_month ?? "");
   const market = post.destination_country ? countryShortEn(post.destination_country) : null;
@@ -207,8 +203,6 @@ function PostCard({ post, buyer, copy, locale, categoryName, sent, slot, quotaRe
   ];
   const days = boardDaysLeft(post.expires_at);
   const named = buyer?.named ?? null;
-  const base = `/supplier/portal/board`;
-  const interestCount = post.interestCount === 0 ? copy.interestedNone : post.interestCount === 1 ? copy.interestedOne : fill(copy.interested, { count: post.interestCount });
 
   return <article id={`post-${post.id}`} className="scroll-mt-20 rounded-xl border border-ink-200 bg-white p-4 shadow-sm">
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-500">
@@ -243,69 +237,24 @@ function PostCard({ post, buyer, copy, locale, categoryName, sent, slot, quotaRe
     </p>}
     <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-ink-100 pt-3">
       <span className="flex flex-wrap items-start gap-x-3 gap-y-1">
-      {post.slots ? <SlotStatus left={post.slots.left} total={post.slots.total} meter labels={{
+      <SlotStatus left={post.slots.left} total={post.slots.total} meter labels={{
           open: fill(copy.slots.left, { left: post.slots.left, total: post.slots.total }),
           few: post.slots.left === 1 ? copy.slots.fewOne : fill(copy.slots.few, { left: post.slots.left }),
           full: fill(copy.slots.full, { total: post.slots.total }),
         }} />
-        : <span className="inline-flex items-center gap-1 text-[12px] text-ink-600"><Users aria-hidden className="h-3.5 w-3.5" />{interestCount}</span>}
       <span className="inline-flex items-center gap-1 text-[12px] text-ink-600"><Clock aria-hidden className="h-3.5 w-3.5" />{days <= 1 ? copy.lastDay : fill(copy.daysLeft, { count: days })}</span></span>
       <div className="ml-auto flex gap-2">
-        <Link href={`${base}?form=ask:${post.id}#post-${post.id}`} className="inline-flex items-center gap-1 rounded-lg border border-ink-200 px-3 py-2 text-[13px] font-semibold text-ink-800 hover:border-brand-300">
-          <MessageCircleQuestion aria-hidden className="h-4 w-4" />{copy.ask}
-        </Link>
-        {post.slots ? <SlotButton post={post} slot={slot} quotaReached={quotaReached} copy={copy} />
-          : sent ? <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-3 py-2 text-[13px] font-semibold text-emerald-800"><CheckCircle2 aria-hidden className="h-4 w-4" />{copy.interestSent}</span>
-          : <Link href={`${base}?form=interest:${post.id}#post-${post.id}`} className="rounded-lg bg-brand-700 px-3 py-2 text-[13px] font-semibold text-white hover:bg-brand-800">{copy.interest}</Link>}
+        <SlotButton post={post} slot={slot} quotaReached={quotaReached} copy={copy} />
       </div>
     </div>
-    {post.slots && !slot && post.slots.left > 0 && !quotaReached && <p className="mt-2 text-right text-[12px] text-ink-500">{copy.slots.note}</p>}
+    {!slot && post.slots.left > 0 && !quotaReached && <p className="mt-2 text-right text-[12px] text-ink-500">{copy.slots.note}</p>}
 
-    {open === "interest" && !sent && <form action={sendBoardInterestAction} className="mt-3 space-y-3 rounded-lg border border-ink-200 bg-ink-50 p-3">
-      <input type="hidden" name="post_id" value={post.id} />
-      <p className="text-[14px] font-semibold text-ink-900">{copy.interestForm.title}</p>
-      <label className="block text-[12.5px] font-medium text-ink-700">{copy.interestForm.product}
-        <select name="product_id" className="mt-1 h-10 w-full rounded-lg border border-ink-200 bg-white px-2 text-sm">
-          <option value="">{copy.interestForm.productNone}</option>
-          {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
-      </label>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block text-[12.5px] font-medium text-ink-700">{copy.interestForm.price}
-          <input name="price_note" maxLength={200} placeholder={copy.interestForm.pricePlaceholder} className="mt-1 h-10 w-full rounded-lg border border-ink-200 bg-white px-3 text-sm" />
-        </label>
-        <label className="block text-[12.5px] font-medium text-ink-700">{copy.interestForm.capacity}
-          <input name="capacity_note" maxLength={200} placeholder={copy.interestForm.capacityPlaceholder} className="mt-1 h-10 w-full rounded-lg border border-ink-200 bg-white px-3 text-sm" />
-        </label>
-      </div>
-      <label className="block text-[12.5px] font-medium text-ink-700">{copy.interestForm.note}
-        <textarea name="note" maxLength={1000} rows={3} placeholder={copy.interestForm.notePlaceholder} className="mt-1 w-full rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm" />
-      </label>
-      <p className="text-[12px] leading-5 text-ink-500">{copy.interestForm.privacy}</p>
-      <div className="flex justify-end gap-2">
-        <Link href={`${base}#post-${post.id}`} className="rounded-lg border border-ink-200 bg-white px-3 py-2 text-[13px] font-semibold text-ink-700">{copy.interestForm.cancel}</Link>
-        <button type="submit" className="rounded-lg bg-brand-700 px-4 py-2 text-[13px] font-semibold text-white hover:bg-brand-800">{copy.interestForm.submit}</button>
-      </div>
-    </form>}
-
-    {open === "ask" && <form action={askBoardQuestionAction} className="mt-3 space-y-3 rounded-lg border border-ink-200 bg-ink-50 p-3">
-      <input type="hidden" name="post_id" value={post.id} />
-      <p className="text-[14px] font-semibold text-ink-900">{copy.askForm.title}</p>
-      <label className="block text-[12.5px] font-medium text-ink-700">{copy.askForm.label}
-        <textarea name="question" required minLength={5} maxLength={1000} rows={3} placeholder={copy.askForm.placeholder} className="mt-1 w-full rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm" />
-      </label>
-      <p className="text-[12px] leading-5 text-ink-500">{copy.askForm.privacy}</p>
-      <div className="flex justify-end gap-2">
-        <Link href={`${base}#post-${post.id}`} className="rounded-lg border border-ink-200 bg-white px-3 py-2 text-[13px] font-semibold text-ink-700">{copy.interestForm.cancel}</Link>
-        <button type="submit" className="rounded-lg bg-brand-700 px-4 py-2 text-[13px] font-semibold text-white hover:bg-brand-800">{copy.askForm.submit}</button>
-      </div>
-    </form>}
   </article>;
 }
 
 /**
- * Nút trên bài RFQ chung theo chính sách mở. Có chỗ (đang giữ hoặc đã báo giá): mở trang báo giá.
- * Đã mất chỗ (quá hạn, từ chối, bị gỡ): chỉ báo đã dùng chỗ, không nhận lại được trên yêu cầu này.
+ * Nút trên bài RFQ chung. Có suất (đang giữ hoặc đã báo giá): mở trang báo giá.
+ * Đã mất suất (quá hạn, người mua từ chối): chỉ báo đã dùng suất, không nhận lại được trên yêu cầu này.
  */
 function SlotButton({ post, slot, quotaReached, copy }: { post: BoardFeedPost; slot: RfqMatch | null; quotaReached: boolean; copy: BoardMessages }) {
   const muted = "inline-flex items-center rounded-lg bg-ink-100 px-3 py-2 text-[13px] font-semibold text-ink-600";
@@ -315,7 +264,7 @@ function SlotButton({ post, slot, quotaReached, copy }: { post: BoardFeedPost; s
       className={active ? "rounded-lg bg-brand-700 px-3 py-2 text-[13px] font-semibold text-white hover:bg-brand-800" : "rounded-lg border border-ink-200 px-3 py-2 text-[13px] font-semibold text-ink-700 hover:border-brand-300"}>
       {active ? copy.slots.open : copy.slots.used}</Link>;
   }
-  if (!post.slots || post.slots.left === 0) return <span className={muted}>{copy.slots.fullButton}</span>;
+  if (post.slots.left === 0) return <span className={muted}>{copy.slots.fullButton}</span>;
   if (quotaReached) return <span className={muted}>{copy.slots.quotaButton}</span>;
   return <form action={claimQuoteSlotAction}>
     <input type="hidden" name="post_id" value={post.id} />

@@ -75,9 +75,9 @@ export default async function TeamPage() {
       </Card>
       {scope === null && rows.some((r) => r.owner === UNASSIGNED && r.buyers > 0) && (
         <p className="mt-3 text-[13px] text-amber-700">
-          Có buyer chưa phân công.{" "}
-          <Link href="/buyers?owner=unassigned" className="underline">
-            Xem và gán người phụ trách
+          Có người mua chưa có sale phụ trách.{" "}
+          <Link href="/crm/buyers?owner=unassigned" className="underline">
+            Xem và gán sale phụ trách
           </Link>
         </p>
       )}

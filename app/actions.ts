@@ -908,7 +908,7 @@ export async function generateFirstTouchDraftAction(input: {
   words?: number;
   who?: string;
   missing?: string[];
-  mode?: FirstTouchMode | "reply";
+  mode?: FirstTouchMode;
   scanned?: boolean;
   scanNote?: string | null;
   /** true = không viết thư, chỉ là ghi chú cho nhân viên (RFQ gửi thẳng nhà cung cấp). */
@@ -963,27 +963,10 @@ export async function generateFirstTouchDraftAction(input: {
     return { ok: false, message: "Hồ sơ chưa có tên công ty hay người nhận để viết thư." };
   }
 
-  // ---- 0. Người mua đã gửi RFQ trên sàn (quyết định 24/11/2026) ----
-  // Có yêu cầu tìm nguồn: thư phản hồi theo mẫu đã duyệt. Chỉ có RFQ gửi thẳng nhà cung cấp:
-  // không viết thư, chỉ ghi chú. Chưa có RFQ: giữ thư tiếp cận cũ bên dưới.
+  // ---- 0. Người mua đã gửi RFQ trên sàn: Vexim không viết thư thay hai bên, chỉ ghi chú. ----
   if (buyer) {
     const reply = await buyerRequestReply(store, buyer);
-    if (reply?.kind === "direct") return { ok: false, info: true, message: reply.message };
-    if (reply?.kind === "letter") {
-      const asks = reply.asks.length ? ` Hỏi thêm ${reply.asks.length} ô người mua chưa ghi.` : "";
-      return {
-        ok: true,
-        message: `Thư phản hồi yêu cầu ${reply.rfqCode} theo mẫu cố định, ${reply.questions.length} câu người mua hỏi.${asks} Bản nháp ${reply.words} từ.`,
-        subject: reply.subject,
-        body: reply.body,
-        words: reply.words,
-        who: company || "buyer",
-        missing: [],
-        mode: "reply",
-        scanned: false,
-        scanNote: null,
-      };
-    }
+    if (reply) return { ok: false, info: true, message: reply.message };
   }
 
   // ---- 1. Buyer đã để lại nhu cầu thì nhắc lại nhu cầu; chưa có thì đọc website của họ ----

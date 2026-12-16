@@ -6,11 +6,9 @@ import { canBuyerOpenRfqMatch, canSupplierChatAboutRfq, buyerDirectOutcome, buye
 import { buyerRfqChatHref } from "@/lib/rfq/chat-link";
 import { supplierChatAvailable } from "@/lib/chat/service";
 import { rfqChannel } from "@/lib/rfq/channel";
-import { RfqMediatedThread } from "@/components/rfq-mediated-thread";
-import { canUseMediatedDesk, safeMediatedMessages } from "@/lib/rfq/mediated";
-import { buyerBoardDisplayAction, buyerVeximMessageAction, buyerVeximReadAction } from "./actions";
+import { buyerBoardDisplayAction } from "./actions";
 import { BuyerBoardDisplay } from "@/components/buyer-board-display";
-import { rfqBoardOptIn } from "@/lib/rfq/board";
+import { rfqBoardEligible } from "@/lib/rfq/board";
 import { boardDisplayChoice, buyerCompanyCheck } from "@/lib/rfq/board-display";
 import { IntroPrompt } from "@/components/buyer-introductions";
 import { getBuyerSession } from "@/lib/auth/buyer-session";
@@ -87,19 +85,6 @@ export default async function BuyerEnquiryPage({ params, searchParams }: {
     console.error("[buyer] quotes unavailable", error);
     quotesUnavailable = true;
   }
-  let mediatedThread: React.ReactNode = null;
-  if (sourcing && !openRfq) {
-    try {
-      const messages = safeMediatedMessages(await store.listRfqMediatedMessages(rfq.id));
-      mediatedThread = <RfqMediatedThread rfqId={rfq.id} side="buyer" messages={messages}
-        lastVisibleAt={messages.at(-1)?.created_at ?? null} canPost={canUseMediatedDesk(rfq, null)} locale={locale}
-        sendAction={buyerVeximMessageAction} markRead={buyerVeximReadAction.bind(null, rfq.id)} />;
-    } catch (error) {
-      console.error("[buyer] Vexim desk unavailable", error);
-      mediatedThread = <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-        {locale === "vi" ? "Tạm thời chưa mở được trao đổi với Vexim. Vui lòng thử lại sau." : "The Vexim conversation is temporarily unavailable. Please try again later."}</p>;
-    }
-  }
   // Người mua chưa nhận giới thiệu: mời nhận nhà cung cấp cùng ngành với yêu cầu (một bấm).
   let introPrompt: React.ReactNode = null;
   try {
@@ -108,11 +93,11 @@ export default async function BuyerEnquiryPage({ params, searchParams }: {
     const category = account && canPromptIntroductions(account, new Date()) ? await topCategoryOf(rfq.category_id) : null;
     if (category) introPrompt = <IntroPrompt category={{ id: category.id, slug: category.slug, name: category.name }} source="rfq" />;
   } catch (error) { console.error("[buyer-intro] rfq prompt", error); }
-  const boardDisplay = sourcing && rfqBoardOptIn(rfq) && !["won", "lost", "spam"].includes(rfq.status)
+  const boardDisplay = rfqBoardEligible(rfq) && !["won", "lost", "spam"].includes(rfq.status)
     ? <BuyerBoardDisplay rfqId={rfq.id} choice={boardDisplayChoice(rfq)} checked={!!buyerCompanyCheck(rfq)}
       saved={board === "saved"} locale={locale} action={buyerBoardDisplayAction} />
     : null;
   return <BuyerEnquiryDetail rfq={rfq} boardDisplay={boardDisplay} buyer={buyer} quotes={quotes} preQuoteSuppliers={preQuoteSuppliers}
     declined={declined} directOutcome={directOutcome} introPrompt={introPrompt}
-    quotesUnavailable={quotesUnavailable} locale={locale} mediatedThread={mediatedThread} open={openRfq ? open ?? { quoted: 0, total: openRfqSummary([], new Date()).total } : null} />;
+    quotesUnavailable={quotesUnavailable} locale={locale} open={openRfq ? open ?? { quoted: 0, total: openRfqSummary([], new Date()).total } : null} />;
 }

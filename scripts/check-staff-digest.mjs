@@ -26,12 +26,12 @@ assert.equal(core.digestKey('u1', WED_830), 'u1:2026-11-25');
 const content = {
   recipientName: 'Hoa', scope: 'admin', origin: 'https://www.veximtrade.com',
   todo: [{ label: 'Sản phẩm chờ kiểm nội dung', count: 3, href: '/crm/products?view=pending' }, { label: 'Đợt kiểm chờ duyệt', count: 0, href: '/crm/verifications' },
-    { label: 'Yêu cầu tìm nguồn chờ tiếp nhận', count: 1, href: '/crm/sourcing' }, { label: 'Giấy chứng nhận chờ duyệt', count: 2, href: '/crm/certificates' }],
+    { label: 'RFQ chung chờ duyệt đăng', count: 1, href: '/crm/sourcing' }, { label: 'Giấy chứng nhận chờ duyệt', count: 2, href: '/crm/certificates' }],
   watch: [{ label: 'Nhà cung cấp từ 7 ngày không vào cổng', count: 4, href: '/crm/suppliers', detail: 'A (12 ngày), B (9 ngày)' }],
   yesterday: [{ label: 'RFQ mới', value: 2 }, { label: 'Lượt xem trang công khai', value: null }, { label: 'Nhà cung cấp mới đăng ký', value: 0 }],
 };
 const mail = core.buildDigestEmail(content);
-assert.equal(mail.subject, 'Việc hôm nay trên Vexim: 3 sản phẩm chờ kiểm nội dung, 1 yêu cầu tìm nguồn chờ tiếp nhận và 1 việc khác');
+assert.equal(mail.subject, 'Việc hôm nay trên Vexim: 3 sản phẩm chờ kiểm nội dung, 1 RFQ chung chờ duyệt đăng và 1 việc khác');
 assert.match(mail.text, /^Chào Hoa,/);
 assert.match(mail.text, /Việc cần làm\n- 3 sản phẩm chờ kiểm nội dung: https:\/\/www\.veximtrade\.com\/crm\/products\?view=pending/);
 assert.doesNotMatch(mail.text, /đợt kiểm chờ duyệt/, 'Mục bằng 0 thì không hiện');
@@ -73,7 +73,7 @@ const mod = load('../lib/crm/staff-digest.ts', {
   '@/lib/email/send': { transport: async () => { throw new Error('inject'); } },
   '@/lib/email/templates': { wrapPlainEmail: ({ body }) => body },
   '@/lib/public/supplier-seo': { isSyntheticSupplier: (s) => !!s.is_demo },
-  '@/lib/rfq/channel': { rfqChannel: (r) => r.channel, UNCLAIMED_RFQ_STATUSES: ['new'] },
+  '@/lib/rfq/review-queue': { countOpenRfqsAwaitingReview: async (s) => (await s.listPendingRfqRouting()).filter((r) => r.channel === 'sourcing').length },
   '@/lib/supplier-portal/inactivity-core': inactivity,
   '@/lib/supplier-portal/notify': { notificationOrigin: () => 'https://www.veximtrade.com' },
   '@/lib/supplier-portal/onboarding': { portalApproved: (s) => s.onboarding_status === 'approved' },
@@ -120,7 +120,7 @@ const store = {
 };
 const sent = [];
 const send = async (m) => { sent.push(m); return { ok: true, status: 'sent', provider: 'resend', error: null }; };
-// Không có Supabase trong bài kiểm tra: tìm nguồn và lượt xem đọc lỗi thì bỏ, không làm hỏng thư.
+// Không có Supabase trong bài kiểm tra: lượt xem đọc lỗi thì bỏ, không làm hỏng thư.
 const r = await mod.runStaffDigest({ store, send, now: new Date(WED_830), origin: 'https://www.veximtrade.com' });
 assert.equal(r.sent, 2, 'Admin đang hoạt động và kinh doanh có người được giao');
 assert.equal(r.skipped, 1, 'Kinh doanh chưa được giao ai thì không nhận');

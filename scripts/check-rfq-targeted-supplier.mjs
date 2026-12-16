@@ -61,9 +61,7 @@ assert.match(submit, /releaseTargetedQuoteToPortal\(store, rfq(?:, \{ deferNotic
 
 // Trang RFQ trong CRM phải cho nhân viên thấy chỉ định của người mua.
 const rfqPage = fs.readFileSync(new URL('../app/crm/rfqs/[id]/page.tsx', import.meta.url), 'utf8');
-assert.match(rfqPage, /Người mua chỉ định nhà cung cấp/, 'trang RFQ phải có hộp thông tin nhà cung cấp do người mua chỉ định');
-assert.match(rfqPage, /preferred_supplier_ids/, 'trang RFQ phải đọc danh sách nhà cung cấp chỉ định từ RFQ');
-assert.match(rfqPage, />Người mua chỉ định</, 'lượt khớp của nhà cung cấp được chỉ định phải có nhãn riêng');
+assert.match(rfqPage, /Nhà cung cấp người mua chọn \(\$\{matches\.length\}\)/, 'RFQ trực tiếp: CRM thấy nhà cung cấp người mua đã chọn');
 
 // Trang chi tiết NCC liệt kê các RFQ đã khớp kèm trạng thái xử lý.
 const supplierPage = fs.readFileSync(new URL('../app/crm/suppliers/[slug]/page.tsx', import.meta.url), 'utf8');

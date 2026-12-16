@@ -13,15 +13,15 @@ import type { AppUser, Buyer, Rfq } from "@/lib/types";
 export const dynamic = "force-dynamic";
 
 const STATUS_LABEL: Record<string, { label: string; dotClass: string }> = {
-  new: { label: "Chưa xác nhận chuyển yêu cầu", dotClass: "bg-slate-400" },
-  needs_review: { label: "Cần kiểm tra (lịch sử)", dotClass: "bg-rose-500" },
-  in_progress: { label: "Đang xử lý (lịch sử)", dotClass: "bg-sky-500" },
-  matching: { label: "Đã chuyển tới nhà cung cấp", dotClass: "bg-amber-500" },
-  quoted: { label: "Đã ghi báo giá", dotClass: "bg-amber-600" },
+  new: { label: "Chưa tới nhà cung cấp", dotClass: "bg-slate-400" },
+  needs_review: { label: "Chờ kiểm tra spam", dotClass: "bg-rose-500" },
+  in_progress: { label: "Đã tới nhà cung cấp", dotClass: "bg-amber-500" },
+  matching: { label: "Đã tới nhà cung cấp", dotClass: "bg-amber-500" },
+  quoted: { label: "Nhà cung cấp đã báo giá", dotClass: "bg-amber-600" },
   sampling: { label: "Đang gửi mẫu", dotClass: "bg-violet-500" },
-  won: { label: "Thành công", dotClass: "bg-emerald-500" },
-  lost: { label: "Thất bại", dotClass: "bg-ink-400" },
-  spam: { label: "Cách ly", dotClass: "bg-red-500" },
+  won: { label: "Người mua đã chọn", dotClass: "bg-emerald-500" },
+  lost: { label: "Đã đóng", dotClass: "bg-ink-400" },
+  spam: { label: "Cách ly spam", dotClass: "bg-red-500" },
 };
 
 const CLOSED: Array<Rfq["status"]> = ["won", "lost", "spam"];
@@ -76,7 +76,7 @@ export default async function RfqsPage({
     store.listUsers().catch(() => [] as AppUser[]),
     store.listBuyers().catch(() => [] as Buyer[]),
   ]);
-  // RFQ chung (không chọn nhà cung cấp) cần Vexim ghép: nằm ở hộp thư Tìm nguồn.
+  // RFQ chung (không chọn nhà cung cấp) nằm ở hộp RFQ chung, nơi Vexim duyệt đăng.
   const rfqs = allRfqs.filter((r) => rfqChannel(r) !== "sourcing");
   const sourcingCount = allRfqs.length - rfqs.length;
   const buyerMap = new Map(buyers.map((b) => [b.id, b]));
@@ -100,7 +100,7 @@ export default async function RfqsPage({
       {sourcingCount > 0 && (
         <p className="mt-2 text-[12.5px] text-ink-600">
           {sourcingCount} yêu cầu không chọn nhà cung cấp nằm ở{" "}
-          <Link href="/crm/sourcing" className="font-semibold text-brand-700 hover:underline">Tìm nguồn</Link>, nơi Vexim ghép nhà cung cấp.
+          <Link href="/crm/sourcing" className="font-semibold text-brand-700 hover:underline">RFQ chung</Link>, nơi Vexim duyệt đăng lên bảng.
         </p>
       )}
 
@@ -134,7 +134,7 @@ export default async function RfqsPage({
         <EmptyState
           icon={<Inbox className="h-5 w-5" />}
           title="Không có yêu cầu nào"
-          sub="RFQ đích danh từ nhà cung cấp được chọn hiện ở đây. RFQ chung nằm trong Tìm nguồn."
+          sub="RFQ đích danh từ nhà cung cấp được chọn hiện ở đây. RFQ chung nằm ở mục RFQ chung."
         />
       ) : (
         <div className="card mt-4 overflow-x-auto">
@@ -143,7 +143,7 @@ export default async function RfqsPage({
               <tr className="border-b border-ink-200 bg-ink-50 text-left text-[11.5px] uppercase tracking-wider text-ink-500">
                 <th scope="col" className="px-4 py-2">Yêu cầu</th>
                 <th scope="col" className="px-3 py-2">Người mua</th>
-                <th scope="col" className="px-3 py-2">Phụ trách</th>
+                <th scope="col" className="px-3 py-2">Người theo dõi</th>
                 <th scope="col" className="px-3 py-2">Tình trạng</th>
                 <th scope="col" className="px-4 py-2 text-right">Nhận</th>
               </tr>

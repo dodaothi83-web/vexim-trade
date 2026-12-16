@@ -280,7 +280,7 @@ export function BuyerTable({
         </select>
 
         <select className="input w-auto min-w-[140px]" value={owner} onChange={(e) => setOwner(e.target.value)}>
-          <option value="all">Mọi người phụ trách</option>
+          <option value="all">Mọi sale phụ trách</option>
           {owners.map((o) => (
             <option key={o} value={o}>
               {o}

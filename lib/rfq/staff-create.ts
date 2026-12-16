@@ -10,8 +10,8 @@ import { boardDisplaySpec, cleanVolumeNote, parseBoardDisplay } from "@/lib/rfq/
 /**
  * RFQ do nhân viên Vexim nhập thay người mua (người mua liên hệ qua email, điện thoại, hội chợ...).
  *
- * Với nhà cung cấp, RFQ này giống hệt RFQ người mua tự gửi ở /rfq: cùng kênh tìm nguồn qua Vexim,
- * cùng `source_page`, liên hệ người mua không bao giờ được chia sẻ (không có ghi nhận đồng ý chia sẻ).
+ * Với nhà cung cấp, RFQ này giống hệt RFQ người mua tự gửi ở /rfq: cùng bảng yêu cầu, cùng `source_page`.
+ * Vexim chỉ nhập và duyệt đăng; mọi thao tác phía người mua do người mua tự làm trong tài khoản.
  * Nguồn nhập chỉ nằm trong `specs.staff_intake` và nhật ký; trường này không có trong phép chiếu
  * dữ liệu gửi nhà cung cấp, bảng yêu cầu mua hàng hay trang công khai.
  */
@@ -26,7 +26,7 @@ export type StaffRfqInput = {
   quantity: string; unit: string; frequency: string; destination_country: string; destination_port: string;
   incoterm: string; shipment_month: string; shipping_method: string;
   target_price: string; target_price_currency: string; target_price_unit: string;
-  notes: string; channel: string; intake_note: string; board_opt_in: boolean; send_ack: boolean;
+  notes: string; channel: string; intake_note: string; send_ack: boolean;
   /** Bảng yêu cầu: "named" chỉ khi người mua đồng ý hiện tên công ty (tuỳ chọn, mặc định ẩn danh). */
   website?: string; board_display?: string; buyer_volume_note?: string;
 };
@@ -114,18 +114,15 @@ export async function createStaffRfq(store: DataStore, input: StaffRfqInput, act
       notes: orNull(input.notes, 4000), // Chỉ Vexim đọc, như ghi chú của RFQ từ form.
       share_target_price: false,
       marketing_opt_in: false,
-      ...(input.board_opt_in ? {
-        board_opt_in: true, board_opt_in_at: now,
-        ...boardDisplaySpec(parseBoardDisplay(input.board_display), "staff_entry", now),
-        ...(cleanVolumeNote(input.buyer_volume_note) ? { buyer_volume_note: cleanVolumeNote(input.buyer_volume_note) } : {}),
-      } : {}),
-      // RFQ chung theo chính sách mở, như RFQ người mua tự gửi: nhà cung cấp giữ chỗ trên bảng và báo
-      // giá thẳng; liên hệ chỉ chia sẻ khi nhân viên ghi kênh người mua đã đồng ý (CRM, open-actions.ts).
+      ...boardDisplaySpec(parseBoardDisplay(input.board_display), "staff_entry", now),
+      ...(cleanVolumeNote(input.buyer_volume_note) ? { buyer_volume_note: cleanVolumeNote(input.buyer_volume_note) } : {}),
+      // RFQ chung, như RFQ người mua tự gửi: lên bảng sau khi duyệt, nhà cung cấp giữ chỗ và báo giá thẳng.
+      // Người mua tự xem báo giá, chọn và chia sẻ liên hệ trong tài khoản (đăng nhập bằng email này).
       // Bảng yêu cầu dùng ảnh chụp này để xoá tên công ty/người liên hệ khỏi bản nháp.
       ...buyerContactConsentSpec({
         company: clip(input.company, 200), contact_name: orNull(input.contact_name, 120), email,
         phone: orNull(input.phone, 40), country: canonicalCountryName(input.country), website: orNull(input.website ?? "", 200), business_type: null,
-      }, now, "staff_entry", "open"),
+      }, now, "staff_entry", true),
       staff_intake: intake,
     },
     quantity, unit: input.unit,
@@ -158,7 +155,7 @@ export async function createStaffRfq(store: DataStore, input: StaffRfqInput, act
 
   await store.addAuditLog({
     actor_id: actor.id, actor_email: actor.email, entity: "rfq", entity_id: rfq.id, action: "staff_create",
-    before: null, after: { code: rfq.code, buyer_id: buyer.id, channel: intake.channel, board_opt_in: input.board_opt_in },
+    before: null, after: { code: rfq.code, buyer_id: buyer.id, channel: intake.channel },
   }).catch((err) => console.error("[rfq] staff create audit failed", err));
 
   return { ok: true, rfq, buyer };

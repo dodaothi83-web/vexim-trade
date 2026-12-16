@@ -19,7 +19,7 @@ export function RfqAssignmentSelect({ rfqId, assignedTo, users }: {
         className="input py-1 text-[12px]"
         aria-label="Phân công RFQ"
       >
-        <option value="">— Chưa phân công —</option>
+        <option value="">Chưa có người theo dõi</option>
         {users.map((user) => (
           <option key={user.id} value={user.id}>{user.label}</option>
         ))}
