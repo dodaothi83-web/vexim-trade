@@ -1,3 +1,4 @@
+import { canonicalCountryName } from "@/lib/countries";
 import type { DataStore } from "@/lib/db/types";
 import type { Buyer, Rfq } from "@/lib/types";
 import { generateAccessToken, generateRfqCode, rfqDayKey } from "@/lib/rfq";
@@ -46,6 +47,8 @@ export function validateStaffRfq(input: StaffRfqInput): string | null {
   if (!(qty > 0) || !Number.isFinite(qty)) return "Nhập số lượng lớn hơn 0.";
   if (!(STAFF_RFQ_UNITS as readonly string[]).includes(input.unit)) return "Chọn đơn vị số lượng.";
   if (!input.destination_country.trim()) return "Nhập nước nhận hàng.";
+  if (!canonicalCountryName(input.destination_country)) return "Chọn nước nhận hàng trong danh sách (tên tiếng Anh).";
+  if (input.country.trim() && !canonicalCountryName(input.country)) return "Chọn quốc gia người mua trong danh sách (tên tiếng Anh).";
   if (!(STAFF_INTAKE_CHANNELS as readonly string[]).includes(input.channel)) return "Chọn kênh Vexim nhận yêu cầu.";
   if (input.incoterm && !(STAFF_RFQ_INCOTERMS as readonly string[]).includes(input.incoterm)) return "Incoterm không hợp lệ.";
   if (input.target_price && !(Number(input.target_price) > 0)) return "Giá mục tiêu phải lớn hơn 0.";
@@ -69,7 +72,7 @@ export async function createStaffRfq(store: DataStore, input: StaffRfqInput, act
   if (!buyer) {
     buyer = await store.createBuyer({
       company: clip(input.company, 200), contact_name: orNull(input.contact_name, 120), email, email_domain: domain, cc_emails: null,
-      phone: orNull(input.phone, 40), country: orNull(input.country, 80), website: null, linkedin: null, instagram: null,
+      phone: orNull(input.phone, 40), country: canonicalCountryName(input.country), website: null, linkedin: null, instagram: null,
       product: buyerProductTitle(productText) || productText.slice(0, 200),
       spec: [[input.grade, input.packaging, input.certifications].map((v) => v.trim()).filter(Boolean).join(" · "), buyerRequestMessage(productText)]
         .filter(Boolean).join("\n\n") || null,
@@ -121,13 +124,13 @@ export async function createStaffRfq(store: DataStore, input: StaffRfqInput, act
       // Bảng yêu cầu dùng ảnh chụp này để xoá tên công ty/người liên hệ khỏi bản nháp.
       ...buyerContactConsentSpec({
         company: clip(input.company, 200), contact_name: orNull(input.contact_name, 120), email,
-        phone: orNull(input.phone, 40), country: orNull(input.country, 80), website: orNull(input.website ?? "", 200), business_type: null,
+        phone: orNull(input.phone, 40), country: canonicalCountryName(input.country), website: orNull(input.website ?? "", 200), business_type: null,
       }, now, "staff_entry", "open"),
       staff_intake: intake,
     },
     quantity, unit: input.unit,
     frequency: orNull(input.frequency, 40),
-    destination_country: clip(input.destination_country, 80),
+    destination_country: canonicalCountryName(input.destination_country) ?? clip(input.destination_country, 80),
     incoterm: orNull(input.incoterm, 10),
     needed_by: null,
     target_price: targetPrice, target_price_currency: currency,

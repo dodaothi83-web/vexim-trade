@@ -17,6 +17,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import * as rfqShippingModule from "../lib/rfq/shipping.ts";
 import * as boardDisplayModule from "../lib/rfq/board-display.ts";
+import * as countriesModule from "../lib/countries.ts";
 
 const requireHost = createRequire(import.meta.url);
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
@@ -144,6 +145,7 @@ function makeSubmit({ afterImpl }) {
     './submit-input': inputMod,
     './shipping': rfqShippingModule,
     './board-display': boardDisplayModule,
+    '@/lib/countries': countriesModule,
   }, { RFQ_REJECT_WEBMAIL: 'false' });
   return { submit, state };
 }

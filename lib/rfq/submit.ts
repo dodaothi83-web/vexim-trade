@@ -6,6 +6,7 @@ import { getBuyerSession } from "@/lib/auth/buyer-session";
 import { headers } from "next/headers";
 
 import { getStore } from "@/lib/db";
+import { canonicalCountryName } from "@/lib/countries";
 import { listPublicSuppliers, type PublicSupplierCard } from "@/lib/public/catalog";
 import { listPublicCategoryProducts } from "@/lib/public/product-catalog";
 import {
@@ -264,6 +265,16 @@ async function submitRfqChecked(input: SubmitRfqInput): Promise<SubmitRfqResult>
   if (!raw.company.trim() || !raw.contact_name.trim() || !raw.email.trim()) {
     return { ok: false, message: "Please enter your company name, contact name and email." };
   }
+  // Nước theo danh sách chung (lib/countries.ts): lưu tên chuẩn để thẻ trên bảng có cờ và tên ngắn.
+  const destinationCountry = canonicalCountryName(raw.destination_country);
+  const buyerCountry = canonicalCountryName(raw.country);
+  if (raw.destination_country?.trim() && !destinationCountry) {
+    return { ok: false, message: "Please choose the destination country from the list." };
+  }
+  if (raw.country?.trim() && !buyerCountry) {
+    return { ok: false, message: "Please choose your company's country from the list." };
+  }
+  raw = { ...raw, destination_country: destinationCountry, country: buyerCountry };
 
   // 5b) Xác thực sản phẩm nguồn TRƯỚC khi kiểm nội dung: RFQ mở từ trang sản phẩm không
   //     bắt người mua gõ lại tên sản phẩm. Định danh lấy theo product_id (khớp sản phẩm

@@ -1,3 +1,4 @@
+import { canonicalCountryName } from "@/lib/countries";
 import type { Rfq, RfqBoardPost } from "@/lib/types";
 import { rfqChannel } from "@/lib/rfq/channel";
 import { buyerProductTitle } from "@/lib/buyer/request-summary";
@@ -113,7 +114,8 @@ export function draftBoardPost(rfq: Rfq, categorySlug: string | null): Partial<R
     description,
     category_slug: categorySlug,
     quantity_label: boardQuantityLabel(rfq.quantity, rfq.unit),
-    destination_country: rfq.destination_country?.trim().slice(0, 80) || null,
+    // Tên chuẩn khi nhận ra; tên lạ (thành phố, gõ sai) giữ nguyên để nhân viên thấy và chọn lại nước.
+    destination_country: canonicalCountryName(rfq.destination_country) ?? (rfq.destination_country?.trim().slice(0, 80) || null),
     incoterm: rfq.incoterm?.trim().slice(0, 20) || null,
     shipment_month: /^\d{4}-\d{2}$/.test(month) ? month : null,
     target_price_label: price,

@@ -15,6 +15,8 @@ import { usePublicSession, usePublicSessionActions } from "@/lib/buyer/public-se
 import { RFQ_FIELD_LIMITS as LIMITS } from "@/lib/rfq/input-limits";
 import { relevantGradeTags } from "@/lib/rfq/grade-tags";
 import { cx } from "@/components/ui";
+import { CountryInput } from "@/components/country-input";
+import { canonicalCountryName } from "@/lib/countries";
 import { SHIPPING_METHODS, SHIPPING_METHOD_LABELS, TARGET_PRICE_BASES } from "@/lib/rfq/shipping";
 import type { RfqProductContext } from "@/lib/public/rfq-product-context";
 
@@ -70,6 +72,7 @@ const FIELD_STEP: Record<string, Step> = {
   company: 3,
   contact_name: 3,
   email: 3,
+  country: 3,
   consent: 4,
 };
 /** Bản nháp giữ qua bước đăng nhập (kể cả khi Google chuyển trang); hết hạn sau 1 ngày. */
@@ -88,11 +91,6 @@ const FREQUENCIES = ["One-time", "Monthly", "Quarterly", "Spot", "Contract"];
 const COUNTRIES = ["US", "EU", "UK", "Japan", "Korea", "China", "Middle East", "Australia", "Canada", "Other"];
 const BUSINESS_TYPES = ["Importer / Distributor", "Brand / Manufacturer", "Wholesaler", "Retailer", "Trading company", "Other"];
 /** Tên quốc gia cho ô tìm kiếm; giữ danh sách ngắn, người mua vẫn gõ được tên khác. */
-const COUNTRY_NAMES = [
-  "United States", "United Kingdom", "Germany", "Netherlands", "France", "Italy", "Spain", "Poland",
-  "United Arab Emirates", "Saudi Arabia", "India", "Japan", "South Korea", "China", "Singapore",
-  "Australia", "Canada", "Brazil", "Mexico", "South Africa",
-];
 /** Chứng chỉ gợi ý khi danh mục chưa có danh sách riêng. */
 const DEFAULT_CERTS = ["HACCP", "BRCGS", "ISO 22000", "FSSC 22000", "Halal", "Kosher", "Organic"];
 
@@ -262,10 +260,13 @@ export function RfqForm({
     if (!contextProduct && !data.product_text.trim()) e.product_text = "Describe the product and grade you need.";
     if (!data.quantity || Number(data.quantity) <= 0) e.quantity = "Enter a quantity.";
     if (data.target_price && !(Number(data.target_price) > 0)) e.target_price = "Enter a price above 0, or leave it empty.";
-    if (!data.destination_country) e.destination_country = "Pick a destination.";
+    if (!data.destination_country.trim()) e.destination_country = "Pick a destination.";
+    else if (!canonicalCountryName(data.destination_country)) e.destination_country = "Choose a country from the list.";
     if (!data.company.trim()) e.company = "Enter your company name.";
     if (!data.contact_name.trim()) e.contact_name = "Enter your name.";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) e.email = "Enter a valid work email.";
+    if (!data.country.trim()) e.country = "Choose your company's country.";
+    else if (!canonicalCountryName(data.country)) e.country = "Choose a country from the list.";
     // Một ô đồng ý duy nhất bật cả hai cờ; server vẫn đòi cả hai là true.
     if (!data.consent || !data.share_contact_consent) e.consent = "Please tick the box to agree before sending.";
     return e;
@@ -477,11 +478,12 @@ export function RfqForm({
       ? { key: "product", label: "Product", step: 1, done: true }
       : { key: "product_text", label: "What you need", step: 1, done: Boolean(data.product_text.trim()) },
     { key: "quantity", label: "Quantity", step: 2, done: Boolean(data.quantity) && Number(data.quantity) > 0 },
-    { key: "destination_country", label: "Destination country", step: 2, done: Boolean(data.destination_country.trim()) },
+    { key: "destination_country", label: "Destination country", step: 2, done: Boolean(canonicalCountryName(data.destination_country)) },
     { key: "company", label: "Company", step: 3, done: Boolean(data.company.trim()) },
     { key: "contact_name", label: "Your name", step: 3, done: Boolean(data.contact_name.trim()) },
     // Chưa đăng nhập: email được xác minh lúc gửi, nên dòng này chỉ tick khi đã có phiên.
     { key: "email", label: "Work email", step: 3, done: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email) },
+    { key: "country", label: "Company country", step: 3, done: Boolean(canonicalCountryName(data.country)) },
   ];
   const completed = requiredChecks.filter((c) => c.done).length;
   // Cột phải chỉ liệt kê ô bắt buộc của bước đang làm; bước Xem lại liệt kê những ô còn thiếu.
@@ -530,6 +532,7 @@ export function RfqForm({
         ["Company", data.company.trim() || "Not filled in"],
         ["Name", data.contact_name.trim() || "Not filled in"],
         ["Work email", data.email || "Not filled in"],
+        ["Company country", data.country.trim() || "Not filled in"],
         ...row("Phone / WhatsApp", data.phone),
         ...row("Website", data.website),
         ...row("Business type", data.business_type),
@@ -924,19 +927,9 @@ export function RfqForm({
                   </select>
                 </Field>
                 <Field label="Destination" required error={errors.destination_country} id="rfq-destination_country">
-                  <input
-                    id="rfq-destination_country"
-                    list="rfq-countries"
-                    autoComplete="country-name"
-                    className="input"
-                    value={data.destination_country}
-                    maxLength={LIMITS.destination_country}
-                    onChange={(e) => update("destination_country", e.target.value)}
-                    placeholder="Search country"
-                  />
-                  <datalist id="rfq-countries">
-                    {COUNTRY_NAMES.map((c) => <option key={c} value={c} />)}
-                  </datalist>
+                  {/* Danh sách nước chung (lib/countries.ts); chỉ nhận tên trong danh sách. Trần độ dài: maxLength={LIMITS.destination_country} */}
+                  <CountryInput id="rfq-destination_country" value={data.destination_country} maxLength={LIMITS.destination_country}
+                    onChange={(value) => update("destination_country", value)} ariaInvalid={Boolean(errors.destination_country)} />
                 </Field>
                 <Field label="Shipping method (optional)" id="rfq-shipping_method">
                   <select id="rfq-shipping_method" className="input" value={data.shipping_method} onChange={(e) => update("shipping_method", e.target.value)}>
@@ -1031,6 +1024,10 @@ export function RfqForm({
               </Field>
               <Field label="Phone / WhatsApp (optional)" id="rfq-phone">
                 <input id="rfq-phone" type="tel" autoComplete="tel" maxLength={LIMITS.phone} className="input" value={data.phone} onChange={(e) => update("phone", e.target.value)} placeholder="+1 555 ..." />
+              </Field>
+              <Field label="Company country" required error={errors.country} id="rfq-country" hint="Where your company is based.">
+                <CountryInput id="rfq-country" value={data.country} maxLength={LIMITS.country}
+                  onChange={(value) => update("country", value)} ariaInvalid={Boolean(errors.country)} />
               </Field>
             </div>
 
