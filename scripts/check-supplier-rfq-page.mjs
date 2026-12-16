@@ -185,6 +185,8 @@ const page = loadTs(read('app/supplier/portal/rfqs/page.tsx'), {
   'next/link': { default: Link },
   'next/navigation': { redirect: (path) => { throw new Error(`redirect:${path}`); } },
   'lucide-react': new Proxy({}, { get: () => () => null }),
+  // Ô ảnh của RFQ chung (không gắn sản phẩm) hiện logo Vexim.
+  '@/components/brand-logo': { Logo: () => React.createElement('span', { 'data-vexim-logo': '' }) },
   '@/components/page-header': { PageHeader: ({ title, sub }) => React.createElement('header', null,
     React.createElement('h1', null, title), React.createElement('p', null, sub)) },
   // Dòng "Hướng dẫn:" đọc bài từ CSDL; trang RFQ chỉ cần biết nó được gắn chủ đề báo giá.
