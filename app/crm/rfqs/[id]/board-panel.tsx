@@ -3,7 +3,8 @@ import Link from "next/link";
 import type { DataStore } from "@/lib/db/types";
 import type { Category, Rfq } from "@/lib/types";
 import { boardDaysLeft, boardPostOpen, draftBoardPost, rfqBoardEligible, rfqBoardOptIn } from "@/lib/rfq/board";
-import { boardInterestToMatchAction, boardQuestionHandledAction, saveBoardPostAction } from "./board-actions";
+import { boardDisplayChoice, buyerCompanyCheck, buyerVolumeNote } from "@/lib/rfq/board-display";
+import { boardBuyerSettingsAction, boardInterestToMatchAction, boardQuestionHandledAction, saveBoardPostAction } from "./board-actions";
 
 const NOTICES: Record<string, { tone: "ok" | "warn"; text: string }> = {
   saved: { tone: "ok", text: "Đã lưu bản nháp. Bài chưa hiện cho nhà cung cấp." },
@@ -17,6 +18,7 @@ const NOTICES: Record<string, { tone: "ok" | "warn"; text: string }> = {
   missing_title: { tone: "warn", text: "Cần tên hiển thị và tiêu đề trước khi lưu." },
   not_eligible: { tone: "warn", text: "Yêu cầu này không được đăng: người mua chưa đồng ý, RFQ đã đóng hoặc nghi spam." },
   cannot_invite: { tone: "warn", text: "Nhà cung cấp này chưa đủ điều kiện nhận lời mời RFQ." },
+  buyer_saved: { tone: "ok", text: "Đã lưu phần người mua trên bảng." },
   missing: { tone: "warn", text: "Không tìm thấy bài đăng hoặc phản hồi. Tải lại trang." },
 };
 
@@ -31,7 +33,7 @@ export async function RfqBoardPanel({ rfq, store, categories, canManage, notice 
   if (!optIn && !post) {
     return <section id="board" className="card scroll-mt-20 p-4 sm:p-5">
       <h2 className="text-sm font-semibold uppercase tracking-wider text-ink-500">Bảng yêu cầu mua hàng</h2>
-      <p className="mt-2 text-[13px] text-ink-600">Người mua không chọn đăng ẩn danh. Yêu cầu này không lên bảng.</p>
+      <p className="mt-2 text-[13px] text-ink-600">Người mua không chọn đăng lên bảng. Yêu cầu này không lên bảng.</p>
     </section>;
   }
   const category = categories.find((c) => c.id === rfq.category_id);
@@ -45,6 +47,11 @@ export async function RfqBoardPanel({ rfq, store, categories, canManage, notice 
   const eligible = rfqBoardEligible(rfq);
   const live = post ? boardPostOpen(post, rfq.status) : false;
   const message = notice ? NOTICES[notice] : null;
+  const display = boardDisplayChoice(rfq);
+  const check = buyerCompanyCheck(rfq);
+  const volume = buyerVolumeNote(rfq);
+  const contact = ((rfq.specs ?? {}) as Record<string, unknown>).buyer_contact as Record<string, unknown> | undefined;
+  const staffEntry = !!(rfq.specs as Record<string, unknown> | null)?.staff_intake;
   const input = "input mt-1 w-full text-[13px]";
   const label = "block text-[12px] font-semibold text-ink-600";
 
@@ -57,10 +64,43 @@ export async function RfqBoardPanel({ rfq, store, categories, canManage, notice 
       </span>
     </div>
     <p className="mt-1 text-[12.5px] leading-relaxed text-ink-600">
-      Người mua đồng ý đăng ẩn danh. Bản dưới đây là nội dung nhà cung cấp sẽ thấy. Hệ thống đã gạch email, website,
+      Người mua đồng ý đăng lên bảng. Bản dưới đây là nội dung nhà cung cấp sẽ thấy. Hệ thống đã gạch email, website,
       số điện thoại và tên người mua tìm thấy; hãy đọc lại trước khi đăng.
     </p>
     {message && <p role="status" className={`mt-3 rounded-md border px-3 py-2 text-[12.5px] ${message.tone === "ok" ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-amber-200 bg-amber-50 text-amber-900"}`}>{message.text}</p>}
+
+    <div className="mt-4 rounded-lg border border-ink-200 bg-ink-50/60 p-3 text-[12.5px] text-ink-700">
+      <h3 className="text-[13px] font-semibold text-ink-900">Người mua trên bảng</h3>
+      <p className="mt-1">
+        Người mua chọn: <strong className="font-semibold text-ink-900">{display === "named" ? "Hiện tên công ty" : "Ẩn danh"}</strong>
+        {display === "named" && <> · {String(contact?.company ?? "") || "chưa có tên công ty"}{contact?.website ? ` · ${String(contact.website)}` : ""}</>}
+      </p>
+      {volume && <p className="mt-1">Khối lượng người mua nhập: {volume}</p>}
+      <p className="mt-1 text-ink-600">
+        {display === "named"
+          ? "Tên công ty chỉ hiện cho nhà cung cấp đã đăng nhập, sau khi đánh dấu đã kiểm tra. Trang công khai và email vẫn ẩn danh."
+          : "Bài hiện ẩn danh. Dấu đã kiểm tra hiện cho nhà cung cấp là “Vexim đã kiểm tra người mua”."}
+      </p>
+      {canManage ? (
+        <form action={boardBuyerSettingsAction} className="mt-2 flex flex-wrap items-center gap-3">
+          <input type="hidden" name="rfq_id" value={rfq.id} />
+          {staffEntry && (
+            <label className="flex items-center gap-2">Cách hiện
+              <select name="board_display" defaultValue={display} className="input min-h-9 py-1 text-[12.5px]">
+                <option value="anonymous">Ẩn danh</option>
+                <option value="named">Hiện tên công ty (người mua đã đồng ý)</option>
+              </select>
+            </label>
+          )}
+          <label className="flex items-center gap-2">
+            <input type="checkbox" name="company_checked" defaultChecked={!!check} className="h-4 w-4 rounded border-ink-300 text-brand-600 focus:ring-brand-500" />
+            Đã kiểm tra công ty
+          </label>
+          <button type="submit" className="btn btn-ghost min-h-9 text-[12.5px]">Lưu</button>
+          {check && <span className="text-ink-500">Kiểm tra lúc {new Date(check.at).toLocaleString("vi-VN")}{check.by ? ` · ${check.by}` : ""}</span>}
+        </form>
+      ) : check ? <p className="mt-1 text-emerald-700">Đã kiểm tra công ty</p> : null}
+    </div>
 
     {canManage ? (
       <form action={saveBoardPostAction} className="mt-4 space-y-3">

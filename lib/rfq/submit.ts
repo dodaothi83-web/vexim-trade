@@ -34,6 +34,7 @@ import { gcRateLimit, rateLimit } from "./rate-limit";
 import { afterResponse } from "./background";
 import { parseSubmitRfqInput } from "./submit-input";
 import { isShippingMethod } from "./shipping";
+import { boardDisplaySpec, cleanVolumeNote, parseBoardDisplay } from "./board-display";
 import { buyerProductTitle, buyerRequestMessage } from "@/lib/buyer/request-summary";
 
 export interface SubmitRfqInput {
@@ -89,6 +90,10 @@ export interface SubmitRfqInput {
   share_contact_consent?: boolean;
   /** RFQ chung: người mua đồng ý đăng ẩn danh lên bảng Yêu cầu mua hàng (Vexim duyệt trước). */
   board_opt_in?: boolean;
+  /** Cách hiện trên bảng: ẩn danh (mặc định) hoặc tên công ty, chỉ sau khi Vexim kiểm tra công ty. */
+  board_display?: "anonymous" | "named";
+  /** Khối lượng tham khảo người mua tự nhập, hiện cho nhà cung cấp trên bảng. */
+  buyer_volume_note?: string | null;
   source_page?: string | null;
   referrer?: string | null;
   utm_source?: string | null;
@@ -464,7 +469,11 @@ async function submitRfqChecked(input: SubmitRfqInput): Promise<SubmitRfqResult>
       marketing_opt_in: raw.marketing_opt_in === true,
       ...(direct ? { direct_delivery_version: "portal_direct_v2" } : {}),
       // Chỉ RFQ chung mới được đăng lên bảng; RFQ gửi thẳng NCC luôn riêng tư.
-      ...(!direct && raw.board_opt_in === true ? { board_opt_in: true, board_opt_in_at: new Date().toISOString() } : {}),
+      ...(!direct && raw.board_opt_in === true ? {
+        board_opt_in: true, board_opt_in_at: new Date().toISOString(),
+        ...boardDisplaySpec(parseBoardDisplay(raw.board_display), "buyer_form"),
+        ...(cleanVolumeNote(raw.buyer_volume_note) ? { buyer_volume_note: cleanVolumeNote(raw.buyer_volume_note) } : {}),
+      } : {}),
       ...buyerContactConsentSpec({
         company: raw.company, contact_name: raw.contact_name, email: session.email,
         phone: raw.phone ?? null, country: raw.country ?? null, website: web,

@@ -157,12 +157,14 @@ export type BuyerQuote = { id: string; supplier: string; location: string | null
 export type BuyerPreQuoteSupplier = { id: string; supplierId: string; supplier: string; chatHref: string; noReply?: boolean };
 
 export function BuyerEnquiryDetail({ rfq, buyer, quotes = [], preQuoteSuppliers = [], declined = [], directOutcome = null,
-  quotesUnavailable = false, locale = "en", mediatedThread, introPrompt, open = null }: {
+  quotesUnavailable = false, locale = "en", mediatedThread, introPrompt, boardDisplay, open = null }: {
   rfq: Rfq; buyer: Buyer; quotes?: BuyerQuote[]; preQuoteSuppliers?: BuyerPreQuoteSupplier[];
   declined?: Array<{ id: string; supplier: string }>; directOutcome?: "declined" | "no_response" | null;
   quotesUnavailable?: boolean; locale?: Locale; mediatedThread?: React.ReactNode;
   /** Lời mời nhận giới thiệu nhà cung cấp cùng ngành (chỉ khi người mua chưa bật). */
   introPrompt?: React.ReactNode;
+  /** Bài trên bảng yêu cầu mua hàng: người mua đổi giữa ẩn danh và hiện tên công ty. */
+  boardDisplay?: React.ReactNode;
   /** RFQ chung theo chính sách mở: số chỗ đã có báo giá trên tổng số chỗ. */
   open?: { quoted: number; total: number } | null;
 }) {
@@ -271,6 +273,7 @@ export function BuyerEnquiryDetail({ rfq, buyer, quotes = [], preQuoteSuppliers 
         </section>}
 
         {mediatedThread && <div className="mt-6">{mediatedThread}</div>}
+        {boardDisplay && <div className="mt-6">{boardDisplay}</div>}
 
         <dl className="mt-6 grid gap-3 border-t border-ink-100 pt-5 text-[13.5px] sm:grid-cols-2">
           <Row k={locale === "vi" ? "Sản phẩm" : "Product"} v={productParts.product} />

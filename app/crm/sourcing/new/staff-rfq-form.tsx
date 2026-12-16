@@ -34,6 +34,7 @@ export function StaffRfqForm({ categories }: { categories: Array<{ slug: string;
         </Field>
         <Field label="Điện thoại / WhatsApp"><input name="phone" maxLength={40} className="input mt-1 w-full" /></Field>
         <Field label="Quốc gia người mua"><input name="country" maxLength={80} className="input mt-1 w-full" /></Field>
+        <Field label="Website người mua"><input name="website" maxLength={200} className="input mt-1 w-full" placeholder="company.com" /></Field>
       </div>
     </section>
 
@@ -108,8 +109,19 @@ export function StaffRfqForm({ categories }: { categories: Array<{ slug: string;
       </div>
       <label className="flex items-start gap-2 text-[13px] text-ink-800">
         <input type="checkbox" name="board_opt_in" defaultChecked className="mt-0.5" />
-        <span>Đăng ẩn danh lên bảng yêu cầu mua hàng. Nhà cung cấp chỉ giữ suất báo giá qua bảng, không đăng thì chưa ai báo giá được. Bài nháp vẫn qua bước duyệt đăng trong trang RFQ.</span>
+        <span>Đăng lên bảng yêu cầu mua hàng. Nhà cung cấp chỉ giữ suất báo giá qua bảng, không đăng thì chưa ai báo giá được. Bài nháp vẫn qua bước duyệt đăng trong trang RFQ.</span>
       </label>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Cách hiện trên bảng" hint="Chỉ chọn hiện tên khi người mua đã đồng ý. Tên chỉ hiện sau khi đánh dấu đã kiểm tra công ty trong trang RFQ.">
+          <select name="board_display" defaultValue="anonymous" className="input mt-1 w-full">
+            <option value="anonymous">Ẩn danh</option>
+            <option value="named">Hiện tên công ty</option>
+          </select>
+        </Field>
+        <Field label="Khối lượng tham khảo" hint="Hiện cho nhà cung cấp, ví dụ 200 đến 500 MT/năm.">
+          <input name="buyer_volume_note" maxLength={80} className="input mt-1 w-full" />
+        </Field>
+      </div>
       <label className="flex items-start gap-2 text-[13px] text-ink-800">
         <input type="checkbox" name="send_ack" className="mt-0.5" />
         <span>Gửi email xác nhận cho người mua, kèm link xem yêu cầu trong tài khoản.</span>

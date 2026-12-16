@@ -9,6 +9,7 @@ import { getStore } from "@/lib/db";
 import { revalidateHomeShell } from "@/lib/public/revalidate-home";
 import { assertStaffMayProcessRfq } from "@/lib/rfq/staff-access";
 import { BOARD_POST_DAYS, boardTextLeaks, rfqBoardEligible, rfqBuyerIdentity } from "@/lib/rfq/board";
+import { boardDisplayChoice, boardDisplaySpec, buyerCompanyCheck, parseBoardDisplay } from "@/lib/rfq/board-display";
 import { canInviteSupplier } from "@/lib/supplier-portal/onboarding";
 import type { RfqBoardPost } from "@/lib/types";
 
@@ -120,4 +121,31 @@ export async function boardQuestionHandledAction(fd: FormData) {
   if (response?.kind === "question" && !response.handled_at) await store.updateRfqBoardResponse(response.id, { handled_at: new Date().toISOString() });
   revalidatePath(`/crm/rfqs/${rfqId}`);
   redirect(`/crm/rfqs/${rfqId}#board`);
+}
+
+/**
+ * Người mua trên bảng: dấu "Đã kiểm tra công ty" (điều kiện để hiện tên công ty, và là tín hiệu
+ * "Vexim đã kiểm tra người mua" cho nhà cung cấp). RFQ nhân viên nhập: nhân viên chọn cách hiện theo
+ * đồng ý của người mua; RFQ người mua tự gửi thì chỉ người mua đổi được trong tài khoản.
+ */
+export async function boardBuyerSettingsAction(fd: FormData) {
+  await enforce();
+  const rfqId = String(fd.get("rfq_id") ?? "");
+  const store = getStore();
+  const rfq = await assertStaffMayProcessRfq(store, rfqId);
+  const session = await getSession();
+  const specs = { ...((rfq.specs ?? {}) as Record<string, unknown>) };
+  const before = { checked: !!buyerCompanyCheck(rfq), board_display: boardDisplayChoice(rfq) };
+  const checked = fd.get("company_checked") === "on";
+  if (checked && !before.checked) specs.buyer_company_checked = { by: session?.email ?? null, at: new Date().toISOString() };
+  if (!checked) delete specs.buyer_company_checked;
+  const staffEntry = !!specs.staff_intake;
+  const display = parseBoardDisplay(fd.get("board_display"));
+  if (staffEntry && fd.has("board_display") && display !== before.board_display) Object.assign(specs, boardDisplaySpec(display, "staff_entry"));
+  await store.updateRfq(rfqId, { specs });
+  await store.addAuditLog({ actor_id: session?.uid ?? null, actor_email: session?.email ?? null, entity: "rfq", entity_id: rfqId,
+    action: "board_buyer_settings", before, after: { checked, board_display: staffEntry ? display : before.board_display } });
+  revalidatePath(`/crm/rfqs/${rfqId}`);
+  revalidatePath("/supplier/portal/board");
+  redirect(`/crm/rfqs/${rfqId}?board=buyer_saved#board`);
 }

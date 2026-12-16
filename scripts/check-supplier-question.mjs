@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 import * as rfqShippingModule from "../lib/rfq/shipping.ts";
+import * as boardDisplayModule from "../lib/rfq/board-display.ts";
 
 function load(path, mocks) {
   const output = ts.transpileModule(fs.readFileSync(new URL(path, import.meta.url), 'utf8'), {
@@ -65,6 +66,7 @@ const submit = load('../lib/rfq/submit.ts', {
   './background': { afterResponse: async (_label, task) => { await task(); } },
   './submit-input': { parseSubmitRfqInput: (raw) => ({ ok: true, data: raw }) },
   './shipping': rfqShippingModule,
+  './board-display': boardDisplayModule,
   '@/lib/security/challenge': { consumeFormChallenge: () => {}, verifyFormChallenge: ({ token }) => (token ? { ok: true } : { ok: false, reason: 'missing' }) },
 });
 const rawQuestion = {

@@ -8,7 +8,10 @@ import { supplierChatAvailable } from "@/lib/chat/service";
 import { rfqChannel } from "@/lib/rfq/channel";
 import { RfqMediatedThread } from "@/components/rfq-mediated-thread";
 import { canUseMediatedDesk, safeMediatedMessages } from "@/lib/rfq/mediated";
-import { buyerVeximMessageAction, buyerVeximReadAction } from "./actions";
+import { buyerBoardDisplayAction, buyerVeximMessageAction, buyerVeximReadAction } from "./actions";
+import { BuyerBoardDisplay } from "@/components/buyer-board-display";
+import { rfqBoardOptIn } from "@/lib/rfq/board";
+import { boardDisplayChoice, buyerCompanyCheck } from "@/lib/rfq/board-display";
 import { IntroPrompt } from "@/components/buyer-introductions";
 import { getBuyerSession } from "@/lib/auth/buyer-session";
 import { canPromptIntroductions } from "@/lib/buyer/introductions";
@@ -19,8 +22,11 @@ import { openRfqSummary } from "@/lib/rfq/open-rules";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "My enquiry | Vexim Trade", robots: { index: false, follow: false } };
 
-export default async function BuyerEnquiryPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function BuyerEnquiryPage({ params, searchParams }: {
+  params: Promise<{ id: string }>; searchParams: Promise<{ board?: string }>;
+}) {
   const { id } = await params;
+  const board = (await searchParams)?.board;
   const { rfq, buyer } = await requireOwnedBuyerEnquiry({ id, next: `/buyer/account/requests/${encodeURIComponent(id)}` });
   // Buyer sees only published snapshots. A pending sourcing quote or revision may
   // already exist on rfq_matches; never derive the public price from that draft.
@@ -102,7 +108,11 @@ export default async function BuyerEnquiryPage({ params }: { params: Promise<{ i
     const category = account && canPromptIntroductions(account, new Date()) ? await topCategoryOf(rfq.category_id) : null;
     if (category) introPrompt = <IntroPrompt category={{ id: category.id, slug: category.slug, name: category.name }} source="rfq" />;
   } catch (error) { console.error("[buyer-intro] rfq prompt", error); }
-  return <BuyerEnquiryDetail rfq={rfq} buyer={buyer} quotes={quotes} preQuoteSuppliers={preQuoteSuppliers}
+  const boardDisplay = sourcing && rfqBoardOptIn(rfq) && !["won", "lost", "spam"].includes(rfq.status)
+    ? <BuyerBoardDisplay rfqId={rfq.id} choice={boardDisplayChoice(rfq)} checked={!!buyerCompanyCheck(rfq)}
+      saved={board === "saved"} locale={locale} action={buyerBoardDisplayAction} />
+    : null;
+  return <BuyerEnquiryDetail rfq={rfq} boardDisplay={boardDisplay} buyer={buyer} quotes={quotes} preQuoteSuppliers={preQuoteSuppliers}
     declined={declined} directOutcome={directOutcome} introPrompt={introPrompt}
     quotesUnavailable={quotesUnavailable} locale={locale} mediatedThread={mediatedThread} open={openRfq ? open ?? { quoted: 0, total: openRfqSummary([], new Date()).total } : null} />;
 }

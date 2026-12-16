@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 import * as rfqShippingModule from "../lib/rfq/shipping.ts";
+import * as boardDisplayModule from "../lib/rfq/board-display.ts";
 
 function load(file, mocks = {}, env = {}) {
   const module = { exports: {} };
@@ -224,6 +225,7 @@ const submit = load('../lib/rfq/submit.ts', {
   './background': { afterResponse: async (_label, task) => { await task(); } },
   './submit-input': { parseSubmitRfqInput: (raw) => ({ ok: true, data: raw }) },
   './shipping': rfqShippingModule,
+  './board-display': boardDisplayModule,
   '@/lib/security/challenge': { consumeFormChallenge: () => {}, verifyFormChallenge: () => ({ ok: true }) },
   // Đây là kịch bản xấu nhất: mã AI ném lỗi đồng bộ ngay tại dòng gọi.
   './enrich': { scheduleRfqEnrichment: () => { throw new Error('AI module exploded'); } },

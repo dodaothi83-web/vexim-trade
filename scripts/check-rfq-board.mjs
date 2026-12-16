@@ -226,3 +226,31 @@ console.log("✅ RFQ board: chỉ RFQ chung có đồng ý, bản nháp ẩn dan
     assert.match(read(file), /<SlotStatus left=\{post\.slots\.left\}/, `${file} dùng SlotStatus`);
   assert.doesNotMatch(read("components/public/home-buying-requests.tsx"), /<SlotStatus[^>]*meter/, "Thẻ trang chủ không có thanh vạch");
 }
+
+// Cách hiện người mua (16/12/2026): ẩn danh mặc định; hiện tên chỉ khi người mua chọn VÀ Vexim đã kiểm tra công ty.
+{
+  const display = load("lib/rfq/board-display.ts", {});
+  const contact = { company: "Acme Foods GmbH", contact_name: "Anna", email: "anna@acme.de", phone: "+49 30 1234567", country: "Germany", website: "https://www.acme.de/about", business_type: "Importer" };
+  const base = { destination_country: "Germany", specs: { board_opt_in: true, buyer_contact: contact } };
+  assert.equal(display.boardDisplayChoice(base), "anonymous", "Mặc định ẩn danh");
+  assert.equal(display.parseBoardDisplay("public"), "anonymous", "Giá trị lạ coi như ẩn danh");
+  assert.equal(display.namedBuyerProfile({ ...base, specs: { ...base.specs, board_display: "named" } }), null, "Chưa kiểm tra công ty thì vẫn ẩn danh");
+  const checked = { by: "sale@vexim", at: "2026-12-16T00:00:00Z" };
+  assert.equal(display.namedBuyerProfile({ ...base, specs: { ...base.specs, buyer_company_checked: checked } }), null, "Người mua chọn ẩn danh thì không hiện tên dù đã kiểm tra");
+  const named = display.namedBuyerProfile({ ...base, specs: { ...base.specs, board_display: "named", buyer_company_checked: checked } });
+  assert.deepEqual({ ...named }, { company: "Acme Foods GmbH", country: "Germany", website: "acme.de", businessType: "Importer" });
+  assert.doesNotMatch(JSON.stringify(named), /anna|1234567|Anna/, "Không bao giờ có email, điện thoại hay người liên hệ");
+  assert.equal(display.namedBuyerProfile({ ...base, specs: { ...base.specs, buyer_contact: { ...contact, company: " " }, board_display: "named", buyer_company_checked: checked } }), null);
+  assert.equal(display.cleanVolumeNote("  200 to 500 MT / year "), "200 to 500 MT / year");
+  assert.equal(display.cleanVolumeNote("call +84 912 345 678"), null, "Ghi chú khối lượng không mang số điện thoại");
+  assert.equal(display.cleanVolumeNote("see acme.com"), null);
+  assert.equal(display.cleanVolumeNote("x".repeat(200)).length, display.BUYER_VOLUME_NOTE_MAX);
+  // Trang công khai, trang chủ và email không đọc tên người mua.
+  for (const file of ["app/(public)/buying-requests/page.tsx", "components/public/home-buying-requests.tsx", "lib/rfq/board-feed.ts"])
+    assert.doesNotMatch(read(file), /namedBuyerProfile|board-display/, `${file} luôn ẩn danh`);
+  // Chỉ RFQ chung mới lưu cách hiện; nhân viên chỉ đổi được ở RFQ nhân viên nhập.
+  assert.match(read("lib/rfq/submit.ts"), /!direct && raw\.board_opt_in === true \? \{[\s\S]*boardDisplaySpec\(parseBoardDisplay\(raw\.board_display\), "buyer_form"\)/);
+  assert.match(read("app/crm/rfqs/[id]/board-actions.ts"), /if \(staffEntry && fd\.has\("board_display"\)/);
+  assert.match(read("app/(public)/buyer/account/requests/[id]/actions.ts"), /requireOwnedBuyerEnquiry[\s\S]*if \(!rfqBoardOptIn\(rfq\)\) redirect/);
+}
+console.log("RFQ board display checks passed.");
