@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { ArrowRight, Clock, Users } from "lucide-react";
+import { ArrowRight, Clock } from "lucide-react";
 
 import { getStore } from "@/lib/db";
 import { listOpenBoardPosts, type BoardFeedPost } from "@/lib/rfq/board-feed";
 import { boardDaysLeft, countryVi } from "@/lib/rfq/board";
 import { countryShortEn } from "@/lib/public/country";
 import { CountryFlag } from "@/components/public/country-flag";
+import { SlotStatus } from "@/components/public/slot-status";
 
 /** Ít hơn số bài này thì ẩn cả khu: vài bài lẻ làm sàn trông vắng. */
 export const HOME_BOARD_MIN_POSTS = 3;
@@ -22,7 +23,11 @@ const COPY = {
     post: "Post your request",
     buyerIn: (c: string) => `Buyer in ${c}`,
     buyer: "Buyer",
-    slots: (left: number, total: number) => `${left} of ${total} quote slots left`,
+    slots: (left: number, total: number) => ({
+      open: `${left} of ${total} quote slots left`,
+      few: left === 1 ? "Only 1 quote slot left" : `Only ${left} quote slots left`,
+      full: `All ${total} quote slots taken`,
+    }),
     daysLeft: (n: number) => (n <= 1 ? "Last day" : `${n} days left`),
     posted: (d: number) => (d <= 0 ? "Posted today" : d === 1 ? "Posted yesterday" : `Posted ${d} days ago`),
   },
@@ -34,7 +39,11 @@ const COPY = {
     post: "Đăng yêu cầu của bạn",
     buyerIn: (c: string) => `Người mua tại ${c}`,
     buyer: "Người mua",
-    slots: (left: number, total: number) => `Còn ${left}/${total} chỗ báo giá`,
+    slots: (left: number, total: number) => ({
+      open: `Còn ${left}/${total} chỗ báo giá`,
+      few: `Chỉ còn ${left} chỗ báo giá`,
+      full: `Đã đủ ${total} chỗ báo giá`,
+    }),
     daysLeft: (n: number) => (n <= 1 ? "Ngày cuối" : `Còn ${n} ngày`),
     posted: (d: number) => (d <= 0 ? "Đăng hôm nay" : d === 1 ? "Đăng hôm qua" : `Đăng ${d} ngày trước`),
   },
@@ -95,7 +104,7 @@ export async function HomeBuyingRequests({ lang, categoryName }: { lang: Lang; c
                   <span className="mt-1.5 line-clamp-2 text-[15px] font-semibold leading-6 text-ink-900">{category || post.title}</span>
                   {post.quantity_label && <span className="mt-0.5 text-[13px] text-ink-700">{post.quantity_label}</span>}
                   <span className="mt-auto flex flex-wrap gap-x-3 gap-y-1 border-t border-ink-100 pt-3 text-[12px] text-ink-600">
-                    {post.slots && <span className="inline-flex items-center gap-1 font-semibold text-brand-800"><Users className="h-3.5 w-3.5" aria-hidden />{t.slots(post.slots.left, post.slots.total)}</span>}
+                    {post.slots && <SlotStatus left={post.slots.left} total={post.slots.total} labels={t.slots(post.slots.left, post.slots.total)} />}
                     <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" aria-hidden />{t.daysLeft(boardDaysLeft(post.expires_at, now))}</span>
                   </span>
                 </Link>

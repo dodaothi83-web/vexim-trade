@@ -212,3 +212,17 @@ console.log("✅ RFQ board: chỉ RFQ chung có đồng ý, bản nháp ẩn dan
   for (const file of ["components/public/home-buying-requests.tsx", "app/(public)/buying-requests/page.tsx", "app/supplier/portal/board/page.tsx"])
     assert.match(read(file), /<CountryFlag country=\{post\.destination_country\}/, `${file} có cờ`);
 }
+
+// Số chỗ báo giá đổi màu theo mức: còn nhiều (navy), 1 đến 2 chỗ (đỏ), hết (xám); chữ đổi theo
+{
+  const src = ts.transpileModule(read("lib/rfq/slot-level.ts"), { compilerOptions: { module: ts.ModuleKind.ESNext } }).outputText;
+  const { slotLevel } = await import(`data:text/javascript,${encodeURIComponent(src)}`);
+  assert.deepEqual([8, 3, 2, 1, 0, -1].map(slotLevel), ["open", "open", "few", "few", "full", "full"]);
+  const status = read("components/public/slot-status.tsx");
+  assert.match(status, /few: "font-semibold text-red-700"/);
+  assert.match(status, /labels\[level\]/, "Chữ đổi theo mức, không chỉ màu");
+  assert.match(status, /aria-hidden="true" className="flex w-28/, "Thanh 8 vạch chỉ để nhìn");
+  for (const file of ["components/public/home-buying-requests.tsx", "app/(public)/buying-requests/page.tsx", "app/supplier/portal/board/page.tsx"])
+    assert.match(read(file), /<SlotStatus left=\{post\.slots\.left\}/, `${file} dùng SlotStatus`);
+  assert.doesNotMatch(read("components/public/home-buying-requests.tsx"), /<SlotStatus[^>]*meter/, "Thẻ trang chủ không có thanh vạch");
+}

@@ -8,6 +8,7 @@ import { listOpenBoardPosts, type BoardFeedPost } from "@/lib/rfq/board-feed";
 import { boardDaysLeft, countryVi } from "@/lib/rfq/board";
 import { countryShortEn } from "@/lib/public/country";
 import { CountryFlag } from "@/components/public/country-flag";
+import { SlotStatus } from "@/components/public/slot-status";
 import type { Category } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -65,7 +66,11 @@ const COPY = {
     locked: "Description, target price and certificates are visible to signed-in suppliers.",
     interest: "Sign in to send interest", quote: "Sign in to quote",
     interested: (n: number) => n === 0 ? "No interest yet" : n === 1 ? "1 supplier interested" : `${n} suppliers interested`,
-    slots: (left: number, total: number) => left === 0 ? `All ${total} quote slots taken` : `${left} of ${total} quote slots left`,
+    slots: (left: number, total: number) => ({
+      open: `${left} of ${total} quote slots left`,
+      few: left === 1 ? "Only 1 quote slot left" : `Only ${left} quote slots left`,
+      full: `All ${total} quote slots taken`,
+    }),
     daysLeft: (n: number) => n <= 1 ? "Last day" : `${n} days left`,
     posted: (d: number) => d <= 0 ? "Posted today" : d === 1 ? "Posted yesterday" : `Posted ${d} days ago`,
     month: (m: number, y: string) => new Date(Date.UTC(Number(y), m - 1, 1)).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }),
@@ -87,7 +92,11 @@ const COPY = {
     locked: "Mô tả, giá mục tiêu và chứng nhận chỉ hiện cho nhà cung cấp đã đăng nhập.",
     interest: "Đăng nhập để gửi quan tâm", quote: "Đăng nhập để báo giá",
     interested: (n: number) => n === 0 ? "Chưa có lượt quan tâm" : `${n} nhà cung cấp quan tâm`,
-    slots: (left: number, total: number) => left === 0 ? `Đã đủ ${total} chỗ báo giá` : `Còn ${left}/${total} chỗ báo giá`,
+    slots: (left: number, total: number) => ({
+      open: `Còn ${left}/${total} chỗ báo giá`,
+      few: `Chỉ còn ${left} chỗ báo giá`,
+      full: `Đã đủ ${total} chỗ báo giá`,
+    }),
     daysLeft: (n: number) => n <= 1 ? "Ngày cuối" : `Còn ${n} ngày`,
     posted: (d: number) => d <= 0 ? "Đăng hôm nay" : d === 1 ? "Đăng hôm qua" : `Đăng ${d} ngày trước`,
     month: (m: number, y: string) => `Tháng ${m}/${y}`,
@@ -193,8 +202,10 @@ function PublicPostCard({ post, lang, categoryName }: { post: BoardFeedPost; lan
       </div>
       <p className="mt-2 flex items-start gap-1.5 text-[12px] leading-5 text-ink-600"><Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />{t.locked}</p>
       <div className="mt-auto flex flex-wrap items-center gap-3 border-t border-ink-100 pt-3">
-        <span className="inline-flex items-center gap-1 text-[12px] text-ink-600"><Users className="h-3.5 w-3.5" aria-hidden />{post.slots ? t.slots(post.slots.left, post.slots.total) : t.interested(post.interestCount)}</span>
-        <span className="inline-flex items-center gap-1 text-[12px] text-ink-600"><Clock className="h-3.5 w-3.5" aria-hidden />{t.daysLeft(boardDaysLeft(post.expires_at))}</span>
+        <span className="flex flex-wrap items-start gap-x-3 gap-y-1">
+        {post.slots ? <SlotStatus left={post.slots.left} total={post.slots.total} labels={t.slots(post.slots.left, post.slots.total)} meter />
+          : <span className="inline-flex items-center gap-1 text-[12px] text-ink-600"><Users className="h-3.5 w-3.5" aria-hidden />{t.interested(post.interestCount)}</span>}
+        <span className="inline-flex items-center gap-1 text-[12px] text-ink-600"><Clock className="h-3.5 w-3.5" aria-hidden />{t.daysLeft(boardDaysLeft(post.expires_at))}</span></span>
         <Link href="/login" className="ml-auto rounded-lg bg-brand-700 px-3 py-2 text-[13px] font-semibold text-white hover:bg-brand-800">{post.slots ? t.quote : t.interest}</Link>
       </div>
     </article>
