@@ -208,6 +208,9 @@ export function RfqForm({
     marketing_opt_in: false,
     // RFQ chung: đăng ẩn danh lên bảng Yêu cầu mua hàng (bật sẵn, người mua bỏ chọn được).
     board_opt_in: !(initialSupplierIds.length > 0 || !!contextProduct),
+    // Cách hiện trên bảng: ẩn danh mặc định; hiện tên chỉ cho NCC đã đăng nhập, sau khi Vexim kiểm tra công ty.
+    board_display: "anonymous",
+    buyer_volume_note: "",
     // Honeypot
     websiteHp: "",
   }));
@@ -419,6 +422,8 @@ export function RfqForm({
         inquiry_kind: "quote",
         share_contact_consent: data.share_contact_consent,
         board_opt_in: !directForm && data.board_opt_in,
+        board_display: !directForm && data.board_opt_in && data.board_display === "named" ? "named" : "anonymous",
+        buyer_volume_note: !directForm && data.board_opt_in ? data.buyer_volume_note.trim() || null : null,
         source_page: "/rfq",
         referrer: typeof document !== "undefined" ? document.referrer : null,
         utm_source: params.get("utm_source"),
@@ -526,6 +531,8 @@ export function RfqForm({
         ...row("Website", data.website),
         ...row("Business type", data.business_type),
         ...row("Notes for Vexim", !directForm && data.message.trim()),
+        ...row("Board post", !directForm && data.board_opt_in && (data.board_display === "named" ? "Company name, after Vexim checks your company" : "Anonymous")),
+        ...row("Typical volume", !directForm && data.board_opt_in && data.buyer_volume_note.trim()),
       ],
     },
   ];
@@ -1106,10 +1113,35 @@ export function RfqForm({
                 <label className="flex items-start gap-2 text-[12.5px] leading-relaxed text-ink-700">
                   <input id="rfq-board_opt_in" type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 rounded border-ink-300 text-brand-600 focus:ring-brand-500" checked={data.board_opt_in} onChange={(e) => update("board_opt_in", e.target.checked)} />
                   <span>
-                    <strong className="font-semibold text-ink-900">Post anonymously on Vexim&apos;s buying requests board.</strong>{" "}
-                    Suppliers find your request there and claim one of 8 quote slots. Vexim reviews the post first. Your company name and contact details are never shown.
+                    <strong className="font-semibold text-ink-900">Post on Vexim&apos;s buying requests board.</strong>{" "}
+                    Suppliers find your request there and claim one of 8 quote slots. Vexim reviews the post first. Your email and phone are never shown.
                   </span>
                 </label>
+              )}
+              {!directForm && data.board_opt_in && (
+                <fieldset className="ml-6 space-y-2 rounded-lg border border-ink-200 bg-ink-50/60 p-3">
+                  <legend className="sr-only">How your post appears</legend>
+                  {([
+                    ["anonymous", "Anonymous (recommended)", "Suppliers see your business type and country only."],
+                    ["named", "Show my company name", "Signed-in suppliers see your company name, country, website and business type once Vexim checks your company."],
+                  ] as const).map(([value, title, hint]) => (
+                    <label key={value} className="flex items-start gap-2 text-[12.5px] leading-relaxed text-ink-700">
+                      <input type="radio" name="rfq-board_display" value={value} className="mt-0.5 h-4 w-4 shrink-0 border-ink-300 text-brand-600 focus:ring-brand-500"
+                        checked={data.board_display === value} onChange={() => update("board_display", value)} />
+                      <span><strong className="font-semibold text-ink-900">{title}.</strong> {hint}</span>
+                    </label>
+                  ))}
+                  {data.board_display === "named" && (
+                    <p className="pl-6 text-[12px] leading-relaxed text-amber-800">
+                      Suppliers may find your website and contact you directly. You can switch back to anonymous in your account.
+                    </p>
+                  )}
+                  <label htmlFor="rfq-buyer_volume_note" className="block pt-1 text-[12.5px] font-semibold text-ink-900">
+                    Typical volume <span className="font-normal text-ink-500">(optional, shown to suppliers)</span>
+                  </label>
+                  <input id="rfq-buyer_volume_note" maxLength={80} className="input text-[13px]" value={data.buyer_volume_note}
+                    onChange={(e) => update("buyer_volume_note", e.target.value)} placeholder="e.g. 200 to 500 MT per year" />
+                </fieldset>
               )}
               <label className="flex items-start gap-2 text-[12.5px] text-ink-700">
                 <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 rounded border-ink-300 text-brand-600 focus:ring-brand-500" checked={data.marketing_opt_in} onChange={(e) => update("marketing_opt_in", e.target.checked)} />

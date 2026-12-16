@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 import * as rfqShippingModule from "../lib/rfq/shipping.ts";
+import * as boardDisplayModule from "../lib/rfq/board-display.ts";
 
 function load(file, mocks = {}, env = {}) {
   const module = { exports: {} };
@@ -79,6 +80,7 @@ function makeHarness({ buyers = [], rfqs = [] } = {}) {
     './background': { afterResponse: async (_label, task) => { await task(); } },
   './submit-input': { parseSubmitRfqInput: (raw) => ({ ok: true, data: raw }) },
   './shipping': rfqShippingModule,
+  './board-display': boardDisplayModule,
   '@/lib/security/challenge': { consumeFormChallenge: () => {}, verifyFormChallenge: () => ({ ok: true }) },
     '.': {
       emailDomain: () => 'example.com', fingerprint: () => 'unused', generateAccessToken: () => 'tok',

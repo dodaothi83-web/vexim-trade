@@ -4,6 +4,7 @@ import { generateAccessToken, generateRfqCode, rfqDayKey } from "@/lib/rfq";
 import { buyerProductTitle, buyerRequestMessage } from "@/lib/buyer/request-summary";
 import { isShippingMethod } from "@/lib/rfq/shipping";
 import { buyerContactConsentSpec } from "@/lib/rfq/buyer-contact";
+import { boardDisplaySpec, cleanVolumeNote, parseBoardDisplay } from "@/lib/rfq/board-display";
 
 /**
  * RFQ do nhân viên Vexim nhập thay người mua (người mua liên hệ qua email, điện thoại, hội chợ...).
@@ -25,6 +26,8 @@ export type StaffRfqInput = {
   incoterm: string; shipment_month: string; shipping_method: string;
   target_price: string; target_price_currency: string; target_price_unit: string;
   notes: string; channel: string; intake_note: string; board_opt_in: boolean; send_ack: boolean;
+  /** Bảng yêu cầu: "named" chỉ khi người mua đồng ý hiện tên công ty (tuỳ chọn, mặc định ẩn danh). */
+  website?: string; board_display?: string; buyer_volume_note?: string;
 };
 
 export type StaffRfqResult = { ok: true; rfq: Rfq; buyer: Buyer } | { ok: false; error: string };
@@ -108,13 +111,17 @@ export async function createStaffRfq(store: DataStore, input: StaffRfqInput, act
       notes: orNull(input.notes, 4000), // Chỉ Vexim đọc, như ghi chú của RFQ từ form.
       share_target_price: false,
       marketing_opt_in: false,
-      ...(input.board_opt_in ? { board_opt_in: true, board_opt_in_at: now } : {}),
+      ...(input.board_opt_in ? {
+        board_opt_in: true, board_opt_in_at: now,
+        ...boardDisplaySpec(parseBoardDisplay(input.board_display), "staff_entry", now),
+        ...(cleanVolumeNote(input.buyer_volume_note) ? { buyer_volume_note: cleanVolumeNote(input.buyer_volume_note) } : {}),
+      } : {}),
       // RFQ chung theo chính sách mở, như RFQ người mua tự gửi: nhà cung cấp giữ chỗ trên bảng và báo
       // giá thẳng; liên hệ chỉ chia sẻ khi nhân viên ghi kênh người mua đã đồng ý (CRM, open-actions.ts).
       // Bảng yêu cầu dùng ảnh chụp này để xoá tên công ty/người liên hệ khỏi bản nháp.
       ...buyerContactConsentSpec({
         company: clip(input.company, 200), contact_name: orNull(input.contact_name, 120), email,
-        phone: orNull(input.phone, 40), country: orNull(input.country, 80), website: null, business_type: null,
+        phone: orNull(input.phone, 40), country: orNull(input.country, 80), website: orNull(input.website ?? "", 200), business_type: null,
       }, now, "staff_entry", "open"),
       staff_intake: intake,
     },

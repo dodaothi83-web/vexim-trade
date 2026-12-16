@@ -22,8 +22,10 @@ const shipping = load("lib/rfq/shipping.ts", {});
 const board = load("lib/rfq/board.ts", { "@/lib/rfq/channel": channel, "@/lib/buyer/request-summary": summary });
 const rfqLib = { generateAccessToken: () => "tok", rfqDayKey: () => "20261215", generateRfqCode: (n, d) => `RFQ-${d}-${String(n).padStart(5, "0")}` };
 const intake = load("lib/rfq/staff-intake.ts", {});
+const boardDisplay = load("lib/rfq/board-display.ts", {});
 const staff = load("lib/rfq/staff-create.ts", {
   "@/lib/rfq/staff-intake": intake, "@/lib/rfq": rfqLib, "@/lib/buyer/request-summary": summary, "@/lib/rfq/shipping": shipping, "@/lib/rfq/buyer-contact": contact,
+  "@/lib/rfq/board-display": boardDisplay,
 });
 
 function fakeStore(existingBuyer = null) {
