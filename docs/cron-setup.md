@@ -101,9 +101,9 @@ Response có `updated`, `unchanged` và chi tiết `results[].code`. `unchanged`
 - **URL**: `https://www.veximtrade.com/api/cron/chat-notify`
 - **Method**: `GET`, **Schedule**: `*/5 * * * *` (mỗi 5 phút)
 - **Headers**: `Authorization: Bearer <CRON_SECRET>` (dùng chung mã đã cài)
-- Job này làm bốn việc độc lập: email báo tin chat, email báo báo giá và tin nhắn RFQ
-  (`rfq_portal_alerts`), email mạch Vexim của RFQ tìm nguồn (`rfq_mediated_alerts`), và
-  thử lại việc chuyển RFQ trực tiếp vào cổng nhà cung cấp.
+- Job này làm các việc độc lập: email báo tin chat, nhắc chat chưa trả lời, email báo báo
+  giá và tin nhắn RFQ (`rfq_portal_alerts`), dọn tệp chat, và thử lại việc chuyển RFQ trực
+  tiếp vào cổng nhà cung cấp.
 - **Nếu không tạo job này:** chỉ email chat còn được gửi nhờ bộ quét dự phòng khi có người
   mở chat. Email báo tin nhắn RFQ sẽ không đi, và RFQ trực tiếp bị lỗi lúc chuyển sẽ
   không bao giờ tới nhà cung cấp.

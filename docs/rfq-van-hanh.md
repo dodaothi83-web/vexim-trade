@@ -33,9 +33,9 @@ Báo giá, câu trả lời và quyết định được lưu trên cổng; thư
   NCC chọn không hợp lệ hoặc chưa có cổng **published + approved + active** → báo lỗi,
   không âm thầm đổi thành tìm nguồn.
 - Hai ô đồng ý độc lập: xử lý yêu cầu và chuyển thông tin **đúng phạm vi đang chọn**.
-  Direct lưu bản chụp liên hệ + `rfq_contact_v2` cho NCC buyer đã chọn. Sourcing lưu bản
-  chụp + `rfq_mediated_v1` để Vexim điều phối; NCC chỉ nhận thông tin yêu cầu, **không** nhận
-  email/điện thoại/website buyer. Chỉ dùng bản chụp consent trong `rfqs.specs`, không dùng
+  Direct lưu bản chụp liên hệ + `rfq_contact_v2` cho NCC buyer đã chọn. RFQ chung lưu bản
+  chụp + `rfq_open_v1`; NCC nhận chỗ chỉ thấy bài đăng ẩn danh, **không** thấy
+  email/điện thoại/website buyer cho tới khi chính người mua chia sẻ hoặc chọn báo giá. Chỉ dùng bản chụp consent trong `rfqs.specs`, không dùng
   `buyers.hide_buyer_from_supplier`, `introductions` hoặc hồ sơ CRM để suy ra quyền.
   Trường hợp lịch sử `confirmed_by_buyer` phải liệt kê rõ ID NCC được người mua xác nhận.
 - Giá mục tiêu mặc định riêng tư (`specs.share_target_price=false`); chỉ hiện cho NCC khi
@@ -111,7 +111,7 @@ riêng. Nếu NCC báo giá bằng email: yêu cầu họ đăng nhập cổng v
 thay họ. Nếu buyer trả lời thư thông báo: hướng dẫn mở tài khoản/mạch liên quan.
 
 Cron `GET /api/cron/chat-notify` (mỗi 5 phút, `Authorization: Bearer $CRON_SECRET`)
-chạy độc lập thông báo chat, `rfq_portal_alerts`, `rfq_mediated_alerts` và
+chạy độc lập thông báo chat, `rfq_portal_alerts` và
 `retryPendingDirectRfqs`. Outbox gộp tin cùng mạch/người nhận, claim bằng CAS; gửi lỗi
 thử lại theo backoff 10/20/... phút (tối đa 24 giờ); claim treo >20 phút được lấy lại.
 Worker chết sau khi nhà cung cấp mail nhận nhưng trước khi ghi `sent` **có thể tạo một
@@ -164,9 +164,9 @@ lỗi được thử lại trong 14 ngày. Cron chạy theo ngày thì các mố
    gửi mail hoặc chuyển vào sourcing. **Giá đã lưu nhưng buyer chưa thấy:** kiểm
    match `quoted`, `updated_at`, RPC publish, `rfq_quote_versions` rồi để cron retry
    đúng bản direct mới. Staff không công bố thay cho direct.
-5. **Không thấy mạch/giá sourcing:** kiểm migration, match có `sent_to_supplier_at`,
-   consent, bảng `rfq_mediated_threads`/`rfq_mediated_messages` và các phiên bản đã
-   công bố. **Email không tới:** kiểm `rfq_portal_alerts` hoặc `rfq_mediated_alerts`
+5. **Không thấy báo giá RFQ chung:** kiểm bài đăng `rfq_board_posts` đã `published`, match
+   có `slot_claimed_at`, consent `rfq_open_v1` và `rfq_quote_versions`. **Email không tới:**
+   kiểm `rfq_portal_alerts`
    (`status`, `attempts`, `last_error`, `not_before`), account người nhận và log cron.
    Không công bố lại chỉ để thử gửi thư; nội dung vẫn nằm trong tài khoản.
 
