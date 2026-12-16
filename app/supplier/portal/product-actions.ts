@@ -41,6 +41,7 @@ import { prepareAplusForSave } from "@/lib/products/aplus-server";
 import { APLUS_MAX_MODULES, type AplusProblem } from "@/lib/products/aplus";
 import type { AplusMessages } from "@/lib/i18n/portal/aplus";
 import { revalidateHomePage } from "@/lib/public/revalidate-home";
+import { revalidateRfqForm } from "@/lib/public/revalidate-rfq";
 import { revalidateProductEdit } from "@/lib/public/revalidate-public";
 
 type Result = { ok: boolean; message: string; id?: string; warning?: boolean };
@@ -437,7 +438,7 @@ export async function addSupplierGradeOptionAction(input: { categorySlug?: unkno
     revalidatePath("/supplier/portal/products", "layout");
     revalidatePath("/supplier/portal/products/new");
     revalidatePath("/crm/settings/quantity-pricing");
-    revalidatePath("/rfq");
+    revalidateRfqForm();
     return { ok: true, message: fill(a.gradeAdded, { grade }), grades };
   } catch (error) {
     console.error("[supplier-product] grade option", error);

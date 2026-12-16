@@ -60,7 +60,8 @@ assert.equal(productRoute.publicProductUrlFor(`/products/dried-fruits/${PID}`), 
 
 const categoryRoute = load("lib/public/category-route.ts");
 const boardRoute = load("lib/public/board-route.ts");
-const homeRoute = load("lib/public/home-route.ts", { mocks: { "@/lib/public/product-route": productRoute, "@/lib/public/category-route": categoryRoute, "@/lib/public/board-route": boardRoute } });
+const rfqRoute = load("lib/public/rfq-route.ts");
+const homeRoute = load("lib/public/home-route.ts", { mocks: { "@/lib/public/product-route": productRoute, "@/lib/public/category-route": categoryRoute, "@/lib/public/board-route": boardRoute, "@/lib/public/rfq-route": rfqRoute } });
 assert.equal(homeRoute.toPublicPathname(`/staff-product-view/dried-fruits/${PID}`), `/products/dried-fruits/${PID}`,
   "Client components see the public product URL in the staff render too");
 assert.equal(homeRoute.toPublicPathname("/homepage/en"), "/");
@@ -84,6 +85,7 @@ const { middleware } = load("middleware.ts", {
     "@/lib/public/product-route": productRoute,
     "@/lib/public/category-route": categoryRoute,
     "@/lib/public/board-route": boardRoute,
+    "@/lib/public/rfq-route": rfqRoute,
   },
 });
 function request(url, { method = "GET", cookie } = {}) {

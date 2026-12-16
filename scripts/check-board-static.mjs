@@ -34,6 +34,7 @@ function load(file, { env = {}, mocks = {} } = {}) {
 
 // ---- Đường dẫn -------------------------------------------------------------------------------
 const boardRoute = load("lib/public/board-route.ts");
+const rfqRoute = load("lib/public/rfq-route.ts");
 const params = (q) => new URLSearchParams(q);
 assert.equal(boardRoute.boardRenderTarget("/buying-requests", params("")), "/buying-requests/render/en");
 assert.equal(boardRoute.boardRenderTarget("/buying-requests/", params("")), "/buying-requests/render/en");
@@ -52,7 +53,7 @@ assert.equal(boardRoute.publicBoardPathFor("/buying-requests/render/vi"), "/buyi
 const productRoute = load("lib/public/product-route.ts");
 const categoryRoute = load("lib/public/category-route.ts");
 const homeRoute = load("lib/public/home-route.ts", { mocks: {
-  "@/lib/public/product-route": productRoute, "@/lib/public/category-route": categoryRoute, "@/lib/public/board-route": boardRoute,
+  "@/lib/public/product-route": productRoute, "@/lib/public/category-route": categoryRoute, "@/lib/public/board-route": boardRoute, "@/lib/public/rfq-route": rfqRoute,
 } });
 assert.equal(homeRoute.toPublicPathname("/buying-requests/render/vi"), "/buying-requests", "Client components see the public path");
 const NextResponse = {
@@ -70,6 +71,7 @@ const { middleware } = load("middleware.ts", {
     "@/lib/public/product-route": productRoute,
     "@/lib/public/category-route": categoryRoute,
     "@/lib/public/board-route": boardRoute,
+    "@/lib/public/rfq-route": rfqRoute,
   },
 });
 function request(url, { method = "GET", cookie } = {}) {

@@ -6,6 +6,7 @@ import { getSupabaseClient, supabaseStore } from "@/lib/db/supabase";
 import { matchStandardGrade, standardGradesForCategory, supplierGradeOptions } from "@/lib/products/grade-pricing";
 import { parseGradeBounds, parseQuantityPriceSettings } from "@/lib/products/quantity-price-settings";
 import { revalidatePublicCatalog } from "@/lib/public/revalidate-public";
+import { revalidateRfqForm } from "@/lib/public/revalidate-rfq";
 
 export type PricingSettingsResult = { ok: boolean; message: string };
 
@@ -104,7 +105,7 @@ export async function removeSupplierGradeOption(_previous: PricingSettingsResult
     revalidatePublicCatalog();
     revalidatePath("/crm/settings/quantity-pricing");
     revalidatePath("/supplier/portal/products", "layout");
-    revalidatePath("/rfq");
+    revalidateRfqForm();
     return { ok: true, message: `Đã gỡ ${grade}. Sản phẩm đang dùng mã này vẫn giữ nguyên grade.` };
   } catch (error) {
     console.error("[quantity-pricing] supplier grade removal", error);

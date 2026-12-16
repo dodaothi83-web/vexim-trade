@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, Loader2, MailCheck, Paperclip, Pencil, X } from "lucide-react";
 
@@ -11,7 +11,7 @@ import { useBuyerEnquiryAuth } from "@/components/buyer-enquiry-auth";
 import { GoogleGIcon } from "@/components/google-g-icon";
 import { requestBuyerSignInAction, verifyBuyerCodeAction } from "@/app/(public)/buyer/sign-in/actions";
 import { buyerAuthMessages, type BuyerAuthErrorKey } from "@/lib/i18n/buyer-auth";
-import { usePublicSessionActions } from "@/lib/buyer/public-session-context";
+import { usePublicSession, usePublicSessionActions } from "@/lib/buyer/public-session-context";
 import { RFQ_FIELD_LIMITS as LIMITS } from "@/lib/rfq/input-limits";
 import { relevantGradeTags } from "@/lib/rfq/grade-tags";
 import { cx } from "@/components/ui";
@@ -130,11 +130,12 @@ export function RfqForm({
 }: Props) {
   const directForm = initialSupplierIds.length > 0 || !!contextProduct;
   const router = useRouter();
-  const params = useSearchParams();
   const { email: sessionEmail } = useBuyerEnquiryAuth();
   const { setSignedIn } = usePublicSessionActions();
-  // Email đã xác minh: server truyền khi trang render có phiên, hoặc hộp đăng nhập vừa báo về.
-  const verifiedEmail = buyerEmail || sessionEmail || "";
+  // Bản dựng sẵn (lib/public/rfq-route.ts) không đọc phiên ở máy chủ: lấy thêm phiên phía trình duyệt.
+  const { buyerEmail: clientSessionEmail } = usePublicSession();
+  // Email đã xác minh: server truyền khi trang render có phiên, phiên phía trình duyệt, hoặc hộp đăng nhập vừa báo về.
+  const verifiedEmail = buyerEmail || sessionEmail || clientSessionEmail || "";
   const [busy, startSubmit] = useTransition();
   const [step, setStep] = useState<Step>(initialStep);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -384,6 +385,7 @@ export function RfqForm({
   function send(email: string) {
     setServerMsg(null);
     setRestoredMsg(false);
+    const utm = new URLSearchParams(window.location.search);
     startSubmit(async () => {
       const res = await submitRfqAction({
         product_text: data.product_text,
@@ -426,9 +428,10 @@ export function RfqForm({
         buyer_volume_note: !directForm && data.board_opt_in ? data.buyer_volume_note.trim() || null : null,
         source_page: "/rfq",
         referrer: typeof document !== "undefined" ? document.referrer : null,
-        utm_source: params.get("utm_source"),
-        utm_medium: params.get("utm_medium"),
-        utm_campaign: params.get("utm_campaign"),
+        // Đọc từ URL trên trình duyệt: bản dựng sẵn không có searchParams (useSearchParams buộc render phía client).
+        utm_source: utm.get("utm_source"),
+        utm_medium: utm.get("utm_medium"),
+        utm_campaign: utm.get("utm_campaign"),
         honeypot: data.websiteHp,
         challenge_token: challengeToken,
       }).catch(() => null);
