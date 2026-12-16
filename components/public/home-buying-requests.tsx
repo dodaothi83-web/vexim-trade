@@ -4,6 +4,8 @@ import { ArrowRight, Clock, Users } from "lucide-react";
 import { getStore } from "@/lib/db";
 import { listOpenBoardPosts, type BoardFeedPost } from "@/lib/rfq/board-feed";
 import { boardDaysLeft, countryVi } from "@/lib/rfq/board";
+import { countryShortEn } from "@/lib/public/country";
+import { CountryFlag } from "@/components/public/country-flag";
 
 /** Ít hơn số bài này thì ẩn cả khu: vài bài lẻ làm sàn trông vắng. */
 export const HOME_BOARD_MIN_POSTS = 3;
@@ -82,14 +84,14 @@ export async function HomeBuyingRequests({ lang, categoryName }: { lang: Lang; c
         {/* Điện thoại: thanh trượt ngang, mỗi thẻ ~85% bề rộng để thẻ sau ló ra; từ sm trở lên là lưới. */}
         <ul className="-mx-5 mt-6 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4 [&::-webkit-scrollbar]:hidden">
           {shown.map((post) => {
-            const country = post.destination_country ? (vi ? countryVi(post.destination_country) : post.destination_country) : null;
+            const country = post.destination_country ? (vi ? countryVi(post.destination_country) : countryShortEn(post.destination_country)) : null;
             const category = post.category_slug ? categoryName(post.category_slug) : null;
             const posted = post.published_at ? Math.floor((now - Date.parse(post.published_at)) / 86_400_000) : 0;
             return (
               <li key={post.id} className="w-[85%] shrink-0 snap-start sm:w-auto">
                 <Link href={vi ? "/buying-requests?lang=vi" : "/buying-requests"}
                   className="flex h-full flex-col rounded-xl border border-ink-200 bg-white p-4 shadow-sm transition hover:border-brand-300">
-                  <span className="text-[12px] text-ink-500">{country ? t.buyerIn(country) : t.buyer} · {t.posted(posted)}</span>
+                  <span className="flex items-start gap-1.5 text-[12px] leading-[18px] text-ink-500"><CountryFlag country={post.destination_country} className="mt-[3px]" /><span>{country ? t.buyerIn(country) : t.buyer} · {t.posted(posted)}</span></span>
                   <span className="mt-1.5 line-clamp-2 text-[15px] font-semibold leading-6 text-ink-900">{category || post.title}</span>
                   {post.quantity_label && <span className="mt-0.5 text-[13px] text-ink-700">{post.quantity_label}</span>}
                   <span className="mt-auto flex flex-wrap gap-x-3 gap-y-1 border-t border-ink-100 pt-3 text-[12px] text-ink-600">

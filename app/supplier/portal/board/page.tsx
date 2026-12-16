@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { CountryFlag } from "@/components/public/country-flag";
+import { countryShortEn } from "@/lib/public/country";
 import { redirect } from "next/navigation";
 import { CheckCircle2, Clock, MessageCircleQuestion, Search, Users } from "lucide-react";
 
@@ -185,7 +187,7 @@ function PostCard({ post, copy, locale, categoryName, sent, slot, quotaReached, 
   slot: RfqMatch | null; quotaReached: boolean; open: string | null; products: Array<{ id: string; name: string }>;
 }) {
   const month = /^(\d{4})-(\d{2})$/.exec(post.shipment_month ?? "");
-  const market = post.destination_country ? (locale === "vi" ? countryVi(post.destination_country) : post.destination_country) : null;
+  const market = post.destination_country ? (locale === "vi" ? countryVi(post.destination_country) : countryShortEn(post.destination_country)) : null;
   const specs: Array<[string, string | null]> = [
     [copy.specs.quantity, post.quantity_label],
     [copy.specs.terms, post.incoterm],
@@ -201,6 +203,7 @@ function PostCard({ post, copy, locale, categoryName, sent, slot, quotaReached, 
 
   return <article id={`post-${post.id}`} className="scroll-mt-20 rounded-xl border border-ink-200 bg-white p-4 shadow-sm">
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-500">
+      <CountryFlag country={post.destination_country} />
       <span className="font-semibold text-ink-800">{post.buyer_label}</span>
       <span aria-hidden>·</span><span>{postedLabel(post.published_at, copy)}</span>
       <span aria-hidden>·</span><span className="inline-flex items-center gap-1 text-emerald-700"><CheckCircle2 aria-hidden className="h-3.5 w-3.5" />{copy.verifiedEmail}</span>

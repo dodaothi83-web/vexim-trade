@@ -6,6 +6,8 @@ import { Breadcrumbs } from "@/components/ui";
 import { getStore } from "@/lib/db";
 import { listOpenBoardPosts, type BoardFeedPost } from "@/lib/rfq/board-feed";
 import { boardDaysLeft, countryVi } from "@/lib/rfq/board";
+import { countryShortEn } from "@/lib/public/country";
+import { CountryFlag } from "@/components/public/country-flag";
 import type { Category } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -158,7 +160,7 @@ export default async function BuyingRequestsPage({ searchParams }: { searchParam
 
 function PublicPostCard({ post, lang, categoryName }: { post: BoardFeedPost; lang: Lang; categoryName: string | null }) {
   const t = COPY[lang];
-  const country = post.destination_country ? (lang === "vi" ? countryVi(post.destination_country) : post.destination_country) : null;
+  const country = post.destination_country ? (lang === "vi" ? countryVi(post.destination_country) : countryShortEn(post.destination_country)) : null;
   const month = /^(\d{4})-(\d{2})$/.exec(post.shipment_month ?? "");
   const posted = post.published_at ? Math.floor((Date.now() - Date.parse(post.published_at)) / 86_400_000) : 0;
   const facts: Array<[string, string | null]> = [
@@ -172,6 +174,7 @@ function PublicPostCard({ post, lang, categoryName }: { post: BoardFeedPost; lan
   return (
     <article className="flex h-full flex-col rounded-xl border border-ink-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-500">
+        <CountryFlag country={post.destination_country} />
         <span className="font-semibold text-ink-800">{lang === "vi" ? post.buyer_label : country ? t.buyerIn(country) : t.buyer}</span>
         <span aria-hidden>·</span><span>{t.posted(posted)}</span>
       </div>

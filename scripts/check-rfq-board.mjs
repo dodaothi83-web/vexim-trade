@@ -189,3 +189,26 @@ console.log("✅ RFQ board: chỉ RFQ chung có đồng ý, bản nháp ẩn dan
   const actions = read("app/crm/rfqs/[id]/board-actions.ts");
   assert.equal((actions.match(/revalidateHomeShell\(\)/g) ?? []).length, 2, "Đăng và đóng bài làm mới trang chủ");
 }
+
+// Cờ quốc gia: SVG tự lưu (không emoji, không tải ngoài), tên tiếng Anh ngắn, không đoán cờ
+{
+  const src = ts.transpileModule(read("lib/public/country.ts"), { compilerOptions: { module: ts.ModuleKind.ESNext } }).outputText;
+  const country = await import(`data:text/javascript,${encodeURIComponent(src)}`);
+  assert.equal(country.countryCode("United Arab Emirates"), "AE");
+  assert.equal(country.countryCode(" germany "), "DE");
+  assert.equal(country.countryCode("EU"), null, "Khu vực không có cờ");
+  assert.equal(country.countryCode("Middle East"), null);
+  assert.equal(country.countryShortEn("United Arab Emirates"), "UAE");
+  assert.equal(country.countryShortEn("United States"), "USA");
+  assert.equal(country.countryShortEn("Germany"), "Germany");
+  assert.equal(country.countryShortEn("Atlantis"), "Atlantis");
+  const flags = read("lib/public/flag-svgs.ts");
+  for (const code of new Set([...src.slice(0, src.indexOf("SHORT_EN")).matchAll(/: "([A-Z]{2})"/g)].map((m) => m[1])))
+    assert.ok(flags.includes(`  ${code}: '<svg`), `Có cờ cho ${code}`);
+  assert.doesNotMatch(flags, /https?:\/\/(?!www\.w3\.org)/, "Cờ không tải tài nguyên ngoài");
+  const flagComponent = read("components/public/country-flag.tsx");
+  assert.match(flagComponent, /aria-hidden="true"/, "Cờ chỉ để trang trí");
+  assert.doesNotMatch(flagComponent, /use client/, "Bảng cờ không vào gói trình duyệt");
+  for (const file of ["components/public/home-buying-requests.tsx", "app/(public)/buying-requests/page.tsx", "app/supplier/portal/board/page.tsx"])
+    assert.match(read(file), /<CountryFlag country=\{post\.destination_country\}/, `${file} có cờ`);
+}
