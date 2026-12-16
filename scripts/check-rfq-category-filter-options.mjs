@@ -64,6 +64,7 @@ vm.runInNewContext(
   { exports: siteExports, process, require: (key) => { throw Error(`Unexpected import in lib/site.ts: ${key}`); } },
 );
 mocks['@/lib/site'] = siteExports;
+mocks['@/lib/public/rfq-render-mode'] = { isPrebuiltRfqRender: () => false };
 const exports = {};
 const js = ts.transpileModule(readFileSync(new URL('../app/(public)/rfq/page.tsx', import.meta.url), 'utf8'), {
   compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },

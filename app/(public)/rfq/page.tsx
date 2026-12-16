@@ -15,6 +15,7 @@ import type { Category } from "@/lib/types";
 import { listCachedPublicSuppliers, listSupplierRfqProductChoices } from "@/lib/public/product-catalog";
 import { publicMediaUrlAt } from "@/lib/media/public-url";
 import { pageTitle } from "@/lib/site";
+import { isPrebuiltRfqRender } from "@/lib/public/rfq-render-mode";
 
 export const metadata = {
   title: pageTitle("Post a buying request (RFQ)"),
@@ -22,7 +23,9 @@ export const metadata = {
   robots: { index: false, follow: true },
 };
 
-export const dynamic = "force-dynamic";
+// Không còn "force-dynamic": lượt vào không có tham số nội dung được middleware viết lại sang bản
+// dựng sẵn app/(public)/rfq/render (lib/public/rfq-route.ts). Trang này vẫn render động khi có
+// tham số sản phẩm/nhà cung cấp vì đọc searchParams và phiên người mua.
 
 export default async function RfqPage({
   searchParams,
@@ -40,7 +43,8 @@ export default async function RfqPage({
   const sp = await searchParams;
   // Form hiện ngay cho cả khách chưa đăng nhập; email được xác minh lúc bấm gửi (hộp đăng nhập
   // sẵn có), và submitRfq vẫn từ chối mọi yêu cầu không có phiên người mua.
-  const session = await getBuyerSession();
+  // Bản dựng sẵn không đọc phiên: form lấy email đã đăng nhập từ phiên phía trình duyệt.
+  const session = isPrebuiltRfqRender() ? null : await getBuyerSession();
   const store = getStore();
   const categories = await store.listCategories({ publishedOnly: true }).catch(() => []);
   const supplierIds = (sp?.suppliers ?? "")

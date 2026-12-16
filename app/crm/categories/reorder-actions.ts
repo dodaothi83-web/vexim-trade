@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { guard, getSession } from "@/lib/auth/session";
 import { getStore } from "@/lib/db";
 import { revalidateHomePage } from "@/lib/public/revalidate-home";
+import { revalidateRfqForm } from "@/lib/public/revalidate-rfq";
 
 /**
  * Kéo–thả sắp xếp danh mục ở màn hình danh sách.
@@ -40,6 +41,8 @@ export async function reorderCategoriesAction(updates: Array<{ id: string; sort_
     }
     revalidatePath("/crm/categories");
     revalidateHomePage();
+    // Form /rfq liệt kê ngành hàng đã công bố theo thứ tự.
+    revalidateRfqForm();
     return { ok: true, message: "Đã lưu thứ tự danh mục." };
   } catch (error) {
     console.error("[category-reorder] failed", error);

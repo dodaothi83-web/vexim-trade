@@ -31,6 +31,9 @@
  *  - Bảng /buying-requests (không ?cat=): viết lại sang bản dựng sẵn /buying-requests/render/<lang>.
  *    Xem lib/public/board-route.ts.
  *
+ *  - Form /rfq không có tham số nội dung: viết lại sang bản dựng sẵn /rfq/render (không đọc phiên;
+ *    email lấy phía trình duyệt). Xem lib/public/rfq-route.ts.
+ *
  * Không can thiệp vào API hay static assets.
  */
 import { NextResponse } from "next/server";
@@ -41,6 +44,7 @@ import { homeRenderPath, publicHomeUrlFor } from "@/lib/public/home-route";
 import { publicProductUrlFor, staffProductViewPath } from "@/lib/public/product-route";
 import { categoryRenderTarget, publicCategoryUrlFor } from "@/lib/public/category-route";
 import { boardRenderTarget, publicBoardUrlFor } from "@/lib/public/board-route";
+import { publicRfqPathFor, rfqRenderTarget } from "@/lib/public/rfq-route";
 
 // Edge runtime (mặc định của middleware.ts): chạy ở điểm CDN gần người dùng. Trước đây
 // file này đặt runtime = "nodejs" chỉ để xác minh cookie bằng node:crypto — middleware Node
@@ -148,6 +152,20 @@ export function middleware(req: NextRequest): NextResponse | Promise<NextRespons
     const target = req.nextUrl.clone();
     target.pathname = boardTarget;
     // Ngôn ngữ đã nằm trong đường dẫn; bỏ query (utm_*, gclid…) để mọi lượt xem dùng chung một bản cache.
+    target.search = "";
+    return finish(req, target);
+  }
+
+  // Route nội bộ của form /rfq dựng sẵn: không để lộ thành URL thứ hai.
+  const publicRfq = publicRfqPathFor(pathname);
+  if (publicRfq) return NextResponse.redirect(new URL(publicRfq, req.url), 308);
+
+  // Form /rfq không có tham số nội dung: mọi người nhận bản dựng sẵn. Bỏ query ở đích viết lại để dùng
+  // chung một bản cache; URL trên trình duyệt giữ nguyên nên form vẫn đọc được utm_*.
+  const rfqTarget = req.method === "GET" || req.method === "HEAD" ? rfqRenderTarget(pathname, req.nextUrl.searchParams) : null;
+  if (rfqTarget) {
+    const target = req.nextUrl.clone();
+    target.pathname = rfqTarget;
     target.search = "";
     return finish(req, target);
   }

@@ -1,4 +1,5 @@
 import { publicBoardPathFor } from "@/lib/public/board-route";
+import { publicRfqPathFor } from "@/lib/public/rfq-route";
 import { publicCategoryPathFor } from "@/lib/public/category-route";
 import { publicProductUrlFor } from "@/lib/public/product-route";
 
@@ -38,6 +39,6 @@ export function publicHomeUrlFor(pathname: string): string | null {
 export function toPublicPathname(pathname: string): string {
   if (publicHomeUrlFor(pathname) !== null) return "/";
   // Bản động của trang sản phẩm cho người có phiên (xem lib/public/product-route.ts) và bản
-  // dựng sẵn của trang danh mục (lib/public/category-route.ts) và bảng yêu cầu mua hàng (board-route.ts).
-  return publicProductUrlFor(pathname) ?? publicCategoryPathFor(pathname) ?? publicBoardPathFor(pathname) ?? pathname;
+  // dựng sẵn của trang danh mục (lib/public/category-route.ts) và bảng yêu cầu mua hàng (board-route.ts), form /rfq (rfq-route.ts).
+  return publicProductUrlFor(pathname) ?? publicCategoryPathFor(pathname) ?? publicBoardPathFor(pathname) ?? publicRfqPathFor(pathname) ?? pathname;
 }
