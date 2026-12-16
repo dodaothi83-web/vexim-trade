@@ -176,3 +176,16 @@ console.log("✅ RFQ board: chỉ RFQ chung có đồng ý, bản nháp ẩn dan
   assert.equal((actions.match(/if \(!boardAccess\(access\.supplier\)\) redirect\(BASE\)/g) ?? []).length, 2, "Gửi quan tâm, câu hỏi và lưu theo dõi đều chặn");
   assert.match(read("app/supplier/portal/page.tsx"), /!boardAccess\(supplier\) \? \[\]/, "Thẻ Tổng quan không đếm bài khi tạm ngưng");
 }
+
+// Khu "Yêu cầu mua hàng mới" trên trang chủ: cùng nguồn và cùng giới hạn trường như trang công khai
+{
+  const home = read("components/public/home-buying-requests.tsx").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+  for (const field of ["description", "target_price_label", "certifications", "clarification", "frequency", "rfq_id", "incoterm"])
+    assert.ok(!home.includes(`post.${field}`), `Trang chủ không hiện ${field}`);
+  assert.ok(!/buyer_contact|getRfq\(|rfqBuyerIdentity|staff_intake|staff_entry/.test(home), "Trang chủ không đọc RFQ hay liên hệ người mua");
+  assert.match(home, /listOpenBoardPosts\(getStore\(\)\)/, "Dùng cùng nguồn bài đang mở");
+  assert.match(home, /HOME_BOARD_MIN_POSTS = 3/, "Dưới 3 bài thì ẩn khu");
+  assert.match(read("app/(public)/home.tsx"), /<HomeBuyingRequests lang=\{lang\}/);
+  const actions = read("app/crm/rfqs/[id]/board-actions.ts");
+  assert.equal((actions.match(/revalidateHomeShell\(\)/g) ?? []).length, 2, "Đăng và đóng bài làm mới trang chủ");
+}
