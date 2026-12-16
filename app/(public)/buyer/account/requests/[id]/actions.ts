@@ -7,6 +7,7 @@ import { rejectOpenRfqQuote, selectOpenRfqQuote, shareOpenRfqContact } from "@/l
 import { openBuyerActions } from "@/lib/rfq/open-rules";
 import { requireOwnedBuyerEnquiry } from "@/lib/buyer/enquiry-access";
 import { getStore } from "@/lib/db";
+import { revalidatePublicBoard } from "@/lib/public/revalidate-board";
 import { rfqBoardOptIn } from "@/lib/rfq/board";
 import { boardDisplaySpec, parseBoardDisplay } from "@/lib/rfq/board-display";
 import { canReadMediatedDesk, markMediatedRfqRead, sendMediatedRfqMessage, type MediatedError } from "@/lib/rfq/mediated";
@@ -71,6 +72,8 @@ export async function buyerOpenRfqAction(fd: FormData): Promise<void> {
           revalidatePath("/buyer/account");
           revalidatePath(`/crm/rfqs/${rfqId}`);
           revalidatePath("/supplier/portal/rfqs");
+          // Chọn báo giá đóng bài; "Không phù hợp" mở lại suất: bảng công khai đổi theo.
+          if (op !== "share") revalidatePublicBoard();
         }
       }
     }

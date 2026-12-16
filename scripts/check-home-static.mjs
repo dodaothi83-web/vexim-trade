@@ -100,7 +100,8 @@ assert.doesNotMatch(middlewareSource, /from "@\/lib\/auth\/session-token"/, "Mid
 const AUTH_ENV = { AUTH_SECRET: "a-very-long-auth-secret-for-tests-0123456789", PUBLIC_SITE_INDEXABLE: "true", VERCEL_ENV: "production" };
 const productRoute = load("lib/public/product-route.ts");
 const categoryRoute = load("lib/public/category-route.ts");
-const homeRoute = load("lib/public/home-route.ts", { mocks: { "@/lib/public/product-route": productRoute, "@/lib/public/category-route": categoryRoute } });
+const boardRoute = load("lib/public/board-route.ts");
+const homeRoute = load("lib/public/home-route.ts", { mocks: { "@/lib/public/product-route": productRoute, "@/lib/public/category-route": categoryRoute, "@/lib/public/board-route": boardRoute } });
 const NextResponse = {
   next: () => ({ kind: "next", headers: new Headers() }),
   rewrite: (url) => ({ kind: "rewrite", url: String(url), headers: new Headers() }),
@@ -114,6 +115,7 @@ const { middleware } = load("middleware.ts", {
     "@/lib/public/home-route": homeRoute,
     "@/lib/public/product-route": productRoute,
     "@/lib/public/category-route": categoryRoute,
+    "@/lib/public/board-route": boardRoute,
   },
 });
 function request(url, { method = "GET", host = "www.veximtrade.com", cookie } = {}) {

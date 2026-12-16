@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { supplierPortalAccess } from "@/lib/supplier-portal/access";
+import { revalidatePublicBoard } from "@/lib/public/revalidate-board";
 import { boardAccess, portalApproved } from "@/lib/supplier-portal/onboarding";
 import { boardPostOpen } from "@/lib/rfq/board";
 import { notifyStaffBoardResponse } from "@/lib/rfq/board-mail";
@@ -51,6 +52,7 @@ export async function claimQuoteSlotAction(fd: FormData) {
     .catch((error) => console.error("[board] slot claimed; audit failed", error));
   revalidatePath(BASE);
   revalidatePath("/supplier/portal/rfqs");
+  revalidatePublicBoard();
   redirect(`/supplier/portal/rfqs/${encodeURIComponent(result.matchId)}?claimed=1`);
 }
 
@@ -68,6 +70,8 @@ export async function sendBoardInterestAction(fd: FormData) {
   });
   if (saved) await notifyStaffBoardResponse(store, post, supplier, saved).catch((error) => console.error("[board] interest saved; staff email failed", error));
   revalidatePath(BASE);
+  // Bài cũ (Vexim mời báo giá) hiện số lượt quan tâm trên trang công khai.
+  if (saved) revalidatePublicBoard();
   redirect(`${BASE}?notice=${saved ? "interestSent" : "interestDuplicate"}#post-${post.id}`);
 }
 
