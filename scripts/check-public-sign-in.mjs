@@ -134,8 +134,11 @@ for (const file of ['../app/blog/layout.tsx', '../app/(legal)/layout.tsx']) {
 
 const footer = fs.readFileSync(new URL('../components/platform-legal-strip.tsx', import.meta.url), 'utf8');
 assert.match(footer, /href: "\/login", label: vi \? "Đăng nhập nhà cung cấp" : "Supplier sign in"/, 'Shared footer has a bilingual supplier sign-in entry');
-const supplierPage = fs.readFileSync(new URL('../app/(public)/for-suppliers/page.tsx', import.meta.url), 'utf8');
-assert.match(supplierPage, /Already have an account\?[\s\S]{0,120}href="\/login"/, 'Existing suppliers can sign in from the supplier application section');
+const supplierPage = fs.readFileSync(new URL('../app/(public)/for-suppliers/for-suppliers-content.tsx', import.meta.url), 'utf8');
+const supplierCopy = fs.readFileSync(new URL('../lib/i18n/for-suppliers.ts', import.meta.url), 'utf8');
+assert.match(supplierPage, /\{t\.haveAccount\}[\s\S]{0,120}href="\/login"/, 'Existing suppliers can sign in from the supplier application section');
+assert.match(supplierCopy, /haveAccount: "Already have an account\?"/);
+assert.match(supplierCopy, /haveAccount: "Đã có tài khoản\?"/);
 
 // The supplier login page still preserves its role-aware redirects.
 let session = null;
