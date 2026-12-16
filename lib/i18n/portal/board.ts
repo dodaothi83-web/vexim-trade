@@ -50,6 +50,8 @@ const en = {
   interestSent: "Interest sent",
   slots: {
     left: "{left} of {total} quote slots left",
+    few: "Only {left} quote slots left",
+    fewOne: "Only 1 quote slot left",
     full: "All {total} quote slots taken",
     claim: "Claim a quote slot",
     open: "Open your quote",
@@ -172,6 +174,8 @@ const vi: BoardMessages = {
   interestSent: "Đã gửi quan tâm",
   slots: {
     left: "Còn {left}/{total} chỗ báo giá",
+    few: "Chỉ còn {left} chỗ báo giá",
+    fewOne: "Chỉ còn 1 chỗ báo giá",
     full: "Đã đủ {total} chỗ báo giá",
     claim: "Nhận chỗ báo giá",
     open: "Mở báo giá của bạn",

@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { CountryFlag } from "@/components/public/country-flag";
+import { SlotStatus } from "@/components/public/slot-status";
+import { countryShortEn } from "@/lib/public/country";
 import { redirect } from "next/navigation";
 import { CheckCircle2, Clock, MessageCircleQuestion, Search, Users } from "lucide-react";
 
@@ -185,7 +188,7 @@ function PostCard({ post, copy, locale, categoryName, sent, slot, quotaReached, 
   slot: RfqMatch | null; quotaReached: boolean; open: string | null; products: Array<{ id: string; name: string }>;
 }) {
   const month = /^(\d{4})-(\d{2})$/.exec(post.shipment_month ?? "");
-  const market = post.destination_country ? (locale === "vi" ? countryVi(post.destination_country) : post.destination_country) : null;
+  const market = post.destination_country ? (locale === "vi" ? countryVi(post.destination_country) : countryShortEn(post.destination_country)) : null;
   const specs: Array<[string, string | null]> = [
     [copy.specs.quantity, post.quantity_label],
     [copy.specs.terms, post.incoterm],
@@ -201,6 +204,7 @@ function PostCard({ post, copy, locale, categoryName, sent, slot, quotaReached, 
 
   return <article id={`post-${post.id}`} className="scroll-mt-20 rounded-xl border border-ink-200 bg-white p-4 shadow-sm">
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-500">
+      <CountryFlag country={post.destination_country} />
       <span className="font-semibold text-ink-800">{post.buyer_label}</span>
       <span aria-hidden>·</span><span>{postedLabel(post.published_at, copy)}</span>
       <span aria-hidden>·</span><span className="inline-flex items-center gap-1 text-emerald-700"><CheckCircle2 aria-hidden className="h-3.5 w-3.5" />{copy.verifiedEmail}</span>
@@ -218,9 +222,14 @@ function PostCard({ post, copy, locale, categoryName, sent, slot, quotaReached, 
       <b className="font-semibold text-brand-800">{copy.clarified}</b> {post.clarification}
     </p>}
     <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-ink-100 pt-3">
-      <span className={`inline-flex items-center gap-1 text-[12px] ${post.slots && post.slots.left <= 2 ? "font-semibold text-amber-800" : "text-ink-600"}`}><Users aria-hidden className="h-3.5 w-3.5" />
-        {post.slots ? fill(post.slots.left === 0 ? copy.slots.full : copy.slots.left, { left: post.slots.left, total: post.slots.total }) : interestCount}</span>
-      <span className="inline-flex items-center gap-1 text-[12px] text-ink-600"><Clock aria-hidden className="h-3.5 w-3.5" />{days <= 1 ? copy.lastDay : fill(copy.daysLeft, { count: days })}</span>
+      <span className="flex flex-wrap items-start gap-x-3 gap-y-1">
+      {post.slots ? <SlotStatus left={post.slots.left} total={post.slots.total} meter labels={{
+          open: fill(copy.slots.left, { left: post.slots.left, total: post.slots.total }),
+          few: post.slots.left === 1 ? copy.slots.fewOne : fill(copy.slots.few, { left: post.slots.left }),
+          full: fill(copy.slots.full, { total: post.slots.total }),
+        }} />
+        : <span className="inline-flex items-center gap-1 text-[12px] text-ink-600"><Users aria-hidden className="h-3.5 w-3.5" />{interestCount}</span>}
+      <span className="inline-flex items-center gap-1 text-[12px] text-ink-600"><Clock aria-hidden className="h-3.5 w-3.5" />{days <= 1 ? copy.lastDay : fill(copy.daysLeft, { count: days })}</span></span>
       <div className="ml-auto flex gap-2">
         <Link href={`${base}?form=ask:${post.id}#post-${post.id}`} className="inline-flex items-center gap-1 rounded-lg border border-ink-200 px-3 py-2 text-[13px] font-semibold text-ink-800 hover:border-brand-300">
           <MessageCircleQuestion aria-hidden className="h-4 w-4" />{copy.ask}

@@ -20,6 +20,7 @@ import { buildPopularSearches } from "@/lib/public/popular-searches";
 import { getCategoryTitle } from "@/lib/public/category-names";
 import { HOME_HERO_LINE } from "@/lib/public/meta-copy";
 import { PlatformLegalStrip } from "@/components/platform-legal-strip";
+import { HomeBuyingRequests } from "@/components/public/home-buying-requests";
 import type { Category } from "@/lib/types";
 
 type HomeLocale = "en" | "vi";
@@ -243,6 +244,14 @@ export default async function HomeContent({
 
       {/* Sản phẩm luôn đứng trên danh mục khi có dữ liệu. */}
       {productFeedSection}
+
+      {/* Yêu cầu mua hàng mới: dải nhỏ dưới khu sản phẩm, tự ẩn khi có dưới 3 bài đang mở. */}
+      <Suspense fallback={null}>
+        <HomeBuyingRequests lang={lang} categoryName={(slug) => {
+          const category = allCategories.find((c) => c.slug === slug);
+          return category ? getCategoryTitle(category, lang) : null;
+        }} />
+      </Suspense>
 
       {/* =====================================================================
           SECTION 2: DANH MỤC SẢN PHẨM (4 CARD / HÀNG + TỐI ĐA 3 DÒNG NHÓM CON + XEM THÊM)

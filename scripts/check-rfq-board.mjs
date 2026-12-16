@@ -176,3 +176,53 @@ console.log("✅ RFQ board: chỉ RFQ chung có đồng ý, bản nháp ẩn dan
   assert.equal((actions.match(/if \(!boardAccess\(access\.supplier\)\) redirect\(BASE\)/g) ?? []).length, 2, "Gửi quan tâm, câu hỏi và lưu theo dõi đều chặn");
   assert.match(read("app/supplier/portal/page.tsx"), /!boardAccess\(supplier\) \? \[\]/, "Thẻ Tổng quan không đếm bài khi tạm ngưng");
 }
+
+// Khu "Yêu cầu mua hàng mới" trên trang chủ: cùng nguồn và cùng giới hạn trường như trang công khai
+{
+  const home = read("components/public/home-buying-requests.tsx").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+  for (const field of ["description", "target_price_label", "certifications", "clarification", "frequency", "rfq_id", "incoterm"])
+    assert.ok(!home.includes(`post.${field}`), `Trang chủ không hiện ${field}`);
+  assert.ok(!/buyer_contact|getRfq\(|rfqBuyerIdentity|staff_intake|staff_entry/.test(home), "Trang chủ không đọc RFQ hay liên hệ người mua");
+  assert.match(home, /listOpenBoardPosts\(getStore\(\)\)/, "Dùng cùng nguồn bài đang mở");
+  assert.match(home, /HOME_BOARD_MIN_POSTS = 3/, "Dưới 3 bài thì ẩn khu");
+  assert.match(read("app/(public)/home.tsx"), /<HomeBuyingRequests lang=\{lang\}/);
+  const actions = read("app/crm/rfqs/[id]/board-actions.ts");
+  assert.equal((actions.match(/revalidateHomeShell\(\)/g) ?? []).length, 2, "Đăng và đóng bài làm mới trang chủ");
+}
+
+// Cờ quốc gia: SVG tự lưu (không emoji, không tải ngoài), tên tiếng Anh ngắn, không đoán cờ
+{
+  const src = ts.transpileModule(read("lib/public/country.ts"), { compilerOptions: { module: ts.ModuleKind.ESNext } }).outputText;
+  const country = await import(`data:text/javascript,${encodeURIComponent(src)}`);
+  assert.equal(country.countryCode("United Arab Emirates"), "AE");
+  assert.equal(country.countryCode(" germany "), "DE");
+  assert.equal(country.countryCode("EU"), null, "Khu vực không có cờ");
+  assert.equal(country.countryCode("Middle East"), null);
+  assert.equal(country.countryShortEn("United Arab Emirates"), "UAE");
+  assert.equal(country.countryShortEn("United States"), "USA");
+  assert.equal(country.countryShortEn("Germany"), "Germany");
+  assert.equal(country.countryShortEn("Atlantis"), "Atlantis");
+  const flags = read("lib/public/flag-svgs.ts");
+  for (const code of new Set([...src.slice(0, src.indexOf("SHORT_EN")).matchAll(/: "([A-Z]{2})"/g)].map((m) => m[1])))
+    assert.ok(flags.includes(`  ${code}: '<svg`), `Có cờ cho ${code}`);
+  assert.doesNotMatch(flags, /https?:\/\/(?!www\.w3\.org)/, "Cờ không tải tài nguyên ngoài");
+  const flagComponent = read("components/public/country-flag.tsx");
+  assert.match(flagComponent, /aria-hidden="true"/, "Cờ chỉ để trang trí");
+  assert.doesNotMatch(flagComponent, /use client/, "Bảng cờ không vào gói trình duyệt");
+  for (const file of ["components/public/home-buying-requests.tsx", "app/(public)/buying-requests/page.tsx", "app/supplier/portal/board/page.tsx"])
+    assert.match(read(file), /<CountryFlag country=\{post\.destination_country\}/, `${file} có cờ`);
+}
+
+// Số chỗ báo giá đổi màu theo mức: còn nhiều (navy), 1 đến 2 chỗ (đỏ), hết (xám); chữ đổi theo
+{
+  const src = ts.transpileModule(read("lib/rfq/slot-level.ts"), { compilerOptions: { module: ts.ModuleKind.ESNext } }).outputText;
+  const { slotLevel } = await import(`data:text/javascript,${encodeURIComponent(src)}`);
+  assert.deepEqual([8, 3, 2, 1, 0, -1].map(slotLevel), ["open", "open", "few", "few", "full", "full"]);
+  const status = read("components/public/slot-status.tsx");
+  assert.match(status, /few: "font-semibold text-red-700"/);
+  assert.match(status, /labels\[level\]/, "Chữ đổi theo mức, không chỉ màu");
+  assert.match(status, /aria-hidden="true" className="flex w-28/, "Thanh 8 vạch chỉ để nhìn");
+  for (const file of ["components/public/home-buying-requests.tsx", "app/(public)/buying-requests/page.tsx", "app/supplier/portal/board/page.tsx"])
+    assert.match(read(file), /<SlotStatus left=\{post\.slots\.left\}/, `${file} dùng SlotStatus`);
+  assert.doesNotMatch(read("components/public/home-buying-requests.tsx"), /<SlotStatus[^>]*meter/, "Thẻ trang chủ không có thanh vạch");
+}

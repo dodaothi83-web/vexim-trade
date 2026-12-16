@@ -6,6 +6,9 @@ import { Breadcrumbs } from "@/components/ui";
 import { getStore } from "@/lib/db";
 import { listOpenBoardPosts, type BoardFeedPost } from "@/lib/rfq/board-feed";
 import { boardDaysLeft, countryVi } from "@/lib/rfq/board";
+import { countryShortEn } from "@/lib/public/country";
+import { CountryFlag } from "@/components/public/country-flag";
+import { SlotStatus } from "@/components/public/slot-status";
 import type { Category } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -34,8 +37,8 @@ export async function generateMetadata({ searchParams }: { searchParams?: Promis
   const { posts } = await loadBoard();
   const title = vi ? "Yêu cầu mua hàng từ nhà nhập khẩu | Vexim Trade" : "Buying requests from importers | Vexim Trade";
   const description = vi
-    ? "Yêu cầu mua nông sản và thực phẩm Việt Nam do Vexim duyệt. Người mua ẩn danh; nhà cung cấp đăng nhập để xem chi tiết và gửi quan tâm."
-    : "Live requests from importers for Vietnamese food and agricultural products, reviewed by Vexim. Buyers stay anonymous; suppliers sign in to see details and send interest.";
+    ? "Yêu cầu mua nông sản và thực phẩm Việt Nam do Vexim duyệt. Người mua ẩn danh; nhà cung cấp đăng nhập để xem chi tiết và báo giá."
+    : "Live requests from importers for Vietnamese food and agricultural products, reviewed by Vexim. Buyers stay anonymous; suppliers sign in to see details and quote.";
   const canonical = vi ? "/buying-requests?lang=vi" : "/buying-requests";
   return {
     title: { absolute: title },
@@ -51,9 +54,9 @@ const COPY = {
   en: {
     home: "Home", crumb: "Buying requests",
     h1: "Buying requests from importers",
-    sub: "Real requests for Vietnamese products, reviewed by Vexim before they appear. Buyers stay anonymous. Suppliers sign in to see full details and send interest; Vexim then invites suitable suppliers to quote.",
+    sub: "Real requests for Vietnamese products, reviewed by Vexim before they appear. Buyers stay anonymous. Suppliers sign in to see full details and claim one of 8 quote slots per request.",
     supplierCta: "Supplier sign in", registerCta: "Register as a supplier",
-    buyerTitle: "Buying from Vietnam?", buyerText: "Post your request. Vexim reviews it and suppliers send interest without seeing your contact details.", buyerCta: "Post a buying request",
+    buyerTitle: "Buying from Vietnam?", buyerText: "Post your request. Vexim reviews it, then up to 8 suppliers quote you directly without seeing your contact details.", buyerCta: "Post a buying request",
     all: "All", filtersAria: "Filter by category",
     empty: "No open buying requests right now.", emptyText: "New requests appear here after Vexim reviews them. Suppliers get them by email in their categories.",
     noMatch: "No open request in this category.", showAll: "Show all requests",
@@ -61,9 +64,13 @@ const COPY = {
     buyerIn: (c: string) => `Buyer in ${c}`, buyer: "Buyer",
     quantity: "Quantity", terms: "Delivery terms", market: "Market", neededBy: "Needed by",
     locked: "Description, target price and certificates are visible to signed-in suppliers.",
-    interest: "Sign in to send interest",
+    interest: "Sign in to send interest", quote: "Sign in to quote",
     interested: (n: number) => n === 0 ? "No interest yet" : n === 1 ? "1 supplier interested" : `${n} suppliers interested`,
-    slots: (left: number, total: number) => left === 0 ? `All ${total} quote slots taken` : `${left} of ${total} quote slots left`,
+    slots: (left: number, total: number) => ({
+      open: `${left} of ${total} quote slots left`,
+      few: left === 1 ? "Only 1 quote slot left" : `Only ${left} quote slots left`,
+      full: `All ${total} quote slots taken`,
+    }),
     daysLeft: (n: number) => n <= 1 ? "Last day" : `${n} days left`,
     posted: (d: number) => d <= 0 ? "Posted today" : d === 1 ? "Posted yesterday" : `Posted ${d} days ago`,
     month: (m: number, y: string) => new Date(Date.UTC(Number(y), m - 1, 1)).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }),
@@ -73,9 +80,9 @@ const COPY = {
   vi: {
     home: "Trang chủ", crumb: "Yêu cầu mua hàng",
     h1: "Yêu cầu mua hàng từ nhà nhập khẩu",
-    sub: "Yêu cầu có thật cho hàng Việt Nam, Vexim duyệt trước khi hiện. Người mua ẩn danh. Nhà cung cấp đăng nhập để xem đầy đủ và gửi quan tâm; Vexim mời nhà cung cấp phù hợp báo giá.",
+    sub: "Yêu cầu có thật cho hàng Việt Nam, Vexim duyệt trước khi hiện. Người mua ẩn danh. Nhà cung cấp đăng nhập để xem đầy đủ và nhận 1 trong 8 chỗ báo giá.",
     supplierCta: "Đăng nhập nhà cung cấp", registerCta: "Đăng ký nhà cung cấp",
-    buyerTitle: "Bạn cần mua hàng Việt Nam?", buyerText: "Đăng yêu cầu. Vexim duyệt và nhà cung cấp gửi quan tâm mà không thấy liên hệ của bạn.", buyerCta: "Đăng yêu cầu mua hàng",
+    buyerTitle: "Bạn cần mua hàng Việt Nam?", buyerText: "Đăng yêu cầu. Vexim duyệt, rồi tối đa 8 nhà cung cấp báo giá trực tiếp mà không thấy liên hệ của bạn.", buyerCta: "Đăng yêu cầu mua hàng",
     all: "Tất cả", filtersAria: "Lọc theo ngành hàng",
     empty: "Hiện chưa có yêu cầu mua hàng đang mở.", emptyText: "Yêu cầu mới hiện ở đây sau khi Vexim duyệt. Nhà cung cấp nhận email theo ngành hàng của mình.",
     noMatch: "Không có yêu cầu đang mở trong ngành này.", showAll: "Xem tất cả yêu cầu",
@@ -83,9 +90,13 @@ const COPY = {
     buyerIn: (c: string) => `Người mua tại ${c}`, buyer: "Người mua",
     quantity: "Số lượng", terms: "Điều kiện giao", market: "Thị trường", neededBy: "Cần hàng",
     locked: "Mô tả, giá mục tiêu và chứng nhận chỉ hiện cho nhà cung cấp đã đăng nhập.",
-    interest: "Đăng nhập để gửi quan tâm",
+    interest: "Đăng nhập để gửi quan tâm", quote: "Đăng nhập để báo giá",
     interested: (n: number) => n === 0 ? "Chưa có lượt quan tâm" : `${n} nhà cung cấp quan tâm`,
-    slots: (left: number, total: number) => left === 0 ? `Đã đủ ${total} chỗ báo giá` : `Còn ${left}/${total} chỗ báo giá`,
+    slots: (left: number, total: number) => ({
+      open: `Còn ${left}/${total} chỗ báo giá`,
+      few: `Chỉ còn ${left} chỗ báo giá`,
+      full: `Đã đủ ${total} chỗ báo giá`,
+    }),
     daysLeft: (n: number) => n <= 1 ? "Ngày cuối" : `Còn ${n} ngày`,
     posted: (d: number) => d <= 0 ? "Đăng hôm nay" : d === 1 ? "Đăng hôm qua" : `Đăng ${d} ngày trước`,
     month: (m: number, y: string) => `Tháng ${m}/${y}`,
@@ -158,7 +169,7 @@ export default async function BuyingRequestsPage({ searchParams }: { searchParam
 
 function PublicPostCard({ post, lang, categoryName }: { post: BoardFeedPost; lang: Lang; categoryName: string | null }) {
   const t = COPY[lang];
-  const country = post.destination_country ? (lang === "vi" ? countryVi(post.destination_country) : post.destination_country) : null;
+  const country = post.destination_country ? (lang === "vi" ? countryVi(post.destination_country) : countryShortEn(post.destination_country)) : null;
   const month = /^(\d{4})-(\d{2})$/.exec(post.shipment_month ?? "");
   const posted = post.published_at ? Math.floor((Date.now() - Date.parse(post.published_at)) / 86_400_000) : 0;
   const facts: Array<[string, string | null]> = [
@@ -172,6 +183,7 @@ function PublicPostCard({ post, lang, categoryName }: { post: BoardFeedPost; lan
   return (
     <article className="flex h-full flex-col rounded-xl border border-ink-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-500">
+        <CountryFlag country={post.destination_country} />
         <span className="font-semibold text-ink-800">{lang === "vi" ? post.buyer_label : country ? t.buyerIn(country) : t.buyer}</span>
         <span aria-hidden>·</span><span>{t.posted(posted)}</span>
       </div>
@@ -190,9 +202,11 @@ function PublicPostCard({ post, lang, categoryName }: { post: BoardFeedPost; lan
       </div>
       <p className="mt-2 flex items-start gap-1.5 text-[12px] leading-5 text-ink-600"><Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />{t.locked}</p>
       <div className="mt-auto flex flex-wrap items-center gap-3 border-t border-ink-100 pt-3">
-        <span className="inline-flex items-center gap-1 text-[12px] text-ink-600"><Users className="h-3.5 w-3.5" aria-hidden />{post.slots ? t.slots(post.slots.left, post.slots.total) : t.interested(post.interestCount)}</span>
-        <span className="inline-flex items-center gap-1 text-[12px] text-ink-600"><Clock className="h-3.5 w-3.5" aria-hidden />{t.daysLeft(boardDaysLeft(post.expires_at))}</span>
-        <Link href="/login" className="ml-auto rounded-lg bg-brand-700 px-3 py-2 text-[13px] font-semibold text-white hover:bg-brand-800">{t.interest}</Link>
+        <span className="flex flex-wrap items-start gap-x-3 gap-y-1">
+        {post.slots ? <SlotStatus left={post.slots.left} total={post.slots.total} labels={t.slots(post.slots.left, post.slots.total)} meter />
+          : <span className="inline-flex items-center gap-1 text-[12px] text-ink-600"><Users className="h-3.5 w-3.5" aria-hidden />{t.interested(post.interestCount)}</span>}
+        <span className="inline-flex items-center gap-1 text-[12px] text-ink-600"><Clock className="h-3.5 w-3.5" aria-hidden />{t.daysLeft(boardDaysLeft(post.expires_at))}</span></span>
+        <Link href="/login" className="ml-auto rounded-lg bg-brand-700 px-3 py-2 text-[13px] font-semibold text-white hover:bg-brand-800">{post.slots ? t.quote : t.interest}</Link>
       </div>
     </article>
   );

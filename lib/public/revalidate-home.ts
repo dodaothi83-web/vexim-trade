@@ -17,3 +17,12 @@ export function revalidateHomePage(): void {
   revalidatePath("/");
   revalidatePath(`${HOME_RENDER_PREFIX}/[lang]`, "page");
 }
+
+/**
+ * Chỉ làm mới HTML trang chủ, không xoá cache catalog: dùng khi phần đổi không thuộc catalog,
+ * ví dụ khu "Yêu cầu mua hàng mới" sau khi Vexim đăng hoặc đóng một bài trên bảng.
+ */
+export function revalidateHomeShell(): void {
+  revalidatePath("/");
+  revalidatePath(`${HOME_RENDER_PREFIX}/[lang]`, "page");
+}
