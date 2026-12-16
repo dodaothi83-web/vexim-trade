@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, ChevronDown, FileText, ImageIcon, Search, TrendingUp } from "lucide-react";
+import { ArrowRight, ChevronDown, ImageIcon, Search, TrendingUp } from "lucide-react";
 
+import { Logo } from "@/components/brand-logo";
 import { PageHeader } from "@/components/page-header";
 import { GuideHint } from "@/components/guides/guide-hint";
 import { supplierPortalAccess } from "@/lib/supplier-portal/access";
@@ -121,7 +122,7 @@ export default async function SupplierRfqPage({ searchParams }: {
           </> : item.productId ? <ImageIcon className="size-6 text-ink-400" aria-hidden="true" />
             : <span className="flex size-full flex-col items-center justify-center gap-1.5 bg-ink-50 px-1 text-center text-ink-600">
               {/* RFQ gửi từ trang nhà cung cấp, không gắn sản phẩm: nói rõ thay vì để khung ảnh trống như lỗi. */}
-              <FileText className="size-6 text-ink-400" aria-hidden="true" />
+              <Logo decorative className="size-11" />
               <span className="text-[11px] font-semibold leading-tight">{copy.invites.generalRequest}</span>
             </span>}
         </span>
