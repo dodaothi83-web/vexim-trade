@@ -3,6 +3,7 @@ import "server-only";
 import type { DataStore } from "@/lib/db/types";
 import type { Rfq } from "@/lib/types";
 import { openBuyerRfqConversation, postMessage } from "@/lib/chat/service";
+import { scheduleFollowedNotice } from "@/lib/chat/notify";
 import { redactBoardText } from "@/lib/rfq/board";
 import { rfqBuyerChatEmail, rfqRequestChatBody } from "@/lib/rfq/open-unlock";
 
@@ -20,6 +21,8 @@ export async function openRfqBuyerChat(store: DataStore, supplierId: string, rfq
   if (!existing.length) {
     await postMessage({ store, conversation, sender: "buyer", senderEmail: buyerEmail,
       body: rfqRequestChatBody(rfq, title, (text) => redactBoardText(text)) });
+    // Người mua mở chat từ báo giá: nhà cung cấp đã bật nhận tin thì được báo ngay.
+    scheduleFollowedNotice(store, conversation.id);
   }
   return conversation.id;
 }

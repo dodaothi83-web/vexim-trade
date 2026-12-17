@@ -118,6 +118,7 @@ const { ChatWorkspace } = load('../components/chat/chat-workspace.tsx', {
   '@/components/brand/vexim-icons': { VeximPlatformSupportIcon: icon },
   '@/components/ui': { cx: (...v) => v.filter(Boolean).join(' ') },
   '@/components/chat/presence': { PRESENCE_LABELS: { en: {}, vi: {} }, PresenceDot: icon, PresenceLine: icon, DeliveryTicks: icon, deliveryStatus: () => 'sent' },
+  '@/components/chat/chat-quote': { ChatQuotePanel: () => null, chatQuoteLabels: () => ({ open: 'Quote', revise: 'Revise', sent: 'Sent' }) },
   '@/components/chat/chat-attachments': { ComposerFiles: icon, MessageFiles: icon, chatFileLabels: () => ({ hint: '', attach: '', waitUploads: '', attachmentGone: '', drop: '' }),
     useChatUploads: () => ({ drafts: [], notice: null, addFiles() {}, retry() {}, remove() {}, take: () => [], restore() {}, busy: false, readyCount: 0 }) },
   '@/lib/chat/attachments-core': fileCore, '@/lib/public/supplier-activity': { SHOW_SUPPLIER_ACTIVITY_TO_BUYERS: false },

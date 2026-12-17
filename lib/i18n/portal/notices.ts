@@ -30,6 +30,10 @@ const en = {
     title: "Your supplier account is open",
     detail: "You can use the supplier portal. Approving verification and publishing your profile are separate decisions.",
   },
+  chatFollow: {
+    title: "New message from the buyer of {code}",
+    detail: "Open the chat to reply.",
+  },
   rfqSent: {
     title: "Quote request {code} was sent to you",
     detail: "Open this RFQ in your portal to see the deadline and reply or submit your quote there. Email is only a notice.",
@@ -114,6 +118,10 @@ const vi: NoticesMessages = {
   onboardingApproved: {
     title: "Tài khoản nhà cung cấp đã được mở quyền",
     detail: "Bạn có thể dùng cổng nhà cung cấp. Việc duyệt xác thực và công khai hồ sơ là quyết định riêng.",
+  },
+  chatFollow: {
+    title: "Tin nhắn mới từ người mua của {code}",
+    detail: "Mở cuộc chat để trả lời.",
   },
   rfqSent: {
     title: "Yêu cầu báo giá {code} đã được chuyển tới",

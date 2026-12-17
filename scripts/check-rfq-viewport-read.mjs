@@ -91,8 +91,7 @@ assert.deepEqual(legacyCalls, [one], 'Fallback advances after the last content a
 await act(async () => legacyRoot.unmount());
 
 const buyerPage = read('app/(public)/buyer/account/requests/[id]/offers/[matchId]/page.tsx');
-// 17/12/2026: trang một báo giá đã bỏ, chỉ còn chuyển hướng về trang yêu cầu.
-assert.match(buyerPage, /redirect\(`\/buyer\/account\/requests\/\$\{encodeURIComponent\(id\)\}`\)/, 'Liên kết báo giá cũ về trang yêu cầu');
+assert.match(buyerPage, /<RfqReadTracker at=\{quote\.published_at\}/, 'Quote is read only when its own content is visible');
 assert.doesNotMatch(buyerPage, /\bRfqThread\b|listRfqThreadMessages/, 'The private RFQ thread is gone: buyer and supplier talk in Messages');
 assert.doesNotMatch(buyerPage, /<RfqReadTracker at=\{lastVisibleAt\}/);
 assert.throws(() => read('components/rfq-mediated-thread.tsx'), 'Trao đổi qua Vexim đã bỏ');

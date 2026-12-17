@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { chatViewer, sameOrigin } from "@/lib/chat/viewer";
 import { presenceKey, touchPresence } from "@/lib/chat/presence";
 import { chatAfterParam } from "@/lib/chat/core";
+import { scheduleFollowedNotice } from "@/lib/chat/notify";
+import { chatFollowState, chatQuoteTarget } from "@/lib/chat/rfq-quote";
 import { ChatAttachmentError, uploaderKey } from "@/lib/chat/attachments";
 import { ChatError, attachableProduct, conversationStatus, markConversationRead, messageViews, ownedConversation, postMessage, conversationViews } from "@/lib/chat/service";
 
@@ -32,7 +34,15 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       after ? conversationStatus(viewer.store, conversation, viewer.side) : conversationViews(viewer.store, [conversation], viewer.side).then(([v]) => v),
       markConversationRead(viewer.store, conversation, viewer.side),
     ]);
-    return json({ conversation: { ...view, unread: false }, messages: await messageViews(messages, viewer.side, viewer.store), partial: Boolean(after) });
+    // Lần tải đầu, phía nhà cung cấp: cuộc của một RFQ được báo giá thì có nút "Báo giá" trong ô chat
+    // và nút "Báo ngay qua email" ở đầu khung chat.
+    const rfqExtras = !after && viewer.side === "supplier" && conversation.rfq_id
+      ? await Promise.all([
+        chatQuoteTarget(viewer.store, conversation, viewer.supplierId).catch(() => null),
+        chatFollowState(viewer.store, conversation, viewer.supplierId).catch(() => null),
+      ]).then(([quote, follow]) => ({ quote, follow })) : {};
+    return json({ conversation: { ...view, unread: false, ...rfqExtras },
+      messages: await messageViews(messages, viewer.side, viewer.store), partial: Boolean(after) });
   } catch (error) {
     if (error instanceof ChatError) return json({ error: error.code }, 404);
     console.error("[chat] read failed", error);
@@ -56,6 +66,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       store: viewer.store, conversation, sender: viewer.side, senderEmail: viewer.email, body: String(payload.body ?? ""), product,
       attachmentIds: payload.attachmentIds, uploaderKey: uploaderKey(viewer),
     });
+    // Nhà cung cấp đã bật "Nhận tin từ người mua này" trong báo giá: báo ngay tin của người mua.
+    if (viewer.side === "buyer" && conversation.rfq_id) scheduleFollowedNotice(viewer.store, conversation.id);
     return json({ message: (await messageViews([message], viewer.side, viewer.store))[0] }, 201);
   } catch (error) {
     // Tệp chưa tải xong, đã bị bỏ hoặc không phải của mình: báo để khung chat tải lại tệp.

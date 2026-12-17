@@ -13,13 +13,15 @@ import { normalizeCompanyWebsite } from "@/lib/rfq";
 import { canonicalCountryName } from "@/lib/countries";
 
 /**
- * RFQ chung (17/12/2026): người mua bấm "Chat" với một nhà cung cấp đã mở yêu cầu. Mở cuộc riêng của
- * RFQ này (cùng cuộc nhà cung cấp mở từ bảng); cuộc mới nhận tin đầu là nội dung yêu cầu.
+ * RFQ chung: người mua bấm "Chat với nhà cung cấp" trong một báo giá. Mở cuộc riêng của RFQ này
+ * (cùng cuộc chứa tệp kèm báo giá); cuộc mới nhận tin đầu là nội dung yêu cầu.
  */
 export async function buyerOpenedChatAction(fd: FormData): Promise<void> {
   const rfqId = String(fd.get("rfq_id") ?? "");
   const matchId = String(fd.get("match_id") ?? "");
-  const back = `/buyer/account/requests/${encodeURIComponent(rfqId)}`;
+  const request = `/buyer/account/requests/${encodeURIComponent(rfqId)}`;
+  // Bấm từ trang một báo giá thì lỗi quay lại đúng báo giá đó.
+  const back = fd.get("back") === "offer" ? `${request}/offers/${encodeURIComponent(matchId)}` : request;
   const { rfq } = await requireOwnedBuyerEnquiry({ id: rfqId, next: back });
   const store = getStore();
   let target = `${back}?chat=unavailable`;

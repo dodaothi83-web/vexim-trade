@@ -9,7 +9,7 @@ import { escapeHtml, wrapPlainEmail } from "@/lib/email/templates";
 import { notificationOrigin } from "@/lib/supplier-portal/notify";
 import { SITE_URL } from "@/lib/site";
 import type { ChatConversation, ChatSender, SupportConversation } from "@/lib/types";
-import { chatPreview, notificationDue, unansweredEscalationDue, type NotifyKind } from "./core";
+import { chatPreview, followedNotificationDue, notificationDue, unansweredEscalationDue, type NotifyKind } from "./core";
 import { messageTextFor } from "./translate-core";
 import { isOnline, presenceKey, readPresence } from "./presence";
 import { buyerLabel, supplierName, supplierSideBuyerLabel } from "./service";
@@ -152,6 +152,47 @@ export async function runChatNotifications(store: DataStore, nowMs = Date.now())
     else { failed++; for (const i of group.items) await release(store, i.due, stamp); }
   }
   return { claimed: claimed.length, emails, failed };
+}
+
+/** Email nhận tin của nhà cung cấp: tài khoản cổng đang hoạt động, không có thì email hồ sơ. */
+async function supplierRecipients(store: DataStore, supplierId: string): Promise<string[]> {
+  const [users, supplier] = await Promise.all([store.listUsers().catch(() => []), store.getSupplier(supplierId).catch(() => null)]);
+  const portal = users.filter((u) => u.is_active && u.role === "supplier" && u.supplier_id === supplierId).map((u) => u.email.trim().toLowerCase());
+  return [...new Set(portal.length ? portal : supplier?.email ? [supplier.email.trim().toLowerCase()] : [])].filter(Boolean);
+}
+
+/**
+ * Người mua vừa nhắn trong cuộc chat của một RFQ mà nhà cung cấp đã bật "Nhận tin từ người mua này"
+ * khi gửi báo giá: gửi email ngay cho nhà cung cấp (chuông trong cổng đọc thẳng từ cuộc chat).
+ * Nhận việc bằng cập nhật có điều kiện trên supplier_notified_at nên hai lần gọi không gửi trùng, và
+ * bộ quét theo đợt không gửi thêm email đầu cho cùng tin này. Gửi lỗi thì trả mốc để bộ quét lo.
+ */
+export async function notifyFollowingSupplier(store: DataStore, conversationId: string, nowMs = Date.now()): Promise<boolean> {
+  const chat = await store.getChatConversation(conversationId).catch(() => null);
+  if (!chat?.rfq_id || !followedNotificationDue({ lastMessageAt: chat.last_message_at, lastSender: chat.last_sender, notifiedAt: chat.supplier_notified_at })) return false;
+  const matches = await store.listRfqMatches(chat.rfq_id).catch(() => []);
+  if (!matches.some((m) => m.supplier_id === chat.supplier_id && !!m.supplier_follows_buyer_at)) return false;
+  const stamp = new Date(nowMs).toISOString();
+  const claimed = await store.claimChatNotification("chat_conversations", chat.id, "supplier_notified_at", chat.supplier_notified_at, stamp).catch(() => false);
+  if (!claimed) return false;
+  const to = await supplierRecipients(store, chat.supplier_id);
+  const due: Due = { kind: "first", table: "chat_conversations", id: chat.id, column: "supplier_notified_at", expected: chat.supplier_notified_at,
+    audience: "supplier", recipient: chat.supplier_id, chat };
+  if (!to.length) { await release(store, due, stamp); return false; }
+  const entry: Entry = { from: await supplierSideBuyerLabel(store, chat), product: chat.product_name, preview: await previewFor(store, chat, "supplier"),
+    href: `${notificationOrigin()}/supplier/portal/messages?c=${encodeURIComponent(chat.id)}`, kind: "first" };
+  const ok = await sendDigest("supplier", to, [entry]).catch((error) => { console.error("[chat-notify] followed buyer email failed", error); return false; });
+  if (!ok) await release(store, due, stamp);
+  return ok;
+}
+
+/** Chạy notifyFollowingSupplier sau khi trả lời request; lỗi chỉ ghi log, không làm hỏng việc gửi tin. */
+export function scheduleFollowedNotice(store: DataStore, conversationId: string): void {
+  try {
+    after(async () => {
+      try { await notifyFollowingSupplier(store, conversationId); } catch (error) { console.error("[chat-notify] followed buyer notice failed", error); }
+    });
+  } catch { /* ngoài request (test) thì bỏ qua */ }
 }
 
 /** Gửi lỗi: trả mốc về như cũ để lần quét sau thử lại. */

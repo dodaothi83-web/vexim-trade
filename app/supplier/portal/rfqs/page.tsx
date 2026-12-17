@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, ChevronDown, ImageIcon, Search, TrendingUp } from "lucide-react";
+import { ArrowRight, BellRing, ChevronDown, ImageIcon, Search, TrendingUp } from "lucide-react";
 
 import { Logo } from "@/components/brand-logo";
 import { PageHeader } from "@/components/page-header";
@@ -134,6 +134,8 @@ export default async function SupplierRfqPage({ searchParams }: {
           {pending && <span className={`rounded-lg px-3 py-1.5 text-[13px] font-semibold ${overdue ? "bg-rose-50 text-rose-800" : "bg-amber-50 text-amber-900"}`}>
             {overdue ? copy.tasks.overdue : copy.tasks.due}{item.dueAt ? date(item.dueAt, intl) : copy.tasks.dueFallback}
           </span>}
+          {item.followingBuyer && <span data-testid="rfq-following" className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-[13px] font-semibold text-emerald-800">
+            <BellRing className="h-3.5 w-3.5" aria-hidden="true" />{copy.invites.following}</span>}
           <span className={`rounded-full px-3 py-1 text-[13px] font-semibold ${item.blocked ? "bg-amber-50 text-amber-900" : "bg-brand-50 text-brand-900"}`}>{item.status}</span>
           <span className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-brand-200 px-3 text-[13px] font-semibold text-brand-800">
             {pending ? copy.tasks.openRequest : copy.invites.openRequest}<ArrowRight className="h-4 w-4" aria-hidden="true" />

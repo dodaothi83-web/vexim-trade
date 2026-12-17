@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowLeft, Loader2, Maximize2, MessageCircle, Package, Paperclip, Send, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, FileText, Loader2, Maximize2, MessageCircle, Package, Paperclip, Send, X } from "lucide-react";
 import { VeximPlatformSupportIcon } from "@/components/brand/vexim-icons";
 import { cx } from "@/components/ui";
 import { DeliveryTicks, PRESENCE_LABELS, PresenceDot, PresenceLine, deliveryStatus } from "@/components/chat/presence";
 import { ComposerFiles, MessageFiles, chatFileLabels, useChatUploads, type ChatFileView } from "@/components/chat/chat-attachments";
 import { CHAT_FILE_ACCEPT } from "@/lib/chat/attachments-core";
+import { ChatFollowToggle, ChatQuotePanel, chatQuoteLabels, type ChatFollowView, type ChatQuoteTargetView } from "@/components/chat/chat-quote";
 import { SHOW_SUPPLIER_ACTIVITY_TO_BUYERS } from "@/lib/public/supplier-activity";
 
 export interface ChatLabels {
@@ -45,7 +46,9 @@ export interface ChatLabels {
   seeTranslation?: string;
 }
 
-interface ConversationView { id: string; counterpart: string; counterpartHref: string | null; productName: string | null; preview: string | null; lastMessageAt: string | null; unread: boolean; counterpartReadAt?: string | null; counterpartLastSeen?: string | null; veximFollowingUp?: boolean }
+interface ConversationView { id: string; counterpart: string; counterpartHref: string | null; productName: string | null; preview: string | null; lastMessageAt: string | null; unread: boolean; counterpartReadAt?: string | null; counterpartLastSeen?: string | null; veximFollowingUp?: boolean;
+  /** Chỉ phía nhà cung cấp, cuộc của một RFQ được báo giá: nút "Báo giá" trong ô chat. */
+  quote?: ChatQuoteTargetView | null; follow?: ChatFollowView | null }
 /** Dòng danh sách không có tin mới trong lượt hỏi lại: chỉ phần đổi theo thời gian. */
 type ConversationStatus = Pick<ConversationView, "id" | "lastMessageAt" | "unread" | "counterpartReadAt" | "counterpartLastSeen" | "veximFollowingUp">;
 interface ProductCardView { id: string; name: string; imageUrl: string | null; href: string | null; price: string | null }
@@ -161,6 +164,9 @@ export function ChatWorkspace({ side, labels, locale, initialId = null, product 
   const [draft, setDraft] = useState(initialDraft);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  // Form "Báo giá" trong ô chat (phía nhà cung cấp) và câu báo đã gửi.
+  const [quoteOpen, setQuoteOpen] = useState(false);
+  const [quoteSent, setQuoteSent] = useState(false);
   const fileLabels = chatFileLabels(locale);
   // Tệp chỉ gửi trong cuộc đã có; cuộc mới tạo khi gửi tin chữ đầu tiên.
   const canAttach = Boolean(activeId && activeId !== NEW_ID);
@@ -289,6 +295,8 @@ export function ChatWorkspace({ side, labels, locale, initialId = null, product 
     return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", tick); };
   }, [loadList]);
   useEffect(() => {
+    setQuoteOpen(false);
+    setQuoteSent(false);
     if (!activeId) { setThread(null); return; }
     setError(null);
     setUnseen(false);
@@ -412,6 +420,7 @@ export function ChatWorkspace({ side, labels, locale, initialId = null, product 
   }, [list, activeId, thread]);
   const showAttached = attached && activeId !== null && activeId === productThreadId;
   const headerProduct = active?.productName ?? thread?.conversation.productName ?? null;
+  const quote = thread && thread.conversation.id === activeId ? thread.conversation.quote ?? null : null;
 
   const fullPageHref = expandHref ? `${expandHref}${activeId && activeId !== NEW_ID ? `?c=${encodeURIComponent(activeId)}` : ""}` : null;
 
@@ -469,7 +478,12 @@ export function ChatWorkspace({ side, labels, locale, initialId = null, product 
               {headerProduct && <span className="flex min-w-0 items-center gap-1 truncate"><Package className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /><span className="truncate">{headerProduct}</span></span>}
             </p>
           </div>
-          {popup && onClose && <button type="button" onClick={onClose} aria-label={closeLabel} className="ml-auto rounded-md p-1.5 text-ink-500 hover:bg-ink-100 md:hidden"><X className="h-5 w-5" /></button>}
+          <div className="ml-auto flex min-w-0 items-center gap-1">
+            {side === "supplier" && thread.conversation.follow && thread.conversation.id === activeId && <ChatFollowToggle conversationId={thread.conversation.id}
+              follow={thread.conversation.follow} locale={locale}
+              onChange={(follow) => setThread((t) => t && t.conversation.id === activeId ? { ...t, conversation: { ...t.conversation, follow } } : t)} />}
+            {popup && onClose && <button type="button" onClick={onClose} aria-label={closeLabel} className="rounded-md p-1.5 text-ink-500 hover:bg-ink-100 md:hidden"><X className="h-5 w-5" /></button>}
+          </div>
         </header>
         <div className="relative flex min-h-0 flex-1 flex-col">
         <div ref={scrollRef} onScroll={onScroll} className="min-h-0 flex-1 space-y-2.5 overflow-y-auto bg-ink-50/60 px-4 py-4" role="log">
@@ -517,6 +531,18 @@ export function ChatWorkspace({ side, labels, locale, initialId = null, product 
           onDrop={canAttach ? (e) => { e.preventDefault(); setDragging(false); if (e.dataTransfer.files.length) { setError(null); void uploads.addFiles(e.dataTransfer.files); } } : undefined}>
           {dragging && <p className="pointer-events-none absolute inset-2 z-10 flex items-center justify-center rounded-xl border-2 border-dashed border-brand-300 bg-white/90 text-[13px] font-semibold text-brand-800">{fileLabels.drop}</p>}
           {error && <p role="alert" className="mb-2 rounded-md bg-red-50 px-3 py-1.5 text-[12.5px] text-red-800">{error}</p>}
+          {quoteSent && !quoteOpen && <p role="status" data-testid="chat-quote-sent" className="mb-2 rounded-md bg-emerald-50 px-3 py-1.5 text-[12.5px] font-semibold text-emerald-800">{chatQuoteLabels(locale).sent}</p>}
+          {side === "supplier" && quoteOpen && quote && activeId && <ChatQuotePanel conversationId={activeId} target={quote} locale={locale}
+            onClose={() => setQuoteOpen(false)}
+            onSent={(message) => {
+              setQuoteOpen(false);
+              setQuoteSent(true);
+              if (message) setThread((t) => t && t.conversation.id === activeId && !t.messages.some((m) => m.id === (message as MessageView).id)
+                ? { ...t, messages: [...t.messages, message as MessageView] } : t);
+              bump();
+              // Tải lại cuộc: nút đổi thành "Sửa báo giá" với giá vừa gửi.
+              void loadThread(activeId);
+            }} />}
           {canAttach && uploads.notice && <p role="alert" className="mb-2 rounded-md bg-amber-50 px-3 py-1.5 text-[12.5px] text-amber-900">{uploads.notice}</p>}
           {canAttach && <ComposerFiles drafts={uploads.drafts} labels={fileLabels} locale={locale} onRetry={uploads.retry} onRemove={uploads.remove} />}
           {showAttached && <div className="mb-2 flex items-center gap-3 rounded-xl border border-ink-200 bg-ink-50/70 p-2 pr-1.5" data-testid="chat-attached-product">
@@ -529,6 +555,9 @@ export function ChatWorkspace({ side, labels, locale, initialId = null, product 
             {activeId !== NEW_ID && <button type="button" onClick={() => setAttached(null)} aria-label={labels.removeAttached} className="rounded-md p-1.5 text-ink-400 hover:bg-ink-100 hover:text-ink-700"><X className="h-4 w-4" /></button>}
           </div>}
           <div className="flex items-end gap-2">
+            {side === "supplier" && quote && <button type="button" onClick={() => { setQuoteSent(false); setQuoteOpen((open) => !open); }} aria-expanded={quoteOpen}
+              data-testid="chat-quote" className="flex h-11 shrink-0 items-center gap-1.5 rounded-lg border border-brand-300 bg-white px-3 text-[13px] font-semibold text-brand-700 hover:bg-brand-50">
+              <FileText className="h-4 w-4" /><span>{quote.revise ? chatQuoteLabels(locale).revise : chatQuoteLabels(locale).open}</span></button>}
             {canAttach && <>
               <input ref={fileInput} type="file" multiple accept={CHAT_FILE_ACCEPT} className="hidden" data-testid="chat-file-input"
                 onChange={(e) => { const picked = e.currentTarget.files; if (picked?.length) { setError(null); void uploads.addFiles(Array.from(picked)); } e.currentTarget.value = ""; }} />

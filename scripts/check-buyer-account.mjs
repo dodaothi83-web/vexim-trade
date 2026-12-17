@@ -179,7 +179,7 @@ for (const locale of ['en', 'vi']) {
       assert.doesNotMatch(html.slice(legacyAt, legacyAt + 450), locale === 'vi' ? /Có báo giá/ : /Quote available/,
         'A historical price without a published version is not shown as available');
     }
-    if (tab === 'vexim') assert.match(html, locale === 'vi' ? /Tối đa 8 nhà cung cấp mở yêu cầu, liên hệ và chat thẳng với bạn/ : /Up to 8 suppliers open it, then contact and chat with you directly/);
+    if (tab === 'vexim') assert.match(html, locale === 'vi' ? /Tối đa 8 nhà cung cấp mở yêu cầu và gửi báo giá thẳng cho bạn trong chat/ : /Up to 8 suppliers open it and send you quotes directly in chat/);
     if (tab === 'requests') assert.doesNotMatch(html, /Open quote request|Older request being rechecked/);
     if (tab === 'vexim') assert.doesNotMatch(html, /My product request|My product question/);
     if (tab === 'saved') assert.match(html, /data-remove-id="hidden"/);
