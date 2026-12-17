@@ -133,7 +133,7 @@ export default async function SupplierOfferPage({ params, searchParams }: {
               </div>
             </div>
           </section>}
-          <RequestDetails item={item} copy={m.rfqs.request} className="" />
+          <RequestDetails item={item} copy={m.rfqs.request} className="" contactOpen={!!openedContact} />
           {productPageHref && item.productId && !item.linkedProduct && <Link href={productPageHref} className="mt-4 inline-flex items-center gap-1 text-[13px] font-semibold text-brand-700 hover:underline">{m.rfqs.product.view}<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>}
         </section>
         {showLeadRating && !leadRating && <a href="#lead-rating" className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-ink-200 bg-white px-4 py-2.5 text-[13px] font-semibold text-brand-700 hover:underline lg:hidden">
@@ -152,7 +152,7 @@ export default async function SupplierOfferPage({ params, searchParams }: {
       <aside className="space-y-4 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
         <section className="rounded-2xl border border-ink-200 bg-white p-5 shadow-sm">
           <h2 className="text-[13px] font-bold uppercase tracking-wide text-ink-600">{m.rfqs.buyer.title}</h2>
-          {slot ? (openedContact ? <BuyerContactCopy contact={openedContact} labels={m.board.slots} className="mt-3" />
+          {slot ? (openedContact ? <BuyerContactCopy contact={openedContact} labels={m.board.slots} className="mt-3" stacked />
             : <p className="mt-3 text-[13px] leading-6 text-ink-600">—</p>)
           : !sourcing && item.buyerContact ? <dl className="mt-3 space-y-3 text-[13px]">
             <div><dt className="text-ink-500">{m.rfqs.buyer.company}</dt><dd className="break-words font-semibold text-ink-900">{item.buyerContact.company || "—"}</dd></div>

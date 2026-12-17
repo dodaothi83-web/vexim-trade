@@ -9,8 +9,10 @@ import type { RfqsMessages } from "@/lib/i18n/portal/rfqs";
  * Terms the buyer left empty stay visible as "Not specified" so the supplier knows to ask instead
  * of guessing; terms Vexim read out of the buyer's message say so, so nobody mistakes them for a
  * value the buyer picked. */
-export function RequestDetails({ item, copy, className = "rounded-xl border border-brand-100 bg-brand-50/40 p-4 sm:p-5" }: {
+export function RequestDetails({ item, copy, className = "rounded-xl border border-brand-100 bg-brand-50/40 p-4 sm:p-5", contactOpen = false }: {
   item: PortalInvite; copy: RfqsMessages["request"]; className?: string;
+  /** Nhà cung cấp đã mở RFQ và đang thấy liên hệ: bỏ câu "liên hệ được ẩn" cho khỏi mâu thuẫn. */
+  contactOpen?: boolean;
 }) {
   const fromLetter = new Set(item.request.fromLetter);
   // Mỗi dòng: nhãn, giá trị, chữ khi trống, các khoá dữ liệu tạo nên dòng đó.
@@ -46,7 +48,7 @@ export function RequestDetails({ item, copy, className = "rounded-xl border bord
         {facts.emailVerified && <li className="inline-flex items-center gap-1.5 font-semibold"><MailCheck className="h-4 w-4 text-brand-700" aria-hidden="true" />{copy.emailVerified}</li>}
         {facts.companyChecked && <li className="inline-flex items-center gap-1.5 font-semibold"><VeximDocumentCheckedIcon className="h-4 w-4" aria-hidden="true" />{copy.companyChecked}</li>}
       </ul>
-      {!item.buyerContact && <p className="mt-2 text-[12.5px] leading-5 text-ink-600">{copy.buyerAnonymous}</p>}
+      {!item.buyerContact && !contactOpen && <p className="mt-2 text-[12.5px] leading-5 text-ink-600">{copy.buyerAnonymous}</p>}
     </section>}
     {groups.map(([heading, facts]) => <section key={heading} className="mt-4">
       <h4 className="text-[12px] font-bold uppercase tracking-wide text-ink-600">{heading}</h4>

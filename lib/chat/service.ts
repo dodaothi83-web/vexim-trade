@@ -398,5 +398,19 @@ export async function postMessage(input: {
   // Email báo tin không gửi ngay: bộ quét lib/chat/notify.ts gửi sau 10 phút nếu người nhận
   // chưa đọc và không online, gộp nhiều cuộc vào một thư.
   await store.updateChatConversation(conversation.id, patch);
+  if (sender === "supplier" && conversation.rfq_id) await markRfqMatchReplied(store, conversation).catch((error) => {
+    console.error("[chat] could not mark rfq match replied", error);
+  });
   return message;
+}
+
+/**
+ * Nhà cung cấp nhắn người mua trong cuộc chat của một RFQ: lời mời đó coi như đã phản hồi, nên
+ * rời mục "Cần phản hồi" ở RFQ của tôi. Chỉ ghi lần đầu; lỗi không chặn việc gửi tin.
+ */
+async function markRfqMatchReplied(store: DataStore, conversation: ChatConversation): Promise<void> {
+  const matches = await store.listRfqMatches(conversation.rfq_id!);
+  const match = matches.find((m) => m.supplier_id === conversation.supplier_id);
+  if (!match || match.supplier_replied_at) return;
+  await store.updateRfqMatch(match.id, { supplier_replied_at: new Date().toISOString() });
 }

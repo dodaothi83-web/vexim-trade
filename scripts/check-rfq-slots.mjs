@@ -155,6 +155,17 @@ assert.match(boardActions, /export async function boardChatAction[\s\S]{0,600}!o
 const contactCopy = read('components/buyer-contact-copy.tsx');
 assert.match(contactCopy, /<span className="sr-only">\{label\}<\/span>/, 'Nhãn chỉ cho trình đọc màn hình');
 assert.doesNotMatch(contactCopy, /<p\b/, 'Không có đoạn giải thích cạnh liên hệ');
+assert.match(contactCopy, /break-all[^"]*">\{value\}<\/dd>/, 'Email và số điện thoại hiện đủ, không bị cắt');
+assert.match(offer, /<BuyerContactCopy contact=\{openedContact\}[^>]*stacked \/>/, 'Cột bên phải xếp mỗi liên hệ một hàng');
+const copyButton = read('components/copy-button.tsx');
+assert.match(copyButton, /aria-label=\{done \? doneLabel : label\}/, 'Nút sao chép chỉ là biểu tượng, nhãn cho trình đọc màn hình');
+assert.doesNotMatch(copyButton, /\{done \? doneLabel : label\}\s*<\/button>/, 'Không hiện chữ Sao chép');
+const chatService = read('lib/chat/service.ts');
+assert.match(chatService, /sender === "supplier" && conversation\.rfq_id\) await markRfqMatchReplied/, 'Nhà cung cấp nhắn người mua thì RFQ rời mục Cần phản hồi');
+assert.match(chatService, /if \(!match \|\| match\.supplier_replied_at\) return;\s*await store\.updateRfqMatch\(match\.id, \{ supplier_replied_at:/);
+const rfqList = read('app/supplier/portal/rfqs/page.tsx');
+assert.match(rfqList, /pending && item\.dueAt && <span/, 'Không có hạn thì không hiện ô hạn phản hồi');
+assert.match(read('app/supplier/portal/rfqs/request-details.tsx'), /!item\.buyerContact && !contactOpen && <p/, 'Đã mở RFQ thì không nói liên hệ bị ẩn');
 const openChat = read('lib/rfq/open-chat.ts');
 assert.match(openChat, /rfqRequestChatBody\(/, 'Tin đầu của cuộc chat mang nội dung yêu cầu của người mua');
 const feedSrc = read('lib/rfq/board-feed.ts');
