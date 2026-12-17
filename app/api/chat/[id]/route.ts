@@ -35,7 +35,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       markConversationRead(viewer.store, conversation, viewer.side),
     ]);
     // Lần tải đầu, phía nhà cung cấp: cuộc của một RFQ được báo giá thì có nút "Báo giá" trong ô chat
-    // và nút "Báo tin ngay" ở đầu khung chat.
+    // và nút "Nhận tin nhắn từ người mua" ở đầu khung chat.
     const rfqExtras = !after && viewer.side === "supplier" && conversation.rfq_id
       ? await Promise.all([
         chatQuoteTarget(viewer.store, conversation, viewer.supplierId).catch(() => null),

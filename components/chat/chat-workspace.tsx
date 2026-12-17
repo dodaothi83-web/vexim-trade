@@ -478,7 +478,7 @@ export function ChatWorkspace({ side, labels, locale, initialId = null, product 
               {headerProduct && <span className="flex min-w-0 items-center gap-1 truncate"><Package className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /><span className="truncate">{headerProduct}</span></span>}
             </p>
           </div>
-          <div className="ml-auto flex shrink-0 items-center gap-1">
+          <div className="ml-auto flex min-w-0 items-center gap-1">
             {side === "supplier" && thread.conversation.follow && thread.conversation.id === activeId && <ChatFollowToggle conversationId={thread.conversation.id}
               follow={thread.conversation.follow} locale={locale}
               onChange={(follow) => setThread((t) => t && t.conversation.id === activeId ? { ...t, conversation: { ...t.conversation, follow } } : t)} />}

@@ -41,7 +41,7 @@ export interface PortalInvite {
   destination: string;
   quotePrice: string | null;
   repliedAt: string | null;
-  /** "Báo tin ngay" đang bật cho người mua của RFQ này (bật tắt ở đầu khung chat). */
+  /** "Nhận tin nhắn từ người mua" đang bật cho người mua của RFQ này (bật tắt ở đầu khung chat). */
   followingBuyer: boolean;
   productId: string | null;
   /** Current, sanitized catalog details for this supplier's verified source product only. */
@@ -383,7 +383,7 @@ export function buildSupplierNotices(input: NoticeInput): PortalNotice[] {
     add(`rfq:${m.id}`, fill(t.rfqSent.title, { code: m.rfq!.code }), t.rfqSent.detail, m.sent_to_supplier_at!, "rfq", "/supplier/portal/rfqs");
     if (m.status === "selected") add(`selected:${m.id}`, fill(t.rfqSelected.title, { code: m.rfq!.code }), t.rfqSelected.detail, m.updated_at, "rfq", "/supplier/portal/rfqs");
   }
-  // "Báo tin ngay": mỗi tin mới của người mua là một thông báo; mở cuộc chat là đã đọc.
+  // "Nhận tin nhắn từ người mua": mỗi tin mới của người mua là một thông báo; mở cuộc chat là đã đọc.
   const followedRfqs = new Map(relevant.filter((m) => !!m.supplier_follows_buyer_at).map((m) => [m.rfq_id, m.rfq!.code]));
   for (const c of input.followedChats ?? []) {
     const code = c.rfq_id ? followedRfqs.get(c.rfq_id) : undefined;

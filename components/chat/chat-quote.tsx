@@ -12,7 +12,7 @@ export interface ChatQuoteTargetView {
   defaults: { price: string; currency: string; unit: string; incoterm: string; leadTimeDays: string; validUntil: string; moq: string; note: string };
 }
 
-/** Trạng thái "Báo tin ngay" của cuộc chat RFQ (từ GET /api/chat/[id]). */
+/** Trạng thái "Nhận tin nhắn từ người mua" của cuộc chat RFQ (từ GET /api/chat/[id]). */
 export interface ChatFollowView { on: boolean }
 
 const CURRENCIES = ["USD", "EUR", "VND"];
@@ -91,7 +91,7 @@ export function ChatQuotePanel({ conversationId, target, locale, onClose, onSent
 }
 
 /**
- * Nút "Báo tin ngay" ở đầu khung chat RFQ: bật thì mỗi tin người mua gửi, nhà cung cấp nhận email và
+ * Nút "Nhận tin nhắn từ người mua" ở đầu khung chat RFQ: bật thì mỗi tin người mua gửi, nhà cung cấp nhận email và
  * thông báo trong cổng ngay. Báo giá đầu tự bật; bấm lại để tắt, lúc nào cũng được.
  */
 export function ChatFollowToggle({ conversationId, follow, locale, onChange }: {
@@ -117,7 +117,7 @@ export function ChatFollowToggle({ conversationId, follow, locale, onChange }: {
   }
   const Icon = follow.on ? Bell : BellOff;
   return <button type="button" onClick={toggle} disabled={saving} aria-pressed={follow.on} title={failed ? t.followFailed : t.followHint}
-    data-testid="chat-follow" className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-semibold transition disabled:opacity-70 ${follow.on
+    data-testid="chat-follow" className={`inline-flex h-9 min-w-0 shrink items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-semibold transition disabled:opacity-70 ${follow.on
       ? "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100" : failed ? "border-rose-200 bg-rose-50 text-rose-800" : "border-ink-200 bg-white text-ink-600 hover:bg-ink-50"}`}>
-    <Icon className="h-4 w-4" aria-hidden="true" /><span>{t.follow}</span></button>;
+    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="truncate">{t.follow}</span></button>;
 }
