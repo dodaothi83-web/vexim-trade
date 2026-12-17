@@ -65,6 +65,7 @@ const en = {
   documents: {
     title: "Company documents",
     intro: [
+      "Buyers trust verified companies more. Once your licence is approved, your page shows the Verified badge.",
       "Upload the business registration certificate in the name of the company you entered in step 1.",
       "Upload quality certificates (HACCP, ISO, BRC, Halal) after your account is approved.",
     ],
@@ -86,6 +87,8 @@ const en = {
       "Shown on your company page once the profile is approved.",
       "Write in Vietnamese if you like; we translate it into English for buyers.",
     ],
+    optionalToggle: "Add more details for your page (optional)",
+    optionalHint: "You can skip this and add it later in Company details.",
     labels: {
       displayName: "Display name on the page",
       website: "Website",
@@ -266,6 +269,7 @@ const vi: OnboardingMessages = {
   documents: {
     title: "Giấy tờ doanh nghiệp",
     intro: [
+      "Người mua tin doanh nghiệp đã xác thực hơn. Khi giấy phép được duyệt, trang của bạn hiện nhãn Verified.",
       "Tải Giấy chứng nhận đăng ký kinh doanh đứng tên doanh nghiệp bạn đã khai ở bước 1.",
       "Chứng nhận chất lượng (HACCP, ISO, BRC, Halal) tải sau khi tài khoản được duyệt.",
     ],
@@ -287,6 +291,8 @@ const vi: OnboardingMessages = {
       "Hiển thị trên trang doanh nghiệp sau khi hồ sơ được duyệt.",
       "Cứ nhập bằng tiếng Việt, hệ thống sẽ dịch sang tiếng Anh cho người mua.",
     ],
+    optionalToggle: "Thêm thông tin cho trang doanh nghiệp (không bắt buộc)",
+    optionalHint: "Có thể bỏ qua, bổ sung sau trong Thông tin doanh nghiệp.",
     labels: {
       displayName: "Tên hiển thị trên trang",
       website: "Website",

@@ -7,9 +7,9 @@ import { PageHeader } from "@/components/page-header";
 import { COMPANY } from "@/lib/config";
 import { requireSession } from "@/lib/auth/session";
 import { supplierAccountAccess, supplierPortalAccess } from "@/lib/supplier-portal/access";
-import { boardAccess, canSubmitProfile, portalApproved } from "@/lib/supplier-portal/onboarding";
+import { boardAccess, canSubmitProfile, portalApproved, storefrontSuspended } from "@/lib/supplier-portal/onboarding";
 import { buildSupplierRfqBoard } from "@/lib/supplier-portal/dashboard";
-import { recentBoardPostsForSupplier } from "@/lib/rfq/board-feed";
+import { listOpenBoardPosts, recentBoardPostsForSupplier, type BoardFeedPost } from "@/lib/rfq/board-feed";
 import { productReview } from "@/lib/supplier-portal/product-view";
 import { categoryProposalOptions } from "@/lib/supplier-portal/category-proposals";
 import { categoryRequestViews } from "@/lib/supplier-portal/requested-category";
@@ -72,7 +72,19 @@ export default async function SupplierPortal() {
   // Giấy xác thực đã có trong đợt kiểm trước thì không bắt NCC tải lại khi bổ sung hồ sơ.
   const hasCoreDoc = !portalApproved(supplier) && canSubmitProfile(supplier) && !!review &&
     (await store.listMedia("verification", review.id)).some((m) => m.storage_path && isL1BusinessLicense(m.checklist_key));
-  // Until Vexim explicitly approves this account, never query/render RFQs, reports or notices.
+  /*
+   * Until Vexim explicitly approves this account, never query/render RFQs, reports or notices.
+   * Ngoại lệ duy nhất (chủ sàn duyệt 17/12/2026): hồ sơ đang chờ duyệt xem trước bảng yêu cầu
+   * mua hàng, đúng dữ liệu trang công khai /buying-requests đã hiện cho mọi người (không tên
+   * công ty ẩn, không tín hiệu người mua, không liên hệ). Nhận chỗ báo giá vẫn chỉ sau khi duyệt.
+   */
+  const previewPosts: BoardFeedPost[] = !portalApproved(supplier) && supplier.onboarding_status === "pending" && !storefrontSuspended(supplier)
+    ? await listOpenBoardPosts(store).catch((error) => {
+        console.error("[supplier-portal] board preview unavailable", error);
+        return [];
+      })
+    : [];
+  const publicBoardHref = locale === "vi" ? "/buying-requests?lang=vi" : "/buying-requests";
   if (!portalApproved(supplier)) return <>
     <PageHeader eyebrow={copy.eyebrow} title={copy.title} sub={user.email} />
     {canSubmitProfile(supplier) ? <>
@@ -138,6 +150,16 @@ export default async function SupplierPortal() {
         </li>)}
       </ul>
     </div>}
+      {supplier.onboarding_status === "pending" && !storefrontSuspended(supplier) && <div className="mt-4"><Panel icon={<ClipboardList className="h-4 w-4 text-brand-700" />}
+        title={copy.pending.boardPreview.title} sub={copy.pending.boardPreview.sub} count={previewPosts.length || undefined}
+        action={<Link href={publicBoardHref} className="btn btn-ghost btn-sm">{copy.pending.boardPreview.viewAll}</Link>} flush>
+        {previewPosts.length ? <ul className="divide-y divide-ink-100">{previewPosts.slice(0, 5).map((post) => <li key={post.id}
+          className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-5 py-3">
+          <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-ink-900">{post.title}</span>
+          <span className="text-[12px] text-ink-600">{[post.quantity_label, post.destination_country, post.incoterm].filter(Boolean).join(" · ")}</span>
+          {post.published_at && <span className="text-[11.5px] text-ink-500">{fill(copy.boardFeed.posted, { date: date(post.published_at, intl) })}</span>}
+        </li>)}</ul> : <p className="px-5 py-4 text-[13px] text-ink-600">{copy.pending.boardPreview.empty}</p>}
+      </Panel></div>}
       <GuideStarter className="mt-4" />
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <section className="rounded-xl border border-ink-200 bg-white p-5">
