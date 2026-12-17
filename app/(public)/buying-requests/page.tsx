@@ -70,9 +70,9 @@ const COPY = {
   en: {
     home: "Home", crumb: "Buying requests",
     h1: "Buying requests from importers",
-    sub: "Real requests for Vietnamese products, reviewed by Vexim before they appear. Buyers stay anonymous. Up to 8 suppliers can open each request to see the buyer's contact details and chat.",
+    sub: "Import demand for Vietnamese products, reviewed by Vexim before it goes live. Open an RFQ in your category to get the buyer's contact and quote right in the chat. Each RFQ is open to 8 suppliers at most.",
     supplierCta: "Supplier sign in", registerCta: "Register as a supplier",
-    buyerTitle: "Buying from Vietnam?", buyerText: "Post your request. Vexim reviews it, then up to 8 suppliers in your product category can open it and contact you directly.", buyerCta: "Post a buying request",
+    buyerTitle: "Importing from Vietnam?", buyerText: "Describe what you need once and compare quotes from Vietnamese suppliers in your account.", buyerCta: "Post a buying request",
     all: "All", filtersAria: "Filter by category",
     empty: "No open buying requests right now.", emptyText: "New requests appear here after Vexim reviews them. Suppliers get them by email in their categories.",
     noMatch: "No open request in this category.", showAll: "Show all requests",
@@ -96,9 +96,9 @@ const COPY = {
   vi: {
     home: "Trang chủ", crumb: "Yêu cầu mua hàng",
     h1: "Yêu cầu mua hàng từ nhà nhập khẩu",
-    sub: "Yêu cầu có thật cho hàng Việt Nam, Vexim duyệt trước khi hiện. Người mua ẩn danh. Tối đa 8 nhà cung cấp mở được mỗi yêu cầu để xem liên hệ và chat với người mua.",
+    sub: "Nhu cầu nhập khẩu hàng Việt Nam, được Vexim kiểm duyệt trước khi đăng. Mở RFQ đúng ngành hàng để nhận liên hệ người mua và báo giá ngay trong chat. Mỗi RFQ chỉ dành cho tối đa 8 nhà cung cấp.",
     supplierCta: "Đăng nhập nhà cung cấp", registerCta: "Đăng ký nhà cung cấp",
-    buyerTitle: "Bạn cần mua hàng Việt Nam?", buyerText: "Đăng yêu cầu. Vexim duyệt, sau đó tối đa 8 nhà cung cấp cùng ngành hàng mở yêu cầu và liên hệ trực tiếp với bạn.", buyerCta: "Đăng yêu cầu mua hàng",
+    buyerTitle: "Bạn là nhà nhập khẩu?", buyerText: "Mô tả hàng cần mua một lần, nhận và so sánh báo giá từ nhà cung cấp Việt Nam ngay trong tài khoản.", buyerCta: "Đăng yêu cầu mua hàng",
     all: "Tất cả", filtersAria: "Lọc theo ngành hàng",
     empty: "Hiện chưa có yêu cầu mua hàng đang mở.", emptyText: "Yêu cầu mới hiện ở đây sau khi Vexim duyệt. Nhà cung cấp nhận email theo ngành hàng của mình.",
     noMatch: "Không có yêu cầu đang mở trong ngành này.", showAll: "Xem tất cả yêu cầu",
