@@ -347,3 +347,16 @@ console.log("RFQ board buyer signals checks passed.");
   assert.equal(buyerText.length, 2);
   for (const text of buyerText) assert.doesNotMatch(text, /8/, "Khung người mua không lặp lại câu 8 nhà cung cấp ở trên");
 }
+
+// Văn phong trang bảng (17/12/2026, mô hình CLEAR): không hứa "ẩn danh" khi đã hiện liên hệ che một phần,
+// không gắn nhãn "tiếng Việt" cho tiêu đề người mua viết, không lặp dòng tiêu đề trong mô tả.
+{
+  const board = read("app/(public)/buying-requests/page.tsx");
+  const home = read("components/public/home-buying-requests.tsx");
+  for (const [name, src] of [["board", board], ["home", home]]) {
+    assert.doesNotMatch(src, /ẩn danh|stay anonymous|—/, `${name}: không có "ẩn danh" hay dấu gạch dài`);
+  }
+  assert.doesNotMatch(board, /Original request/, "Bỏ nhãn tiêu đề gốc tiếng Việt");
+  assert.match(board, /if \(lines\[0\]\?\.trim\(\) === title\.trim\(\)\) lines\.shift\(\)/, "Mô tả bỏ dòng trùng tiêu đề");
+  assert.match(board, /frequencyEn\(clean\(post\.frequency\)\)/, "Trang tiếng Anh hiện tần suất tiếng Anh");
+}

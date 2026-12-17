@@ -18,9 +18,9 @@ const COPY = {
   en: {
     eyebrow: "Buying requests",
     title: "Latest buying requests",
-    sub: "Real requests from importers, reviewed by Vexim. Buyers stay anonymous and suppliers quote them directly.",
+    sub: "Importers looking for Vietnamese products. Open an RFQ to see the buyer's contact and send your quote in the chat.",
     all: "View all requests",
-    post: "Post your request",
+    post: "Post a buying request",
     buyerIn: (c: string) => `Buyer in ${c}`,
     buyer: "Buyer",
     slots: (left: number, total: number) => ({
@@ -34,15 +34,15 @@ const COPY = {
   vi: {
     eyebrow: "Yêu cầu mua hàng",
     title: "Yêu cầu mua hàng mới",
-    sub: "Nhu cầu thật từ nhà nhập khẩu, Vexim duyệt trước khi hiện. Người mua ẩn danh, nhà cung cấp báo giá trực tiếp.",
+    sub: "Nhà nhập khẩu đang tìm hàng Việt Nam. Mở RFQ để xem liên hệ người mua và gửi báo giá ngay trong chat.",
     all: "Xem tất cả yêu cầu",
-    post: "Đăng yêu cầu của bạn",
+    post: "Đăng yêu cầu mua hàng",
     buyerIn: (c: string) => `Người mua tại ${c}`,
     buyer: "Người mua",
     slots: (left: number, total: number) => ({
       open: `Còn ${left}/${total} lượt mở`,
       few: `Chỉ còn ${left} lượt mở`,
-      full: `Đã đủ ${total} nhà cung cấp mở`,
+      full: `Đã đủ ${total} nhà cung cấp`,
     }),
     daysLeft: (n: number) => (n <= 1 ? "Ngày cuối" : `Còn ${n} ngày`),
     posted: (d: number) => (d <= 0 ? "Đăng hôm nay" : d === 1 ? "Đăng hôm qua" : `Đăng ${d} ngày trước`),
