@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cache } from "react";
-import { ArrowRight, Clock, Lock } from "lucide-react";
+import { ArrowRight, Clock } from "lucide-react";
 
 import { Breadcrumbs } from "@/components/ui";
 import { getStore } from "@/lib/db";
 import { listOpenBoardPosts, type BoardFeedPost } from "@/lib/rfq/board-feed";
-import { boardDaysLeft } from "@/lib/rfq/board";
+import { boardDaysLeft, redactBoardText } from "@/lib/rfq/board";
 import { countryShortEn } from "@/lib/public/country";
 import { CountryFlag } from "@/components/public/country-flag";
 import { SlotStatus } from "@/components/public/slot-status";
@@ -23,8 +23,9 @@ type Params = { lang?: string; cat?: string };
 /**
  * Trang công khai "Yêu cầu mua hàng" (15/12/2026). Chỉ hiện phần tóm tắt của bài Vexim đã duyệt:
  * ngành hàng, khoảng số lượng, thị trường, điều kiện giao, ngày đăng, hạn và số lượt quan tâm.
- * Mô tả, giá mục tiêu, chứng nhận và phần Vexim làm rõ chỉ có trong cổng nhà cung cấp.
- * Không bao giờ đọc liên hệ người mua; thứ tự chỉ theo ngày đăng.
+ * Từ 17/12/2026 hiện cả mô tả, giá mục tiêu, chứng nhận, tần suất và phần Vexim làm rõ để nhà cung cấp
+ * thấy đủ thông tin mà muốn báo giá. Email, số điện thoại, đường link vẫn được lọc lại khi hiển thị
+ * (redactBoardText), phòng khi bản duyệt còn sót. Không bao giờ đọc liên hệ người mua; thứ tự chỉ theo ngày đăng.
  */
 // cache(): metadata và trang dùng chung một lần đọc CSDL trong cùng request.
 const loadBoard = cache(async () => {
@@ -52,7 +53,7 @@ export async function generateMetadata({ searchParams }: { searchParams?: Promis
   const title = vi ? "Yêu cầu mua hàng từ nhà nhập khẩu | Vexim Trade" : "Buying requests from importers | Vexim Trade";
   const description = vi
     ? "Yêu cầu mua nông sản và thực phẩm Việt Nam do Vexim duyệt. Người mua ẩn danh; nhà cung cấp đăng nhập để xem chi tiết và báo giá."
-    : "Live requests from importers for Vietnamese food and agricultural products, reviewed by Vexim. Buyers stay anonymous; suppliers sign in to see details and quote.";
+    : "Live requests from importers for Vietnamese food and agricultural products, reviewed by Vexim. Buyers stay anonymous; suppliers sign in to quote.";
   const canonical = vi ? "/buying-requests?lang=vi" : "/buying-requests";
   return {
     title: { absolute: title },
@@ -68,7 +69,7 @@ const COPY = {
   en: {
     home: "Home", crumb: "Buying requests",
     h1: "Buying requests from importers",
-    sub: "Real requests for Vietnamese products, reviewed by Vexim before they appear. Buyers stay anonymous. Suppliers sign in to see full details and claim one of 8 quote slots per request.",
+    sub: "Real requests for Vietnamese products, reviewed by Vexim before they appear. Buyers stay anonymous. Suppliers sign in to claim one of 8 quote slots per request.",
     supplierCta: "Supplier sign in", registerCta: "Register as a supplier",
     buyerTitle: "Buying from Vietnam?", buyerText: "Post your request. Vexim reviews it, then suppliers in your product category quote you directly without seeing your contact details.", buyerCta: "Post a buying request",
     all: "All", filtersAria: "Filter by category",
@@ -77,7 +78,8 @@ const COPY = {
     unavailable: "Buying requests cannot be loaded right now. Please try again later.",
     buyerIn: (c: string) => `Buyer in ${c}`, buyer: "Buyer",
     quantity: "Quantity", terms: "Delivery terms", market: "Market", neededBy: "Needed by",
-    locked: "Description, target price and certificates are visible to signed-in suppliers.",
+    targetPrice: "Target price", certificates: "Certificates", frequency: "Frequency", clarified: "Vexim clarified:", hidden: "[hidden]",
+    contactHidden: "Buyer contact details stay hidden. Vexim passes on your quote.",
     quote: "Sign in to quote",
     slots: (left: number, total: number) => ({
       open: `${left} of ${total} quote slots left`,
@@ -93,7 +95,7 @@ const COPY = {
   vi: {
     home: "Trang chủ", crumb: "Yêu cầu mua hàng",
     h1: "Yêu cầu mua hàng từ nhà nhập khẩu",
-    sub: "Yêu cầu có thật cho hàng Việt Nam, Vexim duyệt trước khi hiện. Người mua ẩn danh. Nhà cung cấp đăng nhập để xem đầy đủ và nhận 1 trong 8 suất báo giá.",
+    sub: "Yêu cầu có thật cho hàng Việt Nam, Vexim duyệt trước khi hiện. Người mua ẩn danh. Nhà cung cấp đăng nhập để nhận 1 trong 8 suất báo giá.",
     supplierCta: "Đăng nhập nhà cung cấp", registerCta: "Đăng ký nhà cung cấp",
     buyerTitle: "Bạn cần mua hàng Việt Nam?", buyerText: "Đăng yêu cầu. Vexim duyệt, sau đó các nhà cung cấp cùng ngành hàng báo giá trực tiếp mà không thấy liên hệ của bạn.", buyerCta: "Đăng yêu cầu mua hàng",
     all: "Tất cả", filtersAria: "Lọc theo ngành hàng",
@@ -102,7 +104,8 @@ const COPY = {
     unavailable: "Chưa tải được yêu cầu mua hàng. Vui lòng thử lại sau.",
     buyerIn: (c: string) => `Người mua tại ${c}`, buyer: "Người mua",
     quantity: "Số lượng", terms: "Điều kiện giao", market: "Thị trường", neededBy: "Cần hàng",
-    locked: "Mô tả, giá mục tiêu và chứng nhận chỉ hiện cho nhà cung cấp đã đăng nhập.",
+    targetPrice: "Giá mục tiêu", certificates: "Chứng nhận", frequency: "Tần suất", clarified: "Vexim làm rõ:", hidden: "[đã ẩn]",
+    contactHidden: "Liên hệ của người mua được ẩn. Vexim chuyển báo giá của bạn tới người mua.",
     quote: "Đăng nhập để báo giá",
     slots: (left: number, total: number) => ({
       open: `Còn ${left}/${total} suất báo giá`,
@@ -183,13 +186,20 @@ function PublicPostCard({ post, lang, categoryName }: { post: BoardFeedPost; lan
   const t = COPY[lang];
   const country = post.destination_country ? countryShortEn(post.destination_country) : null;
   const month = /^(\d{4})-(\d{2})$/.exec(post.shipment_month ?? "");
+  // Lọc lại email, số điện thoại, đường link ngay lúc hiển thị; nhãn "[đã ẩn]" đổi theo ngôn ngữ trang.
+  const clean = (text: string | null) => text?.trim() ? redactBoardText(text).replaceAll("[đã ẩn]", t.hidden) : null;
   const posted = post.published_at ? Math.floor((Date.now() - Date.parse(post.published_at)) / 86_400_000) : 0;
   const facts: Array<[string, string | null]> = [
     [t.quantity, post.quantity_label],
     [t.terms, post.incoterm],
     [t.market, country],
     [t.neededBy, month ? t.month(Number(month[2]), month[1]) : null],
+    [t.targetPrice, clean(post.target_price_label)],
+    [t.certificates, clean(post.certifications)],
+    [t.frequency, clean(post.frequency)],
   ];
+  const description = clean(post.description);
+  const clarification = clean(post.clarification);
   // Tiêu đề chính dựng từ dữ liệu có cấu trúc để đọc được ở cả hai ngôn ngữ; tiêu đề Vexim viết (tiếng Việt) để bên dưới.
   const headline = [categoryName, post.quantity_label, country].filter(Boolean).join(" · ") || post.title;
   return (
@@ -204,15 +214,13 @@ function PublicPostCard({ post, lang, categoryName }: { post: BoardFeedPost; lan
       {lang === "vi" && headline !== post.title && <p className="mt-0.5 text-[13px] text-ink-600">{post.title}</p>}
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
         {facts.filter(([, v]) => v).map(([label, value]) => <div key={label} className="min-w-0">
-          <dt className="text-[11px] text-ink-500">{label}</dt><dd className="truncate text-[13px] font-semibold text-ink-900">{value}</dd>
+          <dt className="text-[11px] text-ink-500">{label}</dt><dd className="break-words text-[13px] font-semibold text-ink-900">{value}</dd>
         </div>)}
       </dl>
-      <div className="relative mt-3 overflow-hidden rounded-lg border border-ink-100 bg-ink-50 p-3" aria-hidden="true">
-        <div className="select-none space-y-1.5 blur-[3px]">
-          <div className="h-2.5 w-11/12 rounded bg-ink-300" /><div className="h-2.5 w-4/5 rounded bg-ink-300" /><div className="h-2.5 w-2/3 rounded bg-ink-300" />
-        </div>
-      </div>
-      <p className="mt-2 flex items-start gap-1.5 text-[12px] leading-5 text-ink-600"><Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />{t.locked}</p>
+      {description && <p className="mt-3 whitespace-pre-line text-[13.5px] leading-6 text-ink-700">{description}</p>}
+      {clarification && <p className="mt-3 rounded-lg border border-brand-100 bg-brand-50 p-3 text-[13px] leading-5 text-ink-800">
+        <b className="font-semibold text-brand-800">{t.clarified}</b> {clarification}</p>}
+      <p className="mt-3 text-[12px] leading-5 text-ink-500">{t.contactHidden}</p>
       <div className="mt-auto flex flex-wrap items-center gap-3 border-t border-ink-100 pt-3">
         <span className="flex flex-wrap items-start gap-x-3 gap-y-1">
         <SlotStatus left={post.slots.left} total={post.slots.total} labels={t.slots(post.slots.left, post.slots.total)} meter />

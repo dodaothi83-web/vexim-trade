@@ -56,6 +56,7 @@ const en = {
   },
   topbar: {
     language: "Language",
+    website: "Buying requests on the website",
     notifications: "Notifications",
     notificationsUnread: "Notifications, {count} unread",
     loading: "Loading",
@@ -136,6 +137,7 @@ const vi: ShellMessages = {
   },
   topbar: {
     language: "Ngôn ngữ",
+    website: "Yêu cầu mua trên website",
     notifications: "Thông báo",
     notificationsUnread: "Thông báo, {count} chưa đọc",
     loading: "Đang tải",

@@ -155,6 +155,9 @@ assert.equal((await middleware(request("/homepage-guide"))).kind, "next", "Only 
 const staffToken = nodeSession(AUTH_ENV).createSessionToken(user);
 res = await middleware(request("/", { cookie: staffToken }));
 assert.deepEqual([res.kind, pathOf(res)], ["redirect", "/crm/dashboard"], "Signed-in staff still go straight to the CRM");
+const supplierToken = nodeSession(AUTH_ENV).createSessionToken({ ...user, uid: "sup-1", role: "supplier" });
+res = await middleware(request("/", { cookie: supplierToken }));
+assert.equal(res.kind, "rewrite", "Signed-in suppliers see the public home, not the CRM");
 res = await middleware(request("/", { cookie: "forged.cookie" }));
 assert.equal(res.kind, "rewrite", "A bad cookie is just a visitor");
 res = await middleware(request("/", { host: "crm.veximtrade.com" }));

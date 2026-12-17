@@ -144,10 +144,14 @@ assert.match(read("app/supplier/portal/page.tsx"), /recentBoardPostsForSupplier\
 assert.match(read("app/supplier/portal/board/page.tsx"), /<MarkBoardSeen \/>/);
 assert.match(read("app/supplier/portal/board/page.tsx"), /<GuideHint topic="bao-gia" prefer="yeu-cau-mua-hang" \/>/, "board page links its guide");
 
-// Trang công khai: chỉ tóm tắt, không đọc liên hệ, không lộ mô tả/giá/chứng nhận/phần làm rõ
+// Trang công khai (17/12/2026): hiện mô tả/giá/chứng nhận/tần suất/phần làm rõ, nhưng luôn lọc lại email, điện thoại, link
 const pub = read("app/(public)/buying-requests/page.tsx").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
-for (const field of ["description", "target_price_label", "certifications", "clarification", "frequency", "rfq_id"])
-  assert.ok(!pub.includes(`post.${field}`), `Trang công khai không hiện ${field}`);
+assert.ok(!pub.includes("post.rfq_id"), "Trang công khai không lộ mã RFQ");
+assert.ok(!/blur-\[|t\.locked/.test(pub), "Không còn che mờ mô tả");
+assert.match(pub, /const clean = \(text: string \| null\) => text\?\.trim\(\) \? redactBoardText\(text\)/, "Lọc liên hệ ngay lúc hiển thị");
+for (const field of ["description", "target_price_label", "certifications", "clarification", "frequency"])
+  assert.ok(pub.includes(`clean(post.${field})`), `Trang công khai hiện ${field} đã lọc liên hệ`);
+assert.ok(!/\{post\.(description|clarification|certifications|frequency|target_price_label)\}/.test(pub), "Không in thẳng trường chưa lọc");
 assert.ok(!/buyer_contact|getRfq\(|rfqBuyerIdentity/.test(pub), "Trang công khai không đọc RFQ hay liên hệ người mua");
 assert.match(pub, /listOpenBoardPosts\(store\)/, "Dùng cùng nguồn bài đang mở (thứ tự theo ngày đăng)");
 assert.match(pub, /robots: !posts\?\.length \|\| sp\?\.cat \? \{ index: false/, "Trang rỗng hoặc đã lọc không lập chỉ mục");
