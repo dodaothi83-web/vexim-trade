@@ -131,8 +131,9 @@ export default async function SupplierRfqPage({ searchParams }: {
           <span className="mt-1 block text-[13px] text-ink-700">{item.quantity} · {item.destination}</span>
         </span>
         <span className="flex flex-wrap items-center gap-2 sm:justify-end">
-          {pending && <span className={`rounded-lg px-3 py-1.5 text-[13px] font-semibold ${overdue ? "bg-rose-50 text-rose-800" : "bg-amber-50 text-amber-900"}`}>
-            {overdue ? copy.tasks.overdue : copy.tasks.due}{item.dueAt ? date(item.dueAt, intl) : copy.tasks.dueFallback}
+          {/* Chưa có hạn thì không hiện ô hạn: "chưa ghi ngày" không giúp nhà cung cấp làm gì. */}
+          {pending && item.dueAt && <span className={`rounded-lg px-3 py-1.5 text-[13px] font-semibold ${overdue ? "bg-rose-50 text-rose-800" : "bg-amber-50 text-amber-900"}`}>
+            {overdue ? copy.tasks.overdue : copy.tasks.due}{date(item.dueAt, intl)}
           </span>}
           {item.followingBuyer && <span data-testid="rfq-following" className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-[13px] font-semibold text-emerald-800">
             <BellRing className="h-3.5 w-3.5" aria-hidden="true" />{copy.invites.following}</span>}
