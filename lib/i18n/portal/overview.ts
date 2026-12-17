@@ -17,7 +17,7 @@ const en = {
   pending: {
     boardPreview: {
       title: "Buying requests open on Vexim",
-      sub: "Preview them now. Claim a place and send quotes once your profile is approved.",
+      sub: "Claim a place and send quotes once your profile is approved.",
       empty: "No open requests right now. New requests will show here.",
       viewAll: "See all requests",
     },
@@ -136,7 +136,7 @@ const vi: OverviewMessages = {
   pending: {
     boardPreview: {
       title: "Yêu cầu mua hàng đang mở trên sàn",
-      sub: "Bạn xem trước được ngay. Nhận chỗ và gửi báo giá sau khi hồ sơ được duyệt.",
+      sub: "Nhận chỗ và gửi báo giá sau khi hồ sơ được duyệt.",
       empty: "Hiện chưa có yêu cầu đang mở. Yêu cầu mới sẽ hiện ở đây.",
       viewAll: "Xem tất cả yêu cầu",
     },
