@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getBuyerSession, getBuyerUser } from "@/lib/auth/buyer-session";
+import { getSession } from "@/lib/auth/session";
 import { googleOneTapClientId, hasOneTapSession } from "@/lib/auth/google-one-tap";
 
 export const runtime = "nodejs";
@@ -21,6 +22,10 @@ export async function GET() {
   const buyerSession = await getBuyerSession();
   const buyerAccount = buyerSession ? await getBuyerUser().catch(() => null) : null;
   const oneTapClientId = googleOneTapClientId();
+  // Nhà cung cấp hoặc nhân viên đang đăng nhập: header công khai hiện nút về trang quản trị
+  // thay cho "Đăng nhập" (bấm "Đăng nhập" lúc đã có phiên chỉ đưa họ về cổng, rất khó hiểu).
+  const staffSession = await getSession().catch(() => null);
+  const portalHref = staffSession ? (staffSession.role === "supplier" ? "/supplier/portal" : "/crm/dashboard") : null;
   const showOneTap = Boolean(oneTapClientId) && !buyerSession && !(await hasOneTapSession());
 
   return NextResponse.json(
@@ -29,6 +34,7 @@ export async function GET() {
       buyerCompanyName: buyerAccount?.company_name ?? null,
       oneTapClientId,
       showOneTap,
+      portalHref,
     },
     { headers: { "Cache-Control": "no-store" } },
   );

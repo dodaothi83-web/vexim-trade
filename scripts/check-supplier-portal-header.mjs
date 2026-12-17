@@ -82,7 +82,7 @@ assert.ok(header.textContent.includes('Gian hàng đang hoạt động'));
 assert.ok(header.querySelector('.bg-emerald-500'), 'Chấm xanh khi gian hàng đang hoạt động');
 const publicLink = header.querySelector('a[href="/suppliers/dong-nai-cashew"]');
 assert.ok(publicLink && publicLink.target === '_blank' && publicLink.getAttribute('aria-label') === 'Xem trang công khai');
-assert.ok(header.querySelector('a[href="/buying-requests?lang=vi"]')?.textContent.includes('Yêu cầu mua trên website'), 'Nhà cung cấp mở được bảng yêu cầu trên website');
+assert.ok(header.querySelector('a[href="/?lang=vi"]')?.textContent.includes('Xem website'), 'Nhà cung cấp mở được website công khai từ cổng');
 assert.match(header.innerHTML, /h-\[60px\][^"]*lg:h-16/, 'Thanh trên cao 60px, 64px trên desktop');
 assert.ok(!header.textContent.includes('ncc@example.com') && !header.textContent.includes('Nguyễn Thị B'), 'Không hiện thường trực tên và email');
 
@@ -109,5 +109,16 @@ await act(async () => document.querySelector('button[aria-haspopup="menu"]').dis
 assert.equal(document.querySelector('[role="menu"] a[href="/supplier/portal/profile"]'), null);
 await act(async () => root.unmount());
 dom.window.close();
+
+// Website công khai: phiên nhà cung cấp/nhân viên thấy nút "Trang quản trị" thay cho "Đăng nhập".
+const sessionRoute = read('app/api/public/session/route.ts');
+assert.match(sessionRoute, /role === "supplier" \? "\/supplier\/portal" : "\/crm\/dashboard"/, 'API phiên công khai trả đường vào trang quản trị');
+assert.match(sessionRoute, /portalHref,/);
+const signIn = read('components/public-sign-in-link.tsx');
+assert.match(signIn, /if \(portalHref\) return <PublicPortalLink/, 'Có phiên quản trị thì thay nút Đăng nhập');
+assert.ok(signIn.includes('"Trang quản trị"'));
+const publicHeader = read('components/public-header-controls.tsx');
+assert.match(publicHeader, /portalHref && !buyerEmail && <span className="md:hidden"><PublicPortalLink/, 'Điện thoại cũng thấy nút về trang quản trị');
+assert.match(publicHeader, /portalHref && !buyerEmail\s*\? <Link href=\{portalHref\}/, 'Menu điện thoại có nút về trang quản trị');
 
 console.log('✅ Supplier portal header: real storefront status, public link, account menu; sidebar keeps navigation only.');

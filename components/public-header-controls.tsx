@@ -4,12 +4,12 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { usePublicPathname } from "@/hooks/use-public-pathname";
-import { Check, ChevronDown, Menu, Search, X } from "lucide-react";
+import { Check, ChevronDown, LayoutDashboard, Menu, Search, X } from "lucide-react";
 import { VeximLanguageIcon } from "@/components/brand/vexim-icons";
 
 import { Logo } from "@/components/brand-logo";
 import { SourcingRequestLink } from "@/components/sourcing-link";
-import { PublicSignInLink } from "@/components/public-sign-in-link";
+import { PublicPortalLink, PublicSignInLink, portalLabel } from "@/components/public-sign-in-link";
 import { usePublicSession } from "@/lib/buyer/public-session-context";
 
 const NAV_LINK = "shrink-0 rounded-full px-3 py-1.5 transition-colors hover:bg-ink-50 hover:text-ink-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 lg:px-3.5 lg:py-2";
@@ -112,8 +112,8 @@ function HeaderSearchBar({ isVi, isHome }: { isVi: boolean; isHome: boolean }) {
  * Menu ☰ trên điện thoại (dưới `md`): menu chính, chọn ngôn ngữ và đăng nhập/tài khoản, để hàng đầu
  * chỉ còn logo, ô tìm kiếm, nút Sourcing và nút ☰, không bóp nghẹt ô tìm kiếm. Desktop không đổi.
  */
-function MobileMenu({ pathname, isVi, buyerEmail, langHref }: {
-  pathname: string; isVi: boolean; buyerEmail: string | null; langHref: (lang: "en" | "vi") => string;
+function MobileMenu({ pathname, isVi, buyerEmail, portalHref, langHref }: {
+  pathname: string; isVi: boolean; buyerEmail: string | null; portalHref: string | null; langHref: (lang: "en" | "vi") => string;
 }) {
   const [open, setOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -153,7 +153,10 @@ function MobileMenu({ pathname, isVi, buyerEmail, langHref }: {
       </nav>
       <p className="mt-4 text-[12px] font-medium text-ink-500">{isVi ? "Ngôn ngữ" : "Language"}</p>
       <div className="mt-2 flex gap-2">{langLink("en", "English")}{langLink("vi", "Tiếng Việt")}</div>
-      {buyerEmail
+      {portalHref && !buyerEmail
+        ? <Link href={portalHref} prefetch={false} onClick={close} className="mt-4 flex h-11 items-center justify-center gap-2 rounded-lg bg-brand-700 text-[15px] font-semibold text-white">
+            <LayoutDashboard className="h-4 w-4" aria-hidden="true" />{portalLabel(isVi ? "vi" : "en")}</Link>
+        : buyerEmail
         ? <Link href="/buyer/account" onClick={close} className="mt-4 flex h-11 items-center justify-center rounded-lg border border-ink-200 text-[15px] font-semibold text-ink-900">{isVi ? "Tài khoản của tôi" : "My account"}</Link>
         : <Link href="/sign-in" prefetch={false} onClick={close} className="mt-4 flex h-11 items-center justify-center rounded-lg border border-ink-200 text-[15px] font-semibold text-ink-900">{isVi ? "Đăng nhập" : "Sign in"}</Link>}
     </div>}
@@ -161,7 +164,7 @@ function MobileMenu({ pathname, isVi, buyerEmail, langHref }: {
 }
 
 function HeaderControlsInner() {
-  const { buyerEmail, buyerCompanyName } = usePublicSession();
+  const { buyerEmail, buyerCompanyName, portalHref } = usePublicSession();
   const pathname = usePublicPathname() || "/";
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -274,10 +277,12 @@ function HeaderControlsInner() {
           </div>
 
           <span className="mx-0.5 hidden h-6 w-px bg-ink-200 md:block" aria-hidden="true" />
-          <div className="hidden md:block"><PublicSignInLink lang={lang} buyerEmail={buyerEmail} buyerCompanyName={buyerCompanyName} /></div>
+          <div className="hidden md:block"><PublicSignInLink lang={lang} buyerEmail={buyerEmail} buyerCompanyName={buyerCompanyName} portalHref={buyerEmail ? null : portalHref} /></div>
+          {/* Điện thoại: nhà cung cấp/nhân viên đang đăng nhập luôn thấy nút về trang quản trị ở hàng đầu. */}
+          {portalHref && !buyerEmail && <span className="md:hidden"><PublicPortalLink lang={lang} href={portalHref} compact /></span>}
           {/* Điện thoại: nút Sourcing nằm ở thanh menu dưới đáy, bỏ ở đây để ô tìm kiếm rộng hơn. */}
           <span className="hidden md:contents"><SourcingRequestLink isVi={isVi} /></span>
-          <MobileMenu pathname={pathname} isVi={isVi} buyerEmail={buyerEmail ?? null} langHref={buildLangHref} />
+          <MobileMenu pathname={pathname} isVi={isVi} buyerEmail={buyerEmail ?? null} portalHref={portalHref} langHref={buildLangHref} />
         </div>
       </div>
 
@@ -294,7 +299,7 @@ function HeaderControlsInner() {
  * luôn hiện "Sign in" cho người đã đăng nhập.
  */
 function HeaderControlsFallback() {
-  const { buyerEmail, buyerCompanyName } = usePublicSession();
+  const { buyerEmail, buyerCompanyName, portalHref } = usePublicSession();
   return (
     <>
       <div className="flex items-center gap-2 sm:gap-3">
@@ -312,7 +317,7 @@ function HeaderControlsFallback() {
           </button>
 
           <span className="mx-0.5 hidden h-6 w-px bg-ink-200 md:block" aria-hidden="true" />
-          <div className="hidden md:block"><PublicSignInLink buyerEmail={buyerEmail} buyerCompanyName={buyerCompanyName} /></div>
+          <div className="hidden md:block"><PublicSignInLink buyerEmail={buyerEmail} buyerCompanyName={buyerCompanyName} portalHref={buyerEmail ? null : portalHref} /></div>
           <span className="hidden md:contents"><SourcingRequestLink /></span>
           <span className="inline-flex h-10 w-10 items-center justify-center text-ink-800 md:hidden" aria-hidden="true"><Menu className="h-5 w-5" /></span>
         </div>
