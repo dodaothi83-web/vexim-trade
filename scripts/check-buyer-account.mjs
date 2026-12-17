@@ -152,9 +152,9 @@ for (const locale of ['en', 'vi']) {
     assert.doesNotMatch(html, /data-vexim-buyer-icon="enquiries"|data-vexim-buyer-icon="saved-products"/, 'Populated sections do not render empty-state artwork');
     assert.doesNotMatch(html, /NEVER RENDER THIS|javascript:|PRIVATE SNAPSHOT|href="\/products"/);
     if (tab === 'overview') {
-      assert.match(html, locale === 'vi' ? />6<\/strong><span[^>]*>RFQ đã gửi/ : />6<\/strong><span[^>]*>RFQs sent/,
+      assert.match(html, locale === 'vi' ? />6<\/strong><span[^>]*>Yêu cầu đã gửi/ : />6<\/strong><span[^>]*>Requests sent/,
         'Historical questions are not RFQs');
-      assert.match(html, locale === 'vi' ? />6<\/strong><span[^>]*>Đang mở/ : />6<\/strong><span[^>]*>Open requests/);
+      assert.match(html, locale === 'vi' ? />6<\/strong><span[^>]*>Đang xử lý/ : />6<\/strong><span[^>]*>In progress/);
     }
     if (tab === 'requests' || tab === 'overview') {
       assert.match(html, /\/buyer\/account\/requests\/mine/);
@@ -163,7 +163,7 @@ for (const locale of ['en', 'vi']) {
       assert.match(html, locale === 'vi' ? /Có báo giá/ : /Quote available/);
       assert.ok(html.includes(locale === 'vi' ? 'Lịch sử câu hỏi' : 'Previous product question'));
       assert.ok(html.includes(locale === 'vi' ? 'Câu hỏi cũ · chỉ để xem' : 'Previous question · read-only'));
-      assert.ok(html.includes(locale === 'vi' ? 'RFQ trực tiếp' : 'Direct RFQ'));
+      assert.ok(html.includes(locale === 'vi' ? 'Hỏi giá nhà cung cấp' : 'Quote requests'));
       if (tab === 'requests') {
         const card = (code) => {
           const offset = html.indexOf(`${code} ·`);
@@ -186,7 +186,7 @@ for (const locale of ['en', 'vi']) {
       assert.doesNotMatch(html.slice(legacyAt, legacyAt + 450), locale === 'vi' ? /Có báo giá/ : /Quote available/,
         'A historical price without a published version is not shown as available');
     }
-    if (tab === 'vexim') assert.match(html, locale === 'vi' ? /Tối đa 8 nhà cung cấp mở yêu cầu và gửi báo giá thẳng cho bạn trong chat/ : /Up to 8 suppliers open it and send you quotes directly in chat/);
+    if (tab === 'vexim') assert.match(html, locale === 'vi' ? /kết nối bạn với tối đa 8 nhà cung cấp phù hợp, báo giá gửi thẳng qua chat/ : /connects you with up to 8 matching suppliers, who send quotes straight to you in chat/);
     if (tab === 'requests') assert.doesNotMatch(html, /Open quote request|Older request being rechecked/);
     if (tab === 'vexim') assert.doesNotMatch(html, /My product request|My product question/);
     if (tab === 'saved') assert.match(html, /data-remove-id="hidden"/);
@@ -201,8 +201,8 @@ for (lang of ['en', 'vi']) {
   assert.match(html, /data-vexim-account-icon="buyer-account"/);
   assert.match(html, /href="\/#categories"/);
   assert.match(html, /href="\/rfq"/);
-  assert.match(html, lang === 'vi' ? /Chọn nhà cung cấp hoặc sản phẩm để gửi RFQ trực tiếp/
-    : /Choose a supplier or product for a direct RFQ/);
+  assert.match(html, lang === 'vi' ? /Chọn nhà cung cấp hoặc sản phẩm để hỏi giá trực tiếp/
+    : /Choose a supplier or product to ask for a quote/);
   const nav = html.match(/<nav[^>]*aria-label="(?:Account navigation|Điều hướng tài khoản)"[\s\S]*?<\/nav>/)[0];
   assert.doesNotMatch(nav, /data-vexim-account-icon|data-vexim-buyer-icon/, 'Menu keeps the original simple icons');
 }

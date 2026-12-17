@@ -119,4 +119,14 @@ assert.match(unavailable, /getLocale\(\)/);
 for (const page of ["app/(public)/buyer/account/page.tsx", "app/(public)/buyer/account/messages/page.tsx", "app/(public)/buyer/account/requests/[id]/page.tsx", "app/(public)/buyer/account/requests/[id]/offers/[matchId]/page.tsx", "app/(public)/buyer/introductions/page.tsx"]) {
   assert.match(read(page), /generateMetadata/, `${page}: tiêu đề tab theo ngôn ngữ`);
 }
+// 8. Phía người mua không dùng thuật ngữ RFQ (17/12/2026): "Yêu cầu mua hàng" (đăng lên bảng) và
+// "Hỏi giá nhà cung cấp" (gửi một nhà cung cấp tự chọn). Phía nhà cung cấp vẫn giữ chữ RFQ.
+const buyerFiles = ["app/(public)/buyer/account/page.tsx", "components/buyer-account-nav.tsx", "components/buyer-enquiry-detail.tsx",
+  "app/(public)/buyer/account/requests/[id]/offers/[matchId]/page.tsx", "lib/i18n/buyer-auth.ts", "lib/email/buyer-auth.ts", "app/(public)/how-it-works/page.tsx"];
+for (const file of buyerFiles) {
+  assert.doesNotMatch(read(file), /["`][^"`\n]*\b(?:RFQ chung|RFQ trực tiếp|RFQ đích danh|[Oo]pen RFQs?|[Dd]irect RFQs?|RFQs sent|RFQ đã gửi)\b[^"`\n]*["`]/, `${file}: còn thuật ngữ RFQ phía người mua`);
+}
+assert.match(read("app/(public)/buyer/account/page.tsx"), /"Gửi yêu cầu mua hàng" : "Post a buying request"/);
+assert.match(read("components/buyer-account-nav.tsx"), /"Hỏi giá nhà cung cấp" : "Quote requests"/);
+
 console.log("✅ Tài khoản người mua theo ?lang=vi, giữ ngôn ngữ khi chuyển trang, và phần giới thiệu nhà cung cấp có bản tiếng Việt.");

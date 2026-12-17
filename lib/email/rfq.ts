@@ -14,15 +14,15 @@ const buyerUrl = (id: string) => `${SITE_URL}/buyer/account/requests/${encodeURI
 
 export async function sendRfqAckBuyer({ rfq, buyer }: { rfq: Rfq; buyer: Buyer }): Promise<void> {
   const direct = rfqChannel(rfq) === "direct";
-  const title = `${direct ? "Direct RFQ saved" : "Buying request received"} (Ref ${rfq.code})`;
+  const title = `${direct ? "Quote request saved" : "Buying request received"} (Ref ${rfq.code})`;
   const link = buyerUrl(rfq.id);
-  const body = `<p>${direct ? (rfq.status === "new" ? "Your direct RFQ is saved; portal delivery is pending an automatic retry." : "Your RFQ is available in your selected supplier(s)' portals. You and the suppliers manage these transactions directly; Vexim Trade is not the intermediary.") :
+  const body = `<p>${direct ? (rfq.status === "new" ? "Your quote request is saved; delivery to the supplier will retry automatically." : "Your quote request is now with the supplier(s) you selected. You and the suppliers manage these transactions directly; Vexim Trade is not the intermediary.") :
     "We have received your buying request. Vexim reviews it, then suppliers in your product category quote you directly. Quotes appear in your account."}</p>
     <p><a href="${escapeHtml(link)}">Sign in to view your request, quotes and conversations</a></p>
-    <p>${direct ? "If a direct RFQ does not work out, post a buying request instead. " : ""}Do not reply to this notification: email replies do not update your request.</p>`;
+    <p>${direct ? "If no supplier fits, post a buying request instead. " : ""}Do not reply to this notification: email replies do not update your request.</p>`;
   const html = wrapPlainEmail({ title: escapeHtml(title), body });
   const result = await transport({ to: buyer.email ? [buyer.email] : [], from: FROM_ADDRESS,
-    subject: title, html, text: `${title}\n${link}\nSign in to manage this RFQ; this email is a notification only.` });
+    subject: title, html, text: `${title}\n${link}\nSign in to manage this request; this email is a notification only.` });
   await getStore().addMessage({
     buyer_id: rfq.buyer_id, supplier_id: null, rfq_id: rfq.id, rfq_match_id: null,
     kind: "auto", stage: null, direction: "buyer", thread_id: `rfq-${rfq.id}-buyer`,

@@ -16,7 +16,7 @@ export function ProductTradeLabels({ oem, odm, samples, compact = false }: {
     if (oem) items.push({ label: "OEM", title: "Supplier-stated: manufacturing to buyer specifications; confirm terms with Vexim.", icon: <VeximOemIcon strokeWidth={2.6} className="size-4 shrink-0" aria-hidden="true" /> });
     if (odm) items.push({ label: "ODM", title: "Supplier-stated: design and manufacturing service; confirm scope with Vexim.", icon: <VeximOdmIcon strokeWidth={2.6} className="size-4 shrink-0" aria-hidden="true" /> });
   }
-  if (samples) items.push({ label: compact ? "Samples" : "Samples available", title: "Supplier-stated: samples may be available; cost and shipping are confirmed in the RFQ.", icon: <VeximSamplesIcon strokeWidth={2.6} className="size-4 shrink-0" aria-hidden="true" /> });
+  if (samples) items.push({ label: compact ? "Samples" : "Samples available", title: "Supplier-stated: samples may be available; cost and shipping are confirmed in your quote request.", icon: <VeximSamplesIcon strokeWidth={2.6} className="size-4 shrink-0" aria-hidden="true" /> });
   if (!items.length) return null;
   return <div className={`flex flex-wrap ${compact ? "gap-1" : "gap-1.5"}`} aria-label="Supplier-stated product options">
     {items.map((item) => <span key={item.label} title={item.title} aria-label={`${item.label}: ${item.title}`}

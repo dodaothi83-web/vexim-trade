@@ -101,8 +101,8 @@ export default async function BuyerAccountPage({ searchParams }: { searchParams:
   const savedById = new Map(savedRecords.map((r) => [r.card.id, r]));
   const titles = {
     overview: vi ? "Tổng quan" : "Overview",
-    requests: vi ? "RFQ trực tiếp và câu hỏi cũ" : "Direct RFQs & previous questions",
-    vexim: vi ? "RFQ chung" : "Open RFQs",
+    requests: vi ? "Hỏi giá nhà cung cấp và câu hỏi cũ" : "Quote requests & previous questions",
+    vexim: vi ? "Yêu cầu mua hàng của bạn" : "Your buying requests",
     messages: vi ? "Tin nhắn" : "Messages",
     saved: vi ? "Sản phẩm đã lưu" : "Saved products",
     profile: vi ? "Thông tin tài khoản" : "Account details",
@@ -152,19 +152,19 @@ export default async function BuyerAccountPage({ searchParams }: { searchParams:
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex min-w-0 items-center gap-3"><span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700"><VeximBuyerAccountIcon className="h-8 w-8" /></span><div className="min-w-0"><h1 className="text-xl font-bold text-ink-900">{titles[tab as keyof typeof titles]}</h1><p className="mt-1 break-all text-sm text-ink-500">{account.company_name || account.email}</p></div></div>
               <div className="flex flex-wrap items-center gap-2">
-                <Link href="/rfq" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800">{vi ? "Tạo RFQ chung" : "New open RFQ"}<ArrowRight className="h-4 w-4" aria-hidden /></Link>
+                <Link href="/rfq" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800">{vi ? "Gửi yêu cầu mua hàng" : "Post a buying request"}<ArrowRight className="h-4 w-4" aria-hidden /></Link>
                 <Link href="/suppliers" className="inline-flex min-h-10 items-center rounded-lg border border-ink-200 bg-white px-4 text-sm font-semibold text-ink-800 hover:border-brand-300">{vi ? "Chọn nhà cung cấp" : "Choose a supplier"}</Link>
                 <a href={`mailto:${COMPANY.contactEmail}`} className="inline-flex min-h-10 items-center gap-2 px-2 text-sm font-semibold text-brand-700 hover:underline"><Headphones className="h-4 w-4" aria-hidden />{vi ? "Hỗ trợ" : "Support"}</a>
               </div>
             </div>
-            <div className="mt-5 grid grid-cols-3 divide-x divide-ink-200 border-t border-ink-100 pt-4">{[{ value: countedRfqs.length, label: vi ? "RFQ đã gửi" : "RFQs sent" }, { value: activeRequests, label: vi ? "Đang mở" : "Open requests" }, { value: account.saved.products.length, label: titles.saved }].map((stat, i) => <p key={i} className="px-2 text-center"><strong className="block text-2xl text-ink-900">{stat.value}</strong><span className="mt-1 block text-xs text-ink-500 sm:text-sm">{stat.label}</span></p>)}</div>
+            <div className="mt-5 grid grid-cols-3 divide-x divide-ink-200 border-t border-ink-100 pt-4">{[{ value: countedRfqs.length, label: vi ? "Yêu cầu đã gửi" : "Requests sent" }, { value: activeRequests, label: vi ? "Đang xử lý" : "In progress" }, { value: account.saved.products.length, label: titles.saved }].map((stat, i) => <p key={i} className="px-2 text-center"><strong className="block text-2xl text-ink-900">{stat.value}</strong><span className="mt-1 block text-xs text-ink-500 sm:text-sm">{stat.label}</span></p>)}</div>
           </section>
           {/* Ngay sau khi đăng ký: bước chọn ngành hàng nhận giới thiệu (một lần; Skip là thôi). */}
           {tab === "overview" && showOnboarding(account) && <IntroOnboardingCard categories={introOptions} locale={vi ? "vi" : "en"}
             initial={(account.saved.products ?? []).map((p) => introOptions.find((c) => c.slug === p.categorySlug)?.id).filter((id): id is string => !!id)} />}
           {(tab === "overview" || tab === "requests") && <section className={panel} aria-label={titles.requests}>
             <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-bold">{titles.requests}</h2>{tab === "overview" && directRequests.length > 5 && viewAll("/buyer/account?tab=requests", directRequests.length)}</div>
-            {!directRequests.length ? <div className="py-12 text-center"><VeximBuyerEnquiriesIcon className="mx-auto h-12 w-12 text-brand-700" /><p className="mt-4 font-semibold">{vi ? "Chưa có yêu cầu báo giá hoặc câu hỏi sản phẩm." : "No quote or product enquiries yet."}</p><p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-ink-500">{vi ? "Chọn nhà cung cấp hoặc sản phẩm để gửi RFQ trực tiếp. RFQ gửi lên bảng nằm ở mục RFQ chung." : "Choose a supplier or product for a direct RFQ. Requests posted on the board are in Open RFQs."}</p></div> : <ul className="mt-2 divide-y divide-ink-100">{(tab === "overview" ? directRequests.slice(0, 5) : directRequests).map((r) => {
+            {!directRequests.length ? <div className="py-12 text-center"><VeximBuyerEnquiriesIcon className="mx-auto h-12 w-12 text-brand-700" /><p className="mt-4 font-semibold">{vi ? "Chưa có yêu cầu hỏi giá hoặc câu hỏi sản phẩm." : "No quote requests or product questions yet."}</p><p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-ink-500">{vi ? "Chọn nhà cung cấp hoặc sản phẩm để hỏi giá trực tiếp. Yêu cầu đăng lên bảng nằm ở mục Yêu cầu mua hàng." : "Choose a supplier or product to ask for a quote. Requests posted on the board are in Buying requests."}</p></div> : <ul className="mt-2 divide-y divide-ink-100">{(tab === "overview" ? directRequests.slice(0, 5) : directRequests).map((r) => {
               const question = rfqChannel(r) === "question";
               const updates = unreadByRequest.get(r.id) ?? 0;
               return requestRow(r, {
@@ -174,12 +174,12 @@ export default async function BuyerAccountPage({ searchParams }: { searchParams:
                 update: updates ? (vi ? `${updates} cập nhật mới` : `${updates} new update${updates === 1 ? "" : "s"}`) : null,
               });
             })}</ul>}
-            {tab === "requests" && <p className="mt-4 rounded-xl bg-ink-50 p-3 text-xs leading-5 text-ink-500">{vi ? "RFQ trực tiếp trao đổi với nhà cung cấp. Câu hỏi cũ chỉ để xem. Chưa chọn được bên phù hợp? Tạo RFQ chung mới." : "For direct RFQs, talk to your chosen supplier. Previous questions are read-only; use Chat with supplier for new ones. If no supplier fits, create a new open RFQ."}</p>}
+            {tab === "requests" && <p className="mt-4 rounded-xl bg-ink-50 p-3 text-xs leading-5 text-ink-500">{vi ? "Hỏi giá thì trao đổi thẳng với nhà cung cấp. Câu hỏi cũ chỉ để xem. Chưa có bên phù hợp? Gửi yêu cầu mua hàng." : "For quote requests, talk to the supplier you chose. Previous questions are read-only; use Chat with supplier for new ones. If no supplier fits, post a buying request."}</p>}
           </section>}
           {(tab === "overview" || tab === "vexim") && <section className={panel} aria-label={titles.vexim}>
             <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-bold">{titles.vexim}</h2>{tab === "overview" && sourcingRfqs.length > 5 && viewAll("/buyer/account?tab=vexim", sourcingRfqs.length)}</div>
-            {tab === "vexim" && <p className="mt-2 text-sm leading-6 text-ink-600">{vi ? "Vexim duyệt rồi đăng yêu cầu lên bảng. Tối đa 8 nhà cung cấp mở yêu cầu và gửi báo giá thẳng cho bạn trong chat." : "Vexim reviews and posts your request on the board. Up to 8 suppliers open it and send you quotes directly in chat."}</p>}
-            {!sourcingRfqs.length ? <p className="mt-4 text-sm text-ink-500">{vi ? "Chưa có RFQ chung." : "No open RFQs yet."}</p>
+            {tab === "vexim" && <p className="mt-2 text-sm leading-6 text-ink-600">{vi ? "Mô tả hàng bạn cần. Vexim xem xét và kết nối bạn với tối đa 8 nhà cung cấp phù hợp, báo giá gửi thẳng qua chat." : "Describe what you need. Vexim reviews it and connects you with up to 8 matching suppliers, who send quotes straight to you in chat."}</p>}
+            {!sourcingRfqs.length ? <p className="mt-4 text-sm text-ink-500">{vi ? "Chưa có yêu cầu mua hàng." : "No buying requests yet."}</p>
               : <ul className="mt-2 divide-y divide-ink-100">{(tab === "overview" ? sourcingRfqs.slice(0, 5) : sourcingRfqs).map((r) => requestRow(r, {
                 status: requestStatus(r, vi, publishedRequests.has(r.id)),
                 update: unreadByRequest.get(r.id) ? (vi ? "Có cập nhật mới" : "New update") : null,

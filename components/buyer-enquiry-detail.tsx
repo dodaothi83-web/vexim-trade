@@ -22,13 +22,13 @@ function directStatusInfo(rfq: Rfq, locale: Locale, hasQuote: boolean, outcome: 
   };
   if (!hasQuote && outcome === "declined" && (rfq.status === "matching" || rfq.status === "quoted")) return { ...warn,
     title: vi ? "Nhà cung cấp đã từ chối" : "Supplier declined",
-    body: vi ? "Nhà cung cấp bạn chọn không chào giá yêu cầu này. Nếu vẫn cần hàng, hãy tạo RFQ chung mới."
-      : "The supplier you selected will not quote this request. If you still need this product, create a new open RFQ.",
+    body: vi ? "Nhà cung cấp bạn chọn không chào giá yêu cầu này. Nếu vẫn cần hàng, hãy gửi yêu cầu mua hàng mới."
+      : "The supplier you selected will not quote this request. If you still need this product, post a new buying request.",
   };
   if (!hasQuote && outcome === "no_response" && (rfq.status === "matching" || rfq.status === "quoted")) return { ...warn,
     title: vi ? "Nhà cung cấp chưa phản hồi" : "No supplier reply yet",
-    body: vi ? "Đã qua hạn phản hồi mà chưa có báo giá. Nhà cung cấp vẫn có thể trả lời. Bạn có thể nhắn họ bên dưới hoặc tạo RFQ chung mới."
-      : "The response date has passed without a quote. The supplier can still reply. Message them below, or create a new open RFQ.",
+    body: vi ? "Đã qua hạn phản hồi mà chưa có báo giá. Nhà cung cấp vẫn có thể trả lời. Bạn có thể nhắn họ bên dưới hoặc gửi yêu cầu mua hàng mới."
+      : "The response date has passed without a quote. The supplier can still reply. Message them below, or post a new buying request.",
   };
   if (rfq.status === "new") return { ...base,
     title: vi ? "Đã lưu, đang chuyển tới nhà cung cấp" : "Saved, portal delivery pending",
@@ -50,8 +50,8 @@ function directStatusInfo(rfq: Rfq, locale: Locale, hasQuote: boolean, outcome: 
   };
   if (rfq.status === "lost" || rfq.status === "won") return { ...base,
     title: vi ? "Yêu cầu trực tiếp đã đóng" : "Direct request closed",
-    body: vi ? "Bạn và nhà cung cấp tự xử lý giao dịch. Nếu chưa tìm được bên phù hợp, hãy tạo RFQ chung mới."
-      : "You and the supplier manage this transaction. If it did not work out, create a new open RFQ.",
+    body: vi ? "Bạn và nhà cung cấp tự xử lý giao dịch. Nếu chưa tìm được bên phù hợp, hãy gửi yêu cầu mua hàng mới."
+      : "You and the supplier manage this transaction. If it did not work out, post a new buying request.",
   };
   return { ...base, title: vi ? "Yêu cầu trực tiếp" : "Direct request",
     body: vi ? "Xem báo giá và trao đổi với nhà cung cấp bạn chọn."
@@ -93,8 +93,8 @@ function questionStatusInfo(status: Rfq["status"], locale: Locale) {
   const base = { tone: "bg-slate-100 text-slate-800 ring-slate-200", dot: "bg-slate-500", icon: Clock };
   if (status === "matching") return { ...base,
     title: vi ? "Câu hỏi cũ đã gửi" : "Previous question sent",
-    body: vi ? "Câu hỏi này thuộc luồng RFQ cũ và chỉ giữ lịch sử. Hãy dùng Chat with supplier trên trang sản phẩm để hỏi mới."
-      : "This question belongs to the former RFQ flow and is read-only. Use Chat with supplier on the product page to ask again.",
+    body: vi ? "Câu hỏi này thuộc luồng hỏi giá cũ và chỉ giữ lịch sử. Hãy dùng Chat with supplier trên trang sản phẩm để hỏi mới."
+      : "This question belongs to the former quote flow and is read-only. Use Chat with supplier on the product page to ask again.",
   };
   if (status === "spam") return { ...base,
     title: vi ? "Câu hỏi cũ bị cách ly" : "Previous question quarantined",
@@ -146,8 +146,8 @@ export function BuyerEnquiryDetail({ rfq, buyer, quotes = [], preQuoteSuppliers 
     <div lang={locale} className="mx-auto max-w-3xl px-5 py-10 sm:px-6 lg:px-8">
       <Breadcrumbs
         items={[
-          { label: sourcing ? (locale === "vi" ? "RFQ chung" : "Open RFQs")
-            : (locale === "vi" ? "RFQ trực tiếp" : "Direct RFQs"), href: accountHref },
+          { label: sourcing ? (locale === "vi" ? "Yêu cầu mua hàng" : "Buying requests")
+            : (locale === "vi" ? "Hỏi giá nhà cung cấp" : "Quote requests"), href: accountHref },
           { label: rfq.code },
         ]}
       />
@@ -157,8 +157,8 @@ export function BuyerEnquiryDetail({ rfq, buyer, quotes = [], preQuoteSuppliers 
       <div className="mt-6 rounded-2xl border border-ink-200 bg-white p-7 shadow-sm">
         <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-ink-500">
           {isQuestion ? (locale === "vi" ? "Câu hỏi sản phẩm cũ" : "Previous product question")
-            : sourcing ? (locale === "vi" ? "RFQ chung · nhà cung cấp báo giá trực tiếp" : "Open RFQ · suppliers quote directly")
-              : (locale === "vi" ? "RFQ trực tiếp" : "Direct RFQ")}
+            : sourcing ? (locale === "vi" ? "Yêu cầu mua hàng · nhà cung cấp báo giá trực tiếp" : "Buying request · suppliers quote directly")
+              : (locale === "vi" ? "Hỏi giá nhà cung cấp" : "Quote request")}
         </p>
         <h1 className="mt-1 font-mono text-[16px] font-bold text-ink-900">{rfq.code}</h1>
 
@@ -244,12 +244,12 @@ export function BuyerEnquiryDetail({ rfq, buyer, quotes = [], preQuoteSuppliers 
         </dl>
 
         <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-ink-100 pt-5">
-          <Link href={accountHref} className="btn btn-soft">{sourcing ? (locale === "vi" ? "Tất cả RFQ chung" : "All open RFQs")
-            : (locale === "vi" ? "Tất cả RFQ trực tiếp" : "All direct RFQs")}</Link>
+          <Link href={accountHref} className="btn btn-soft">{sourcing ? (locale === "vi" ? "Tất cả yêu cầu mua hàng" : "All buying requests")
+            : (locale === "vi" ? "Tất cả yêu cầu hỏi giá" : "All quote requests")}</Link>
           <Link href={isQuestion ? accountLink("/buyer/account/messages", locale) : "/rfq"} className="inline-flex items-center gap-1.5 rounded-md bg-ink-900 px-4 py-2 text-[13.5px] font-semibold text-white hover:bg-ink-800">
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
             {isQuestion ? (locale === "vi" ? "Mở tin nhắn nhà cung cấp" : "Open supplier messages")
-              : channel === "direct" ? (locale === "vi" ? "Tạo RFQ chung mới" : "Create a new open RFQ")
+              : channel === "direct" ? (locale === "vi" ? "Gửi yêu cầu mua hàng mới" : "Post a new buying request")
                 : (locale === "vi" ? "Gửi yêu cầu mới" : "Send a new request")}
           </Link>
         </div>

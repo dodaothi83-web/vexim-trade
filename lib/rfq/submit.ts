@@ -310,7 +310,7 @@ async function submitRfqChecked(input: SubmitRfqInput): Promise<SubmitRfqResult>
   // Never silently turn an invalid/disabled named RFQ into a Vexim sourcing job.
   // Only suppliers with an approved active portal may receive a NEW RFQ.
   if (raw.source_product_id && !publishedSource) {
-    return { ok: false, message: "This product is no longer available for a direct RFQ. Please post a buying request instead." };
+    return { ok: false, message: "This product can no longer receive quote requests. Please post a buying request instead." };
   }
   if (raw.preferred_supplier_ids?.length && preferredIds.length !== new Set(raw.preferred_supplier_ids).size) {
     return { ok: false, message: "A selected supplier is no longer available. Please review your selection." };
@@ -324,7 +324,7 @@ async function submitRfqChecked(input: SubmitRfqInput): Promise<SubmitRfqResult>
       return !!supplier && canInviteSupplier(supplier, store);
     }));
     if (eligible.some((ok) => !ok)) {
-      return { ok: false, message: "One of your selected suppliers does not have an active RFQ portal. Choose another supplier or send a new general request to Vexim." };
+      return { ok: false, message: "One of your selected suppliers cannot receive quote requests right now. Choose another supplier or post a buying request." };
     }
   }
   const direct = preferredIds.length > 0;

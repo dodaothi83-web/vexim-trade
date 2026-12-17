@@ -73,7 +73,7 @@ export default async function HowItWorksPage({
         {
           icon: Lock,
           title: "Liên hệ theo đúng luồng",
-          desc: "RFQ đích danh: chỉ nhà cung cấp bạn chọn thấy liên hệ. RFQ chung: nhà cung cấp chỉ thấy khi bạn chia sẻ.",
+          desc: "Hỏi giá nhà cung cấp: chỉ nhà cung cấp bạn chọn thấy liên hệ. Yêu cầu mua hàng: nhà cung cấp chỉ thấy khi bạn chia sẻ.",
         },
         {
           icon: Handshake,
@@ -90,7 +90,7 @@ export default async function HowItWorksPage({
         {
           icon: Lock,
           title: "Contact stays in the right channel",
-          desc: "Direct RFQs: only the supplier you choose sees your contact. Open RFQs: suppliers see it only if you share it.",
+          desc: "Quote requests: only the supplier you choose sees your contact. Buying requests: suppliers see it only if you share it.",
         },
         {
           icon: Handshake,
@@ -241,8 +241,8 @@ export default async function HowItWorksPage({
                         : "Request a quote from a supplier you choose: "}
                     </span>
                     {isVi
-                      ? "Chỉ nhà cung cấp bạn chọn nhận RFQ. Không phù hợp? Hãy đăng RFQ chung mới."
-                      : "Only your chosen supplier receives this RFQ. If it does not work out, post a new open RFQ."}
+                      ? "Chỉ nhà cung cấp bạn chọn nhận yêu cầu hỏi giá. Không phù hợp? Hãy gửi yêu cầu mua hàng."
+                      : "Only the supplier you choose receives this quote request. If it does not work out, post a buying request."}
                   </li>
                   <li className="rounded-lg bg-slate-50 px-3.5 py-2.5">
                     <span className="font-semibold text-ink-900">
