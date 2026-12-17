@@ -18,7 +18,8 @@ import { postMessage } from "@/lib/chat/service";
 export type SupplierQuoteState = { error: string | null; field?: string | null; values?: Record<string, string> };
 
 const FIELDS = ["price", "currency", "unit", "incoterm", "lead_time_days", "valid_until", "buyer_note", "note",
-  "delivery_place", "quantity_mode", "quantity_value", "spec_match", "spec_note"] as const;
+  "delivery_place", "quantity_mode", "quantity_value", "spec_match", "spec_note",
+  ...[0, 1, 2, 3, 4].flatMap((i) => [`price_option_label_${i}`, `price_option_price_${i}`])];
 const keep = (fd: FormData) => Object.fromEntries(FIELDS.map((k) => [k, String(fd.get(k) ?? "").slice(0, 1000)]));
 
 /** Nhà cung cấp gửi báo giá hoặc từ chối một lời mời của chính mình. */

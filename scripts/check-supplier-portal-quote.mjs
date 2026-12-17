@@ -33,6 +33,15 @@ assert.equal(ok.value.price, 6.25);
 assert.equal(ok.value.currency, 'USD');
 assert.equal(ok.value.buyerNote, 'Packed in 10kg cartons');
 assert.equal(JSON.stringify(ok.value.terms), JSON.stringify({ delivery_place: 'Cat Lai port', quantity: { mode: 'full' }, spec_match: { level: 'full' } }));
+// Nơi giao, số lượng và quy cách không bắt buộc; bỏ trống thì không lưu gì.
+const minimal = quote.parseSupplierQuote(form({ ...good, delivery_place: '', quantity_mode: '', spec_match: '' }), now);
+assert.equal(minimal.ok, true, JSON.stringify(minimal));
+assert.equal(JSON.stringify(minimal.value.terms), '{}');
+assert.equal(quote.QUOTE_ERROR_FIELD.priceOptions, 'price_options');
+const options = quote.parseSupplierQuote(form({ ...good, price_option_label_0: ' CIF  Hamburg ', price_option_price_0: '6,45',
+  price_option_label_2: 'From 40 MT', price_option_price_2: '5.9', price_option_label_5: 'ignored', price_option_price_5: '1' }), now);
+assert.equal(options.ok, true, JSON.stringify(options));
+assert.equal(JSON.stringify(options.value.terms.price_options), JSON.stringify([{ label: 'CIF Hamburg', price: 6.45 }, { label: 'From 40 MT', price: 5.9 }]));
 const partial = quote.parseSupplierQuote(form({ ...good, quantity_mode: 'partial', quantity_value: ' 12 MT  per month ',
   spec_match: 'alternative', spec_note: 'Moisture 6%' }), now);
 assert.equal(JSON.stringify(partial.value.terms.quantity), JSON.stringify({ mode: 'partial', value: '12 MT per month' }));
@@ -44,10 +53,15 @@ for (const [patch, error] of [
   [{ currency: 'JPY' }, 'currency'], [{ unit: '' }, 'unit'], [{ unit: 'call 0912345678' }, 'unit'],
   [{ incoterm: 'XYZ' }, 'incoterm'], [{ lead_time_days: '0' }, 'leadTime'], [{ lead_time_days: '2.5' }, 'leadTime'],
   [{ valid_until: '2026-11-01' }, 'validUntil'], [{ valid_until: '2028-01-01' }, 'validUntil'], [{ valid_until: '' }, 'validUntil'],
-  [{ delivery_place: '' }, 'deliveryPlace'], [{ delivery_place: 'call 0912345678' }, 'deliveryPlace'], [{ delivery_place: 'x'.repeat(121) }, 'deliveryPlace'],
-  [{ quantity_mode: '' }, 'quantity'], [{ quantity_mode: 'partial', quantity_value: '' }, 'quantity'],
+  [{ delivery_place: 'call 0912345678' }, 'deliveryPlace'], [{ delivery_place: 'x'.repeat(121) }, 'deliveryPlace'],
+  [{ quantity_mode: 'some' }, 'quantity'], [{ quantity_mode: 'partial', quantity_value: '' }, 'quantity'],
   [{ quantity_mode: 'partial', quantity_value: 'mail me@x.com' }, 'quantity'],
-  [{ spec_match: '' }, 'specMatch'], [{ spec_match: 'maybe' }, 'specMatch'], [{ spec_match: 'partial', spec_note: '' }, 'specNote'],
+  [{ spec_match: 'maybe' }, 'specMatch'],
+  [{ price_option_label_0: 'CIF Hamburg', price_option_price_0: '' }, 'priceOptions'],
+  [{ price_option_label_0: '', price_option_price_0: '6.4' }, 'priceOptions'],
+  [{ price_option_label_0: 'CIF Hamburg', price_option_price_0: '0' }, 'priceOptions'],
+  [{ price_option_label_0: 'call 0912345678', price_option_price_0: '6.4' }, 'priceOptions'],
+  [{ price_option_label_0: 'x'.repeat(61), price_option_price_0: '6.4' }, 'priceOptions'], [{ spec_match: 'partial', spec_note: '' }, 'specNote'],
   [{ spec_match: 'partial', spec_note: 'see www.other.com' }, 'specNote'],
   [{ note: 'x'.repeat(1001) }, 'note'], [{ buyer_note: 'Contact sales@example.com' }, 'buyerNote'],
   [{ buyer_note: 'see https://other.example' }, 'buyerNote'], [{ buyer_note: 'x'.repeat(1001) }, 'buyerNote'],

@@ -152,10 +152,14 @@ export default async function SupplierOfferPage({ params, searchParams }: {
             <p className="break-words text-xl font-extrabold text-brand-900">{quote.quote_price} {quote.quote_currency} / {quote.quote_unit}</p>
             {(() => {
               const terms = quoteTermsText(quote.quote_terms, m.rfqs.quote);
-              return <p className="mt-1 break-words text-[12.5px] text-ink-700">
-                {[`${quote.quote_incoterm || "—"}${terms.deliveryPlace ? ` ${terms.deliveryPlace}` : ""}`,
-                  quote.quote_lead_time_days ? `${quote.quote_lead_time_days} ${copy.days}` : null, terms.quantity, terms.spec]
-                  .filter(Boolean).join(" · ")}</p>;
+              return <>
+                <p className="mt-1 break-words text-[12.5px] text-ink-700">
+                  {[`${quote.quote_incoterm || "—"}${terms.deliveryPlace ? ` ${terms.deliveryPlace}` : ""}`,
+                    quote.quote_lead_time_days ? `${quote.quote_lead_time_days} ${copy.days}` : null, terms.quantity, terms.spec]
+                    .filter(Boolean).join(" · ")}</p>
+                {terms.priceOptions.length > 0 && <ul className="mt-1.5 space-y-0.5 text-[12.5px] text-ink-700">
+                  {terms.priceOptions.map((o, i) => <li key={i} className="break-words">{o.label}: <b className="text-brand-900">{o.price} {quote.quote_currency} / {quote.quote_unit}</b></li>)}</ul>}
+              </>;
             })()}
             {quote.buyer_note && <p className="mt-2 whitespace-pre-wrap break-words border-t border-brand-100 pt-2 text-[13px] text-ink-800">{quote.buyer_note}</p>}
           </div>}
@@ -169,6 +173,7 @@ export default async function SupplierOfferPage({ params, searchParams }: {
                 specs: ([[m.rfqs.request.grade, item.request.grade], [m.rfqs.request.packaging, item.request.packaging],
                   [m.rfqs.request.certifications, item.request.certifications]] as Array<[string, string | null]>)
                   .filter((row): row is [string, string] => !!row[1]) }}
+              productName={item.productId ? item.title : item.request.description.slice(0, 120)}
               askHref={askHref} copy={m.rfqs.quote} />
           </div>}
           {versions.length > 1 && <details className="mt-4 rounded-lg border border-ink-200 px-4 py-3 text-[13px]">

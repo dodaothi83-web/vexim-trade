@@ -1180,6 +1180,8 @@ export interface QuoteTerms {
   quantity?: { mode: "full" | "partial"; value?: string; requested?: string };
   /** Mức đáp ứng quy cách người mua yêu cầu; note bắt buộc khi không phải "full". */
   spec_match?: { level: "full" | "partial" | "alternative"; note?: string };
+  /** Mức giá khác (tối đa 5), cùng tiền tệ và đơn vị với giá chính, ví dụ "CIF Hamburg" hoặc "Từ 40 MT". */
+  price_options?: Array<{ label: string; price: number }>;
 }
 
 export interface RfqQuoteVersion {

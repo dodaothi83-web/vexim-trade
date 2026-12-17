@@ -132,6 +132,7 @@ assert.match(quoteForm, /\{!openSlot && <label className=\{label\}>\{copy\.note\
 assert.match(quoteForm, /fieldError\("price"\) \?\? ref\(buyerRefs\.targetPrice\)/, 'Buyer target sits under the price field');
 assert.match(quoteForm, /fieldError\("incoterm"\) \?\? ref\(buyerRefs\.incoterm\)/, 'Buyer Incoterm sits under the Incoterm field');
 assert.match(quoteForm, /name="spec_note" required/, 'A deviation from the specification must be explained');
+assert.match(quoteForm, /<details className="group\/more[^"]*" open=\{moreOpen\}>/, 'Optional terms sit in a collapsed section');
 assert.doesNotMatch(read('app/supplier/portal/rfqs/request-details.tsx'), /buyerContact\.(email|company|contact_name)/,
   'Request details never print the buyer contact');
 
@@ -334,7 +335,8 @@ const formModule = loadTs(read('app/supplier/portal/rfqs/quote-form.tsx'), {
   'lucide-react': new Proxy({}, { get: () => () => null }),
   './quote-actions': { submitSupplierQuoteAction: async () => ({ error: null }) },
   './quote-files': { QuoteFiles: () => React.createElement('div', { 'data-quote-files': '' }) },
-}, { window: formDom.window, document: formDom.window.document }, true);
+  '@/lib/rfq/offer-letter': loadTs(read('lib/rfq/offer-letter.ts'), {}, { Intl }),
+}, { window: formDom.window, document: formDom.window.document, FormData: formDom.window.FormData }, true);
 const formRoot = createRoot(document.getElementById('quote-root'));
 await act(async () => formRoot.render(React.createElement(formModule.SupplierQuoteForm, {
   matchId: id, code: 'RFQ-20261110-00001', defaults: board.tasks[0].quoteDefaults,
@@ -346,8 +348,35 @@ const formDetails = document.querySelector('#quote-root details');
 assert.equal(formDetails.open, false);
 assert.match(formDetails.querySelector('summary').textContent, /Nhập báo giá/);
 assert.match(formDetails.querySelector('button[value="quote"]').textContent, /Gửi báo giá/);
-for (const name of ['price', 'unit', 'lead_time_days', 'delivery_place', 'valid_until', 'quantity_mode', 'spec_match'])
+for (const name of ['price', 'unit', 'lead_time_days', 'valid_until'])
   assert.equal(formDetails.querySelector(`[name="${name}"]`).required, true, `${name} must be filled in`);
+for (const name of ['delivery_place', 'quantity_mode', 'spec_match'])
+  assert.equal(formDetails.querySelector(`[name="${name}"]`).required, false, `${name} is optional`);
+assert.equal(formDetails.querySelector('details details').open, false, 'More terms start collapsed for a new quote');
+{
+  const { today, validUntil } = board.tasks[0].quoteDefaults;
+  assert.match(today, /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(validUntil, new Date(Date.parse(`${today}T00:00:00Z`) + 30 * 86400_000).toISOString().slice(0, 10), 'Validity defaults to 30 days');
+  assert.equal(formDetails.querySelector('input[name="valid_until"]').value, validUntil);
+  const chips = [...formDetails.querySelectorAll('button[aria-pressed]')];
+  assert.deepEqual(chips.map((b) => b.textContent), ['7 ngày', '15 ngày', '30 ngày']);
+  assert.equal(chips[2].getAttribute('aria-pressed'), 'true');
+  await act(async () => chips[0].dispatchEvent(new formDom.window.MouseEvent('click', { bubbles: true })));
+  assert.equal(formDetails.querySelector('input[name="valid_until"]').value,
+    new Date(Date.parse(`${today}T00:00:00Z`) + 7 * 86400_000).toISOString().slice(0, 10), '7-day chip sets the date');
+  const price = formDetails.querySelector('input[name="price"]');
+  price.value = '6.25';
+  formDetails.querySelector('textarea[name="buyer_note"]').focus = () => {}; // jsdom focus events trip React's IE polyfill
+  const insert = [...formDetails.querySelectorAll('button')].find((b) => b.textContent.includes('Chèn mẫu'));
+  await act(async () => insert.dispatchEvent(new formDom.window.MouseEvent('click', { bubbles: true })));
+  const letter = formDetails.querySelector('textarea[name="buyer_note"]').value;
+  assert.match(letter, /^Dear Sir or Madam,/);
+  assert.match(letter, /Price: 6\.25 USD \/ MT, FOB/, 'Template uses the entered price');
+  assert.doesNotMatch(letter, /\[|\]/, 'Template has no placeholders left to fill');
+  const add = [...formDetails.querySelectorAll('button')].find((b) => b.textContent.includes('Thêm mức giá'));
+  await act(async () => add.dispatchEvent(new formDom.window.MouseEvent('click', { bubbles: true })));
+  assert.ok(formDetails.querySelector('input[name="price_option_label_0"]'), 'Another price row can be added');
+}
 assert.match(formDetails.textContent, /Đủ số lượng \(20 MT\)/, 'Full quantity names what the buyer asked for');
 assert.match(formDetails.textContent, /Người mua: chưa nêu/, 'Empty buyer terms read as not specified');
 assert.equal(formDetails.querySelector('input[name="unit"]').value, 'MT', 'RFQ unit is pre-filled');

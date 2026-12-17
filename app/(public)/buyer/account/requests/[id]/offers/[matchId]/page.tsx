@@ -57,7 +57,8 @@ export default async function BuyerOfferPage({ params, searchParams }: {
   const date = (value: string) => new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-GB", {
     dateStyle: "medium", timeZone: "Asia/Ho_Chi_Minh",
   }).format(new Date(value));
-  const amount = (offer: RfqQuoteVersion) => `${new Intl.NumberFormat(locale === "vi" ? "vi-VN" : "en-GB", { maximumFractionDigits: 4 }).format(offer.quote_price)} ${offer.quote_currency} / ${offer.quote_unit}`;
+  const priceText = (offer: RfqQuoteVersion, price: number) => `${new Intl.NumberFormat(locale === "vi" ? "vi-VN" : "en-GB", { maximumFractionDigits: 4 }).format(price)} ${offer.quote_currency} / ${offer.quote_unit}`;
+  const amount = (offer: RfqQuoteVersion) => priceText(offer, offer.quote_price);
   const older = versions.filter((v) => v.match_id === match.id && v.id !== quote?.id).sort((a, b) => b.version - a.version);
   return <div lang={locale} className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-10">
     <Breadcrumbs items={[{ label: sourcing ? (locale === "vi" ? "RFQ chung" : "Open RFQs") : (locale === "vi" ? "Yêu cầu trực tiếp" : "Direct enquiries"), href: sourcing ? "/buyer/account?tab=vexim" : "/buyer/account?tab=requests" },
@@ -81,6 +82,11 @@ export default async function BuyerOfferPage({ params, searchParams }: {
             {match.status === "quoted" && <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] text-amber-900">{copy.pendingRevision}</p>}
             <p className="text-[12px] font-semibold text-ink-500">{copy.version} {quote.version} · {date(quote.published_at)}</p>
             <p className="mt-1 break-words text-[27px] font-extrabold leading-tight tracking-tight text-brand-900 sm:text-[32px]">{amount(quote)}</p>
+            {terms.priceOptions.length > 0 && <div data-testid="price-options" className="mt-3">
+              <p className="text-[12px] font-semibold text-ink-500">{copy.priceOptions}</p>
+              <ul className="mt-1 space-y-1 text-[13.5px]">{terms.priceOptions.map((o, i) => <li key={i} className="flex flex-wrap gap-x-2">
+                <span className="break-words text-ink-700">{o.label}</span><span className="font-bold text-brand-900">{priceText(quote, o.price)}</span></li>)}</ul>
+            </div>}
             <dl className="mt-5 grid gap-3 border-t border-ink-100 pt-4 text-[13px] sm:grid-cols-3">
               <div><dt className="text-ink-500">{copy.shipping}</dt><dd className="mt-1 break-words font-semibold text-ink-900">{quote.quote_incoterm || "—"}{terms.deliveryPlace ? ` · ${terms.deliveryPlace}` : ""}</dd></div>
               <div><dt className="text-ink-500">{copy.delivery}</dt><dd className="mt-1 font-semibold text-ink-900">{quote.quote_lead_time_days ? `${quote.quote_lead_time_days} ${copy.days}` : "—"}</dd></div>

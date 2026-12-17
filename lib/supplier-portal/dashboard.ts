@@ -88,7 +88,17 @@ export interface PortalInvite {
 export type QuoteDefaults = {
   price: string; currency: string; unit: string; incoterm: string; leadTimeDays: string; validUntil: string; buyerNote?: string;
   deliveryPlace?: string; quantityMode?: string; quantityValue?: string; specMatch?: string; specNote?: string;
+  /** Mức giá khác đã gửi; giá để dạng chữ như ô nhập. */
+  priceOptions?: Array<{ label: string; price: string }>;
+  /** Hôm nay theo giờ Việt Nam (YYYY-MM-DD), để nút 7/15/30 ngày tính ngày hiệu lực. */
+  today?: string;
 };
+
+/** Ngày theo giờ Việt Nam, cộng thêm `days` ngày. */
+export function vnDatePlus(now: Date, days: number): string {
+  const vn = new Date(now.getTime() + 7 * 3600_000);
+  return new Date(Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth(), vn.getUTCDate() + days)).toISOString().slice(0, 10);
+}
 
 /** Incoterm nhóm C và D giao tại cảng hoặc nơi đến của người mua: điền sẵn cảng người mua đã nêu. */
 const DESTINATION_INCOTERMS = ["CFR", "CIF", "CPT", "CIP", "DAP", "DDP"];
@@ -240,7 +250,9 @@ function projectInvites(relevant: SupplierRfqInvitation[], products: SupplierPro
         unit: text(m.quote_unit || (shareTarget && typeof rfq.target_price_unit === "string" && rfq.target_price_unit) || rfq.unit, 20) || "",
         incoterm: (m.quote_incoterm || rfq.incoterm || "FOB").toUpperCase(),
         leadTimeDays: m.quote_lead_time_days != null ? String(m.quote_lead_time_days) : "",
-        validUntil: m.quote_valid_until ? m.quote_valid_until.slice(0, 10) : "",
+        // Chưa báo giá: hiệu lực mặc định 30 ngày, nhà cung cấp đổi được.
+        validUntil: m.quote_valid_until ? m.quote_valid_until.slice(0, 10) : vnDatePlus(now, 30),
+        today: vnDatePlus(now, 0),
         buyerNote: m.quote_buyer_note ?? "",
         ...(() => {
           const terms = m.quote_terms ?? {};
@@ -252,6 +264,7 @@ function projectInvites(relevant: SupplierRfqInvitation[], products: SupplierPro
             quantityValue: terms.quantity?.value ?? "",
             specMatch: terms.spec_match?.level ?? "",
             specNote: terms.spec_match?.note ?? "",
+            priceOptions: (terms.price_options ?? []).map((o) => ({ label: o.label, price: String(o.price) })),
           };
         })(),
       },

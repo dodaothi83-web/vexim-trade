@@ -10,5 +10,7 @@ export function quoteTermsText(terms: QuoteTerms | null | undefined, copy: Terms
     : t.quantity.value || null;
   const level = t.spec_match?.level;
   const spec = level === "full" ? copy.specFull : level === "partial" ? copy.specPartial : level === "alternative" ? copy.specAlternative : null;
-  return { deliveryPlace: t.delivery_place || null, quantity, spec, specNote: level && level !== "full" ? t.spec_match?.note || null : null };
+  const priceOptions = (Array.isArray(t.price_options) ? t.price_options : [])
+    .filter((o) => o && typeof o.label === "string" && o.label && Number.isFinite(o.price) && o.price > 0).slice(0, 5);
+  return { deliveryPlace: t.delivery_place || null, quantity, spec, specNote: level && level !== "full" ? t.spec_match?.note || null : null, priceOptions };
 }
