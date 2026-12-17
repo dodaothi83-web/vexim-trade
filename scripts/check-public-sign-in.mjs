@@ -75,7 +75,7 @@ assert.match(html, /href="\/for-suppliers"/);
 params = new URLSearchParams('lang=vi');
 html = renderToStaticMarkup(React.createElement(PublicHeaderControls));
 assertSignIn(html, 'vi', 'Đăng nhập');
-assert.match(html, /<a[^>]*href="\/rfq"[^>]*aria-label="Nhận báo giá"/);
+assert.match(html, /<a[^>]*href="\/rfq\?lang=vi"[^>]*aria-label="Nhận báo giá"/);
 assert.match(html, /href="\/\?lang=vi#categories"/);
 assert.match(html, />Nhận báo giá</);
 

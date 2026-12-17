@@ -65,6 +65,8 @@ vm.runInNewContext(
 );
 mocks['@/lib/site'] = siteExports;
 mocks['@/lib/public/rfq-render-mode'] = { isPrebuiltRfqRender: () => false };
+mocks['@/lib/i18n/rfq-form'] = await import('../lib/i18n/rfq-form.ts');
+mocks['./rfq-metadata'] = { rfqMetadataFor: () => ({}) };
 const exports = {};
 const js = ts.transpileModule(readFileSync(new URL('../app/(public)/rfq/page.tsx', import.meta.url), 'utf8'), {
   compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },

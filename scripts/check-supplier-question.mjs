@@ -158,7 +158,7 @@ assert.match(dialog, /params.get\("ask"\) === "1"/);
 assert.doesNotMatch(form, /Send question|supplier_question|onQuestionSuccess/, 'Form RFQ chỉ còn báo giá');
 assert.match(page, /mode="quote"/);
 assert.match(page, /if \(sp\?.intent === "question"\)/);
-assert.match(page, /redirect\(`\/products\/.*\?ask=1`\)/);
+assert.match(page, /redirect\(rfqHref\(`\/products\/.*\?ask=1`, lang\)\)/);
 assert.doesNotMatch(page, /Ask the supplier/);
 assert.match(status, /function questionStatusInfo/);
 assert.match(status, /This question is read-only/);

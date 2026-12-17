@@ -50,11 +50,12 @@ assert.match(payload, /share_contact_consent: data\.consent,/, 'Một ô đồng
 assert.match(payload, /board_display: "anonymous",/, 'RFQ chung lên bảng ẩn danh; đổi trên trang yêu cầu');
 assert.match(payload, /company: profile\?\.company \?\? ""/, 'Chỉ gửi công ty người mua đã tự nhập ở RFQ trước');
 assert.match(form, /fetch\("\/api\/buyer\/rfq\/profile"/, 'Liên hệ cũ lấy từ route riêng của phiên người mua');
-assert.match(form, /router\.push\(`\$\{res\.statusPageUrl\}\?sent=1`\)/, 'Gửi xong mở trang yêu cầu, có ô bổ sung công ty và tên');
+assert.match(form, /router\.push\(rfqHref\(`\$\{res\.statusPageUrl\}\?sent=1`, lang\)\)/, 'Gửi xong mở trang yêu cầu, có ô bổ sung công ty và tên');
 
 /* 4. Mẫu thư chỉ điền khi người mua bấm, không xoá chữ đã gõ */
 assert.match(form, /onClick=\{applyTemplate\}/, 'Có nút "Use a template"');
-assert.match(form, />\s*Use a template\s*</);
+assert.match(form, />\s*\{t\.form\.useTemplate\}\s*</);
+assert.match(read("lib/i18n/rfq-form.ts"), /useTemplate: "Use a template"/);
 assert.match(form, /current \? `\$\{current\}\\n\\n\$\{template\}` : template/, 'Ô đã có chữ thì nối mẫu bên dưới');
 assert.doesNotMatch(form, /useEffect\([^)]*product_text: categoryHint/, 'Không tự điền gợi ý vào thư');
 assert.doesNotMatch(form, /Write with AI|AI-powered|✨/, 'Không dùng chữ quảng cáo AI trên form');
@@ -76,7 +77,8 @@ assert.match(form, /challenge_token: challengeToken/);
 assert.match(form, /preferred_supplier_ids: initialSupplierIds/);
 
 /* 6. Tệp đính kèm: chỉ RFQ chung, giới hạn khớp server */
-assert.match(form, /\{!directForm && \(\s*<Field label="Spec sheet or photos \(optional\)"/);
+assert.match(form, /\{!directForm && \(\s*<Field label=\{t\.form\.files\}/);
+assert.match(read("lib/i18n/rfq-form.ts"), /files: "Spec sheet or photos \(optional\)"/);
 assert.match(form, /const MAX_FILES = 3;/);
 assert.match(form, /const MAX_FILE_BYTES = 2 \* 1024 \* 1024;/);
 assert.match(form, /if \(!uploaded\) \{ setUploadFailedUrl\(res\.statusPageUrl\); return; \}/);
@@ -94,7 +96,8 @@ assert.match(form, /@min-\[640px\]:grid-cols-2/);
 assert.match(form, /detectCategory\(`\$\{d\.product_name\}\\n\$\{d\.product_text\}`, categories\)/, 'Đoán danh mục từ tên và thư');
 assert.match(form, /if \(categoryTouched \|\| contextProduct \|\| initialProductId\) return;/);
 assert.match(form, /setCategoryTouched\(true\); update\("category_slug"/);
-assert.match(form, /Suppliers usually need: \$\{hintText\}/);
+assert.match(form, /fill\(t\.form\.suppliersNeed, \{ hint: hintText \}\)/);
+assert.match(read("lib/i18n/rfq-form.ts"), /suppliersNeed: "Suppliers usually need: \{hint\}\."/);
 
 /* 9. Server: chỉ email là bắt buộc, không xoá liên hệ CRM đang có */
 const submit = read('lib/rfq/submit.ts');

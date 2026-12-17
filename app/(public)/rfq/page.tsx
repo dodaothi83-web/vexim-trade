@@ -14,14 +14,13 @@ import { canInviteSupplier } from "@/lib/supplier-portal/onboarding";
 import type { Category } from "@/lib/types";
 import { listCachedPublicSuppliers, listSupplierRfqProductChoices } from "@/lib/public/product-catalog";
 import { publicMediaUrlAt } from "@/lib/media/public-url";
-import { pageTitle } from "@/lib/site";
 import { isPrebuiltRfqRender } from "@/lib/public/rfq-render-mode";
+import { fill, rfqFormCopy, rfqHref, rfqLang } from "@/lib/i18n/rfq-form";
+import { rfqMetadataFor } from "./rfq-metadata";
 
-export const metadata = {
-  title: pageTitle("Post a buying request"),
-  description: "Get quotes directly from Vietnamese suppliers in your product category. Your details always stay private.",
-  robots: { index: false, follow: true },
-};
+export async function generateMetadata({ searchParams }: { searchParams?: Promise<{ lang?: string }> }) {
+  return rfqMetadataFor(rfqLang((await searchParams)?.lang));
+}
 
 // Không còn "force-dynamic": lượt vào không có tham số nội dung được middleware viết lại sang bản
 // dựng sẵn app/(public)/rfq/render (lib/public/rfq-route.ts). Trang này vẫn render động khi có
@@ -38,9 +37,12 @@ export default async function RfqPage({
     suppliers?: string;
     sample?: string;
     intent?: string;
+    lang?: string;
   }>;
 }) {
   const sp = await searchParams;
+  const lang = rfqLang(sp?.lang);
+  const t = rfqFormCopy[lang].page;
   // Form hiện ngay cho cả khách chưa đăng nhập; email được xác minh lúc bấm gửi (hộp đăng nhập
   // sẵn có), và submitRfq vẫn từ chối mọi yêu cầu không có phiên người mua.
   // Bản dựng sẵn không đọc phiên: form lấy email đã đăng nhập từ phiên phía trình duyệt.
@@ -80,15 +82,15 @@ export default async function RfqPage({
   const choiceHref = (choice: (typeof productChoices)[number]) => {
     const query = new URLSearchParams({ category: choice.categorySlug, suppliers: initialSuppliers[0].id, product: choice.name.slice(0, 150), product_id: choice.id });
     if (sp?.sample === "1") query.set("sample", "1");
-    return `/rfq?${query}`;
+    return rfqHref(`/rfq?${query}`, lang);
   };
 
   // Old question links now open the product modal, never a separate question page.
   if (sp?.intent === "question") {
     if (contextProduct && sp.category && sp.product_id) {
-      redirect(`/products/${encodeURIComponent(sp.category)}/${encodeURIComponent(sp.product_id)}?ask=1`);
+      redirect(rfqHref(`/products/${encodeURIComponent(sp.category)}/${encodeURIComponent(sp.product_id)}?ask=1`, lang));
     }
-    redirect("/rfq");
+    redirect(rfqHref("/rfq", lang));
   }
 
   const directRfq = supplierIds.length > 0 || Boolean(contextProduct);
@@ -97,40 +99,39 @@ export default async function RfqPage({
     <div className="mx-auto max-w-[1120px] px-5 py-10 sm:px-6 lg:px-8">
       <Breadcrumbs
         items={[
-          { label: "Home", href: "/" },
-          { label: directRfq ? "Request a quote" : "Post a buying request" },
+          { label: t.home, href: rfqHref("/", lang) },
+          { label: directRfq ? t.titleDirect : t.titleGeneral },
         ]}
       />
       <h1 className="mt-4 text-[34px] font-bold leading-tight tracking-tight text-ink-900 sm:text-[44px]">
-        {directRfq ? "Request a quote" : "Post a buying request"}
+        {directRfq ? t.titleDirect : t.titleGeneral}
       </h1>
       <p className="mt-3 max-w-2xl text-[15.5px] leading-relaxed text-ink-700">
-        {directRfq ? "Tell the supplier what you need: grade, volume, destination and timeline."
-          : "Get quotes directly from suppliers in your product category. Your details always stay private."}
+        {directRfq ? t.introDirect : t.introGeneral}
       </p>
       {/* Ba cam kết có thật: miễn phí, mốc xem xét của Vexim (chỉ RFQ chung), liên hệ không lộ. */}
-      <ul aria-label="What to expect" className="mt-4 flex flex-wrap gap-2 text-[12.5px] font-medium text-ink-700">
+      <ul aria-label={t.expectLabel} className="mt-4 flex flex-wrap gap-2 text-[12.5px] font-medium text-ink-700">
         <li className="inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-3 py-1.5">
-          <VeximPaymentIcon aria-hidden="true" className="h-4 w-4 text-brand-700" /> Free for buyers
+          <VeximPaymentIcon aria-hidden="true" className="h-4 w-4 text-brand-700" /> {t.free}
         </li>
         <li className="inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-3 py-1.5">
           {directRfq
-            ? <><VeximMessagesIcon aria-hidden="true" className="h-4 w-4 text-brand-700" /> Goes straight to the supplier</>
-            : <><VeximLeadTimeIcon aria-hidden="true" className="h-4 w-4 text-brand-700" /> Vexim reviews within 1 business day</>}
+            ? <><VeximMessagesIcon aria-hidden="true" className="h-4 w-4 text-brand-700" /> {t.straight}</>
+            : <><VeximLeadTimeIcon aria-hidden="true" className="h-4 w-4 text-brand-700" /> {t.review}</>}
         </li>
         <li className="inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-3 py-1.5">
-          <ShieldCheck aria-hidden="true" className="h-4 w-4 text-brand-700" /> {directRfq ? "Contact shared only with your supplier" : "Contact stays private"}
+          <ShieldCheck aria-hidden="true" className="h-4 w-4 text-brand-700" /> {directRfq ? t.contactDirect : t.contactGeneral}
         </li>
       </ul>
 
       {unavailableDirect ? <div role="alert" className="mt-8 rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm leading-6 text-amber-950">
-        A selected supplier cannot receive quote requests right now. No request has been sent.
-        <Link href="/rfq" className="ml-2 font-semibold underline">Post a buying request instead</Link>.
+        {t.unavailable}
+        <Link href={rfqHref("/rfq", lang)} className="ml-2 font-semibold underline">{t.unavailableLink}</Link>.
       </div> : <>
       {productChoices.length > 0 && <section aria-labelledby="rfq-product-choice" className="mt-8 rounded-xl border border-ink-200 bg-white p-5">
-        <h2 id="rfq-product-choice" className="text-[16px] font-bold text-ink-900">Which product are you asking about?</h2>
+        <h2 id="rfq-product-choice" className="text-[16px] font-bold text-ink-900">{t.choiceTitle}</h2>
         <p className="mt-1 text-[13.5px] leading-relaxed text-ink-600">
-          Optional. Choose a product from {initialSuppliers[0].name} so they know exactly what to quote, or describe what you need below.
+          {fill(t.choiceIntro, { supplier: initialSuppliers[0].name })}
         </p>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {productChoices.map((choice) => <li key={choice.id}>
@@ -146,7 +147,7 @@ export default async function RfqPage({
         </ul>
       </section>}
       <RfqForm buyerEmail={session?.email ?? ""}
-        categories={categories.map((c: Category) => ({ slug: c.slug, name: c.name_i18n?.en ?? c.slug }))}
+        categories={categories.map((c: Category) => ({ slug: c.slug, name: (lang === "vi" ? c.name_i18n?.vi : null) || c.name_i18n?.en || c.slug }))}
         categorySpecs={Object.fromEntries(categories.map((c: Category) => {
           const standardGrades = standardGradesForCategory(c);
           const legacyGrades = categoryFilterValues(c.filters, "grade");
@@ -166,10 +167,11 @@ export default async function RfqPage({
         wantsSamples={sp?.sample === "1"}
         mode="quote"
         contextProduct={contextProduct}
+        lang={lang}
       /></>}
 
       <p className="mt-6 text-[12.5px] leading-relaxed text-ink-500">
-        Quotes and messages stay in your Vexim account, not in email.
+        {t.footer}
       </p>
     </div>
   );

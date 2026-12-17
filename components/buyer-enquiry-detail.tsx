@@ -246,7 +246,7 @@ export function BuyerEnquiryDetail({ rfq, buyer, quotes = [], preQuoteSuppliers 
         <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-ink-100 pt-5">
           <Link href={accountHref} className="btn btn-soft">{sourcing ? (locale === "vi" ? "Tất cả yêu cầu mua hàng" : "All buying requests")
             : (locale === "vi" ? "Tất cả yêu cầu hỏi giá" : "All quote requests")}</Link>
-          <Link href={isQuestion ? accountLink("/buyer/account/messages", locale) : "/rfq"} className="inline-flex items-center gap-1.5 rounded-md bg-ink-900 px-4 py-2 text-[13.5px] font-semibold text-white hover:bg-ink-800">
+          <Link href={isQuestion ? accountLink("/buyer/account/messages", locale) : accountLink("/rfq", locale)} className="inline-flex items-center gap-1.5 rounded-md bg-ink-900 px-4 py-2 text-[13.5px] font-semibold text-white hover:bg-ink-800">
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
             {isQuestion ? (locale === "vi" ? "Mở tin nhắn nhà cung cấp" : "Open supplier messages")
               : channel === "direct" ? (locale === "vi" ? "Gửi yêu cầu mua hàng mới" : "Post a new buying request")

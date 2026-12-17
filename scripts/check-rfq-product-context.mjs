@@ -114,9 +114,11 @@ const page = readFileSync(new URL('app/(public)/rfq/page.tsx', root), 'utf8');
 const form = readFileSync(new URL('app/(public)/rfq/rfq-form.tsx', root), 'utf8');
 assert.match(page, /loadRfqProductContext\(/);
 assert.match(page, /contextProduct=\{contextProduct\}/);
-assert.match(form, /\{contextProduct \? "Your requirements \(optional\)" : "Your requirements"\}/);
-assert.match(form, /\{!contextProduct && \(\s*<Field label="Product name" required/, 'Có thẻ sản phẩm thì không hỏi tên sản phẩm');
-assert.match(form, /\{ key: "product", label: "Product", done: true \}/);
+assert.match(form, /\{contextProduct \? t\.form\.requirementsOptional : t\.form\.requirements\}/);
+assert.match(form, /\{!contextProduct && \(\s*<Field label=\{t\.form\.productName\} required/, 'Có thẻ sản phẩm thì không hỏi tên sản phẩm');
+assert.match(form, /\{ key: "product", label: t\.checks\.product, done: true \}/);
+const formCopy = readFileSync(new URL('lib/i18n/rfq-form.ts', root), 'utf8');
+assert.match(formCopy, /requirementsOptional: "Your requirements \(optional\)"/);
 assert.doesNotMatch(form, /preview=1|Opened from a product page/, 'Không có thanh chuyển trạng thái trong production');
 
 console.log('✅ RFQ product context: chỉ hiện khi sản phẩm đã qua cổng công bố, đúng nhà cung cấp, tên ngắn và tên bước xác minh.');

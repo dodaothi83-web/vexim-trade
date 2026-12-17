@@ -200,7 +200,7 @@ for (lang of ['en', 'vi']) {
   assert.match(html, /data-vexim-buyer-icon="saved-products"/);
   assert.match(html, /data-vexim-account-icon="buyer-account"/);
   assert.match(html, /href="\/#categories"/);
-  assert.match(html, /href="\/rfq"/);
+  assert.match(html, lang === 'vi' ? /href="\/rfq\?lang=vi"/ : /href="\/rfq"/);
   assert.match(html, lang === 'vi' ? /Chọn nhà cung cấp hoặc sản phẩm để hỏi giá trực tiếp/
     : /Choose a supplier or product to ask for a quote/);
   const nav = html.match(/<nav[^>]*aria-label="(?:Account navigation|Điều hướng tài khoản)"[\s\S]*?<\/nav>/)[0];

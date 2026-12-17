@@ -93,7 +93,7 @@ export function MobileTabBar({ pathname, isVi, signedIn, unread, supportUnread, 
         <li className="flex flex-1"><Link href={`/buying-requests${lang}`} aria-current={rfqsActive ? "page" : undefined} data-testid="mobile-tab-rfqs" className={cx(itemClass, tone(rfqsActive))}>
           <Icon><VeximDocumentIcon size={24} strokeWidth={2.2} /></Icon>{t.rfqs}</Link></li>
         <li className="flex flex-1">
-          <Link href={SOURCING_FORM_HREF} className={cx(itemClass, "text-brand-800")}>
+          <Link href={`${SOURCING_FORM_HREF}${lang}`} className={cx(itemClass, "text-brand-800")}>
               {/* Nút giữa nổi bật: nền navy, nhô nhẹ lên trên thanh. */}
               <span className="-mt-5 mb-0.5 flex h-12 w-12 items-center justify-center rounded-full bg-brand-700 text-white shadow-lg shadow-brand-900/25 ring-4 ring-white">
                 <VeximSourcingRequestIcon size={24} strokeWidth={2.2} />

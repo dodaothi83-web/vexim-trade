@@ -136,7 +136,7 @@ export function MarketplaceRail() {
         <RailItem label={t.messages} onClick={openMessages} badge={badge} badgeLabel={badge ? `${badge} ${t.unread}` : null}
           icon={<VeximMessagesIcon size={26} strokeWidth={2.2} />} />
         <li className="border-t border-ink-100">
-          <Link href={SOURCING_FORM_HREF} aria-label={t.sourcing} title={t.sourcing} className={cx(railItemClass, "w-full")}>
+          <Link href={`${SOURCING_FORM_HREF}${isVi ? "?lang=vi" : ""}`} aria-label={t.sourcing} title={t.sourcing} className={cx(railItemClass, "w-full")}>
             <RailContent label={t.sourcing} icon={<VeximSourcingRequestIcon size={26} strokeWidth={2.2} />} />
           </Link>
         </li>

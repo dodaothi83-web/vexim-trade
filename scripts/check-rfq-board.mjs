@@ -341,7 +341,7 @@ console.log("RFQ board buyer signals checks passed.");
   const tab = read("components/public/mobile-tab-bar.tsx");
   assert.match(tab, /href=\{`\/buying-requests\$\{lang\}`\}[^>]*data-testid="mobile-tab-rfqs"/, "Nút RFQ mở bảng yêu cầu mua hàng");
   assert.doesNotMatch(tab, /products: "Sản phẩm"|#categories/, "Bỏ nút Sản phẩm");
-  assert.match(tab, /href=\{SOURCING_FORM_HREF\}/, "Nút giữa vẫn mở form RFQ");
+  assert.match(tab, /href=\{`\$\{SOURCING_FORM_HREF\}\$\{lang\}`\}/, "Nút giữa vẫn mở form RFQ (giữ ?lang=vi)");
   const board = read("app/(public)/buying-requests/page.tsx");
   const buyerText = board.match(/buyerText: "([^"]+)"/g) ?? [];
   assert.equal(buyerText.length, 2);
