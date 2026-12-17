@@ -12,6 +12,7 @@ import { isOpenPolicyRfq, rfqBuyerContact, type RfqBuyerContact } from "@/lib/rf
 import { holdsSlot } from "@/lib/rfq/slots";
 import { rfqChannel } from "@/lib/rfq/channel";
 import { shippingMethodLabel, targetPriceText } from "@/lib/rfq/shipping";
+import { BUSINESS_VI, FREQUENCY_VI } from "@/lib/rfq/buyer-labels";
 
 /** Tiền tệ có trong form báo giá (khớp QUOTE_CURRENCIES ở lib/supplier-portal/quote.ts). */
 const QUOTE_DEFAULT_CURRENCIES: readonly string[] = ["USD", "EUR", "VND"];
@@ -63,6 +64,11 @@ export interface PortalInvite {
   };
   /** Only the consented, whitelisted snapshot for this actually invited supplier. */
   buyerContact: RfqBuyerContact | null;
+  /**
+   * Điều nhà cung cấp được biết về người mua mà không lộ danh tính: loại hình người mua tự khai,
+   * email đã xác minh (RFQ gửi từ form khi đã đăng nhập bằng mã email), Vexim đã kiểm tra công ty.
+   */
+  buyerFacts: { businessType: string | null; emailVerified: boolean; companyChecked: boolean };
   /** Quotes can be revised; pending sourcing revisions do not overwrite the published snapshot. */
   canQuote: boolean;
   /** Same channel as the quote action: direct RFQs and open RFQ slots publish straight to the buyer. */
@@ -76,8 +82,26 @@ export interface PortalInvite {
   openSlot: { dueAt: string | null; active: boolean; quoteDue: boolean; released: string | null } | null;
   publishedAt: string | null;
   /** Giá trị điền sẵn cho form báo giá (bản nháp hiện tại hoặc yêu cầu). */
-  quoteDefaults: { price: string; currency: string; unit: string; incoterm: string; leadTimeDays: string; validUntil: string; buyerNote?: string };
+  quoteDefaults: QuoteDefaults;
 }
+
+export type QuoteDefaults = {
+  price: string; currency: string; unit: string; incoterm: string; leadTimeDays: string; validUntil: string; buyerNote?: string;
+  deliveryPlace?: string; quantityMode?: string; quantityValue?: string; specMatch?: string; specNote?: string;
+  /** Mức giá khác đã gửi; giá để dạng chữ như ô nhập. */
+  priceOptions?: Array<{ label: string; price: string }>;
+  /** Hôm nay theo giờ Việt Nam (YYYY-MM-DD), để nút 7/15/30 ngày tính ngày hiệu lực. */
+  today?: string;
+};
+
+/** Ngày theo giờ Việt Nam, cộng thêm `days` ngày. */
+export function vnDatePlus(now: Date, days: number): string {
+  const vn = new Date(now.getTime() + 7 * 3600_000);
+  return new Date(Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth(), vn.getUTCDate() + days)).toISOString().slice(0, 10);
+}
+
+/** Incoterm nhóm C và D giao tại cảng hoặc nơi đến của người mua: điền sẵn cảng người mua đã nêu. */
+const DESTINATION_INCOTERMS = ["CFR", "CIF", "CPT", "CIP", "DAP", "DDP"];
 
 const responded = (m: SupplierRfqInvitation) => !!m.supplier_replied_at || m.quote_price != null || m.status === "declined";
 
@@ -192,7 +216,8 @@ function projectInvites(relevant: SupplierRfqInvitation[], products: SupplierPro
       request: {
         description, note: product ? buyerNote(description, title) : description,
         grade: text(rfq.grade), packaging: text(rfq.packaging, 500),
-        certifications: text(rfq.certifications, 500), frequency: text(rfq.frequency, 100),
+        certifications: text(rfq.certifications, 500),
+        frequency: language === "vi" ? FREQUENCY_VI[text(rfq.frequency, 100) ?? ""] ?? text(rfq.frequency, 100) : text(rfq.frequency, 100),
         incoterm: text(rfq.incoterm, 30), delivery: deliveryMonth || text(rfq.needed_by, 100),
         targetPrice: shareTarget
           ? targetPriceText(rfq.target_price, rfq.target_price_currency, rfq.target_price_unit) : null,
@@ -201,6 +226,15 @@ function projectInvites(relevant: SupplierRfqInvitation[], products: SupplierPro
         wantsVideoCall: rfq.wants_video_call === true,
       },
       buyerContact: directContact,
+      buyerFacts: (() => {
+        const contact = rfq.buyer_contact && typeof rfq.buyer_contact === "object" ? rfq.buyer_contact as Record<string, unknown> : {};
+        const type = text(contact.business_type, 60);
+        return {
+          businessType: type ? (language === "vi" ? BUSINESS_VI[type] ?? type : type) : null,
+          emailVerified: rfq.buyer_contact_consent_source === "rfq_form",
+          companyChecked: typeof rfq.buyer_company_checked_at === "string" && Number.isFinite(Date.parse(rfq.buyer_company_checked_at)),
+        };
+      })(),
       canQuote: authorized && ["sent_to_supplier", "no_response", "quoted", "presented_to_buyer"].includes(m.status) && open &&
         (!openPolicy || slotActive),
       blocked,
@@ -216,8 +250,23 @@ function projectInvites(relevant: SupplierRfqInvitation[], products: SupplierPro
         unit: text(m.quote_unit || (shareTarget && typeof rfq.target_price_unit === "string" && rfq.target_price_unit) || rfq.unit, 20) || "",
         incoterm: (m.quote_incoterm || rfq.incoterm || "FOB").toUpperCase(),
         leadTimeDays: m.quote_lead_time_days != null ? String(m.quote_lead_time_days) : "",
-        validUntil: m.quote_valid_until ? m.quote_valid_until.slice(0, 10) : "",
+        // Chưa báo giá: hiệu lực mặc định 30 ngày, nhà cung cấp đổi được.
+        validUntil: m.quote_valid_until ? m.quote_valid_until.slice(0, 10) : vnDatePlus(now, 30),
+        today: vnDatePlus(now, 0),
         buyerNote: m.quote_buyer_note ?? "",
+        ...(() => {
+          const terms = m.quote_terms ?? {};
+          const incoterm = (m.quote_incoterm || rfq.incoterm || "FOB").toUpperCase();
+          const port = text(rfq.destination_port, 120);
+          return {
+            deliveryPlace: terms.delivery_place ?? (DESTINATION_INCOTERMS.includes(incoterm) && port ? port : ""),
+            quantityMode: terms.quantity?.mode ?? "",
+            quantityValue: terms.quantity?.value ?? "",
+            specMatch: terms.spec_match?.level ?? "",
+            specNote: terms.spec_match?.note ?? "",
+            priceOptions: (terms.price_options ?? []).map((o) => ({ label: o.label, price: String(o.price) })),
+          };
+        })(),
       },
     };
   }).sort((a, b) => b.sentAt.localeCompare(a.sentAt));

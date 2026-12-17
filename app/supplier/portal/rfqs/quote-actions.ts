@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 import { supplierPortalAccess } from "@/lib/supplier-portal/access";
 import { portalApproved } from "@/lib/supplier-portal/onboarding";
-import { parseSupplierQuote, recordSupplierPortalQuote } from "@/lib/supplier-portal/quote";
+import { QUOTE_ERROR_FIELD, parseSupplierQuote, recordSupplierPortalQuote } from "@/lib/supplier-portal/quote";
 import { getPortalMessages } from "@/lib/i18n/server";
 import { runRfqPortalAlerts } from "@/lib/rfq/portal-alerts";
 import { notifyBuyerDirectMatch } from "@/lib/rfq/direct-followup";
@@ -14,9 +14,12 @@ import { canSupplierChatAboutRfq } from "@/lib/rfq/portal-core";
 import { postMessage } from "@/lib/chat/service";
 
 /** Khi lỗi, trả lại giá trị đã nhập vì React đặt lại form sau mỗi lần gửi. */
-export type SupplierQuoteState = { error: string | null; values?: Record<string, string> };
+/** `field`: tên ô bị lỗi, để giao diện hiện lỗi ngay dưới ô đó. */
+export type SupplierQuoteState = { error: string | null; field?: string | null; values?: Record<string, string> };
 
-const FIELDS = ["price", "currency", "unit", "incoterm", "lead_time_days", "valid_until", "buyer_note", "note"] as const;
+const FIELDS = ["price", "currency", "unit", "incoterm", "lead_time_days", "valid_until", "buyer_note", "note",
+  "delivery_place", "quantity_mode", "quantity_value", "spec_match", "spec_note",
+  ...[0, 1, 2, 3, 4].flatMap((i) => [`price_option_label_${i}`, `price_option_price_${i}`])];
 const keep = (fd: FormData) => Object.fromEntries(FIELDS.map((k) => [k, String(fd.get(k) ?? "").slice(0, 1000)]));
 
 /** Nhà cung cấp gửi báo giá hoặc từ chối một lời mời của chính mình. */
@@ -26,7 +29,7 @@ export async function submitSupplierQuoteAction(_prev: SupplierQuoteState, fd: F
   const errors = (await getPortalMessages()).m.rfqs.quote.errors;
 
   const parsed = parseSupplierQuote(fd);
-  if (!parsed.ok) return { error: errors[parsed.error], values: keep(fd) };
+  if (!parsed.ok) return { error: errors[parsed.error], field: QUOTE_ERROR_FIELD[parsed.error] ?? null, values: keep(fd) };
 
   let result: Awaited<ReturnType<typeof recordSupplierPortalQuote>>;
   try {

@@ -1147,6 +1147,7 @@ export interface RfqMatch {
   quote_file_id: string | null;
   /** Public only after publication; never use internal_note or CRM email body as buyer copy. */
   quote_buyer_note?: string | null;
+  quote_terms?: QuoteTerms | null;
   /** Publication timestamp. It does not certify that an email reached an inbox. */
   sent_to_buyer_at: string | null;
   /** Pre-portal delivery timestamp for an unrecoverable legacy draft; staff audit only. */
@@ -1171,6 +1172,18 @@ export interface RfqMatch {
 }
 
 /** Immutable, buyer-visible snapshot. Draft revisions stay on the match until published. */
+/** Điều kiện thương mại kèm báo giá (cột jsonb quote_terms). Mọi trường tùy chọn; bản cũ là {}. */
+export interface QuoteTerms {
+  /** Cảng hoặc nơi giao theo Incoterm đã chọn (FOB: cảng xếp hàng, CIF: cảng đến). */
+  delivery_place?: string;
+  /** "full": cung cấp đủ số lượng người mua cần (requested chép lại lúc gửi); "partial": value do NCC ghi. */
+  quantity?: { mode: "full" | "partial"; value?: string; requested?: string };
+  /** Mức đáp ứng quy cách người mua yêu cầu; note bắt buộc khi không phải "full". */
+  spec_match?: { level: "full" | "partial" | "alternative"; note?: string };
+  /** Mức giá khác (tối đa 5), cùng tiền tệ và đơn vị với giá chính, ví dụ "CIF Hamburg" hoặc "Từ 40 MT". */
+  price_options?: Array<{ label: string; price: number }>;
+}
+
 export interface RfqQuoteVersion {
   id: string;
   match_id: string;
@@ -1182,6 +1195,7 @@ export interface RfqQuoteVersion {
   quote_lead_time_days: number | null;
   quote_valid_until: string | null;
   buyer_note: string | null;
+  quote_terms?: QuoteTerms | null;
   published_at: string;
 }
 
@@ -1252,7 +1266,8 @@ export type SupplierRfqInvitation = Pick<RfqMatch,
   "quote_price" | "quote_currency" | "quote_unit" | "created_at" | "updated_at"> &
   Partial<Pick<RfqMatch, "quote_incoterm" | "quote_lead_time_days" | "quote_valid_until" | "sent_to_buyer_at" |
     "quote_buyer_note" | "buyer_last_read_at" | "supplier_last_read_at" | "last_thread_message_at" | "last_thread_sender" |
-    "last_buyer_message_at" | "last_supplier_message_at" | "slot_claimed_at" | "slot_released_at" | "slot_release_reason">> & {
+    "last_buyer_message_at" | "last_supplier_message_at" | "slot_claimed_at" | "slot_released_at" | "slot_release_reason" |
+    "quote_terms">> & {
   rfq: Pick<Rfq, "code" | "product_text" | "quantity" | "unit" | "frequency" | "destination_country" |
     "incoterm" | "needed_by" | "wants_samples" | "wants_inspection" | "wants_video_call" |
     "source_product_id" | "source_page"> & Partial<Pick<Rfq, "status" | "preferred_supplier_ids" | "target_price" | "target_price_currency">> & {
@@ -1271,6 +1286,8 @@ export type SupplierRfqInvitation = Pick<RfqMatch,
       buyer_contact_policy_version?: unknown;
       buyer_contact_consent_at?: unknown;
       buyer_contact_consent_source?: unknown;
+      /** Chỉ thời điểm Vexim kiểm tra công ty người mua; không chép người kiểm tra. */
+      buyer_company_checked_at?: unknown;
       buyer_contact_supplier_ids?: unknown;
       /** RFQ chung theo chính sách mở: danh sách nhà cung cấp người mua đã chia sẻ liên hệ. */
       buyer_contact_shares?: unknown;

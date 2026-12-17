@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
+import * as buyerLabelsModule from "../lib/rfq/buyer-labels.ts";
 
 const read = (file) => fs.readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 function load(file, mocks) {
@@ -21,7 +22,7 @@ const contact = load("lib/rfq/buyer-contact.ts", {});
 const shipping = load("lib/rfq/shipping.ts", {});
 const countries = load("lib/countries.ts", {});
 const publicCountry = load("lib/public/country.ts", { "@/lib/countries": countries });
-const board = load("lib/rfq/board.ts", { "@/lib/rfq/channel": channel, "@/lib/rfq/buyer-contact": contact, "@/lib/buyer/request-summary": summary, "@/lib/countries": countries, "@/lib/public/country": publicCountry });
+const board = load("lib/rfq/board.ts", { "@/lib/rfq/channel": channel, "@/lib/rfq/buyer-contact": contact, "@/lib/buyer/request-summary": summary, "@/lib/countries": countries, "@/lib/public/country": publicCountry, "@/lib/rfq/buyer-labels": buyerLabelsModule });
 const rfqLib = { generateAccessToken: () => "tok", rfqDayKey: () => "20261215", generateRfqCode: (n, d) => `RFQ-${d}-${String(n).padStart(5, "0")}` };
 const intake = load("lib/rfq/staff-intake.ts", {});
 const boardDisplay = load("lib/rfq/board-display.ts", {});

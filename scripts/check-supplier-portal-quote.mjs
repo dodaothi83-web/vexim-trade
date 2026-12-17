@@ -24,18 +24,45 @@ const quote = load('lib/supplier-portal/quote.ts', {
 });
 const form = (o) => { const fd = new FormData(); for (const [k, v] of Object.entries(o)) fd.set(k, v); return fd; };
 const good = { price: '6,25', currency: 'usd', unit: 'kg', incoterm: 'fob', lead_time_days: '21',
-  valid_until: '', buyer_note: 'Packed in 10kg cartons', note: 'Internal margin to Vexim only' };
+  valid_until: '2026-12-05', buyer_note: 'Packed in 10kg cartons', note: 'Internal margin to Vexim only',
+  delivery_place: 'Cat Lai port', quantity_mode: 'full', spec_match: 'full' };
 const now = new Date('2026-11-05T00:00:00Z');
 const ok = quote.parseSupplierQuote(form(good), now);
 assert.equal(ok.ok, true);
 assert.equal(ok.value.price, 6.25);
 assert.equal(ok.value.currency, 'USD');
 assert.equal(ok.value.buyerNote, 'Packed in 10kg cartons');
+assert.equal(JSON.stringify(ok.value.terms), JSON.stringify({ delivery_place: 'Cat Lai port', quantity: { mode: 'full' }, spec_match: { level: 'full' } }));
+// Nơi giao, số lượng và quy cách không bắt buộc; bỏ trống thì không lưu gì.
+const minimal = quote.parseSupplierQuote(form({ ...good, delivery_place: '', quantity_mode: '', spec_match: '' }), now);
+assert.equal(minimal.ok, true, JSON.stringify(minimal));
+assert.equal(JSON.stringify(minimal.value.terms), '{}');
+assert.equal(quote.QUOTE_ERROR_FIELD.priceOptions, 'price_options');
+const options = quote.parseSupplierQuote(form({ ...good, price_option_label_0: ' CIF  Hamburg ', price_option_price_0: '6,45',
+  price_option_label_2: 'From 40 MT', price_option_price_2: '5.9', price_option_label_5: 'ignored', price_option_price_5: '1' }), now);
+assert.equal(options.ok, true, JSON.stringify(options));
+assert.equal(JSON.stringify(options.value.terms.price_options), JSON.stringify([{ label: 'CIF Hamburg', price: 6.45 }, { label: 'From 40 MT', price: 5.9 }]));
+const partial = quote.parseSupplierQuote(form({ ...good, quantity_mode: 'partial', quantity_value: ' 12 MT  per month ',
+  spec_match: 'alternative', spec_note: 'Moisture 6%' }), now);
+assert.equal(JSON.stringify(partial.value.terms.quantity), JSON.stringify({ mode: 'partial', value: '12 MT per month' }));
+assert.equal(JSON.stringify(partial.value.terms.spec_match), JSON.stringify({ level: 'alternative', note: 'Moisture 6%' }));
+assert.equal(quote.parseSupplierQuote(form({ ...good, spec_note: 'ignored when full' }), now).value.terms.spec_match.note, undefined,
+  'A full match stores no deviation note');
 for (const [patch, error] of [
   [{ price: '0' }, 'price'], [{ price: '-1' }, 'price'], [{ price: '1.23456' }, 'price'], [{ price: 'abc' }, 'price'],
   [{ currency: 'JPY' }, 'currency'], [{ unit: '' }, 'unit'], [{ unit: 'call 0912345678' }, 'unit'],
   [{ incoterm: 'XYZ' }, 'incoterm'], [{ lead_time_days: '0' }, 'leadTime'], [{ lead_time_days: '2.5' }, 'leadTime'],
-  [{ valid_until: '2026-11-01' }, 'validUntil'], [{ valid_until: '2028-01-01' }, 'validUntil'],
+  [{ valid_until: '2026-11-01' }, 'validUntil'], [{ valid_until: '2028-01-01' }, 'validUntil'], [{ valid_until: '' }, 'validUntil'],
+  [{ delivery_place: 'call 0912345678' }, 'deliveryPlace'], [{ delivery_place: 'x'.repeat(121) }, 'deliveryPlace'],
+  [{ quantity_mode: 'some' }, 'quantity'], [{ quantity_mode: 'partial', quantity_value: '' }, 'quantity'],
+  [{ quantity_mode: 'partial', quantity_value: 'mail me@x.com' }, 'quantity'],
+  [{ spec_match: 'maybe' }, 'specMatch'],
+  [{ price_option_label_0: 'CIF Hamburg', price_option_price_0: '' }, 'priceOptions'],
+  [{ price_option_label_0: '', price_option_price_0: '6.4' }, 'priceOptions'],
+  [{ price_option_label_0: 'CIF Hamburg', price_option_price_0: '0' }, 'priceOptions'],
+  [{ price_option_label_0: 'call 0912345678', price_option_price_0: '6.4' }, 'priceOptions'],
+  [{ price_option_label_0: 'x'.repeat(61), price_option_price_0: '6.4' }, 'priceOptions'], [{ spec_match: 'partial', spec_note: '' }, 'specNote'],
+  [{ spec_match: 'partial', spec_note: 'see www.other.com' }, 'specNote'],
   [{ note: 'x'.repeat(1001) }, 'note'], [{ buyer_note: 'Contact sales@example.com' }, 'buyerNote'],
   [{ buyer_note: 'see https://other.example' }, 'buyerNote'], [{ buyer_note: 'x'.repeat(1001) }, 'buyerNote'],
 ]) assert.equal(quote.parseSupplierQuote(form({ ...good, ...patch }), now).error, error, JSON.stringify(patch));
@@ -96,6 +123,7 @@ assert.equal(first.direct, true, 'open RFQ slot quotes reach the buyer directly'
 assert.equal(matches.m1.status, 'quoted');
 assert.equal(matches.m1.quote_price, 6.25);
 assert.equal(matches.m1.quote_buyer_note, 'Packed in 10kg cartons');
+assert.equal(JSON.stringify(matches.m1.quote_terms), JSON.stringify(ok.value.terms), 'Commercial terms are saved with the quote');
 assert.equal(matches.m1.internal_note, undefined, 'private note goes to CRM timeline only');
 assert.equal(messages.at(-1).rfq_match_id, 'm1');
 assert.match(messages.at(-1).body_text, /6.25 USD \/ kg[\s\S]*Internal margin to Vexim only/);

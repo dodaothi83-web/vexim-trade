@@ -12,6 +12,7 @@ import { JSDOM } from 'jsdom';
 import { loadPortalDictionary } from './lib/portal-dictionary.mjs';
 import { loadFormat } from './lib/i18n-format.mjs';
 import * as rfqShippingModule from "../lib/rfq/shipping.ts";
+import * as buyerLabelsModule from "../lib/rfq/buyer-labels.ts";
 
 const read = (file) => fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
 const detailPageSource = read('app/supplier/portal/rfqs/[matchId]/page.tsx');
@@ -48,6 +49,7 @@ const boardModule = loadTs(read('lib/supplier-portal/dashboard.ts'), {
   '@/lib/rfq/buyer-contact': contact, '@/lib/rfq/slots': slots,
   '@/lib/rfq/channel': channel,
   '@/lib/rfq/shipping': rfqShippingModule,
+  '@/lib/rfq/buyer-labels': buyerLabelsModule,
   '@/lib/rfq/portal-core': core,
   '@/lib/public/display-name': displayName,
   '@/lib/certificate-supplier-copy': certificateCopy,
@@ -126,8 +128,13 @@ assert.match(dashboardSrc, /targetPrice: shareTarget\s*\? targetPriceText\(/, 'T
 assert.match(dashboardSrc, /currency: m\.quote_currency \|\| \(shareTarget &&/, 'Quote currency defaults to the shared target only');
 const quoteForm = read('app/supplier/portal/rfqs/quote-form.tsx');
 assert.match(quoteForm, /open=\{!!state\.error \|\| \(openSlot && !editing\)\}/, 'Open slot: quote form opens right away');
-assert.match(quoteForm, /\{!openSlot && <label className=\{`\$\{label\} mt-4`\}>\{copy\.note\}/, 'Open slot: no private note nobody reads');
-assert.match(quoteForm, /buyerTarget && <span>/, 'Buyer target sits next to the price field');
+assert.match(quoteForm, /\{!openSlot && <label className=\{label\}>\{copy\.note\}/, 'Open slot: no private note nobody reads');
+assert.match(quoteForm, /fieldError\("price"\) \?\? ref\(buyerRefs\.targetPrice\)/, 'Buyer target sits under the price field');
+assert.match(quoteForm, /fieldError\("incoterm"\) \?\? ref\(buyerRefs\.incoterm\)/, 'Buyer Incoterm sits under the Incoterm field');
+assert.match(quoteForm, /name="spec_note" required/, 'A deviation from the specification must be explained');
+assert.match(quoteForm, /<details className="group\/more[^"]*" open=\{moreOpen\}>/, 'Optional terms sit in a collapsed section');
+assert.doesNotMatch(read('app/supplier/portal/rfqs/request-details.tsx'), /buyerContact\.(email|company|contact_name)/,
+  'Request details never print the buyer contact');
 
 const products = [
   { id: 'p1', supplier_id: supplierId, name: 'Mixed dried fruit chips',
@@ -210,7 +217,8 @@ const page = loadTs(read('app/supplier/portal/rfqs/page.tsx'), {
   '@/components/supplier-rfq-reply': { SupplierRfqReply: ({ address }) => React.createElement('a', { href: `mailto:${address}` }, 'Vexim email route') },
   '@/lib/supplier-portal/quote': { QUOTE_CURRENCIES: ['USD'], QUOTE_INCOTERMS: ['FOB'] },
   './quote-form': { SupplierQuoteForm: MockQuote },
-  './request-details': loadTs(read('app/supplier/portal/rfqs/request-details.tsx'), { 'react/jsx-runtime': jsx }, {}, true),
+  './request-details': loadTs(read('app/supplier/portal/rfqs/request-details.tsx'), { 'react/jsx-runtime': jsx,
+    'lucide-react': new Proxy({}, { get: () => () => null }), '@/components/brand/vexim-icons': { VeximDocumentCheckedIcon: () => null } }, {}, true),
 }, { console: { error() {} } }, true);
 function view(element) {
   return new JSDOM(renderToStaticMarkup(React.createElement('main', null, element)));
@@ -327,19 +335,50 @@ const formModule = loadTs(read('app/supplier/portal/rfqs/quote-form.tsx'), {
   'lucide-react': new Proxy({}, { get: () => () => null }),
   './quote-actions': { submitSupplierQuoteAction: async () => ({ error: null }) },
   './quote-files': { QuoteFiles: () => React.createElement('div', { 'data-quote-files': '' }) },
-}, { window: formDom.window, document: formDom.window.document }, true);
+  '@/lib/rfq/offer-letter': loadTs(read('lib/rfq/offer-letter.ts'), {}, { Intl }),
+}, { window: formDom.window, document: formDom.window.document, FormData: formDom.window.FormData }, true);
 const formRoot = createRoot(document.getElementById('quote-root'));
 await act(async () => formRoot.render(React.createElement(formModule.SupplierQuoteForm, {
   matchId: id, code: 'RFQ-20261110-00001', defaults: board.tasks[0].quoteDefaults,
   currencies: ['USD', 'EUR'], incoterms: ['FOB', 'CIF'], editing: false,
+  buyerRefs: { targetPrice: null, quantity: '20 MT', incoterm: null, destination: null, delivery: null, specs: [] },
   copy: dictionary.vi.rfqs.quote,
 })));
 const formDetails = document.querySelector('#quote-root details');
 assert.equal(formDetails.open, false);
 assert.match(formDetails.querySelector('summary').textContent, /Nhập báo giá/);
 assert.match(formDetails.querySelector('button[value="quote"]').textContent, /Gửi báo giá/);
-for (const name of ['price', 'unit', 'lead_time_days'])
+for (const name of ['price', 'unit', 'lead_time_days', 'valid_until'])
   assert.equal(formDetails.querySelector(`[name="${name}"]`).required, true, `${name} must be filled in`);
+for (const name of ['delivery_place', 'quantity_mode', 'spec_match'])
+  assert.equal(formDetails.querySelector(`[name="${name}"]`).required, false, `${name} is optional`);
+assert.equal(formDetails.querySelector('details details').open, false, 'More terms start collapsed for a new quote');
+{
+  const { today, validUntil } = board.tasks[0].quoteDefaults;
+  assert.match(today, /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(validUntil, new Date(Date.parse(`${today}T00:00:00Z`) + 30 * 86400_000).toISOString().slice(0, 10), 'Validity defaults to 30 days');
+  assert.equal(formDetails.querySelector('input[name="valid_until"]').value, validUntil);
+  const chips = [...formDetails.querySelectorAll('button[aria-pressed]')];
+  assert.deepEqual(chips.map((b) => b.textContent), ['7 ngày', '15 ngày', '30 ngày']);
+  assert.equal(chips[2].getAttribute('aria-pressed'), 'true');
+  await act(async () => chips[0].dispatchEvent(new formDom.window.MouseEvent('click', { bubbles: true })));
+  assert.equal(formDetails.querySelector('input[name="valid_until"]').value,
+    new Date(Date.parse(`${today}T00:00:00Z`) + 7 * 86400_000).toISOString().slice(0, 10), '7-day chip sets the date');
+  const price = formDetails.querySelector('input[name="price"]');
+  price.value = '6.25';
+  formDetails.querySelector('textarea[name="buyer_note"]').focus = () => {}; // jsdom focus events trip React's IE polyfill
+  const insert = [...formDetails.querySelectorAll('button')].find((b) => b.textContent.includes('Chèn mẫu'));
+  await act(async () => insert.dispatchEvent(new formDom.window.MouseEvent('click', { bubbles: true })));
+  const letter = formDetails.querySelector('textarea[name="buyer_note"]').value;
+  assert.match(letter, /^Dear Sir or Madam,/);
+  assert.match(letter, /Price: 6\.25 USD \/ MT, FOB/, 'Template uses the entered price');
+  assert.doesNotMatch(letter, /\[|\]/, 'Template has no placeholders left to fill');
+  const add = [...formDetails.querySelectorAll('button')].find((b) => b.textContent.includes('Thêm mức giá'));
+  await act(async () => add.dispatchEvent(new formDom.window.MouseEvent('click', { bubbles: true })));
+  assert.ok(formDetails.querySelector('input[name="price_option_label_0"]'), 'Another price row can be added');
+}
+assert.match(formDetails.textContent, /Đủ số lượng \(20 MT\)/, 'Full quantity names what the buyer asked for');
+assert.match(formDetails.textContent, /Người mua: chưa nêu/, 'Empty buyer terms read as not specified');
 assert.equal(formDetails.querySelector('input[name="unit"]').value, 'MT', 'RFQ unit is pre-filled');
 assert.equal(formDetails.querySelector('button[value="decline"]').formNoValidate, true, 'Declining does not require a price');
 await act(async () => formRoot.unmount());

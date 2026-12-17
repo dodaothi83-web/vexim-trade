@@ -14,6 +14,8 @@ import { buyerAuthMessages, type BuyerAuthErrorKey } from "@/lib/i18n/buyer-auth
 import { usePublicSession, usePublicSessionActions } from "@/lib/buyer/public-session-context";
 import { RFQ_FIELD_LIMITS as LIMITS } from "@/lib/rfq/input-limits";
 import { relevantGradeTags } from "@/lib/rfq/grade-tags";
+import { categoryHint, detectCategory } from "@/lib/rfq/category-detect";
+import type { RfqContactProfile } from "@/lib/rfq/buyer-profile";
 import { cx } from "@/components/ui";
 import { CountryInput } from "@/components/country-input";
 import { canonicalCountryName } from "@/lib/countries";
@@ -52,12 +54,11 @@ interface Props {
   initialStep?: Step;
 }
 
-type Step = 1 | 2 | 3 | 4;
+type Step = 1 | 2 | 3;
 const STEPS: Array<{ step: Step; label: string }> = [
-  { step: 1, label: "Product" },
-  { step: 2, label: "Quantity and delivery" },
-  { step: 3, label: "Contact" },
-  { step: 4, label: "Review" },
+  { step: 1, label: "Your request" },
+  { step: 2, label: "Contact" },
+  { step: 3, label: "Review" },
 ];
 /**
  * Ô bắt buộc nằm ở bước nào. Một nguồn duy nhất cho cả validate từng bước lẫn nhảy tới ô lỗi:
@@ -66,15 +67,17 @@ const STEPS: Array<{ step: Step; label: string }> = [
  */
 const FIELD_STEP: Record<string, Step> = {
   product_text: 1,
-  quantity: 2,
-  target_price: 2,
-  destination_country: 2,
-  company: 3,
-  contact_name: 3,
-  email: 3,
-  country: 3,
-  consent: 4,
+  quantity: 1,
+  target_price: 1,
+  destination_country: 1,
+  company: 2,
+  contact_name: 2,
+  email: 2,
+  country: 2,
+  consent: 3,
 };
+/** Ô nằm trong mục "Add details": có lỗi thì mở mục đó ra để người mua thấy ô. */
+const DETAIL_FIELDS = new Set(["target_price"]);
 /** Bản nháp giữ qua bước đăng nhập (kể cả khi Google chuyển trang); hết hạn sau 1 ngày. */
 const DRAFT_KEY = "vexim:rfq-draft";
 const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
@@ -95,12 +98,14 @@ const BUSINESS_TYPES = ["Importer / Distributor", "Brand / Manufacturer", "Whole
 const DEFAULT_CERTS = ["HACCP", "BRCGS", "ISO 22000", "FSSC 22000", "Halal", "Kosher", "Organic"];
 
 /**
- * Form RFQ: **4 bước**, hiện ngay cho cả khách chưa đăng nhập.
+ * Form RFQ: **3 bước**, hiện ngay cho cả khách chưa đăng nhập.
  *
- * (1) Sản phẩm, quy cách, tệp đính kèm, (2) Số lượng, giá, giao hàng, chứng nhận, (3) Liên hệ,
- * (4) Xem lại: tóm tắt có nút sửa từng phần, một ô đồng ý, xác thực email và gửi.
- * Mỗi bước chỉ hiện vài ô chính; phần còn lại nằm trong mục "Add details" của bước đó, LUÔN
- * đóng khi vào bước, chỉ mở khi người mua bấm (hoặc khi cần cuộn tới một ô lỗi bên trong).
+ * (1) Yêu cầu: chỉ hiện mô tả, số lượng, nơi giao đến (và tệp với RFQ chung); quy cách, giá
+ * mục tiêu, Incoterm, chứng nhận, cảng... nằm trong mục "Add details", (2) Liên hệ,
+ * (3) Xem lại: tóm tắt có nút sửa từng phần, một ô đồng ý, xác thực email và gửi.
+ * Mục "Add details" LUÔN đóng khi vào bước, chỉ mở khi người mua bấm (hoặc khi cần tới một ô lỗi).
+ * Người mua đã đăng nhập và đã có liên hệ từ RFQ trước thì bỏ qua bước 2: liên hệ hiện ở bước
+ * Xem lại, có nút sửa. Danh mục tự đoán từ chữ người mua gõ (đổi được), kèm gợi ý nên ghi gì.
  *
  * Gửi yêu cầu vẫn cần phiên người mua đã xác minh email (server kiểm, không đổi). Khách chưa
  * đăng nhập nhập email công việc ở bước 3, tới bước 4 bấm "Verify email and send" thì nhận mã
@@ -146,6 +151,12 @@ export function RfqForm({
   const [challengeRound, setChallengeRound] = useState(0);
   // Mục chi tiết của bước đang hiện: luôn đóng khi vào bước; dữ liệu điền sẵn (grade, mẫu) vẫn được gửi.
   const [detailsOpen, setDetailsOpen] = useState(false);
+  // Người mua đã đăng nhập, có liên hệ từ RFQ trước: bỏ qua bước Liên hệ, trừ khi bấm sửa.
+  const [contactKnown, setContactKnown] = useState(false);
+  const [editContact, setEditContact] = useState(false);
+  const skipContact = contactKnown && !editContact;
+  // Danh mục người mua tự chọn (hoặc có sẵn từ link) thì không tự đoán đè lên nữa.
+  const [categoryTouched, setCategoryTouched] = useState(Boolean(initialCategory));
   // Xác minh email ngay trong bước 3 (khách chưa đăng nhập): gửi mã 6 số, nhập mã, gửi RFQ.
   const [authBusy, startAuth] = useTransition();
   const [codeSent, setCodeSent] = useState(false);
@@ -212,7 +223,9 @@ export function RfqForm({
     websiteHp: "",
   }));
 
-  const update = (k: keyof typeof data, v: string | boolean | string[]) =>
+  const update = (k: keyof typeof data, v: string | boolean | string[]) => {
+    // Sửa ô nào thì bỏ lỗi cũ của ô đó; lỗi được kiểm lại khi bấm Continue.
+    setErrors((e) => (k in e ? Object.fromEntries(Object.entries(e).filter(([key]) => key !== k)) : e));
     setData((d) => ({
       ...d,
       [k]: v,
@@ -221,6 +234,41 @@ export function RfqForm({
       // `source_product_id` làm dấu vết "người mua đến từ trang sản phẩm nào".
       ...(k === "category_slug" && v !== initialCategory ? { source_product_id: null } : {}),
     }));
+  };
+
+  // Đã đăng nhập: điền sẵn liên hệ từ RFQ trước (chỉ ô còn trống). Đủ công ty, tên và nước
+  // thì bỏ qua bước Liên hệ. Lỗi mạng thì form vẫn như cũ.
+  useEffect(() => {
+    if (!verifiedEmail) return;
+    let active = true;
+    fetch("/api/buyer/rfq/profile", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body: { profile?: RfqContactProfile | null } | null) => {
+        const profile = body?.profile;
+        if (!active || !profile) return;
+        setData((d) => ({
+          ...d,
+          company: d.company || profile.company,
+          contact_name: d.contact_name || profile.contact_name || "",
+          country: d.country || profile.country || "",
+          phone: d.phone || profile.phone || "",
+          website: d.website || profile.website || "",
+          business_type: d.business_type || profile.business_type || "",
+        }));
+        if (profile.company && profile.contact_name && canonicalCountryName(profile.country ?? "")) setContactKnown(true);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [verifiedEmail]);
+
+  // Đoán danh mục theo chữ người mua gõ, chỉ khi họ chưa tự chọn và không hỏi về một sản phẩm cụ thể.
+  useEffect(() => {
+    if (categoryTouched || contextProduct || initialProductId) return;
+    setData((d) => {
+      const slug = detectCategory(d.product_text, categories) ?? "";
+      return d.category_slug === slug ? d : { ...d, category_slug: slug };
+    });
+  }, [data.product_text, categoryTouched, contextProduct, initialProductId, categories]);
 
   // Ô email luôn là email của phiên (server đòi trùng khớp), không cho gõ tay.
   useEffect(() => {
@@ -247,7 +295,7 @@ export function RfqForm({
     });
     const names = draft.data.attachment_names;
     if (Array.isArray(names)) setMissingFiles(names.filter((name): name is string => typeof name === "string").slice(0, MAX_FILES));
-    setStep(4);
+    setStep(3);
     setRestoredMsg(true);
   }, []);
 
@@ -283,6 +331,7 @@ export function RfqForm({
   }, []);
 
   function goTo(target: Step) {
+    if (target === 2) setEditContact(true);
     setStep(target);
     setDetailsOpen(false);
     scrollToTop();
@@ -292,10 +341,12 @@ export function RfqForm({
     const first = Object.keys(found)[0];
     if (!first) return;
     const target = FIELD_STEP[first];
+    if (target === 2) setEditContact(true);
     if (target && target !== step) {
       setStep(target);
       setDetailsOpen(false);
     }
+    if (DETAIL_FIELDS.has(first)) setDetailsOpen(true);
     requestAnimationFrame(() => {
       const el = document.getElementById(`rfq-${first}`);
       el?.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -310,13 +361,13 @@ export function RfqForm({
       focusFirstError(found);
       return;
     }
-    if (step < 4) goTo((step + 1) as Step);
+    if (step < 3) goTo(skipContact && step === 1 ? 3 : (step + 1) as Step);
   }
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     // Enter ở bước 1–3 nghĩa là "Continue", không gửi.
-    if (step < 4) { next(); return; }
+    if (step < 3) { next(); return; }
     const found = validateQuote();
     setErrors(found);
     if (Object.keys(found).length) {
@@ -464,8 +515,7 @@ export function RfqForm({
   });
   const capitalize = (text: string) => text.replace(/^./, (c) => c.toUpperCase());
   const listText = (items: string[]) => items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}` : items[0] ?? "";
-  const productDetailTopics = [showCategory && "category", showGrade && "grade", "packing"].filter(Boolean) as string[];
-  const optionalTopics = [showCategory && "category", showGrade && "grade", !directForm && "files", "target price", "incoterm", "certificates"].filter(Boolean) as string[];
+  const optionalTopics = [showCategory && "category", showGrade && "grade", "packaging", "target price", "incoterm", "certificates", "port", "samples"].filter(Boolean) as string[];
   const optionalSummary = capitalize(listText(optionalTopics));
 
   // Tiến độ các ô bắt buộc — hiển thị ngay để người mua biết còn thiếu gì.
@@ -473,17 +523,17 @@ export function RfqForm({
     contextProduct
       ? { key: "product", label: "Product", step: 1, done: true }
       : { key: "product_text", label: "What you need", step: 1, done: Boolean(data.product_text.trim()) },
-    { key: "quantity", label: "Quantity", step: 2, done: Boolean(data.quantity) && Number(data.quantity) > 0 },
-    { key: "destination_country", label: "Destination country", step: 2, done: Boolean(canonicalCountryName(data.destination_country)) },
-    { key: "company", label: "Company", step: 3, done: Boolean(data.company.trim()) },
-    { key: "contact_name", label: "Your name", step: 3, done: Boolean(data.contact_name.trim()) },
+    { key: "quantity", label: "Quantity", step: 1, done: Boolean(data.quantity) && Number(data.quantity) > 0 },
+    { key: "destination_country", label: "Destination country", step: 1, done: Boolean(canonicalCountryName(data.destination_country)) },
+    { key: "company", label: "Company", step: 2, done: Boolean(data.company.trim()) },
+    { key: "contact_name", label: "Your name", step: 2, done: Boolean(data.contact_name.trim()) },
     // Chưa đăng nhập: email được xác minh lúc gửi, nên dòng này chỉ tick khi đã có phiên.
-    { key: "email", label: "Work email", step: 3, done: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email) },
-    { key: "country", label: "Company country", step: 3, done: Boolean(canonicalCountryName(data.country)) },
+    { key: "email", label: "Work email", step: 2, done: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email) },
+    { key: "country", label: "Company country", step: 2, done: Boolean(canonicalCountryName(data.country)) },
   ];
   const completed = requiredChecks.filter((c) => c.done).length;
   // Cột phải chỉ liệt kê ô bắt buộc của bước đang làm; bước Xem lại liệt kê những ô còn thiếu.
-  const visibleChecks = step === 4 ? requiredChecks.filter((c) => !c.done) : requiredChecks.filter((c) => c.step === step);
+  const visibleChecks = step === 3 ? requiredChecks.filter((c) => !c.done) : requiredChecks.filter((c) => c.step === step);
 
   // Bước 4: tóm tắt đúng những gì sẽ gửi. Ô bắt buộc luôn có dòng; ô tuỳ chọn chỉ hiện khi đã điền.
   const certificateList = [
@@ -492,11 +542,12 @@ export function RfqForm({
   ];
   const extrasList = [data.wants_samples && "Samples", data.wants_inspection && "Pre-shipment inspection", data.wants_video_call && "Video factory call"].filter(Boolean) as string[];
   const categoryName = categories.find((c) => c.slug === data.category_slug)?.name;
+  const hintText = contextProduct ? null : categoryHint(data.category_slug);
   const row = (label: string, value: string | null | undefined | false): Array<[string, string]> => (value ? [[label, value]] : []);
   const reviewSections: Array<{ step: Step; title: string; rows: Array<[string, string]> }> = [
     {
       step: 1,
-      title: "Product",
+      title: "Your request",
       rows: [
         ...row("Product", contextProduct?.name),
         ...(contextProduct ? row("Requirements", data.product_text.trim()) : [["What you need", data.product_text.trim() || "Not filled in"] as [string, string]]),
@@ -504,12 +555,6 @@ export function RfqForm({
         ...row("Grade / spec", showGrade && data.grade !== "__custom__" && data.grade),
         ...row("Packaging", data.packaging),
         ...(directForm ? [] : [["Files", attachments.length ? attachments.map((file) => file.name).join(", ") : "None"] as [string, string]]),
-      ],
-    },
-    {
-      step: 2,
-      title: "Quantity and delivery",
-      rows: [
         ["Quantity", data.quantity ? `${data.quantity} ${data.unit}` : "Not filled in"],
         ...row("Target price", data.target_price && `${data.target_price} ${data.target_price_basis}`),
         ...row("Incoterm", data.incoterm),
@@ -522,7 +567,7 @@ export function RfqForm({
       ],
     },
     {
-      step: 3,
+      step: 2,
       title: "Contact",
       rows: [
         ["Company", data.company.trim() || "Not filled in"],
@@ -575,14 +620,16 @@ export function RfqForm({
     );
   }
 
+  // Bước Liên hệ ẩn khi đã có liên hệ từ RFQ trước; số bước hiện theo danh sách này.
+  const visibleSteps = skipContact ? STEPS.filter((item) => item.step !== 2) : STEPS;
   const stepNav = (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink-100 pt-4">
       {step > 1 ? (
-        <button type="button" onClick={() => goTo((step - 1) as Step)} className="btn btn-ghost min-h-11">
+        <button type="button" onClick={() => goTo(skipContact && step === 3 ? 1 : (step - 1) as Step)} className="btn btn-ghost min-h-11">
           <ArrowLeft className="h-4 w-4" /> Back
         </button>
       ) : <span />}
-      {step < 4 && (
+      {step < 3 && (
         <button type="button" onClick={next} className="btn btn-primary min-h-11 px-6">
           Continue <ArrowRight className="h-4 w-4" />
         </button>
@@ -594,8 +641,8 @@ export function RfqForm({
     <form onSubmit={submit} noValidate className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1fr)_290px] lg:items-start">
       <div ref={topRef} className="min-w-0 scroll-mt-24 space-y-4">
         {/* Thanh bước: bước đã qua bấm được để quay lại, bước sau chỉ tới bằng Continue. */}
-        <ol aria-label="Request steps" className="grid grid-cols-[auto_auto_auto_auto] justify-between gap-2 sm:grid-cols-4">
-          {STEPS.map((item) => {
+        <ol aria-label="Request steps" className={cx("grid justify-between gap-2", skipContact ? "grid-cols-[auto_auto] sm:grid-cols-2" : "grid-cols-[auto_auto_auto] sm:grid-cols-3")}>
+          {visibleSteps.map((item, index) => {
             const state = item.step === step ? "current" : item.step < step ? "done" : "todo";
             const content = (
               <>
@@ -603,7 +650,7 @@ export function RfqForm({
                   "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-bold",
                   state === "current" ? "bg-brand-700 text-white" : state === "done" ? "bg-brand-100 text-brand-800" : "bg-ink-100 text-ink-500",
                 )}>
-                  {state === "done" ? <Check className="h-3.5 w-3.5" /> : item.step}
+                  {state === "done" ? <Check className="h-3.5 w-3.5" /> : index + 1}
                 </span>
                 {/* Điện thoại: chỉ bước đang làm có nhãn, các bước khác chỉ còn số để thanh bước không xuống dòng. */}
                 <span className={cx("min-w-0 text-[12.5px] leading-tight sm:text-[13px]", state === "current" ? "font-semibold text-ink-900" : "sr-only text-ink-600 sm:not-sr-only")}>
@@ -642,7 +689,7 @@ export function RfqForm({
           </div>
         )}
 
-        {/* Bước 1: sản phẩm và quy cách */}
+        {/* Bước 1: yêu cầu (sản phẩm, số lượng, nơi giao; phần còn lại trong Add details) */}
         {step === 1 && (
           <>
             {contextProduct ? (
@@ -715,7 +762,7 @@ export function RfqForm({
             )}
 
             <section aria-labelledby="rfq-step-title" className="card space-y-5 p-5 sm:p-6">
-              <h2 id="rfq-step-title" className="text-[16px] font-bold text-ink-900">Product and specs</h2>
+              <h2 id="rfq-step-title" className="text-[16px] font-bold text-ink-900">Your request</h2>
               <Field
                 label={contextProduct ? "Your requirements" : "What do you need?"}
                 required={!contextProduct}
@@ -737,6 +784,55 @@ export function RfqForm({
                 <span className="mt-1 flex justify-end text-[11px] tabular-nums text-ink-400">{data.product_text.length}/4000</span>
               </Field>
 
+              {/* Danh mục tự đoán từ chữ người mua gõ (đổi được trong Add details) và gợi ý nên ghi gì. */}
+              {showCategory && categoryName && (
+                <p className="-mt-3 text-[12.5px] leading-relaxed text-ink-600" data-testid="rfq-category-line">
+                  Category: <span className="font-semibold text-ink-900">{categoryName}</span>
+                  {!categoryTouched && <span className="text-ink-500"> (suggested)</span>}{" "}
+                  <button type="button" onClick={() => { setDetailsOpen(true); requestAnimationFrame(() => document.getElementById("rfq-category_slug")?.focus()); }}
+                    className="font-semibold text-brand-700 underline">Change</button>
+                </p>
+              )}
+              {hintText && <p className="-mt-2 rounded-lg bg-brand-50/70 px-3 py-2 text-[12.5px] leading-relaxed text-ink-700" data-testid="rfq-category-hint">
+                Suppliers usually need: {hintText}.</p>}
+              <div className="@container">
+                <div className="grid gap-4 @min-[640px]:grid-cols-2">
+                <div>
+                  <Field
+                    label="Quantity"
+                    required
+                    error={errors.quantity}
+                    id="rfq-quantity"
+                    hint={contextProduct?.moq ? `Supplier MOQ: ${contextProduct.moq}. Your quantity can be different.` : undefined}
+                  >
+                    <div className="flex">
+                      <input
+                        id="rfq-quantity"
+                        type="number"
+                        min={0}
+                        className="input min-w-[120px] flex-1 rounded-r-none"
+                        value={data.quantity}
+                        onChange={(e) => update("quantity", e.target.value)}
+                        placeholder="e.g. 20"
+                      />
+                      <select
+                        aria-label="Unit"
+                        className="input w-[130px] shrink-0 rounded-l-none border-l-0"
+                        value={data.unit}
+                        onChange={(e) => update("unit", e.target.value)}
+                      >
+                        {UNITS.map((u) => <option key={u}>{u}</option>)}
+                      </select>
+                    </div>
+                  </Field>
+                </div>
+                <Field label="Destination" required error={errors.destination_country} id="rfq-destination_country">
+                  {/* Danh sách nước chung (lib/countries.ts); chỉ nhận tên trong danh sách. Trần độ dài: maxLength={LIMITS.destination_country} */}
+                  <CountryInput id="rfq-destination_country" value={data.destination_country} maxLength={LIMITS.destination_country}
+                    onChange={(value) => update("destination_country", value)} ariaInvalid={Boolean(errors.destination_country)} />
+                </Field>
+                </div>
+              </div>
               {/* Chỉ RFQ chung nhận tệp (chỉ Vexim xem khi duyệt đăng); RFQ gửi thẳng NCC không có. */}
               {!directForm && (
                 <Field label="Spec sheet or photos (optional)" error={fileError ?? undefined} id="rfq-files"
@@ -770,13 +866,13 @@ export function RfqForm({
                 </Field>
               )}
 
-              {detailsSection(capitalize(productDetailTopics.join(", ")), null, (
+              {detailsSection(optionalSummary, data.wants_samples ? <span className="mt-2 inline-block rounded-full border border-brand-200 bg-brand-50 px-2.5 py-0.5 text-[11.5px] font-semibold text-brand-700">Samples requested</span> : null, (
                 <>
                   <div className="grid gap-4 sm:grid-cols-2">
                     {/* Chỉ RFQ chung mới chọn danh mục; RFQ theo sản phẩm giữ danh mục của sản phẩm. */}
                     {showCategory && (
                       <Field label="Category">
-                        <select className="input" value={data.category_slug} onChange={(e) => update("category_slug", e.target.value)}>
+                        <select id="rfq-category_slug" className="input" value={data.category_slug} onChange={(e) => { setCategoryTouched(true); update("category_slug", e.target.value); }}>
                           <option value="">Select...</option>
                           {categories.map((c) => (
                             <option key={c.slug} value={c.slug}>{c.name}</option>
@@ -827,52 +923,8 @@ export function RfqForm({
                       )}
                     </Field>
                   )}
-                </>
-              ))}
-              {stepNav}
-            </section>
-          </>
-        )}
-
-        {/* Bước 2: số lượng, giá, giao hàng, chứng nhận */}
-        {step === 2 && (
-          <section aria-labelledby="rfq-step-title" className="card space-y-5 p-5 sm:p-6">
-            <h2 id="rfq-step-title" className="text-[16px] font-bold text-ink-900">Quantity and delivery</h2>
-            {/*
-              Container query thay cho 3 cột cố định: cột form hẹp thì mỗi ô một hàng. Khi
-              container ≥640px: Quantity | When, Target price | Incoterm, Destination | Shipping method.
-            */}
-            <div className="@container">
-              <div className="grid gap-4 @min-[640px]:grid-cols-2">
-                <div>
-                  <Field
-                    label="Quantity"
-                    required
-                    error={errors.quantity}
-                    id="rfq-quantity"
-                    hint={contextProduct?.moq ? `Supplier MOQ: ${contextProduct.moq}. Your quantity can be different.` : undefined}
-                  >
-                    <div className="flex">
-                      <input
-                        id="rfq-quantity"
-                        type="number"
-                        min={0}
-                        className="input min-w-[120px] flex-1 rounded-r-none"
-                        value={data.quantity}
-                        onChange={(e) => update("quantity", e.target.value)}
-                        placeholder="e.g. 20"
-                      />
-                      <select
-                        aria-label="Unit"
-                        className="input w-[130px] shrink-0 rounded-l-none border-l-0"
-                        value={data.unit}
-                        onChange={(e) => update("unit", e.target.value)}
-                      >
-                        {UNITS.map((u) => <option key={u}>{u}</option>)}
-                      </select>
-                    </div>
-                  </Field>
-                </div>
+                  <div className="@container">
+                    <div className="grid gap-4 @min-[640px]:grid-cols-2">
                 <Field label="When do you need it? (optional)" id="rfq-shipment_month" hint="The month you want the goods shipped.">
                   {/* Ô chọn tháng của trình duyệt. Placeholder ("---- month ----" / "---- năm ----")
                       do ngôn ngữ máy người dùng quyết định, không do trang; giá trị vẫn là YYYY-MM. */}
@@ -921,20 +973,14 @@ export function RfqForm({
                     {INCOTERMS.map((i) => <option key={i}>{i}</option>)}
                   </select>
                 </Field>
-                <Field label="Destination" required error={errors.destination_country} id="rfq-destination_country">
-                  {/* Danh sách nước chung (lib/countries.ts); chỉ nhận tên trong danh sách. Trần độ dài: maxLength={LIMITS.destination_country} */}
-                  <CountryInput id="rfq-destination_country" value={data.destination_country} maxLength={LIMITS.destination_country}
-                    onChange={(value) => update("destination_country", value)} ariaInvalid={Boolean(errors.destination_country)} />
-                </Field>
                 <Field label="Shipping method (optional)" id="rfq-shipping_method">
                   <select id="rfq-shipping_method" className="input" value={data.shipping_method} onChange={(e) => update("shipping_method", e.target.value)}>
                     <option value="">Not sure yet</option>
                     {SHIPPING_METHODS.map((method) => <option key={method} value={method}>{SHIPPING_METHOD_LABELS.en[method]}</option>)}
                   </select>
                 </Field>
-              </div>
-            </div>
-
+                    </div>
+                  </div>
             <Field label="Required certificates (optional)">
               <div className="flex flex-wrap gap-2">
                 {(categorySpecs[data.category_slug]?.certs?.length ? categorySpecs[data.category_slug].certs : DEFAULT_CERTS).map((c) => {
@@ -959,11 +1005,7 @@ export function RfqForm({
               />
             </Field>
 
-            {detailsSection(
-              "Port, purchase frequency, samples",
-              data.wants_samples ? <span className="mt-2 inline-block rounded-full border border-brand-200 bg-brand-50 px-2.5 py-0.5 text-[11.5px] font-semibold text-brand-700">Samples requested</span> : null,
-              (
-                <>
+
                   <div className="grid gap-4 sm:grid-cols-2">
                     <Field
                       label="Destination port"
@@ -994,14 +1036,14 @@ export function RfqForm({
                     </div>
                   </div>
                 </>
-              ),
-            )}
-            {stepNav}
-          </section>
+              ))}
+              {stepNav}
+            </section>
+          </>
         )}
 
-        {/* Bước 3: liên hệ */}
-        {step === 3 && (
+        {/* Bước 2: liên hệ (bỏ qua khi đã có liên hệ từ RFQ trước) */}
+        {step === 2 && (
           <section aria-labelledby="rfq-step-title" className="card space-y-5 p-5 sm:p-6">
             <h2 id="rfq-step-title" className="text-[16px] font-bold text-ink-900">Your contact details</h2>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -1053,8 +1095,8 @@ export function RfqForm({
           </section>
         )}
 
-        {/* Bước 4: xem lại, đồng ý, xác thực email và gửi */}
-        {step === 4 && (
+        {/* Bước 3: xem lại, đồng ý, xác thực email và gửi */}
+        {step === 3 && (
           <section aria-labelledby="rfq-step-title" className="card space-y-5 p-5 sm:p-6">
             <div>
               <h2 id="rfq-step-title" className="text-[16px] font-bold text-ink-900">Review and send</h2>
@@ -1169,7 +1211,7 @@ export function RfqForm({
                 </div>
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <button type="button" onClick={() => goTo(3)} className="btn btn-ghost min-h-11">
+                  <button type="button" onClick={() => goTo(skipContact ? 1 : 2)} className="btn btn-ghost min-h-11">
                     <ArrowLeft className="h-4 w-4" /> Back
                   </button>
                   <button type="submit" className="btn btn-primary min-h-12 justify-center px-8 text-base font-bold"
@@ -1185,7 +1227,7 @@ export function RfqForm({
               {!verifiedEmail && !codeSent && (
                 <p className="flex flex-wrap items-center justify-end gap-1.5 text-[12.5px] text-ink-600">
                   <span>Prefer Google?</span>
-                  {/* Google chuyển trang: lưu nháp trước, quay lại đúng URL này thì form tự khôi phục ở bước 4. */}
+                  {/* Google chuyển trang: lưu nháp trước, quay lại đúng URL này thì form tự khôi phục ở bước Xem lại. */}
                   <a href={`/api/auth/google/buyer/start?next=${encodeURIComponent(googleNext)}`} rel="nofollow" onClick={() => saveDraft(draftData())}
                     className="inline-flex items-center gap-1.5 font-semibold text-brand-700 hover:underline">
                     <GoogleGIcon /> Confirm with Google
