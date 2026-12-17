@@ -47,7 +47,7 @@ const root = createRoot(document.getElementById('root'));
 await act(async () => root.render(React.createElement(React.Fragment, null,
   React.createElement(SupplierSidebar, { approved: true, messages, lang: 'en' }),
   React.createElement(SupplierTopbar, { messages, lang: 'en', intl: 'en-GB' }))));
-const nav = () => document.querySelector('a[href="/supplier/portal/rfqs"]');
+const nav = () => document.querySelector('aside a[href="/supplier/portal/board"]');
 assert.match(nav().textContent, /1/);
 const bell = document.querySelector('button[aria-expanded="false"][aria-label]');
 assert.ok(bell && bell.textContent.includes('1'), 'Bell shows the unread invitation');

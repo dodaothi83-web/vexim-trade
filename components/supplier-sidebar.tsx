@@ -10,7 +10,6 @@ import {
   FolderTree,
   MessageCircle,
   LayoutDashboard,
-  Mail,
   Menu,
   Package,
   ShieldCheck,
@@ -54,9 +53,10 @@ const NAV: {
   // Công việc hằng ngày lên đầu: tổng quan, tin nhắn người mua, RFQ cần báo giá.
   { href: "/supplier/portal", labelKey: "overview", icon: LayoutDashboard, group: "work" },
   { href: "/supplier/portal/messages", labelKey: "messages", icon: MessageCircle, group: "work", needsApproval: true },
-  { href: "/supplier/portal/rfqs", labelKey: "rfqs", icon: Mail, group: "work", needsApproval: true },
-  // Bảng yêu cầu mua hàng ẩn danh (15/12/2026): nhà cung cấp tự nhận suất và báo giá thẳng cho người mua.
-  { href: "/supplier/portal/board", labelKey: "board", icon: ClipboardList, group: "work", needsApproval: true },
+  // Một mục "Yêu cầu mua hàng" (17/12/2026): bảng yêu cầu và RFQ của tôi là hai tab của cùng việc báo giá,
+  // hai mục cạnh nhau làm nhà cung cấp không biết vào đâu. Hai trang vẫn giữ đường dẫn cũ cho thư đã gửi.
+  { href: "/supplier/portal/board", labelKey: "board", icon: ClipboardList, group: "work", needsApproval: true,
+    alsoActive: ["/supplier/portal/rfqs"] },
   { href: "/supplier/portal/storefront", labelKey: "storefront", icon: Store, group: "shop", needsApproval: true },
   // Trung tâm xác thực gom giấy tờ, chứng nhận, lịch sử xuất khẩu và nhà máy; từng mục mở bằng tab trong trang.
   { href: "/supplier/portal/verification", labelKey: "verificationCenter", icon: ShieldCheck, group: "shop", needsApproval: true,
@@ -64,7 +64,7 @@ const NAV: {
   { href: "/supplier/portal/products", labelKey: "products", icon: Package, group: "shop", needsApproval: true },
   { href: "/supplier/portal/categories", labelKey: "categories", icon: FolderTree, group: "shop", needsApproval: true },
   { href: "/supplier/portal/traffic", labelKey: "traffic", icon: ChartNoAxesColumn, group: "shop", needsApproval: true },
-  // Dịch vụ tư vấn của Vexim nằm sau việc hằng ngày để không chen vào phần làm việc chính.
+  // Dịch vụ trả phí của Vexim xuống cuối menu (17/12/2026) để không chen vào phần làm việc chính.
   { href: "/supplier/portal/services", labelKey: "services", icon: BriefcaseBusiness, group: "grow", needsApproval: true },
   // Lối vào trang Đẩy sản phẩm (8/12/2026). Trang vẫn đóng mua gói; menu chỉ giúp NCC xem điều kiện để chuẩn bị.
   { href: "/supplier/portal/boost", labelKey: "boost", icon: Megaphone, group: "grow", needsApproval: true },
@@ -72,7 +72,7 @@ const NAV: {
   { href: "/supplier/portal/huong-dan", labelKey: "guides", icon: BookOpen, group: "account" },
 ];
 
-const NAV_GROUPS = ["work", "shop", "grow", "account"] as const;
+const NAV_GROUPS = ["work", "shop", "account", "grow"] as const;
 
 export function SupplierSidebar({
   approved,
@@ -173,8 +173,8 @@ export function SupplierSidebar({
                         <span className="rounded-full bg-rose-500 px-1.5 text-[11px] font-bold text-white">{unreadChats > 99 ? "99+" : unreadChats}</span>}
                       {approved && item.href === "/supplier/portal/board" && boardNew > 0 &&
                         <span title={messages.nav.boardNew} className="rounded-full bg-sky-300 px-1.5 text-[11px] font-bold text-ink-900">{boardNew > 99 ? "99+" : boardNew}</span>}
-                      {approved && item.href === "/supplier/portal/rfqs" && pendingRfqs === null && <span title={messages.topbar.rfqsUnknown} className="font-bold text-amber-300">!</span>}
-                      {approved && item.href === "/supplier/portal/rfqs" && typeof pendingRfqs === "number" && pendingRfqs > 0 &&
+                      {approved && item.href === "/supplier/portal/board" && pendingRfqs === null && <span title={messages.topbar.rfqsUnknown} className="font-bold text-amber-300">!</span>}
+                      {approved && item.href === "/supplier/portal/board" && typeof pendingRfqs === "number" && pendingRfqs > 0 &&
                         <span className="rounded-full bg-amber-300 px-1.5 text-[11px] font-bold text-ink-900">{pendingRfqs > 99 ? "99+" : pendingRfqs}</span>}
                     </Link>
                   );

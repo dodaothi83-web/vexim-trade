@@ -20,6 +20,7 @@ import { slotClaimsThisMonth, slotMonthStart } from "@/lib/rfq/slots";
 import { monthlyQuoteSlotLimit } from "@/lib/supplier-plans";
 import { readPlanCatalog } from "@/lib/supplier-plan-catalog";
 import { MarkBoardSeen } from "./mark-seen";
+import { RequestTabs } from "../request-tabs";
 import { claimQuoteSlotAction, saveBoardFollowsAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -48,6 +49,7 @@ export default async function SupplierBoardPage({ searchParams }: {
   const sp = await searchParams;
   // Gian hàng tạm ngưng: không đọc bài, chỉ báo liên hệ Vexim.
   if (storefrontSuspended(supplier)) return <div className="space-y-4">
+    <RequestTabs active="board" messages={m.shell.requestTabs} className="" />
     <PageHeader help={<GuideHint topic="bao-gia" prefer="yeu-cau-mua-hang" />} title={copy.title} sub={copy.sub} />
     <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
       <p className="font-semibold">{copy.suspended.title}</p>
@@ -108,6 +110,7 @@ export default async function SupplierBoardPage({ searchParams }: {
 
   return <div className="space-y-4">
     <MarkBoardSeen />
+    <RequestTabs active="board" messages={m.shell.requestTabs} className="" />
     <PageHeader help={<GuideHint topic="bao-gia" prefer="yeu-cau-mua-hang" />} title={copy.title} sub={copy.sub} />
 
     {notice && <div role="status" className={`rounded-xl border p-3 text-sm ${!OK_NOTICES.has(notice) ? "border-amber-200 bg-amber-50 text-amber-900" : "border-emerald-200 bg-emerald-50 text-emerald-900"}`}>{copy.notice[notice]}</div>}

@@ -144,7 +144,8 @@ const media = [
 const productView = loadTs(read('lib/supplier-portal/product-view.ts'));
 const input = { supplierId, invites: rows, products, days: 30, language: 'vi' };
 const board = boardModule.buildSupplierRfqBoard(input);
-assert.equal(dictionary.vi.shell.nav.rfqs, 'Yêu cầu báo giá', 'The supplier menu uses the same plain-language title as the page');
+assert.equal(dictionary.vi.shell.requestTabs.mine, dictionary.vi.rfqs.title, 'The Buying requests tab uses the same title as the page');
+assert.equal(dictionary.en.shell.requestTabs.mine, dictionary.en.rfqs.title);
 assert.equal(dictionary.vi.shell.nav.verificationCenter, 'Trung tâm xác thực', 'Giấy tờ, xuất khẩu và nhà máy gom vào một mục menu');
 assert.match(detailPageSource, /publicProductCategorySlug\(product, publicCategories\)/,
   'The RFQ detail page resolves the buyer-facing product category');
@@ -198,6 +199,7 @@ const page = loadTs(read('app/supplier/portal/rfqs/page.tsx'), {
   '@/lib/i18n/server': { getPortalMessages: async () => ({ locale, intl: locale === 'vi' ? 'vi-VN' : 'en-US', m: dictionary[locale] }) },
   '@/lib/i18n/format': loadFormat(),
   '../portal-ui': { EmptyRow: ({ children }) => React.createElement('p', null, children), date: () => '13/11/2026' },
+  '../request-tabs': { RequestTabs: () => null },
   '@/components/supplier-rfq-reply': { SupplierRfqReply: ({ address }) => React.createElement('a', { href: `mailto:${address}` }, 'Vexim email route') },
   '@/lib/supplier-portal/quote': { QUOTE_CURRENCIES: ['USD'], QUOTE_INCOTERMS: ['FOB'] },
   './quote-form': { SupplierQuoteForm: MockQuote },
@@ -236,7 +238,7 @@ rows[1].rfq.source_product_id = oldHistoryProduct;
 assert.equal(doc.querySelector('input[name="q"]')?.getAttribute('placeholder'), 'Tìm theo sản phẩm hoặc mã RFQ');
 assert.equal(doc.querySelectorAll('nav[aria-label="Lọc yêu cầu theo trạng thái"] a').length, 4);
 assert.equal(doc.querySelector('button[type="submit"]')?.textContent, 'Tìm kiếm');
-assert.equal(doc.querySelector('h1')?.textContent, 'Yêu cầu báo giá');
+assert.equal(doc.querySelector('h1')?.textContent, 'RFQ của tôi');
 assert.equal(pending.querySelector('#rfq-pending')?.textContent, 'Cần báo giá · 1');
 assert.doesNotMatch(doc.body.textContent, /PRIVATE-TOKEN|PRIVATE-INTERNAL-NOTE|PRIVATE-BUYER-ID|buyer@private\.io/);
 assert.equal(doc.querySelector('#rfq-report')?.open, false, 'Analytics does not distract from the main action');

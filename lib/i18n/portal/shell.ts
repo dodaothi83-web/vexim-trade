@@ -12,7 +12,6 @@ const en = {
     products: "Products",
     categories: "Business categories",
     traffic: "Statistics",
-    rfqs: "Quote requests",
     board: "Buying requests",
     boardNew: "New buying requests in your categories",
     messages: "Messages",
@@ -21,6 +20,12 @@ const en = {
     services: "Vexim services",
     boost: "Boost products",
     guides: "Guides",
+  },
+  /** Hai tab của mục Yêu cầu mua hàng: bảng yêu cầu chung và RFQ của nhà cung cấp. */
+  requestTabs: {
+    label: "Buying requests",
+    board: "Request board",
+    mine: "My RFQs",
   },
   groups: {
     shop: "STOREFRONT",
@@ -89,7 +94,6 @@ const vi: ShellMessages = {
     products: "Sản phẩm",
     categories: "Danh mục kinh doanh",
     traffic: "Thống kê",
-    rfqs: "Yêu cầu báo giá",
     board: "Yêu cầu mua hàng",
     boardNew: "Yêu cầu mua hàng mới trong ngành của bạn",
     messages: "Tin nhắn",
@@ -98,6 +102,11 @@ const vi: ShellMessages = {
     services: "Dịch vụ Vexim",
     boost: "Đẩy sản phẩm",
     guides: "Hướng dẫn",
+  },
+  requestTabs: {
+    label: "Yêu cầu mua hàng",
+    board: "Bảng yêu cầu",
+    mine: "RFQ của tôi",
   },
   groups: {
     shop: "GIAN HÀNG",

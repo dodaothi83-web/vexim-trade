@@ -23,7 +23,7 @@ import { l2ScopeForSupplier } from "@/lib/l2-scope";
 import type { SupplierSubmissionItem } from "@/lib/types";
 import { SupplierProfileForm } from "./supplier-profile-form";
 import { Kpi, LevelChip, Panel, PortalSteps, date } from "./portal-ui";
-import { VerificationProgressPanel } from "./verification-progress";
+import { VerificationSummaryLine } from "./verification-progress";
 import { PendingProfileRefresh } from "./pending-profile-refresh";
 import { readSupplierTraffic } from "@/lib/traffic/server";
 import { SHOW_SUPPLIER_ACTIVITY_TO_BUYERS } from "@/lib/public/supplier-activity";
@@ -229,17 +229,16 @@ export default async function SupplierPortal() {
     const left = daysUntilExpiry(c.valid_until);
     return left !== null && left >= 0 && left <= 60;
   }).length;
-  const queuedSubmissions = submissions.filter((s) => s.status === "pending_review").length;
   const openDues = board.tasks.map((t) => t.dueAt).filter((d): d is string => !!d).sort();
   const nextDueAt = openDues.find((d) => Date.parse(d) >= Date.now()) ?? null;
   const overdueDueAt = openDues.find((d) => Date.parse(d) < Date.now()) ?? null;
 
+  // Chỉ việc nhà cung cấp tự làm được. Hồ sơ hay sản phẩm đang chờ Vexim duyệt là việc của Vexim,
+  // không đưa vào đây (17/12/2026).
   const work = [
     { show: changesCount, href: "/supplier/portal/products", label: copy.work.rows.changes, value: changesCount, tone: "rose" },
-    { show: pendingCount, href: "/supplier/portal/products", label: copy.work.rows.pending, value: pendingCount, tone: "amber" },
     { show: board.tasks.length, href: "/supplier/portal/rfqs", label: copy.work.rows.rfqs, value: board.tasks.length, tone: "amber" },
     { show: expiringCerts, href: "/supplier/portal/documents?view=certificates", label: copy.work.rows.expiring, value: expiringCerts, tone: "amber" },
-    { show: queuedSubmissions, href: "/supplier/portal/verification", label: copy.work.rows.submissions, value: queuedSubmissions, tone: "brand" },
   ].filter((row) => row.show > 0);
 
   return <div lang={locale}>
@@ -281,10 +280,9 @@ export default async function SupplierPortal() {
     </section>
 
     <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5" aria-label={copy.kpi.aria}>
-      <Kpi href="/supplier/portal/products" icon={<Package className="h-4 w-4" />} label={copy.kpi.approved.label} value={approvedCount} intl={intl}
-        note={fill(copy.kpi.approved.note, { total: products.length.toLocaleString(intl) })} />
-      <Kpi href="/supplier/portal/products" icon={<Clock3 className="h-4 w-4" />} label={copy.kpi.pending.label} value={pendingCount} intl={intl}
-        note={fill(copy.kpi.pending.note, { draft: draftCount, changes: changesCount, paused: pausedCount })} attention={pendingCount > 0 || changesCount > 0} />
+      {/* Thứ tự 17/12/2026: yêu cầu mua hàng và RFQ trước, sản phẩm sau. */}
+      <Kpi href="/supplier/portal/board" icon={<ClipboardList className="h-4 w-4" />} label={boardCopy.label} value={boardPosts.length} intl={intl}
+        note={boardCopy.note} />
       <Kpi href="/supplier/portal/rfqs" icon={<Mail className="h-4 w-4" />} label={copy.kpi.rfqs.label} value={board.tasks.length} intl={intl}
         note={nextDueAt
           ? fill(copy.kpi.rfqs.nextDue, { date: date(nextDueAt, intl) })
@@ -293,10 +291,23 @@ export default async function SupplierPortal() {
             : copy.kpi.rfqs.none} attention={board.tasks.length > 0} />
       <Kpi href="/supplier/portal/rfqs?range=30" icon={<ChartNoAxesColumn className="h-4 w-4" />} label={copy.kpi.received.label} value={board.report.sent} intl={intl}
         note={fill(copy.kpi.received.note, { count: board.report.responded })} />
-      {/* Yêu cầu mua hàng mới 7 ngày qua trong ngành đang theo dõi; bấm để mở bảng yêu cầu. */}
-      <Kpi href="/supplier/portal/board" icon={<ClipboardList className="h-4 w-4" />} label={boardCopy.label} value={boardPosts.length} intl={intl}
-        note={boardCopy.note} />
+      <Kpi href="/supplier/portal/products" icon={<Package className="h-4 w-4" />} label={copy.kpi.approved.label} value={approvedCount} intl={intl}
+        note={fill(copy.kpi.approved.note, { total: products.length.toLocaleString(intl) })} />
+      <Kpi href="/supplier/portal/products" icon={<Clock3 className="h-4 w-4" />} label={copy.kpi.pending.label} value={pendingCount} intl={intl}
+        note={fill(copy.kpi.pending.note, { draft: draftCount, changes: changesCount, paused: pausedCount })} attention={pendingCount > 0 || changesCount > 0} />
     </div>
+
+    {boardAccess(supplier) && <div className="mt-5"><Panel icon={<ClipboardList className="h-4 w-4 text-brand-700" />}
+      title={copy.boardFeed.title} sub={copy.boardFeed.sub} count={boardPosts.length || undefined}
+      action={<Link href="/supplier/portal/board" className="btn btn-ghost btn-sm">{copy.boardFeed.viewAll}</Link>} flush>
+      {boardPosts.length ? <ul className="divide-y divide-ink-100">{boardPosts.slice(0, 5).map((post) => <li key={post.id}>
+        <Link href={`/supplier/portal/board#post-${encodeURIComponent(post.id)}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-5 py-3 transition hover:bg-ink-50">
+          <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-ink-900">{post.title}</span>
+          <span className="text-[12px] text-ink-600">{[post.quantity_label, post.destination_country, post.incoterm].filter(Boolean).join(" · ")}</span>
+          {post.published_at && <span className="text-[11.5px] text-ink-500">{fill(copy.boardFeed.posted, { date: date(post.published_at, intl) })}</span>}
+        </Link>
+      </li>)}</ul> : <p className="px-5 py-4 text-[13px] text-ink-600">{copy.boardFeed.empty}</p>}
+    </Panel></div>}
 
     {/* Việc cần xử lý chỉ hiện khi có việc; khi trống chỉ một dòng ngắn. */}
     <div className="mt-5">
@@ -328,7 +339,8 @@ export default async function SupplierPortal() {
       </p>}
     </section>}
 
-    <div className="mt-5"><VerificationProgressPanel progress={verification} messages={copy.verificationPanel} lang={locale} /></div>
+    {/* Xác thực là tuỳ chọn: một dòng gọn ở cuối, không phải khối việc cần làm (17/12/2026). */}
+    <div className="mt-5"><VerificationSummaryLine progress={verification} messages={copy.verificationLine} lang={locale} /></div>
 
     <footer className="mt-8 flex items-start gap-2 border-t border-ink-200 pt-4 text-[11px] leading-5 text-ink-500">
       <Mail className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />

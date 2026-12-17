@@ -111,7 +111,7 @@ const portal = load('../app/supplier/portal/page.tsx', {
   '@/lib/supplier-portal/verification-progress': { buildVerificationProgress: () => ({
     steps: [], approvedCount: 0, currentLevel: null, percent: 0, headline: '',
   }) },
-  './verification-progress': { VerificationProgressPanel: () => null },
+  './verification-progress': { VerificationSummaryLine: () => null },
   './supplier-portal-upload': { SupplierPortalUpload: () => null },
   './supplier-profile-form': { SupplierProfileForm: ({ email }) => React.createElement('form', { 'data-email': email }, 'Company profile form') },
   './notice-actions': { markSupplierNoticeReadAction: async () => {} },
