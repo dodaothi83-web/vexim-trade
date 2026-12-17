@@ -1,4 +1,5 @@
 import { publicMediaUrlAt } from "@/lib/media/public-url";
+import { accountLink } from "@/lib/buyer/account-lang";
 import { VeximBuyerAccountIcon } from "@/components/brand/account-role-icons";
 import { VeximBuyerEnquiriesIcon, VeximBuyerSavedProductsIcon } from "@/components/brand/buyer-dashboard-icons";
 import type { Metadata } from "next";
@@ -8,7 +9,8 @@ import { Suspense } from "react";
 import { requireBuyerSession } from "@/lib/auth/buyer-session";
 import { getStore } from "@/lib/db";
 import { getLocale } from "@/lib/i18n/server";
-import { getPublicProductRecordsByIds, listPublicCategoryProducts, loadPublicProductCatalogSnapshot } from "@/lib/public/product-catalog";
+import { getPublicProductRecordsByIds, loadPublicProductCatalogSnapshot } from "@/lib/public/product-catalog";
+import { cachedCategoryProducts } from "@/lib/public/category-products-cache";
 import { buyerRecommendations } from "@/lib/public/buyer-recommendations";
 import { HomeProductFeed } from "@/components/home-product-feed";
 import { SaveProductButton } from "@/components/buyer-saved-products";
@@ -17,13 +19,16 @@ import { BuyerAccountNav, type BuyerAccountTab } from "@/components/buyer-accoun
 import { IntroAccountCard, IntroOnboardingCard } from "@/components/buyer-introductions";
 import { introFrequency, readIntroductions, showOnboarding } from "@/lib/buyer/introductions";
 import { introCategories } from "@/lib/buyer/introductions-server";
+import { introCategoryName } from "@/lib/i18n/buyer-introductions";
 import { COMPANY } from "@/lib/config";
 import type { Rfq } from "@/lib/types";
 import { buyerDirectOutcome, buyerMatchHasNewQuote } from "@/lib/rfq/portal-core";
 import { rfqChannel } from "@/lib/rfq/channel";
 import { rfqProductParts } from "@/lib/rfq/product-text";
 
-export const metadata: Metadata = { title: "Buyer account | Vexim Trade", robots: { index: false, follow: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getLocale()) === "vi" ? "Tài khoản người mua | Vexim Trade" : "Buyer account | Vexim Trade", robots: { index: false, follow: false } };
+}
 const panel = "rounded-2xl border border-ink-200 bg-white p-5 shadow-sm sm:p-6";
 
 function requestStatus(rfq: Rfq, vi: boolean, published: boolean, outcome: "declined" | "no_response" | null = null) {
@@ -65,7 +70,8 @@ export default async function BuyerAccountPage({ searchParams }: { searchParams:
   if (!account?.verified_at) throw new Error("Buyer account unavailable");
   // Ngành hàng nhận giới thiệu: đọc từ bảng categories (ngành đang đăng), chỉ khi cần hiện.
   const introOptions = (tab === "profile" || (tab === "overview" && showOnboarding(account)))
-    ? (await introCategories().catch(() => [])).map(({ id, slug, name }) => ({ id, slug, name })) : [];
+    ? (await introCategories().catch(() => [])).map((c) => ({ id: c.id, slug: c.slug, name: introCategoryName(c, vi ? "vi" : "en") }))
+      .sort((a, b) => a.name.localeCompare(b.name, vi ? "vi" : "en")) : [];
   const [requests, savedGroups] = await Promise.all([
     store.listBuyerRfqsByEmail(session.email),
     Promise.all(Array.from({ length: Math.ceil(account.saved.products.length / 20) }, (_, i) =>
@@ -106,7 +112,7 @@ export default async function BuyerAccountPage({ searchParams }: { searchParams:
   const day = (at: string) => new Intl.DateTimeFormat(vi ? "vi-VN" : "en-GB", { dateStyle: "medium", timeZone: "Asia/Ho_Chi_Minh" }).format(new Date(at));
   // One scannable, fully clickable row per request: what was asked, its reference, its state.
   const requestRow = (r: Rfq, input: { kind?: string; status: string; update?: string | null }) => <li key={r.id}>
-    <Link prefetch={false} href={`/buyer/account/requests/${encodeURIComponent(r.id)}`}
+    <Link prefetch={false} href={accountLink(`/buyer/account/requests/${encodeURIComponent(r.id)}`, vi ? "vi" : "en")}
       className="group -mx-2 flex flex-col gap-2 rounded-lg px-2 py-3 hover:bg-ink-50 sm:flex-row sm:items-center sm:gap-3 focus-visible:outline-2 focus-visible:outline-brand-600">
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 break-words text-sm font-semibold text-ink-900 group-hover:text-brand-700">{rfqProductParts(r).product}</span>
@@ -119,13 +125,13 @@ export default async function BuyerAccountPage({ searchParams }: { searchParams:
       <ArrowRight className="hidden h-4 w-4 shrink-0 text-ink-400 group-hover:text-brand-700 sm:block" aria-hidden />
     </Link>
   </li>;
-  const viewAll = (href: string, count: number) => <Link href={href} className="text-sm font-semibold text-brand-700 hover:underline">{vi ? `Xem tất cả (${count})` : `View all (${count})`}</Link>;
+  const viewAll = (href: string, count: number) => <Link href={accountLink(href, vi ? "vi" : "en")} className="text-sm font-semibold text-brand-700 hover:underline">{vi ? `Xem tất cả (${count})` : `View all (${count})`}</Link>;
   const savedSection = (preview: boolean) => <section className={panel} aria-label={titles.saved}>
-    <div className="flex items-center justify-between gap-3"><h2 className="font-bold text-ink-900">{titles.saved}</h2>{preview && account.saved.products.length > 0 && <Link href="/buyer/account?tab=saved" className="text-xs font-semibold text-brand-700">{vi ? "Xem tất cả" : "View all"}</Link>}</div>
+    <div className="flex items-center justify-between gap-3"><h2 className="font-bold text-ink-900">{titles.saved}</h2>{preview && account.saved.products.length > 0 && <Link href={accountLink("/buyer/account?tab=saved", vi ? "vi" : "en")} className="text-xs font-semibold text-brand-700">{vi ? "Xem tất cả" : "View all"}</Link>}</div>
     {!account.saved.products.length ? <div className="mt-5 rounded-xl bg-ink-50 px-4 py-8 text-center"><VeximBuyerSavedProductsIcon className="mx-auto h-12 w-12 text-brand-700" /><p className="mt-3 text-sm font-semibold">{vi ? "Chưa có sản phẩm đã lưu." : "No saved products yet."}</p><Link href="/#categories" className="mt-3 inline-block text-sm font-semibold text-brand-700 underline underline-offset-4">{vi ? "Khám phá sản phẩm" : "Explore products"}</Link></div> : <ul className={preview ? "mt-4 space-y-4" : "mt-5 grid gap-5 sm:grid-cols-2"}>
       {(preview ? account.saved.products.slice(0, 3) : account.saved.products).map((saved) => {
         const record = savedById.get(saved.id);
-        const href = record ? `/products/${encodeURIComponent(record.category.slug)}/${encodeURIComponent(record.card.id)}` : "/buyer/account?tab=saved";
+        const href = record ? `/products/${encodeURIComponent(record.category.slug)}/${encodeURIComponent(record.card.id)}` : accountLink("/buyer/account?tab=saved", vi ? "vi" : "en");
         const image = record?.card.cardImagePath ?? record?.card.imagePaths[0];
         return <li key={saved.id} className="flex min-w-0 gap-3 rounded-xl border border-ink-100 p-3">
           <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-ink-50">{image ? <img src={publicMediaUrlAt(image, 400)} alt="" className="h-full w-full object-cover" loading="lazy" /> : <PackageSearch className="h-6 w-6 text-ink-300" />}</div>
@@ -154,7 +160,7 @@ export default async function BuyerAccountPage({ searchParams }: { searchParams:
             <div className="mt-5 grid grid-cols-3 divide-x divide-ink-200 border-t border-ink-100 pt-4">{[{ value: countedRfqs.length, label: vi ? "RFQ đã gửi" : "RFQs sent" }, { value: activeRequests, label: vi ? "Đang mở" : "Open requests" }, { value: account.saved.products.length, label: titles.saved }].map((stat, i) => <p key={i} className="px-2 text-center"><strong className="block text-2xl text-ink-900">{stat.value}</strong><span className="mt-1 block text-xs text-ink-500 sm:text-sm">{stat.label}</span></p>)}</div>
           </section>
           {/* Ngay sau khi đăng ký: bước chọn ngành hàng nhận giới thiệu (một lần; Skip là thôi). */}
-          {tab === "overview" && showOnboarding(account) && <IntroOnboardingCard categories={introOptions}
+          {tab === "overview" && showOnboarding(account) && <IntroOnboardingCard categories={introOptions} locale={vi ? "vi" : "en"}
             initial={(account.saved.products ?? []).map((p) => introOptions.find((c) => c.slug === p.categorySlug)?.id).filter((id): id is string => !!id)} />}
           {(tab === "overview" || tab === "requests") && <section className={panel} aria-label={titles.requests}>
             <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-bold">{titles.requests}</h2>{tab === "overview" && directRequests.length > 5 && viewAll("/buyer/account?tab=requests", directRequests.length)}</div>
@@ -181,7 +187,7 @@ export default async function BuyerAccountPage({ searchParams }: { searchParams:
           </section>}
           {tab === "saved" && savedSection(false)}
           {tab === "profile" && <section className={panel}><h2 className="font-bold">{titles.profile}</h2><BuyerAccountProfile email={account.email} company={account.company_name ?? ""} isVi={vi} /></section>}
-          {tab === "profile" && <IntroAccountCard categories={introOptions} optIn={account.marketing_opt_in}
+          {tab === "profile" && <IntroAccountCard categories={introOptions} locale={vi ? "vi" : "en"} optIn={account.marketing_opt_in}
             initial={readIntroductions(account.introductions).categories ?? []} frequency={introFrequency(readIntroductions(account.introductions))} />}
         </div>
         <aside className="min-w-0 space-y-5 lg:col-start-2 xl:col-start-auto">{tab !== "saved" && savedSection(true)}</aside>
@@ -196,7 +202,8 @@ async function Recommendations({ savedIds, categorySlugs, vi }: { savedIds: stri
     // Cùng bản catalogue cache 60 giây với trang chủ/trang sản phẩm (trước đây dựng lại toàn bộ mỗi lần mở).
     const snapshot = await loadPublicProductCatalogSnapshot();
     const categories = snapshot.categories.filter((c) => c.status === "published" && c.is_published && (!categorySlugs.length || categorySlugs.includes(c.slug)));
-    const groups = await Promise.all(categories.map(async (category) => (await listPublicCategoryProducts(category, { snapshot })).map((p) => ({ ...p, categorySlug: category.slug }))));
+    // Danh sách công khai theo danh mục: cache dùng chung (lib/public/category-products-cache.ts), chỉ phần lọc theo người mua làm ở đây.
+    const groups = await Promise.all(categories.map((category) => cachedCategoryProducts(category.slug)));
     const items = buyerRecommendations(groups.flat(), savedIds, categorySlugs);
     return <section className="pb-8"><h2 className="text-xl font-bold">{categorySlugs.length ? (vi ? "Sản phẩm cùng ngành hàng" : "Products in the same categories") : (vi ? "Khám phá thêm sản phẩm" : "Explore more products")}</h2><p className="mt-2 text-sm leading-6 text-ink-500">{categorySlugs.length ? (vi ? "Cùng ngành hàng với sản phẩm đã lưu. Hãy kiểm tra quy cách trước khi gửi yêu cầu." : "From the same categories as your saved products. Check specifications before requesting a quote.") : (vi ? "Các sản phẩm công khai trên Vexim Trade." : "Public products on Vexim Trade.")}</p>{items.length ? <HomeProductFeed items={items} isVi={vi} perPage={10} /> : <p className="mt-5 rounded-xl bg-white p-6 text-sm text-ink-500">{vi ? "Chưa có sản phẩm khác để gợi ý." : "No other products to suggest yet."} <Link href="/#categories" className="font-semibold text-brand-700 underline">{vi ? "Xem ngành hàng" : "Browse categories"}</Link></p>}</section>;
   } catch {

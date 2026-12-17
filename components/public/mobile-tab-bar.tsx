@@ -1,5 +1,6 @@
 "use client";
 
+import { withBuyerLang } from "@/lib/buyer/account-lang";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Home } from "lucide-react";
@@ -103,7 +104,7 @@ export function MobileTabBar({ pathname, isVi, signedIn, unread, supportUnread, 
         <li className="flex flex-1"><button type="button" onClick={() => setSheet((v) => !v)} aria-expanded={sheet} aria-controls="mobile-messages-sheet"
           aria-label={total > 0 ? `${t.messages}, ${total} ${t.unread}` : t.messages} className={cx(itemClass, tone(sheet))}>
           <Icon badge={total}><VeximMessagesIcon size={24} strokeWidth={2.2} /></Icon>{t.messages}</button></li>
-        <li className="flex flex-1"><Link href={signedIn ? "/buyer/account" : "/sign-in"} prefetch={false} aria-current={accountActive ? "page" : undefined}
+        <li className="flex flex-1"><Link href={withBuyerLang(signedIn ? "/buyer/account" : "/sign-in", isVi ? "vi" : "en")} prefetch={false} aria-current={accountActive ? "page" : undefined}
           className={cx(itemClass, tone(accountActive))}>
           <Icon><VeximAccountIcon size={24} strokeWidth={2.2} /></Icon>{t.account}</Link></li>
       </ul>

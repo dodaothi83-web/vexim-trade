@@ -1,5 +1,6 @@
 "use client";
 
+import { accountLink } from "@/lib/buyer/account-lang";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { usePublicPathname } from "@/hooks/use-public-pathname";
@@ -162,7 +163,7 @@ export function MarketplaceRail() {
     {chatOpen && <dialog ref={dialog} aria-label={t.messages} className={CHAT_DOCK_CLASS} onClose={() => setChatOpen(false)}>
       <ChatWorkspace side="buyer" variant="popup" labels={BUYER_CHAT_LABELS[isVi ? "vi" : "en"]} locale={isVi ? "vi-VN" : "en-GB"}
         onClose={closeChat} closeLabel={isVi ? "Đóng" : "Close"}
-        expandHref="/buyer/account/messages" expandLabel={isVi ? "Mở trang Tin nhắn" : "Open full page"} />
+        expandHref={accountLink("/buyer/account/messages", isVi ? "vi" : "en")} expandLabel={isVi ? "Mở trang Tin nhắn" : "Open full page"} />
     </dialog>}
   </>;
 }

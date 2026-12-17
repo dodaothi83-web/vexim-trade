@@ -1,5 +1,6 @@
 "use client";
 
+import { accountLink } from "@/lib/buyer/account-lang";
 import { useCallback, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { CHAT_DOCK_CLASS, useChatDock } from "@/components/chat/dock";
 import { ChatWorkspace } from "@/components/chat/chat-workspace";
@@ -45,7 +46,7 @@ export function RfqSupplierChatButton({ supplierId, supplierName, draft, locale,
       <h2 id={titleId} className="sr-only">{locale === "vi" ? `Chat với ${supplierName}` : `Chat with ${supplierName}`}</h2>
       {isOpen && <ChatWorkspace side="buyer" variant="popup" labels={BUYER_CHAT_LABELS[locale]} locale={locale === "vi" ? "vi-VN" : "en-GB"}
         supplier={supplier} initialDraft={draft} onClose={close} closeLabel={locale === "vi" ? "Đóng" : "Close"}
-        expandHref="/buyer/account/messages" expandLabel={locale === "vi" ? "Mở trang Tin nhắn" : "Open full page"} />}
+        expandHref={accountLink("/buyer/account/messages", locale)} expandLabel={locale === "vi" ? "Mở trang Tin nhắn" : "Open full page"} />}
     </dialog>
   </>;
 }

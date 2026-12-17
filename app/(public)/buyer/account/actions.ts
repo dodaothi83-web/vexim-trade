@@ -39,7 +39,7 @@ export async function setSavedProductAction(id: string, saved: boolean) {
     // Người mua chưa nhận giới thiệu: mời nhận nhà cung cấp cùng ngành (thẻ nhỏ sau khi lưu).
     const invite = saved && record && canPromptIntroductions(account, new Date())
       ? await topCategoryOf(record.category.id).catch(() => null) : null;
-    return { ok: true, invite: invite ? { id: invite.id, slug: invite.slug, name: invite.name } : null };
+    return { ok: true, invite: invite ? { id: invite.id, slug: invite.slug, name: invite.name, nameVi: invite.nameVi } : null };
   } catch (error) {
     console.error("[buyer-saved] update failed", error instanceof Error ? error.message : "unknown");
     return { ok: false };

@@ -11,6 +11,7 @@ import { Logo } from "@/components/brand-logo";
 import { SourcingRequestLink } from "@/components/sourcing-link";
 import { PublicPortalLink, PublicSignInLink, portalLabel } from "@/components/public-sign-in-link";
 import { usePublicSession } from "@/lib/buyer/public-session-context";
+import { withBuyerLang } from "@/lib/buyer/account-lang";
 
 const NAV_LINK = "shrink-0 rounded-full px-3 py-1.5 transition-colors hover:bg-ink-50 hover:text-ink-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 lg:px-3.5 lg:py-2";
 const NAV_ACTIVE = "bg-brand-50 text-brand-800 hover:bg-brand-50 hover:text-brand-800";
@@ -157,8 +158,8 @@ function MobileMenu({ pathname, isVi, buyerEmail, portalHref, langHref }: {
         ? <Link href={portalHref} prefetch={false} onClick={close} className="mt-4 flex h-11 items-center justify-center gap-2 rounded-lg bg-brand-700 text-[15px] font-semibold text-white">
             <LayoutDashboard className="h-4 w-4" aria-hidden="true" />{portalLabel(isVi ? "vi" : "en")}</Link>
         : buyerEmail
-        ? <Link href="/buyer/account" onClick={close} className="mt-4 flex h-11 items-center justify-center rounded-lg border border-ink-200 text-[15px] font-semibold text-ink-900">{isVi ? "Tài khoản của tôi" : "My account"}</Link>
-        : <Link href="/sign-in" prefetch={false} onClick={close} className="mt-4 flex h-11 items-center justify-center rounded-lg border border-ink-200 text-[15px] font-semibold text-ink-900">{isVi ? "Đăng nhập" : "Sign in"}</Link>}
+        ? <Link href={withBuyerLang("/buyer/account", isVi ? "vi" : "en")} onClick={close} className="mt-4 flex h-11 items-center justify-center rounded-lg border border-ink-200 text-[15px] font-semibold text-ink-900">{isVi ? "Tài khoản của tôi" : "My account"}</Link>
+        : <Link href={withBuyerLang("/sign-in", isVi ? "vi" : "en")} prefetch={false} onClick={close} className="mt-4 flex h-11 items-center justify-center rounded-lg border border-ink-200 text-[15px] font-semibold text-ink-900">{isVi ? "Đăng nhập" : "Sign in"}</Link>}
     </div>}
   </div>;
 }
@@ -198,10 +199,12 @@ function HeaderControlsInner() {
 
   function buildLangHref(targetLang: "en" | "vi"): string {
     const params = new URLSearchParams(searchParams?.toString() ?? "");
-    if (targetLang === "en") {
+    // Tài khoản người mua nhớ ngôn ngữ bằng cookie (xem lib/buyer/account-lang.ts): bỏ ?lang ở đó
+    // sẽ bị chuyển về tiếng Việt, nên phải ghi rõ ?lang=en.
+    if (targetLang === "en" && !pathname.startsWith("/buyer/") && !pathname.startsWith("/sign-in")) {
       params.delete("lang");
     } else {
-      params.set("lang", "vi");
+      params.set("lang", targetLang);
     }
     const qs = params.toString();
     return qs ? `${pathname}?${qs}` : pathname;

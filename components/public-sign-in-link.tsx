@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 import { signOutBuyerAction } from "@/app/(public)/buyer/sign-in/actions";
 import { VeximAccountIcon } from "@/components/brand/vexim-icons";
 import { usePublicSessionActions } from "@/lib/buyer/public-session-context";
+import { withBuyerLang } from "@/lib/buyer/account-lang";
 
 /** Nhãn nút về trang quản trị (nhà cung cấp, nhân viên đang đăng nhập). */
 export function portalLabel(lang: "en" | "vi"): string {
@@ -106,10 +107,10 @@ export function PublicSignInLink({ lang = "en", buyerEmail = null, buyerCompanyN
             </div>
           </div>
           <nav aria-label={lang === "vi" ? "Tài khoản" : "Account"} className="mt-3 flex flex-col gap-1 border-t border-ink-200 pt-2">
-            <Link onClick={closeMenu} href="/buyer/account" className="rounded-lg px-2 py-2 hover:bg-brand-50">{lang === "vi" ? "Tổng quan" : "Overview"}</Link>
-            <Link onClick={closeMenu} href="/buyer/account?tab=requests" className="rounded-lg px-2 py-2 hover:bg-brand-50">{lang === "vi" ? "Yêu cầu của tôi" : "My requests"}</Link>
-            <Link onClick={closeMenu} href="/buyer/account?tab=saved" className="rounded-lg px-2 py-2 hover:bg-brand-50">{lang === "vi" ? "Sản phẩm đã lưu" : "Saved products"}</Link>
-            <Link onClick={closeMenu} href="/buyer/account?tab=profile" className="rounded-lg px-2 py-2 hover:bg-brand-50">{lang === "vi" ? "Thông tin tài khoản" : "Account details"}</Link>
+            <Link onClick={closeMenu} href={withBuyerLang("/buyer/account", lang)} className="rounded-lg px-2 py-2 hover:bg-brand-50">{lang === "vi" ? "Tổng quan" : "Overview"}</Link>
+            <Link onClick={closeMenu} href={withBuyerLang("/buyer/account?tab=requests", lang)} className="rounded-lg px-2 py-2 hover:bg-brand-50">{lang === "vi" ? "Yêu cầu của tôi" : "My requests"}</Link>
+            <Link onClick={closeMenu} href={withBuyerLang("/buyer/account?tab=saved", lang)} className="rounded-lg px-2 py-2 hover:bg-brand-50">{lang === "vi" ? "Sản phẩm đã lưu" : "Saved products"}</Link>
+            <Link onClick={closeMenu} href={withBuyerLang("/buyer/account?tab=profile", lang)} className="rounded-lg px-2 py-2 hover:bg-brand-50">{lang === "vi" ? "Thông tin tài khoản" : "Account details"}</Link>
           </nav>
           <form onSubmit={() => { closeMenu(); setSignedOut(); }} action={signOutBuyerAction} className="mt-3 border-t border-ink-200 pt-3">
             {/* Đăng xuất qua Server Action luôn thành công và redirect("/") tới CÙNG layout
@@ -124,7 +125,7 @@ export function PublicSignInLink({ lang = "en", buyerEmail = null, buyerCompanyN
   if (portalHref) return <PublicPortalLink lang={lang} href={portalHref} />;
   return (
     <Link
-      href="/sign-in"
+      href={withBuyerLang("/sign-in", lang)}
       prefetch={false}
       lang={lang}
       aria-label={label}

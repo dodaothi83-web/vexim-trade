@@ -34,6 +34,9 @@
  *  - Form /rfq không có tham số nội dung: viết lại sang bản dựng sẵn /rfq/render (không đọc phiên;
  *    email lấy phía trình duyệt). Xem lib/public/rfq-route.ts.
  *
+ *  - Tài khoản người mua và trang đăng nhập: `?lang=vi|en` ghi vào cookie ngôn ngữ; trang tài khoản
+ *    không có `?lang` mà cookie là `vi` thì thêm `?lang=vi`. Xem lib/buyer/account-lang.ts.
+ *
  *  - Trang song ngữ tĩnh (/for-suppliers): viết lại sang /<trang>/render/en|vi theo ?lang=.
  *    Xem lib/public/lang-page-route.ts.
  *
@@ -49,6 +52,7 @@ import { categoryRenderTarget, publicCategoryUrlFor } from "@/lib/public/categor
 import { boardRenderTarget, publicBoardUrlFor } from "@/lib/public/board-route";
 import { publicRfqPathFor, rfqRenderTarget } from "@/lib/public/rfq-route";
 import { langPageRenderTarget, publicLangPageUrlFor } from "@/lib/public/lang-page-route";
+import { BUYER_LANG_COOKIE, buyerLangStep } from "@/lib/buyer/account-lang";
 
 // Edge runtime (mặc định của middleware.ts): chạy ở điểm CDN gần người dùng. Trước đây
 // file này đặt runtime = "nodejs" chỉ để xác minh cookie bằng node:crypto — middleware Node
@@ -135,6 +139,20 @@ export function middleware(req: NextRequest): NextResponse | Promise<NextRespons
       : homeResponse(req));
   }
 
+  // Tài khoản người mua: ngôn ngữ trên URL (?lang=vi, như cả website) và cookie (trang render phía máy chủ) phải khớp nhau.
+  const langStep = buyerLangStep({ pathname, method: req.method, search: req.nextUrl.searchParams, cookie: req.cookies.get(BUYER_LANG_COOKIE.name)?.value });
+  if (langStep.kind === "redirect") {
+    const target = req.nextUrl.clone();
+    target.search = langStep.search;
+    return NextResponse.redirect(target, 307);
+  }
+  if (langStep.kind === "persist") {
+    // Lượt render này đọc ngay ngôn ngữ mới; phản hồi ghi cookie cho các trang sau.
+    const res = finish(req, null, langStep.locale);
+    res.cookies.set({ ...BUYER_LANG_COOKIE, value: langStep.locale });
+    return res;
+  }
+
   // Route nội bộ của trang chủ dựng sẵn: không để lộ thành URL thứ hai (trùng nội dung).
   const publicHome = publicHomeUrlFor(pathname);
   if (publicHome) return NextResponse.redirect(new URL(publicHome, req.url), 308);
@@ -218,11 +236,19 @@ export function middleware(req: NextRequest): NextResponse | Promise<NextRespons
   return finish(req, null);
 }
 
-function finish(req: NextRequest, rewriteTo: URL | null): NextResponse {
+/** Thay (hoặc thêm) một cookie trong header Cookie của request, giữ nguyên các cookie khác từng byte. */
+function withCookie(header: string | null, name: string, value: string): string {
+  const others = (header ?? "").split(/;\s*/).filter((part) => part && !part.startsWith(`${name}=`));
+  return [...others, `${name}=${value}`].join("; ");
+}
+
+/** `locale`: ngôn ngữ vừa chọn qua ?lang, để cookies() của trang đọc ngay trong lượt này. */
+function finish(req: NextRequest, rewriteTo: URL | null, locale?: string): NextResponse {
   const { pathname } = req.nextUrl;
   // Root layout đọc x-pathname để đặt <html lang> đúng khu vực (EN công khai / VI nội bộ).
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set("x-pathname", pathname);
+  if (locale) requestHeaders.set("cookie", withCookie(req.headers.get("cookie"), BUYER_LANG_COOKIE.name, locale));
   const init = { request: { headers: requestHeaders } };
   const res = rewriteTo ? NextResponse.rewrite(rewriteTo, init) : NextResponse.next(init);
 

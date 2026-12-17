@@ -26,7 +26,8 @@ function load(file, mocks, globals = {}) {
 
 const Link = ({ href, children, prefetch: _prefetch, ...props }) => React.createElement('a', { href, ...props }, children);
 const icons = new Proxy({}, { get: () => (props) => React.createElement('svg', props) });
-const common = { react: React, 'react/jsx-runtime': jsx, 'next/link': { default: Link }, 'lucide-react': icons, '@/components/brand/vexim-icons': icons, '@/components/brand-logo': { Logo: () => null } };
+const accountLang = load('../lib/buyer/account-lang.ts', { '@/lib/i18n/config': load('../lib/i18n/config.ts', {}) });
+const common = { '@/lib/buyer/account-lang': accountLang, react: React, 'react/jsx-runtime': jsx, 'next/link': { default: Link }, 'lucide-react': icons, '@/components/brand/vexim-icons': icons, '@/components/brand-logo': { Logo: () => null } };
 // setSignedOut() cập nhật lạc quan state dùng chung khi bấm đăng xuất (xem
 // lib/buyer/public-session-context.tsx) — bài kiểm tra này chỉ cần nó không ném lỗi.
 const publicSessionActionsStub = { usePublicSessionActions: () => ({ setSignedOut: () => {}, setSignedIn: () => {}, refresh: () => {} }) };
@@ -52,7 +53,8 @@ const { PublicHeaderControls } = load('../components/public-header-controls.tsx'
 });
 
 function assertSignIn(html, lang, label) {
-  const link = html.match(/<a\b[^>]*href="\/sign-in"[^>]*>[\s\S]*?<\/a>/)?.[0];
+  // Link mang ngôn ngữ đang xem (lib/buyer/account-lang.ts) để trang đăng nhập nói cùng ngôn ngữ.
+  const link = html.match(new RegExp(`<a\\b[^>]*href="\\/sign-in\\?lang=${lang}"[^>]*>[\\s\\S]*?<\\/a>`))?.[0];
   assert.ok(link, 'A sign-in link must point to the sign-in entrance');
   assert.match(link, new RegExp(`lang="${lang}"`));
   assert.ok(link.includes(`aria-label="${label}"`));
@@ -93,13 +95,13 @@ for (const lang of ['en', 'vi']) {
   assert.match(signedIn, /buyer@example.test/);
   assert.match(signedIn, /<details/);
   assert.match(signedIn, lang === 'vi' ? /Đăng xuất/ : /Sign out/);
-  assert.doesNotMatch(signedIn, /href="\/sign-in"/);
+  assert.doesNotMatch(signedIn, /href="\/sign-in[?"]/);
 }
 suspend = true;
 headerSession = { buyerEmail: 'buyer@example.test', buyerCompanyName: null };
 const signedFallback = renderToStaticMarkup(React.createElement(PublicHeaderControls));
 assert.match(signedFallback, /buyer@example.test/);
-assert.doesNotMatch(signedFallback, /href="\/sign-in"/);
+assert.doesNotMatch(signedFallback, /href="\/sign-in[?"]/);
 suspend = false;
 headerSession = { buyerEmail: null, buyerCompanyName: null };
 

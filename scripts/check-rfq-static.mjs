@@ -51,7 +51,7 @@ assert.equal(rfqRoute.publicRfqPathFor("/rfq/status/abc"), null);
 const productRoute = load("lib/public/product-route.ts");
 const categoryRoute = load("lib/public/category-route.ts");
 const homeRoute = load("lib/public/home-route.ts", { mocks: {
-  "@/lib/public/product-route": productRoute, "@/lib/public/category-route": categoryRoute, "@/lib/public/board-route": boardRoute, "@/lib/public/rfq-route": rfqRoute, "@/lib/public/lang-page-route": langPageRoute,
+  "@/lib/public/product-route": productRoute, "@/lib/public/category-route": categoryRoute, "@/lib/public/board-route": boardRoute, "@/lib/public/rfq-route": rfqRoute, "@/lib/public/lang-page-route": langPageRoute, "@/lib/buyer/account-lang": { BUYER_LANG_COOKIE: { name: "vexim_locale" }, buyerLangStep: () => ({ kind: "none" }) },
 } });
 assert.equal(homeRoute.toPublicPathname("/rfq/render"), "/rfq", "Client components see the public path");
 const NextResponse = {
@@ -69,7 +69,7 @@ const { middleware } = load("middleware.ts", {
     "@/lib/public/product-route": productRoute,
     "@/lib/public/category-route": categoryRoute,
     "@/lib/public/board-route": boardRoute,
-    "@/lib/public/rfq-route": rfqRoute, "@/lib/public/lang-page-route": langPageRoute,
+    "@/lib/public/rfq-route": rfqRoute, "@/lib/public/lang-page-route": langPageRoute, "@/lib/buyer/account-lang": { BUYER_LANG_COOKIE: { name: "vexim_locale" }, buyerLangStep: () => ({ kind: "none" }) },
   },
 });
 function request(url, { method = "GET", cookie } = {}) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { withBuyerLang } from "@/lib/buyer/account-lang";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
@@ -46,7 +47,7 @@ export function HomeForYou({ isVi }: { isVi: boolean }) {
             <p className="mt-1.5 text-sm text-ink-600">
               {isVi ? `Theo ngành bạn đã chọn hoặc đã gửi yêu cầu báo giá: ${names.join(", ")}.` : `Based on the categories you picked or sent requests for: ${names.join(", ")}.`}
               {" "}
-              <Link href="/buyer/account?tab=profile" className="font-semibold text-brand-700 hover:underline">
+              <Link href={withBuyerLang("/buyer/account?tab=profile", isVi ? "vi" : "en")} className="font-semibold text-brand-700 hover:underline">
                 {isVi ? "Đổi ngành" : "Change categories"}
               </Link>
             </p>
