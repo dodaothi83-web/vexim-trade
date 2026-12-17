@@ -25,12 +25,14 @@ export interface BuyerSignInMailInput {
 }
 
 /** Người mới nhận đúng thư này, nên thư phải tự nói Vexim là gì và tài khoản dùng để làm gì. */
-const ABOUT = "Vexim Trade connects buyers with verified Vietnamese food and agricultural suppliers. Your buyer account is free.";
-const BENEFITS = [
-  "Request a quote from a supplier you choose.",
-  "Post an open RFQ and let suppliers quote you.",
-  "Keep your requests and quotes in one place.",
-  "Suppliers only see the contact details you agree to share.",
+const ABOUT = "Vexim Trade is a B2B marketplace for food and agricultural products from Vietnam. Your buyer account is free.";
+/** Lợi ích viết theo điều người mua được, mỗi ý chỉ nói điều nền tảng đang làm thật. */
+const BENEFITS: { lead: string; text: string }[] = [
+  { lead: "Know who you are dealing with.", text: "Vexim staff check supplier documents, review factories by video call and look at delivery history. Each profile shows what was checked." },
+  { lead: "Compare offers without chasing suppliers.", text: "Post one open RFQ and get quotes from several suppliers." },
+  { lead: "Get help finding a match.", text: "Send your requirements and Vexim looks for suppliers that fit." },
+  { lead: "Deal directly with the supplier.", text: "You agree samples, price, contract and payment with them." },
+  { lead: "Keep your contact details private.", text: "Suppliers see them only if you agree to share them." },
 ];
 
 function buildMail(input: BuyerSignInMailInput) {
@@ -40,9 +42,9 @@ function buildMail(input: BuyerSignInMailInput) {
     <p style="margin:0 0 18px;font-size:30px;font-weight:800;letter-spacing:8px;font-family:'SFMono-Regular',Consolas,monospace;">${escapeHtml(input.code)}</p>
     <p style="margin:0 0 18px;">Or open this link on the same device:</p>
     <p style="margin:0 0 20px;"><a href="${escapeHtml(input.linkUrl)}" style="display:inline-block;padding:11px 20px;background:${brandColors.primary};color:#ffffff;border-radius:8px;font-weight:700;text-decoration:none;">Sign in</a></p>
-    <p style="margin:0 0 8px;font-weight:700;">About Vexim Trade</p>
+    <p style="margin:0 0 8px;font-weight:700;">Why buyers source on Vexim Trade</p>
     <p style="margin:0 0 8px;">${ABOUT}</p>
-    <ul style="margin:0 0 20px;padding-left:20px;">${BENEFITS.map((b) => `<li style="margin:0 0 4px;">${b}</li>`).join("")}</ul>
+    <ul style="margin:0 0 20px;padding-left:20px;">${BENEFITS.map((b) => `<li style="margin:0 0 6px;"><strong>${b.lead}</strong> ${b.text}</li>`).join("")}</ul>
     <p style="margin:0 0 10px;color:${brandColors.muted};font-size:13px;">The link and the code both work once, and both expire in ${input.minutes} minutes. If the link has already been opened by your email security scanner, use the code above.</p>
     <p style="margin:0;color:${brandColors.muted};font-size:13px;">Didn't request this? You can ignore this email. Nothing happens until the code or link is used.</p>`;
   const text = [
@@ -52,9 +54,9 @@ function buildMail(input: BuyerSignInMailInput) {
     "",
     `Or open this link: ${input.linkUrl}`,
     "",
-    "About Vexim Trade",
+    "Why buyers source on Vexim Trade",
     ABOUT,
-    ...BENEFITS.map((b) => `- ${b}`),
+    ...BENEFITS.map((b) => `- ${b.lead} ${b.text}`),
     "",
     "The link and the code both work once, and both expire.",
     "If the link was already opened by your email security scanner, use the code above.",
