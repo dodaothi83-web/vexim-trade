@@ -5,7 +5,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { fill } from "@/lib/i18n/format";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Loader2, MailCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Loader2, MailCheck, RotateCw } from "lucide-react";
 
 import { FormChallenge } from "@/components/form-challenge";
 import { GoogleGIcon } from "@/components/google-g-icon";
@@ -42,15 +42,23 @@ export function BuyerSignInForm({
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
-  const [notice, setNotice] = useState(false);
+  const [notice, setNotice] = useState<false | "sent" | "resent">(false);
   const [errorKey, setErrorKey] = useState<BuyerAuthErrorKey | null>(null);
   const [dismissInitial, setDismissInitial] = useState(false);
   const error = errorKey ? m.errors[errorKey] : !dismissInitial ? initialError ?? initialOauthError : null;
   const [challengeToken, setChallengeToken] = useState<string | null>(null);
   const [challengeVersion, setChallengeVersion] = useState(0);
 
+  /** Lỗi ở bước nhập mã mà cách sửa duy nhất là xin mã mới: nút gửi lại được làm nổi lên. */
+  const needsNewCode = errorKey === "codeExpired" || errorKey === "codeUsed" || errorKey === "tooManyCodes";
+
   function sendCode(e: React.FormEvent) {
     e.preventDefault();
+    requestCode(false);
+  }
+
+  /** Xin mã (lần đầu hoặc gửi lại). Gửi lại ở ngay bước nhập mã, không bắt người mua quay về bước email. */
+  function requestCode(resend: boolean) {
     setErrorKey(null);
     setDismissInitial(true);
     start(async () => {
@@ -62,7 +70,8 @@ export function BuyerSignInForm({
         return;
       }
       setStep("code");
-      setNotice(true);
+      setCode("");
+      setNotice(resend ? "resent" : "sent");
     });
   }
 
@@ -73,7 +82,10 @@ export function BuyerSignInForm({
     start(async () => {
       const res = await verifyBuyerCodeAction({ email, code, next });
       if (!res.ok) {
-        setErrorKey(res.errorKey ?? "generic");
+        const key = res.errorKey ?? "generic";
+        setErrorKey(key);
+        // Mã này không dùng lại được nữa: xoá ô mã và thông báo "đã gửi" để chỉ còn một việc rõ ràng là xin mã mới.
+        if (key === "codeExpired" || key === "codeUsed" || key === "tooManyCodes") { setCode(""); setNotice(false); }
         return;
       }
       if (onSignedIn) { onSignedIn(email.trim().toLowerCase()); return; }
@@ -143,7 +155,7 @@ export function BuyerSignInForm({
     <form lang={lang} onSubmit={submitCode} className="mt-6 space-y-4" noValidate>
       {notice && (
         <p className="rounded-lg border border-brand-200 bg-brand-50 px-3 py-2.5 text-[12.5px] leading-relaxed text-brand-900">
-          {m.sent}
+          {notice === "resent" ? m.newCodeSent : m.sent}
         </p>
       )}
       {error && (
@@ -174,6 +186,20 @@ export function BuyerSignInForm({
       <button type="submit" className="btn btn-primary min-h-12 w-full justify-center text-base font-bold" disabled={busy || code.length !== 6}>
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
         {m.signIn}
+      </button>
+
+      <FormChallenge key={challengeVersion} purpose="buyer-sign-in" messages={m.challenge} onChange={(token) => setChallengeToken(token ?? "")} />
+
+      <button
+        type="button"
+        onClick={() => requestCode(true)}
+        disabled={busy || !challengeToken}
+        className={needsNewCode
+          ? "btn btn-primary min-h-12 w-full justify-center text-base font-bold"
+          : "flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-ink-200 bg-white px-4 text-[13px] font-semibold text-ink-800 hover:bg-ink-50 disabled:opacity-60"}
+      >
+        <RotateCw className="h-4 w-4" aria-hidden="true" />
+        {m.sendNewCode}
       </button>
 
       <button

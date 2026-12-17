@@ -12,6 +12,7 @@ const en = {
   or: "or", google: "Continue with Google", googleHint: "We receive only your verified email and basic profile.",
   code: "6-digit code", codeHint: "Sent to {email}. The code and email link each work once and expire in 15 minutes.",
   signIn: "Sign in", differentEmail: "Use a different email",
+  sendNewCode: "Send a new code", newCodeSent: "A new code is on its way. The previous code no longer works.",
   sent: "If that address can receive email, a sign-in code is on its way. It expires in 15 minutes.",
   errors: {
     email: "Enter a valid email address so we can send your code.",
@@ -56,6 +57,7 @@ const vi: BuyerAuthMessages = {
   or: "hoặc", google: "Tiếp tục với Google", googleHint: "Chỉ nhận email đã xác minh và thông tin hồ sơ cơ bản từ Google.",
   code: "Mã 6 số", codeHint: "Mã được gửi đến {email}. Mã và liên kết trong email đều dùng một lần, hết hạn sau 15 phút.",
   signIn: "Đăng nhập", differentEmail: "Dùng email khác",
+  sendNewCode: "Gửi mã mới", newCodeSent: "Mã mới đang được gửi đến bạn. Mã trước không còn dùng được.",
   sent: "Nếu địa chỉ này nhận được thư, mã đăng nhập sẽ được gửi đến và hết hạn sau 15 phút.",
   errors: {
     email: "Nhập email hợp lệ để nhận mã đăng nhập.",
