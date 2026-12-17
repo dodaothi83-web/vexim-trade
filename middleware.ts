@@ -128,7 +128,9 @@ export function middleware(req: NextRequest): NextResponse | Promise<NextRespons
     const token = req.cookies.get(SESSION_COOKIE)?.value;
     // Khách (không có cookie phiên) — tuyệt đại đa số — không phải chờ bước xác minh nào.
     if (!token) return homeResponse(req);
-    return verifySessionTokenEdge(token).then((session) => session
+    // Nhà cung cấp dùng chung cookie phiên nhưng không vào CRM: họ xem trang chủ như khách
+    // (trước đây bị đẩy sang /crm/dashboard rồi lại về cổng, nên không xem được website).
+    return verifySessionTokenEdge(token).then((session) => session && session.role !== "supplier"
       ? NextResponse.redirect(new URL("/crm/dashboard", req.url))
       : homeResponse(req));
   }

@@ -1,11 +1,14 @@
 import type { DataStore } from "@/lib/db/types";
 import type { RfqBoardPost } from "@/lib/types";
-import { boardPostOpen } from "@/lib/rfq/board";
+import { boardPostOpen, maskedBuyerContact, type MaskedBuyer } from "@/lib/rfq/board";
 import { isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
 import { RFQ_QUOTE_SLOTS, slotsLeft } from "@/lib/rfq/slots";
 
-/** Bài RFQ chung đang mở kèm số suất báo giá còn trống trên 8. */
-export type BoardFeedPost = RfqBoardPost & { slots: { left: number; total: number } };
+/**
+ * Bài RFQ chung đang mở kèm số suất báo giá còn trống trên 8 và liên hệ người mua ĐÃ CHE bằng ***
+ * (maskedBuyerContact). Giá trị gốc không bao giờ ra khỏi hàm này.
+ */
+export type BoardFeedPost = RfqBoardPost & { slots: { left: number; total: number }; buyer_masked: MaskedBuyer | null };
 
 /**
  * Bài đang mở trên bảng, mới đăng trước. Thứ tự chỉ theo thời gian đăng (không theo gói hay xác thực).
@@ -21,7 +24,8 @@ export async function listOpenBoardPosts(store: DataStore, now = Date.now()): Pr
   });
   const at = new Date(now);
   const withSlots = await Promise.all(open.map(async (post) =>
-    ({ ...post, slots: { left: slotsLeft(await store.listRfqMatches(post.rfq_id), at), total: RFQ_QUOTE_SLOTS } })));
+    ({ ...post, slots: { left: slotsLeft(await store.listRfqMatches(post.rfq_id), at), total: RFQ_QUOTE_SLOTS },
+      buyer_masked: maskedBuyerContact((rfqs.get(post.rfq_id)?.specs as Record<string, unknown> | undefined)?.buyer_contact as Record<string, unknown> | undefined) })));
   return withSlots.sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""));
 }
 

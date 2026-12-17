@@ -82,6 +82,7 @@ assert.ok(header.textContent.includes('Gian hàng đang hoạt động'));
 assert.ok(header.querySelector('.bg-emerald-500'), 'Chấm xanh khi gian hàng đang hoạt động');
 const publicLink = header.querySelector('a[href="/suppliers/dong-nai-cashew"]');
 assert.ok(publicLink && publicLink.target === '_blank' && publicLink.getAttribute('aria-label') === 'Xem trang công khai');
+assert.ok(header.querySelector('a[href="/buying-requests?lang=vi"]')?.textContent.includes('Yêu cầu mua trên website'), 'Nhà cung cấp mở được bảng yêu cầu trên website');
 assert.match(header.innerHTML, /h-\[60px\][^"]*lg:h-16/, 'Thanh trên cao 60px, 64px trên desktop');
 assert.ok(!header.textContent.includes('ncc@example.com') && !header.textContent.includes('Nguyễn Thị B'), 'Không hiện thường trực tên và email');
 

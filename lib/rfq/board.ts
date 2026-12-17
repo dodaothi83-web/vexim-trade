@@ -37,18 +37,91 @@ const EMAIL = /[^\s@<>()]+@[^\s@<>()]+\.[a-z]{2,}/gi;
 const URL_LIKE = /\b(?:https?:\/\/|www\.)\S+|\b[a-z0-9-]+\.(?:com|net|org|io|co|de|uk|us|vn|eu|biz|info|shop|store)(?:\/\S*)?\b/gi;
 const PHONE = /(?:\+|\b)\d[\d\s().-]{7,}\d\b/g;
 
+/*
+ * Che thông tin người mua bằng *** (17/12/2026, chủ dự án chốt): chỉ còn một chế độ "ẩn danh".
+ * Giữ lại một chút để nhà cung cấp thấy đây là người mua thật, nhưng không đủ để tự liên hệ:
+ * - Công ty: chữ cái đầu mỗi từ, giữ loại hình ("G*** N*** T*** GmbH").
+ * - Người: chữ cái đầu mỗi từ ("J*** S***").
+ * - Email: chữ đầu phần tên, chữ đầu tên miền và đuôi cuối ("j***@g***.de"); tên miền thường là tên công ty.
+ * - Điện thoại: mã nước (khi có dấu +) và 2 số cuối ("+49 *** 78").
+ * - Website: chữ đầu và đuôi cuối ("h***.de").
+ */
+const LEGAL_FORMS = new Set(["co", "co.", "ltd", "ltd.", "llc", "inc", "inc.", "corp", "corp.", "corporation", "company", "limited",
+  "gmbh", "ag", "kg", "sa", "s.a.", "sas", "sarl", "srl", "spa", "s.p.a.", "bv", "b.v.", "nv", "pty", "plc", "jsc", "lp", "llp",
+  "pte", "sdn", "bhd", "oy", "ab", "as", "a/s", "kft", "sp.", "z", "o.o.", "&", "and", "tnhh", "cp", "cty", "công", "ty"]);
+
+function maskWord(word: string): string {
+  const chars = Array.from(word);
+  const first = chars.find((c) => /\p{L}|\p{N}/u.test(c));
+  return first ? `${first}***` : word;
+}
+
+/** "Golden Nuts Trading GmbH" → "G*** N*** T*** GmbH". */
+export function maskCompany(value: string | null | undefined): string | null {
+  const text = (value ?? "").trim().replace(/\s+/g, " ");
+  if (!text) return null;
+  return text.split(" ").map((w) => LEGAL_FORMS.has(w.toLowerCase().replace(/,$/, "")) ? w : maskWord(w)).join(" ");
+}
+
+/** "John Smith" → "J*** S***". */
+export function maskPersonName(value: string | null | undefined): string | null {
+  const text = (value ?? "").trim().replace(/\s+/g, " ");
+  return text ? text.split(" ").map(maskWord).join(" ") : null;
+}
+
+/** "www.hamburgfoods.de/contact" → "h***.de". */
+export function maskHost(value: string | null | undefined): string | null {
+  const host = (value ?? "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split(/[/?#:\s]/)[0];
+  const parts = host.split(".").filter(Boolean);
+  if (parts.length < 2) return null;
+  return `${maskWord(parts[0])}.${parts[parts.length - 1]}`;
+}
+
+/** "john.smith@goldennuts.de" → "j***@g***.de". */
+export function maskEmail(value: string | null | undefined): string | null {
+  const [local, domain] = (value ?? "").trim().split("@");
+  if (!local || !domain) return null;
+  return `${maskWord(local)}@${maskHost(domain) ?? "***"}`;
+}
+
+/** "+49 30 1234 5678" → "+49 *** 78"; số không có dấu + → "*** 78". */
+export function maskPhone(value: string | null | undefined): string | null {
+  const text = (value ?? "").trim();
+  const digits = text.replace(/\D/g, "");
+  if (digits.length < 6) return null;
+  const code = text.startsWith("+") ? `+${digits.slice(0, 2)} ` : "";
+  return `${code}*** ${digits.slice(-2)}`;
+}
+
+export type MaskedBuyer = { company: string | null; contact: string | null; email: string | null; phone: string | null };
+
+/** Liên hệ người mua đã che, dùng trên thẻ bài. Không bao giờ trả giá trị gốc. */
+export function maskedBuyerContact(contact: Record<string, unknown> | null | undefined): MaskedBuyer | null {
+  const str = (value: unknown) => (typeof value === "string" ? value : "");
+  const c = contact ?? {};
+  const masked = { company: maskCompany(str(c.company)), contact: maskPersonName(str(c.contact_name)), email: maskEmail(str(c.email)), phone: maskPhone(str(c.phone)) };
+  return Object.values(masked).some(Boolean) ? masked : null;
+}
+
+const escapeRe = (term: string) => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 /**
- * Gạch thông tin nhận diện người mua khỏi phần mô tả công khai. Chỉ là bước đầu: nhân viên vẫn
- * đọc lại trước khi đăng (người mua có thể viết tên công ty theo cách khác).
+ * Che thông tin nhận diện người mua trong tiêu đề và mô tả bài (cả lúc soạn nháp lẫn lúc hiển thị):
+ * email, link, số điện thoại, tên công ty và tên người được thay bằng bản che ***, không gạch bỏ.
+ * Nhân viên vẫn đọc lại trước khi đăng (người mua có thể viết tên công ty theo cách khác).
  */
 export function redactBoardText(text: string, identity: { company?: string | null; contactName?: string | null; website?: string | null } = {}): string {
-  let out = text.replace(EMAIL, "[đã ẩn]").replace(URL_LIKE, "[đã ẩn]").replace(PHONE, "[đã ẩn]");
-  for (const value of [identity.company, identity.contactName, identity.website?.replace(/^https?:\/\//, "").replace(/\/.*$/, "")]) {
+  let out = text
+    .replace(EMAIL, (m) => maskEmail(m) ?? "***")
+    .replace(URL_LIKE, (m) => { const tail = /[.,;:!?)]+$/.exec(m)?.[0] ?? ""; return (maskHost(m.slice(0, m.length - tail.length)) ?? "***") + tail; })
+    .replace(PHONE, (m) => maskPhone(m) ?? "***");
+  const website = identity.website?.replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "");
+  for (const [value, mask] of [[identity.company, maskCompany], [identity.contactName, maskPersonName], [website, maskHost]] as const) {
     const term = (value ?? "").trim();
     if (term.length < 3) continue;
-    out = out.replace(new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), "[đã ẩn]");
+    out = out.replace(new RegExp(escapeRe(term), "gi"), (m) => mask(m) ?? "***");
   }
-  return out.replace(/(\[đã ẩn\][\s,;]*){2,}/g, "[đã ẩn] ").trim();
+  return out.trim();
 }
 
 const MT_BUCKETS: Array<[number, string]> = [[1, "Dưới 1"], [5, "1–5"], [20, "5–20"], [50, "20–50"], [100, "50–100"], [500, "100–500"]];
