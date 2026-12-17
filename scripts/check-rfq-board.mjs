@@ -195,8 +195,8 @@ console.log("✅ RFQ board: mọi RFQ chung lên bảng sau khi duyệt, bản n
   assert.equal(boardAccess({ onboarding_status: "approved", status: "in_verification" }), true, "Đã duyệt cổng, chưa công khai vẫn vào được");
   assert.equal(boardAccess({ onboarding_status: "pending", status: "published" }), false, "Chưa duyệt cổng không vào được");
   const boardPage = read("app/supplier/portal/board/page.tsx");
-  assert.ok(boardPage.indexOf("storefrontSuspended(supplier)") > 0 && boardPage.indexOf("storefrontSuspended(supplier)") < boardPage.indexOf("listOpenBoardPosts(store)"), "Trang bảng chặn trước khi đọc bài");
-  assert.equal((actions.match(/if \(!boardAccess\(access\.supplier\)\) redirect\(BASE\)/g) ?? []).length, 2, "Nhận suất và lưu theo dõi đều chặn");
+  assert.ok(boardPage.indexOf("storefrontSuspended(supplier)") > 0 && boardPage.indexOf("storefrontSuspended(supplier)") < boardPage.indexOf("listOpenBoardPosts(store"), "Trang bảng chặn trước khi đọc bài");
+  assert.equal((actions.match(/if \(!boardAccess\(access\.supplier\)\) redirect\(BASE\)/g) ?? []).length, 2, "Mở RFQ và lưu theo dõi đều chặn");
   assert.match(read("app/supplier/portal/page.tsx"), /!boardAccess\(supplier\) \? \[\]/, "Thẻ Tổng quan không đếm bài khi tạm ngưng");
 }
 

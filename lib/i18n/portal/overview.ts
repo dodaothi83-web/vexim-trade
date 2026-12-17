@@ -17,7 +17,7 @@ const en = {
   pending: {
     boardPreview: {
       title: "Buying requests open on Vexim",
-      sub: "Claim a place and send quotes once your profile is approved.",
+      sub: "Open buying requests and contact buyers once your profile is approved.",
       empty: "No open requests right now. New requests will show here.",
       viewAll: "See all requests",
     },
@@ -90,7 +90,7 @@ const en = {
   },
   boardFeed: {
     title: "New buying requests in your categories",
-    sub: "Requests Vexim has reviewed in the last 7 days. Claim a place to quote the buyer directly.",
+    sub: "Requests Vexim has reviewed in the last 7 days. Open one to see the buyer's contact details and chat.",
     empty: "No new requests in your categories this week. Turn on category emails to hear first.",
     viewAll: "Open buying requests",
     posted: "Posted {date}",
@@ -136,7 +136,7 @@ const vi: OverviewMessages = {
   pending: {
     boardPreview: {
       title: "Yêu cầu mua hàng đang mở trên sàn",
-      sub: "Nhận chỗ và gửi báo giá sau khi hồ sơ được duyệt.",
+      sub: "Mở yêu cầu mua hàng và liên hệ người mua sau khi hồ sơ được duyệt.",
       empty: "Hiện chưa có yêu cầu đang mở. Yêu cầu mới sẽ hiện ở đây.",
       viewAll: "Xem tất cả yêu cầu",
     },
@@ -209,7 +209,7 @@ const vi: OverviewMessages = {
   },
   boardFeed: {
     title: "Yêu cầu mua hàng mới trong ngành của bạn",
-    sub: "Yêu cầu Vexim đã duyệt trong 7 ngày qua. Nhận chỗ để báo giá thẳng cho người mua.",
+    sub: "Yêu cầu Vexim đã duyệt trong 7 ngày qua. Mở RFQ để xem liên hệ và chat với người mua.",
     empty: "Tuần này chưa có yêu cầu mới trong ngành của bạn. Bật email theo ngành để biết sớm nhất.",
     viewAll: "Mở bảng yêu cầu",
     posted: "Đăng {date}",

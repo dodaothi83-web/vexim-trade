@@ -20,7 +20,7 @@ export function vietnamDay(now: Date): string {
 
 /**
  * Chọn bài cho một nhà cung cấp: đăng trong 24 giờ qua (lần chạy hằng ngày), thuộc ngành theo dõi,
- * chưa nhận suất. Thứ tự theo ngày đăng, không theo gói hay xác thực.
+ * chưa mở RFQ. Thứ tự theo ngày đăng, không theo gói hay xác thực.
  */
 export function pickDigestPosts(posts: BoardFeedPost[], categories: string[], claimedRfqs: Set<string>, now: Date, max = BOARD_DIGEST_MAX_POSTS): BoardFeedPost[] {
   const since = now.getTime() - 24 * 3_600_000;
@@ -45,7 +45,7 @@ export function buildBoardDigestMail(supplierName: string, to: string[], posts: 
   }).join("");
   const body = `
     <p style="margin:0;font-size:18px;font-weight:700;color:#141C2E;">Chào ${escapeHtml(supplierName)},</p>
-    <p style="margin:6px 0 0;font-size:14px;color:#141C2E;">Vexim vừa duyệt yêu cầu mua hàng mới trong ngành hàng bạn theo dõi. Mỗi yêu cầu có 8 suất báo giá; bấm "Nhận suất báo giá" trong cổng rồi gửi báo giá thẳng cho người mua trong 48 giờ.</p>
+    <p style="margin:6px 0 0;font-size:14px;color:#141C2E;">Vexim vừa duyệt yêu cầu mua hàng mới trong ngành hàng bạn theo dõi. Mỗi yêu cầu có tối đa 8 nhà cung cấp mở; bấm "Mở RFQ" trong cổng để xem liên hệ và chat với người mua.</p>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:12px 0 0;">${items}</table>
     <p style="margin:20px 0 0;"><a href="${escapeHtml(BOARD_URL)}" style="display:inline-block;padding:11px 20px;background:${brandColors.primary};color:#ffffff;border-radius:8px;font-weight:700;text-decoration:none;">Xem yêu cầu mua hàng</a></p>
     <p style="margin:18px 0 0;font-size:12px;color:${brandColors.muted};">Tối đa một email mỗi ngày. Tắt hoặc đổi ngành hàng trong cổng, mục Yêu cầu mua hàng.</p>`;

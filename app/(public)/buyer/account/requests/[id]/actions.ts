@@ -2,55 +2,36 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { openBuyerRfqConversation } from "@/lib/chat/service";
-import { rejectOpenRfqQuote, selectOpenRfqQuote, shareOpenRfqContact } from "@/lib/rfq/open-buyer";
-import { openBuyerActions } from "@/lib/rfq/open-rules";
+import { isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
+import { openSlotActive } from "@/lib/rfq/portal-core";
+import { openRfqBuyerChat } from "@/lib/rfq/open-chat";
 import { requireOwnedBuyerEnquiry } from "@/lib/buyer/enquiry-access";
 import { getStore } from "@/lib/db";
-import { revalidatePublicBoard } from "@/lib/public/revalidate-board";
 import { BUYER_BUSINESS_TYPES, snapshotBuyerContact } from "@/lib/rfq/buyer-contact";
 import { RFQ_FIELD_LIMITS } from "@/lib/rfq/input-limits";
 import { normalizeCompanyWebsite } from "@/lib/rfq";
 import { canonicalCountryName } from "@/lib/countries";
 
 /**
- * RFQ chung theo chính sách mở, trên trang một báo giá: nhắn tin, chia sẻ liên hệ, chọn báo giá
- * (đóng RFQ), hoặc "Không phù hợp". Chỉ người mua sở hữu RFQ; quy tắc nằm ở lib/rfq/open-rules.ts.
+ * RFQ chung (17/12/2026): người mua bấm "Chat" với một nhà cung cấp đã mở yêu cầu. Mở cuộc riêng của
+ * RFQ này (cùng cuộc nhà cung cấp mở từ bảng); cuộc mới nhận tin đầu là nội dung yêu cầu.
  */
-export async function buyerOpenRfqAction(fd: FormData): Promise<void> {
+export async function buyerOpenedChatAction(fd: FormData): Promise<void> {
   const rfqId = String(fd.get("rfq_id") ?? "");
   const matchId = String(fd.get("match_id") ?? "");
-  const op = String(fd.get("op") ?? "");
-  const back = `/buyer/account/requests/${encodeURIComponent(rfqId)}/offers/${encodeURIComponent(matchId)}`;
-  const { rfq, buyer } = await requireOwnedBuyerEnquiry({ id: rfqId, next: back });
+  const back = `/buyer/account/requests/${encodeURIComponent(rfqId)}`;
+  const { rfq } = await requireOwnedBuyerEnquiry({ id: rfqId, next: back });
   const store = getStore();
-  const actor = { by: "buyer" as const, email: buyer.email!.trim().toLowerCase() };
-  let target = `${back}?error=1`;
+  let target = `${back}?chat=unavailable`;
   try {
     const match = await store.getRfqMatch(matchId);
-    if (match && match.rfq_id === rfq.id) {
-      if (op === "message") {
-        if (openBuyerActions(rfq, match).includes("message")) {
-          const conversation = await openBuyerRfqConversation({ store, buyerEmail: actor.email, supplierId: match.supplier_id, rfqId: rfq.id,
-            label: [rfq.code, rfq.product_text?.trim()].filter(Boolean).join(" · ").slice(0, 120) });
-          target = `/buyer/account/messages?c=${encodeURIComponent(conversation.id)}`;
-        }
-      } else if (op === "share" || op === "select" || op === "reject") {
-        const run = op === "share" ? shareOpenRfqContact : op === "select" ? selectOpenRfqQuote : rejectOpenRfqQuote;
-        const result = await run(store, rfq.id, match.id, actor);
-        if (result.ok) {
-          target = `${back}?done=${op === "share" ? "shared" : op === "select" ? "selected" : "rejected"}`;
-          revalidatePath(`/buyer/account/requests/${rfqId}`);
-          revalidatePath("/buyer/account");
-          revalidatePath(`/crm/rfqs/${rfqId}`);
-          revalidatePath("/supplier/portal/rfqs");
-          // Chọn báo giá đóng bài; "Không phù hợp" mở lại suất: bảng công khai đổi theo.
-          if (op !== "share") revalidatePublicBoard();
-        }
-      }
+    if (match && match.rfq_id === rfq.id && isOpenPolicyRfq(rfq) && openSlotActive(rfq, match)) {
+      const post = await store.getRfqBoardPostByRfq(rfq.id).catch(() => null);
+      const conversationId = await openRfqBuyerChat(store, match.supplier_id, rfq, post?.title ?? rfq.product_text.split("\n")[0].slice(0, 120));
+      if (conversationId) target = `/buyer/account/messages?c=${encodeURIComponent(conversationId)}`;
     }
   } catch (error) {
-    console.error("[rfq-open] buyer action failed", op, error);
+    console.error("[rfq-open] buyer chat failed", error);
   }
   redirect(target);
 }

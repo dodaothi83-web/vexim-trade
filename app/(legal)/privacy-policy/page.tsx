@@ -41,11 +41,11 @@ export default function PrivacyPolicyPage() {
 
     <section className="mt-9 space-y-3" aria-labelledby="privacy-share">
       <h2 id="privacy-share" className="text-xl font-bold text-ink-900">4. When information is shared</h2>
-      <p className="text-sm leading-7 text-ink-700">Authorized Vexim staff can access information needed for their work. Vexim does not act for the buyer or the supplier within an RFQ: we do not choose quotes, share contact details or send quotes on anyone&apos;s behalf.</p>
+      <p className="text-sm leading-7 text-ink-700">Authorized Vexim staff can access information needed for their work. Vexim does not act for the buyer or the supplier within an RFQ: we do not choose suppliers or send messages on anyone&apos;s behalf.</p>
       <ul className="list-disc space-y-2 pl-6 text-sm leading-7 text-ink-700">
         <li><strong>Direct RFQ:</strong> only the supplier(s) the buyer selected can see the buyer-provided company, contact name, verified email, phone, country, website and business type (where available).</li>
-        <li><strong>Open RFQ:</strong> Vexim reviews the request, then posts it on the buying-request board. Email, phone, contact name, attachments and specific ports are never posted. By default the post is anonymous and shows only the buyer&apos;s business type and country. If the buyer chooses to be named, the company name and website are shown only to signed-in suppliers, after Vexim has checked the company. Public pages, the home page and emails always stay anonymous and show a summary only.</li>
-        <li>A limited number of suppliers can claim a place and quote the buyer directly. Each supplier sees only its own quote. A supplier sees the buyer&apos;s contact details only when the buyer shares them with that supplier or chooses that supplier&apos;s quote.</li>
+        <li><strong>Open RFQ:</strong> Vexim reviews the request, then posts it on the buying-request board. On the board, the buyer&apos;s company, contact name, email and phone appear only partly hidden (for example &quot;J*** S***&quot;, &quot;j***@g***.de&quot;). Attachments are never posted.</li>
+        <li>Up to 8 signed-in suppliers can open an open RFQ. A supplier who opens it sees the buyer&apos;s company, contact name, email and phone, and can contact the buyer directly or chat in the buyer&apos;s Vexim account.</li>
         <li>A target price is shown to suppliers only if the buyer chooses to share it.</li>
         <li>When a buyer asks Vexim to submit a request through another channel, such as email, phone or messaging, Vexim creates the RFQ and records the channel through which the buyer agreed. The buyer then takes every next step in their own account.</li>
       </ul>

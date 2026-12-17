@@ -16,18 +16,18 @@ function directStatusInfo(rfq: Rfq, locale: Locale, hasQuote: boolean, outcome: 
   // Sent before contact-sharing consent was recorded: the supplier sees it but cannot answer.
   if (!hasQuote && rfq.status === "matching" && rfq.specs?.buyer_contact_policy_version !== "rfq_contact_v2") return { ...warn,
     title: vi ? "Cần gửi lại yêu cầu" : "Please send this request again",
-    body: vi ? "Yêu cầu này chưa có đồng ý chia sẻ liên hệ nên nhà cung cấp chưa thể báo giá. Hãy gửi lại từ trang sản phẩm."
-      : "This request has no contact-sharing consent on record, so the supplier cannot quote it. Please send it again from the product page.",
+    body: vi ? "Yêu cầu này chưa có đồng ý chia sẻ liên hệ nên nhà cung cấp chưa thể trả lời. Hãy gửi lại từ trang sản phẩm."
+      : "This request has no contact-sharing consent on record, so the supplier cannot answer it. Please send it again from the product page.",
   };
   if (!hasQuote && outcome === "declined" && (rfq.status === "matching" || rfq.status === "quoted")) return { ...warn,
     title: vi ? "Nhà cung cấp đã từ chối" : "Supplier declined",
-    body: vi ? "Nhà cung cấp bạn chọn không chào giá yêu cầu này. Nếu vẫn cần hàng, hãy tạo RFQ chung mới."
-      : "The supplier you selected will not quote this request. If you still need this product, create a new open RFQ.",
+    body: vi ? "Nhà cung cấp bạn chọn không nhận yêu cầu này. Nếu vẫn cần hàng, hãy tạo RFQ chung mới."
+      : "The supplier you selected will not take this request. If you still need this product, create a new open RFQ.",
   };
   if (!hasQuote && outcome === "no_response" && (rfq.status === "matching" || rfq.status === "quoted")) return { ...warn,
     title: vi ? "Nhà cung cấp chưa phản hồi" : "No supplier reply yet",
-    body: vi ? "Đã qua hạn phản hồi mà chưa có báo giá. Nhà cung cấp vẫn có thể trả lời. Bạn có thể nhắn họ bên dưới hoặc tạo RFQ chung mới."
-      : "The response date has passed without a quote. The supplier can still reply. Message them below, or create a new open RFQ.",
+    body: vi ? "Đã qua hạn phản hồi. Nhà cung cấp vẫn có thể trả lời. Bạn có thể nhắn họ bên dưới hoặc tạo RFQ chung mới."
+      : "The response date has passed. The supplier can still reply. Message them below, or create a new open RFQ.",
   };
   if (rfq.status === "new") return { ...base,
     title: vi ? "Đã lưu, đang chuyển tới nhà cung cấp" : "Saved, portal delivery pending",
@@ -44,8 +44,8 @@ function directStatusInfo(rfq: Rfq, locale: Locale, hasQuote: boolean, outcome: 
   };
   if (rfq.status === "matching" || rfq.status === "quoted") return { ...base,
     title: vi ? "Đã chuyển tới nhà cung cấp" : "Sent directly to supplier",
-    body: vi ? "Nhà cung cấp bạn chọn có thể xem yêu cầu trên cổng. Báo giá chỉ hiện khi được công bố."
-      : "Your chosen supplier can view this request in their portal. A quote appears here only when published.",
+    body: vi ? "Nhà cung cấp bạn chọn đã thấy yêu cầu và liên hệ của bạn trên cổng. Hai bên trao đổi qua Tin nhắn."
+      : "Your chosen supplier can see this request and your contact details in their portal. Talk to them in Messages.",
   };
   if (rfq.status === "lost" || rfq.status === "won") return { ...base,
     title: vi ? "Yêu cầu trực tiếp đã đóng" : "Direct request closed",
@@ -53,19 +53,19 @@ function directStatusInfo(rfq: Rfq, locale: Locale, hasQuote: boolean, outcome: 
       : "You and the supplier manage this transaction. If it did not work out, create a new open RFQ.",
   };
   return { ...base, title: vi ? "Yêu cầu trực tiếp" : "Direct request",
-    body: vi ? "Xem báo giá và trao đổi với nhà cung cấp bạn chọn."
-      : "Review your chosen supplier's quote and conversation.",
+    body: vi ? "Trao đổi với nhà cung cấp bạn chọn qua Tin nhắn."
+      : "Talk to your chosen supplier in Messages.",
   };
 }
 
-/** RFQ chung: Vexim chỉ duyệt đăng lên bảng; nhà cung cấp tự nhận suất và báo giá thẳng cho người mua. */
-function openStatusInfo(rfq: Rfq, locale: Locale, hasQuote: boolean) {
+/** RFQ chung: Vexim chỉ duyệt đăng lên bảng; nhà cung cấp mở RFQ rồi liên hệ, chat thẳng với người mua. */
+function openStatusInfo(rfq: Rfq, locale: Locale, hasOpened: boolean) {
   const vi = locale === "vi";
   const status = rfq.status;
   if (status === "won") return { tone: "bg-emerald-50 text-emerald-800 ring-emerald-200", dot: "bg-emerald-500", icon: CheckCircle2,
-    title: vi ? "Bạn đã chọn báo giá" : "You chose a quote",
-    body: vi ? "Yêu cầu đã đóng. Nhà cung cấp bạn chọn đã thấy liên hệ của bạn, hai bên tự thỏa thuận hợp đồng và thanh toán."
-      : "This request is closed. The supplier you chose can see your contact details. You arrange the contract and payment together." };
+    title: vi ? "Yêu cầu đã đóng" : "Request closed",
+    body: vi ? "Bạn đã chọn được nhà cung cấp. Hai bên tự thỏa thuận hợp đồng và thanh toán."
+      : "You found a supplier. You arrange the contract and payment together." };
   if (status === "lost") return { tone: "bg-ink-100 text-ink-700 ring-ink-200", dot: "bg-ink-500", icon: CheckCircle2,
     title: vi ? "Yêu cầu đã đóng" : "Request closed",
     body: rfq.lost_reason === "not_posted"
@@ -79,12 +79,12 @@ function openStatusInfo(rfq: Rfq, locale: Locale, hasQuote: boolean) {
       : "This request has not been posted. Contact support if you need assistance." };
   if (status === "new" || status === "needs_review" || status === "in_progress") return { tone: "bg-sky-50 text-sky-800 ring-sky-200", dot: "bg-sky-500", icon: ShieldCheck,
     title: vi ? "Chờ duyệt đăng" : "Awaiting review",
-    body: vi ? "Vexim kiểm tra yêu cầu trước khi đăng lên bảng yêu cầu mua hàng. Email và số điện thoại của bạn không bao giờ hiện."
-      : "Vexim checks your request before posting it on the buying requests board. Your email and phone are never shown." };
+    body: vi ? "Vexim kiểm tra yêu cầu trước khi đăng lên bảng yêu cầu mua hàng. Trên bảng, liên hệ của bạn được che một phần."
+      : "Vexim checks your request before posting it on the buying requests board. Your contact details are partly hidden on the board." };
   return { tone: "bg-amber-50 text-amber-800 ring-amber-200", dot: "bg-amber-500", icon: Timer,
-    title: hasQuote ? (vi ? "Đã có báo giá" : "Quotes available") : (vi ? "Đang nhận báo giá" : "Receiving quotes"),
-    body: vi ? "Nhà cung cấp gửi báo giá thẳng cho bạn. Mở từng báo giá để nhắn tin, chia sẻ liên hệ hoặc chọn báo giá."
-      : "Suppliers send quotes straight to you. Open a quote to message the supplier, share your contact or choose it." };
+    title: hasOpened ? (vi ? "Đã có nhà cung cấp mở yêu cầu" : "Suppliers opened your request") : (vi ? "Đang trên bảng yêu cầu mua hàng" : "On the buying requests board"),
+    body: vi ? "Nhà cung cấp mở yêu cầu sẽ liên hệ với bạn qua email, điện thoại hoặc chat trong mục Tin nhắn."
+      : "Suppliers who open your request contact you by email, phone or chat in Messages." };
 }
 
 function questionStatusInfo(status: Rfq["status"], locale: Locale) {
@@ -106,28 +106,25 @@ function questionStatusInfo(status: Rfq["status"], locale: Locale) {
   };
 }
 
-/** Only the buyer-visible published snapshot, not draft match fields or supplier contact. */
-export type BuyerQuote = { id: string; supplier: string; location: string | null; href?: string; unread?: boolean;
-  newQuote?: boolean; price: string; incoterm: string | null; leadTimeDays: number | null; validUntil: string | null;
-  version?: number; note?: string | null;
-  /** RFQ chung: trạng thái người mua đã đặt cho báo giá này. */
-  tag?: "selected" | "shared" | "rejected" | null };
-/** Nhà cung cấp trực tiếp chưa báo giá: nút mở Tin nhắn với họ. */
+/** RFQ chung: nhà cung cấp đã mở yêu cầu (thấy liên hệ của người mua, chat được). */
+export type BuyerOpenedSupplier = { id: string; supplier: string; location: string | null };
+/** Nhà cung cấp người mua chọn đích danh (RFQ trực tiếp): nút mở Tin nhắn với họ. */
 export type BuyerPreQuoteSupplier = { id: string; supplierId: string; supplier: string; chatHref: string; noReply?: boolean };
 
-export function BuyerEnquiryDetail({ rfq, buyer, quotes = [], preQuoteSuppliers = [], declined = [], directOutcome = null,
-  quotesUnavailable = false, locale = "en", introPrompt, contactPrompt, boardDisplay, open = null }: {
-  rfq: Rfq; buyer: Buyer; quotes?: BuyerQuote[]; preQuoteSuppliers?: BuyerPreQuoteSupplier[];
+export function BuyerEnquiryDetail({ rfq, buyer, openedSuppliers = [], openChatAction, preQuoteSuppliers = [], declined = [], directOutcome = null,
+  suppliersUnavailable = false, locale = "en", introPrompt, contactPrompt, boardDisplay, open = null }: {
+  rfq: Rfq; buyer: Buyer; openedSuppliers?: BuyerOpenedSupplier[]; openChatAction?: (fd: FormData) => Promise<void>;
+  preQuoteSuppliers?: BuyerPreQuoteSupplier[];
   declined?: Array<{ id: string; supplier: string }>; directOutcome?: "declined" | "no_response" | null;
-  quotesUnavailable?: boolean; locale?: Locale;
+  suppliersUnavailable?: boolean; locale?: Locale;
   /** Lời mời nhận giới thiệu nhà cung cấp cùng ngành (chỉ khi người mua chưa bật). */
   introPrompt?: React.ReactNode;
   /** Ô bổ sung công ty và tên sau khi gửi thư hỏi hàng (chỉ khi bản liên hệ còn thiếu). */
   contactPrompt?: React.ReactNode;
   /** Bài trên bảng yêu cầu mua hàng: người mua đổi giữa ẩn danh và hiện tên công ty. */
   boardDisplay?: React.ReactNode;
-  /** RFQ chung theo chính sách mở: số chỗ đã có báo giá trên tổng số chỗ. */
-  open?: { quoted: number; total: number } | null;
+  /** RFQ chung theo chính sách mở: số nhà cung cấp đã mở trên tổng số lượt mở. */
+  open?: { opened: number; total: number } | null;
 }) {
   const copy = quotePortalCopy[locale];
   const isQuestion = rfq.source_page === "/rfq?intent=question" || rfq.specs?.inquiry_kind === "supplier_question";
@@ -136,7 +133,7 @@ export function BuyerEnquiryDetail({ rfq, buyer, quotes = [], preQuoteSuppliers 
   const productParts = rfqProductParts(rfq);
   const accountHref = sourcing ? "/buyer/account?tab=vexim" : "/buyer/account?tab=requests";
   const info = isQuestion ? questionStatusInfo(rfq.status, locale) : channel === "direct"
-    ? directStatusInfo(rfq, locale, quotes.length > 0, directOutcome) : openStatusInfo(rfq, locale, quotes.length > 0);
+    ? directStatusInfo(rfq, locale, false, directOutcome) : openStatusInfo(rfq, locale, openedSuppliers.length > 0);
   const Icon = info.icon;
 
   return (
@@ -154,7 +151,7 @@ export function BuyerEnquiryDetail({ rfq, buyer, quotes = [], preQuoteSuppliers 
       <div className="mt-6 rounded-2xl border border-ink-200 bg-white p-7 shadow-sm">
         <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-ink-500">
           {isQuestion ? (locale === "vi" ? "Câu hỏi sản phẩm cũ" : "Previous product question")
-            : sourcing ? (locale === "vi" ? "RFQ chung · nhà cung cấp báo giá trực tiếp" : "Open RFQ · suppliers quote directly")
+            : sourcing ? (locale === "vi" ? "RFQ chung · nhà cung cấp liên hệ trực tiếp" : "Open RFQ · suppliers contact you directly")
               : (locale === "vi" ? "RFQ trực tiếp" : "Direct RFQ")}
         </p>
         <h1 className="mt-1 font-mono text-[16px] font-bold text-ink-900">{rfq.code}</h1>
@@ -171,38 +168,29 @@ export function BuyerEnquiryDetail({ rfq, buyer, quotes = [], preQuoteSuppliers 
           </div>
         </div>
 
-        {!isQuestion && <section className="mt-6 border-t border-ink-100 pt-5" aria-labelledby="quotes-title">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="quotes-title" className="text-[16px] font-bold text-ink-900">{sourcing ? (locale === "vi" ? "Báo giá nhận được" : "Quotes received") : copy.offersTitle}{quotes.length ? ` (${quotes.length})` : ""}</h2>
-            {quotes.length > 0 && <span className="text-[12px] text-ink-500">{copy.published}</span>}
-          </div>
+        {!isQuestion && <section className="mt-6 border-t border-ink-100 pt-5" aria-labelledby="suppliers-title">
+          <h2 id="suppliers-title" className="text-[16px] font-bold text-ink-900">{sourcing
+            ? (locale === "vi" ? "Nhà cung cấp đã mở yêu cầu" : "Suppliers who opened your request")
+            : (locale === "vi" ? "Nhà cung cấp" : "Suppliers")}</h2>
           {open && <p data-testid="open-slots" className="mt-2 inline-flex rounded-full bg-brand-50 px-3 py-1 text-[12.5px] font-semibold text-brand-800">
-            {copy.open.slotsQuoted.replace("{quoted}", String(open.quoted)).replace("{total}", String(open.total))}</p>}
-          <p className="mt-1 text-[13px] leading-5 text-ink-600">{open ? copy.open.slotsHint.replace("{total}", String(open.total)) : copy.offersSub}</p>
-          {quotesUnavailable && <p role="alert" className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-[13px] text-amber-900">
-            {locale === "vi" ? "Chưa tải được cập nhật báo giá. Vui lòng thử lại sau." : "Quote updates are temporarily unavailable. Please try again."}</p>}
-          {!quotesUnavailable && !quotes.length && <p className="mt-4 rounded-lg bg-ink-50 p-4 text-[13px] leading-6 text-ink-600">{copy.noOffers}</p>}
-          <ul className="mt-3 space-y-3">{quotes.map((q) => <li key={q.id}>
-            <Link href={q.href ?? `/buyer/account/requests/${encodeURIComponent(rfq.id)}/offers/${encodeURIComponent(q.id)}`}
-              prefetch={false} className="group block rounded-xl border border-ink-200 bg-white p-4 transition hover:border-brand-300 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-brand-600">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0"><p className="break-words text-[14px] font-bold text-ink-900">{q.supplier}</p>
-                  {q.location && <p className="mt-0.5 text-[12px] text-ink-600">{q.location}</p>}</div>
-                <div className="flex flex-wrap gap-1.5">
-                  {q.tag && <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${q.tag === "selected" ? "bg-emerald-50 text-emerald-800" : q.tag === "shared" ? "bg-brand-50 text-brand-800" : "bg-ink-100 text-ink-700"}`}>
-                    {q.tag === "selected" ? copy.open.tagSelected : q.tag === "shared" ? copy.open.tagShared : copy.open.tagRejected}</span>}
-                  {q.unread && <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-900">{q.newQuote ? copy.newQuote : copy.newUpdate}</span>}
-                </div>
-              </div>
-              <p className="mt-3 break-words text-[20px] font-extrabold text-brand-900">{q.price}</p>
-              <p className="mt-1 text-[12.5px] text-ink-600">
-                {[q.incoterm, q.leadTimeDays != null ? `${q.leadTimeDays} ${copy.days}` : null, q.validUntil ? `${copy.validUntil} ${q.validUntil}` : null,
-                  q.version && q.version > 1 ? `${copy.version} ${q.version}` : null].filter(Boolean).join(" · ")}
-              </p>
-              {q.note && <p className="mt-3 line-clamp-2 whitespace-pre-wrap break-words border-t border-ink-100 pt-2 text-[12.5px] leading-5 text-ink-700">{q.note}</p>}
-              <span className="mt-3 inline-flex items-center gap-1 text-[13px] font-bold text-brand-700 group-hover:underline">{copy.viewOffer}<ArrowRight className="h-4 w-4" aria-hidden="true" /></span>
-            </Link>
-          </li>)}</ul>
+            {locale === "vi" ? `${open.opened}/${open.total} nhà cung cấp đã mở` : `${open.opened} of ${open.total} suppliers opened`}</p>}
+          {open && <p className="mt-1 text-[13px] leading-5 text-ink-600">{locale === "vi"
+            ? `Tối đa ${open.total} nhà cung cấp mở được yêu cầu. Nhà cung cấp đã mở thấy liên hệ của bạn và có thể chat với bạn.`
+            : `Up to ${open.total} suppliers can open your request. A supplier who opens it sees your contact details and can chat with you.`}</p>}
+          {suppliersUnavailable && <p role="alert" className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-[13px] text-amber-900">
+            {locale === "vi" ? "Chưa tải được danh sách nhà cung cấp. Vui lòng thử lại sau." : "Suppliers cannot be loaded right now. Please try again."}</p>}
+          {sourcing && !suppliersUnavailable && !openedSuppliers.length && <p className="mt-4 rounded-lg bg-ink-50 p-4 text-[13px] leading-6 text-ink-600">
+            {locale === "vi" ? "Chưa có nhà cung cấp nào mở yêu cầu." : "No supplier has opened your request yet."}</p>}
+          {!!openedSuppliers.length && <ul className="mt-3 space-y-2">{openedSuppliers.map((item) => <li key={item.id}>
+            <form action={openChatAction} className="flex min-h-12 flex-wrap items-center gap-2 rounded-lg border border-ink-200 px-4 py-2">
+              <input type="hidden" name="rfq_id" value={rfq.id} />
+              <input type="hidden" name="match_id" value={item.id} />
+              <span className="min-w-0 flex-1 break-words"><b className="text-[13.5px] font-semibold text-ink-900">{item.supplier}</b>
+                {item.location && <span className="ml-2 text-[12px] text-ink-600">{item.location}</span>}</span>
+              <button type="submit" data-testid="opened-supplier-chat" className="inline-flex items-center gap-1.5 rounded-lg bg-brand-700 px-3 py-1.5 text-[13px] font-semibold text-white hover:bg-brand-800">
+                <MessageCircle className="h-4 w-4" aria-hidden="true" />Chat</button>
+            </form>
+          </li>)}</ul>}
           {!!preQuoteSuppliers.length && <div className="mt-5 border-t border-ink-100 pt-4">
             <p className="text-[13px] text-ink-600">{copy.pendingDirect}</p>
             <ul className="mt-3 space-y-2">{preQuoteSuppliers.map((item) => <li key={item.id}>

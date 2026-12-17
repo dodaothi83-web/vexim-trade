@@ -4,7 +4,7 @@ import type { Rfq } from "@/lib/types";
  * Vexim là sàn B2B: RFQ gửi từ trang sản phẩm / trang nhà cung cấp đi thẳng tới đúng nhà cung cấp
  * đó ("direct"); câu hỏi RFQ cũ chỉ giữ lịch sử ("question", câu hỏi mới dùng chat).
  * Yêu cầu không chọn nhà cung cấp là RFQ chung ("sourcing"): Vexim chỉ duyệt đăng lên bảng,
- * nhà cung cấp tự nhận suất và báo giá thẳng cho người mua.
+ * nhà cung cấp mở RFQ rồi liên hệ, chat thẳng với người mua.
  */
 export type RfqChannel = "direct" | "question" | "sourcing";
 

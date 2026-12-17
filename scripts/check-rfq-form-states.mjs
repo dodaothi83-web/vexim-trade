@@ -99,8 +99,8 @@ assert.ok(menuOnly.includes('id="rfq-product_name"') && menuOnly.includes('Produ
 assert.match(menuOnly, /Your requirements <span class="text-red-500">\*<\/span>/, 'Yêu cầu bắt buộc ở RFQ chung');
 assert.ok(menuOnly.includes('Spec sheet or photos (optional)') && menuOnly.includes('Up to 3 files, 2 MB each.'), 'RFQ chung có ô đính kèm');
 assert.ok(menuOnly.includes('0/5 required'), 'RFQ chung: 5 ô bắt buộc (tên, yêu cầu, số lượng, nơi giao, email)');
-assert.ok(menuOnly.includes('appears anonymously on the buying requests board after Vexim checks it'), 'Ô đồng ý RFQ chung nói rõ lên bảng ẩn danh');
-assert.ok(menuOnly.includes('see my contact details only if I share them.'), 'Liên hệ chỉ chia sẻ khi người mua chọn');
+assert.ok(menuOnly.includes('appears on the buying requests board after Vexim checks it, with my contact details partly hidden'), 'Ô đồng ý RFQ chung nói rõ lên bảng, liên hệ che một phần');
+assert.ok(menuOnly.includes('Up to 8 suppliers can open it to see my company, name, email and phone'), 'Nói rõ nhà cung cấp mở RFQ thấy liên hệ');
 assert.ok(menuOnly.includes('After you send, add your company and name on the request page'), 'Nói trước việc bổ sung công ty sau khi gửi');
 for (const absent of ['You are asking about', 'Supplier holds:', 'Supplier MOQ:']) assert.ok(!menuOnly.includes(absent), `Menu không có "${absent}"`);
 

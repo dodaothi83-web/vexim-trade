@@ -5,7 +5,7 @@ import type { Buyer, Rfq } from "@/lib/types";
 
 /**
  * Nút "AI viết tiếp cận" với người mua đã gửi RFQ trên sàn: Vexim không viết thư thay hai bên.
- * RFQ trực tiếp do nhà cung cấp được chọn trả lời; RFQ chung do nhà cung cấp nhận suất báo giá
+ * RFQ trực tiếp do nhà cung cấp được chọn trả lời; RFQ chung do nhà cung cấp mở RFQ
  * thẳng trong tài khoản người mua. Chỉ trả ghi chú; chưa có RFQ nào thì trả null để dùng thư
  * tiếp cận cũ. Chỉ đọc dữ liệu; không lưu thư, không đổi trạng thái.
  */

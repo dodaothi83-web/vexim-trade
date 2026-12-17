@@ -322,7 +322,7 @@ export default async function RfqDetailPage({
             </h2>
             <p className="mt-1 text-[12.5px] text-ink-600">
               {open
-                ? "Nhà cung cấp nhận suất và báo giá thẳng cho người mua. Người mua tự chọn, tự chia sẻ liên hệ. CRM chỉ xem."
+                ? "Tối đa 8 nhà cung cấp mở RFQ, thấy liên hệ người mua và chat thẳng với người mua. CRM chỉ xem."
                 : "Người mua gửi thẳng cho nhà cung cấp này. Hai bên tự trao đổi trong cổng."}
             </p>
             <ul className="mt-2 divide-y divide-ink-100">

@@ -94,13 +94,10 @@ const supplierActions = load('app/supplier/portal/rfqs/[matchId]/actions.ts', {
   // Lead ratings have their own check (check-rfq-lead-rating.mjs).
   '@/lib/rfq/lead-rating': { canRateRfqLead: () => false, cleanLeadRating: () => ({ ok: false, error: 'rating' }) },
   '@/lib/db/migration-hints': { migrationHint: () => null },
+  '@/lib/rfq/open-chat': { openRfqBuyerChat: async () => null },
 });
-const buyerActions = load('app/(public)/buyer/account/requests/[id]/offers/actions.ts', {
-  'next/cache': { revalidatePath: (p) => revalidated.push(p) },
-  '@/lib/rfq/portal-access': { buyerOfferAccess: buyerAccess.buyerOfferAccess },
-  '@/lib/rfq/portal-conversation': conversation,
-});
-assert.equal(typeof buyerActions.buyerRfqMessageAction, 'undefined', 'Buyers no longer post into a per-RFQ thread');
+assert.equal(existsSync(new URL('../app/(public)/buyer/account/requests/[id]/offers/actions.ts', import.meta.url)), false,
+  'Buyer quote actions are gone with the quote flow');
 assert.equal(typeof supplierActions.supplierRfqMessageAction, 'undefined', 'Suppliers no longer post into a per-RFQ thread');
 const fd = (match, body) => { const form = new FormData(); form.set('match_id', match); form.set('body', body);
   form.set('buyer_email', 'attacker@example.com'); form.set('supplier_id', 's9'); return form; };
@@ -143,9 +140,6 @@ assert.equal(chats.length, 1);
 // Read marker: only a published quote, clamped to what was actually shown.
 const lastSeen = '2026-11-07T00:00:00.123456Z';
 Object.assign(matches.m1, { status: 'presented_to_buyer', sent_to_buyer_at: lastSeen });
-await buyerActions.buyerRfqReadAction('r1', 'm1', '2999-01-01T00:00:00Z');
-assert.equal(reads.at(-1).side, 'buyer');
-assert.equal(reads.at(-1).at, lastSeen, 'Forged future timestamp cannot mark an unseen future event; PostgreSQL precision kept');
 Object.assign(matches.m1, { status: 'sent_to_supplier', sent_to_buyer_at: null });
 assert.equal(core.buyerMatchHasNewQuote({ sent_to_buyer_at: '2026-11-07T00:00:00.123Z',
   buyer_last_read_at: '2026-11-07T00:00:00.123456Z' }), false, 'A read quote is not badged as new');
@@ -247,38 +241,6 @@ const mailDown = { runRfqPortalAlerts: async () => { alertAttempts++; throw Erro
 for (const gone of ['app/crm/rfqs/[id]/actions.ts', 'app/crm/rfqs/[id]/outreach-actions.ts']) {
   assert.equal(existsSync(new URL(`../${gone}`, import.meta.url)), false, `${gone}: đã bỏ`);
 }
-// The supplier's form distinguishes a saved draft from a successfully published
-// direct quote. An SMTP failure after publication still reports buyer visibility.
-let supplierEnabled = true;
-let reviewedAt = null;
-const supplierQuoteAction = load('app/supplier/portal/rfqs/quote-actions.ts', {
-  'next/cache': { revalidatePath: (p) => revalidated.push(p) }, 'next/navigation': staffNavigation,
-  '@/lib/supplier-portal/access': { supplierPortalAccess: async () => supplierEnabled ? {
-    supplier: { id: 's1', onboarding_status: 'approved' }, user: { email: 'owner@example.com' }, store: staffStore,
-  } : null },
-  '@/lib/supplier-portal/onboarding': { portalApproved: () => true },
-  '@/lib/supplier-portal/quote': { parseSupplierQuote: () => ({ ok: true, value: { intent: 'quote' } }),
-    recordSupplierPortalQuote: async () => ({ code: 'RFQ-1', rfqId: 'direct', matchId: 'd1',
-      updatedAt: reviewedAt, intent: 'quote', direct: true }) },
-  '@/lib/i18n/server': { getPortalMessages: async () => ({ m: { rfqs: { quote: { errors: {} } } } }) },
-  '@/lib/rfq/portal-alerts': mailDown,
-  // A quote must never trigger the decline notice.
-  '@/lib/rfq/buyer-contact': { isOpenPolicyRfq: () => false },
-  '@/lib/rfq/portal-core': { canSupplierChatAboutRfq: () => false },
-  '@/lib/chat/service': { postMessage: async () => { throw new Error('No quote files in this test'); } },
-  '@/lib/rfq/direct-followup': { notifyBuyerDirectMatch: async () => { throw new Error('Quote is not a decline'); } },
-});
-staffMatches.d1.status = 'quoted'; staffMatches.d1.quote_price = 7;
-reviewedAt = staffMatches.d1.updated_at;
-const supplierQuoteFd = new FormData(); supplierQuoteFd.set('match_id', 'd1');
-await assert.rejects(supplierQuoteAction.submitSupplierQuoteAction({ error: null }, supplierQuoteFd), /quote=delivered/);
-assert.equal(snapshots.length, 1);
-assert.equal(alertAttempts, 1, 'Mail failure leaves the buyer-visible direct version intact');
-staffMatches.d1.status = 'quoted'; staffMatches.d1.quote_price = 7.5;
-staffMatches.d1.updated_at = new Date(Date.parse(reviewedAt) + 2000).toISOString();
-// Another writer changed the match since the form's quote revision was saved.
-await assert.rejects(supplierQuoteAction.submitSupplierQuoteAction({ error: null }, supplierQuoteFd), /quote=publish_pending/);
-assert.equal(snapshots.length, 1, 'Unpublished direct revision is never mislabeled as visible');
-supplierEnabled = false;
-await assert.rejects(supplierQuoteAction.submitSupplierQuoteAction({ error: null }, supplierQuoteFd), /REDIRECT \/supplier\/portal/);
-console.log('✅ RFQ portal flow: IDOR/consent, buyer vs supplier actions, read scope, rate checks and mail retry/claim isolation and supplier reviewed-revision publishing.');
+assert.equal(existsSync(new URL('../app/supplier/portal/rfqs/quote-actions.ts', import.meta.url)), false,
+  'Supplier quote form actions are gone: suppliers open the RFQ and chat');
+console.log('✅ RFQ portal flow: IDOR/consent, supplier chat actions, rate checks, mail retry/claim isolation, quote flow removed.');

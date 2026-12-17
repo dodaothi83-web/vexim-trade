@@ -15,7 +15,7 @@ import { attachmentsByMessage, readyAttachmentsFor, type ChatAttachmentView } fr
 import { attachmentsPreview, chatFileExpiresAt } from "./attachments-core";
 import { SHOW_SUPPLIER_ACTIVITY_TO_BUYERS } from "@/lib/public/supplier-activity";
 import { withoutDirectContacts } from "@/lib/public/product-selection";
-import { contactSharedWith, isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
+import { contactSharedWith, isOpenPolicyRfq, openRevealConsented } from "@/lib/rfq/buyer-contact";
 import { boardBuyerLabel } from "@/lib/rfq/board";
 
 /**
@@ -36,7 +36,8 @@ export class ChatError extends Error {
 export async function rfqChatPrivacy(store: DataStore, c: Pick<ChatConversation, "rfq_id" | "supplier_id">): Promise<{ label: string } | null> {
   if (!c.rfq_id) return null;
   const rfq = await store.getRfq(c.rfq_id).catch(() => null);
-  if (rfq && (!isOpenPolicyRfq(rfq) || contactSharedWith(rfq.specs, c.supplier_id))) return null;
+  // Người mua đồng ý cho nhà cung cấp mở RFQ thấy liên hệ (form từ 17/12/2026): chat như cuộc thường.
+  if (rfq && (!isOpenPolicyRfq(rfq) || openRevealConsented(rfq) || contactSharedWith(rfq.specs, c.supplier_id))) return null;
   const post = rfq ? await store.getRfqBoardPostByRfq(rfq.id).catch(() => null) : null;
   const contact = ((rfq?.specs as Record<string, unknown> | undefined)?.buyer_contact ?? {}) as Record<string, unknown>;
   const label = post?.buyer_label?.trim() || (rfq ? boardBuyerLabel(typeof contact.business_type === "string" ? contact.business_type : null, rfq.destination_country) : "");

@@ -14,7 +14,7 @@ export type BoardFeedPost = RfqBoardPost & { slots: { left: number; total: numbe
  * Bài đang mở trên bảng, mới đăng trước. Thứ tự chỉ theo thời gian đăng (không theo gói hay xác thực).
  * RFQ gốc đã chốt/mất/spam thì bài tự ẩn dù nhân viên chưa bấm đóng.
  */
-export async function listOpenBoardPosts(store: DataStore, now = Date.now()): Promise<BoardFeedPost[]> {
+export async function listOpenBoardPosts(store: DataStore, now = Date.now(), options: { includeFull?: boolean } = {}): Promise<BoardFeedPost[]> {
   const posts = (await store.listRfqBoardPosts({ status: "published" })).slice(0, 300);
   const rfqs = new Map(await Promise.all(posts.map(async (post) =>
     [post.rfq_id, await store.getRfq(post.rfq_id).catch(() => null)] as const)));
@@ -26,7 +26,10 @@ export async function listOpenBoardPosts(store: DataStore, now = Date.now()): Pr
   const withSlots = await Promise.all(open.map(async (post) =>
     ({ ...post, slots: { left: slotsLeft(await store.listRfqMatches(post.rfq_id), at), total: RFQ_QUOTE_SLOTS },
       buyer_masked: maskedBuyerContact((rfqs.get(post.rfq_id)?.specs as Record<string, unknown> | undefined)?.buyer_contact as Record<string, unknown> | undefined) })));
-  return withSlots.sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""));
+  // Đủ 8 nhà cung cấp mở thì bài rời khỏi bảng (17/12/2026). Cổng NCC xin cả bài đủ lượt để
+  // nhà cung cấp đã mở vẫn thấy liên hệ và nút chat của mình.
+  return withSlots.filter((post) => options.includeFull || post.slots.left > 0)
+    .sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""));
 }
 
 /** Ngành hàng nhà cung cấp nhận email: ngành trong hồ sơ, trừ ngành đã tắt; cộng ngành tự bật thêm. */
@@ -38,7 +41,7 @@ export function followedCategories(profileSlugs: string[], follows: Array<{ cate
 
 /**
  * Bài mới cho một nhà cung cấp (thẻ Tổng quan và số đếm trên menu): bài đang mở, đăng trong `days` ngày,
- * thuộc ngành đang theo dõi, nhà cung cấp chưa nhận suất. Chỉ đọc bài gần đây nên nhẹ.
+ * thuộc ngành đang theo dõi, nhà cung cấp chưa mở RFQ. Chỉ đọc bài gần đây nên nhẹ.
  */
 export async function recentBoardPostsForSupplier(store: DataStore,
   supplier: { id: string; requested_category_slugs?: string[] | null }, now = Date.now(), days = 14): Promise<RfqBoardPost[]> {

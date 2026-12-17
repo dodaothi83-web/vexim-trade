@@ -51,7 +51,7 @@ const core = load('lib/rfq/portal-core.ts', {
 });
 const quoteStore = {
   listRfqMatches: async () => [
-    { id: 'q1', rfq_id: 'r1', supplier_id: 's1', status: 'quoted', sent_to_buyer_at: '2026-11-05T00:00:00Z', quote_price: 9.99, quote_currency: 'USD', quote_unit: 'kg', quote_incoterm: 'FOB', quote_lead_time_days: 20, quote_valid_until: null },
+    { id: 'q1', rfq_id: 'r1', supplier_id: 's1', status: 'sent_to_supplier', slot_claimed_at: '2026-11-04T00:00:00Z', sent_to_buyer_at: '2026-11-05T00:00:00Z', quote_price: 9.99, quote_currency: 'USD', quote_unit: 'kg', quote_incoterm: 'FOB', quote_lead_time_days: 20, quote_valid_until: null },
     { id: 'q2', rfq_id: 'r1', supplier_id: 's2', status: 'quoted', sent_to_buyer_at: null, quote_price: 9.99, quote_currency: 'USD', quote_unit: 'kg' },
   ],
   listSuppliers: async () => assert.fail('The request page must not load the whole supplier directory'),
@@ -68,7 +68,8 @@ const detail = load('app/(public)/buyer/account/requests/[id]/page.tsx', {
   '@/lib/db': { getStore: () => quoteStore }, '@/lib/i18n/server': { getLocale: async () => 'en' },
   '@/lib/rfq/portal-core': core, '@/lib/rfq/channel': channel,
   '@/lib/rfq/chat-link': load('lib/rfq/chat-link.ts', {}), '@/lib/chat/service': { supplierChatAvailable: async () => true },
-  './actions': { buyerContactAction: async () => {} },
+  './actions': { buyerContactAction: async () => {}, buyerOpenedChatAction: async () => {} },
+  '@/lib/rfq/slots': { holdsSlot: (m) => !!m.slot_claimed_at },
   '@/components/buyer-contact-prompt': { BuyerContactPrompt: () => React.createElement('form', { 'data-contact-prompt': true }) },
   '@/components/buyer-board-display': { BuyerBoardDisplay: () => React.createElement('section', { 'data-board-display': true }) },
   '@/lib/rfq/board': { rfqBoardEligible: () => true, maskedBuyerContact: () => ({ company: 'G*** GmbH', contact: null, email: 'j***@g***.de', phone: null }) },
@@ -104,12 +105,12 @@ let tree = await detail.default({ params: Promise.resolve({ id: 'r1' }) });
 let html = renderToStaticMarkup(React.createElement(tree.type, tree.props));
 assert.match(html, /Private product/);
 assert.match(html, /All open RFQs/);
-assert.match(html, /Quotes received \(1\)/, 'Buyer sees only published offers in their account');
+assert.match(html, /Suppliers who opened your request/, 'Buyer sees suppliers who opened the RFQ');
 assert.doesNotMatch(html, /data-vexim-desk|Talk to Vexim/, 'No Vexim desk between buyer and suppliers');
-assert.match(html, /Shown Supplier[\s\S]*6\.35 USD \/ kg/);
-assert.doesNotMatch(html, /Hidden Supplier|9\.99/, 'Unpublished quotes and pending revisions stay hidden');
-assert.match(html, /Public packing only/);
-assert.doesNotMatch(html, /secret-supplier@example\.com|\+84 900/, 'No supplier contact details before the buyer chooses');
+assert.match(html, /Shown Supplier[\s\S]*data-testid="opened-supplier-chat"/, 'Each opened supplier has a chat button');
+assert.doesNotMatch(html, /Hidden Supplier/, 'Suppliers who did not open the RFQ stay hidden');
+assert.doesNotMatch(html, /9\.99|6\.35|Public packing only|Quotes received/, 'No quote flow on the buyer side');
+assert.doesNotMatch(html, /secret-supplier@example\.com|\+84 900/, 'No supplier contact details on the request page');
 assert.doesNotMatch(html, /old-secret|DO NOT RENDER|without logging in|private and unique/);
 for (const missing of ['rfq', 'buyer', 'buyer-id']) {
   rfqExists = missing !== 'rfq'; buyerExists = missing !== 'buyer'; buyerId = missing === 'buyer-id' ? null : 'crm-buyer';

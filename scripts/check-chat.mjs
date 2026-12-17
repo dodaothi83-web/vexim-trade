@@ -177,18 +177,14 @@ const openChat = await chat.openBuyerRfqConversation({ store, buyerEmail: 'buyer
 assert.notEqual(openChat.id, conversations[0].id, 'Không dùng cuộc chung có tên công ty người mua');
 assert.equal(openChat.rfq_id, 'r-open');
 assert.equal((await chat.openBuyerRfqConversation({ store, buyerEmail: 'BUYER@acme.de', supplierId: 's1', rfqId: 'r-open', label: 'x' })).id, openChat.id, 'Bấm lại mở đúng cuộc RFQ');
-const anon = (await chat.conversationViews(store, [openChat], 'supplier'))[0];
-assert.equal(anon.counterpart, 'Nhà nhập khẩu tại Đức', 'NCC chỉ thấy nhãn ẩn danh của bài đăng');
-assert.doesNotMatch(JSON.stringify(anon), /Acme|acme\.de/);
-assert.equal(await chat.supplierSideBuyerLabel(store, openChat), 'Nhà nhập khẩu tại Đức', 'Email báo tin cũng ẩn danh');
-for (const [sender, body] of [['buyer', 'Mail me at buyer@acme.de'], ['supplier', 'Call +84 912 345 678'], ['supplier', 'See www.mekong.vn']]) {
-  await assert.rejects(chat.postMessage({ store, conversation: openChat, sender, senderEmail: 'x@y.z', body }), /contact/, `Chặn liên hệ (${sender})`);
-}
+// 17/12/2026: nhà cung cấp mở RFQ chung thấy liên hệ người mua, nên cuộc RFQ hiện tên và cho gửi liên hệ.
+const named = (await chat.conversationViews(store, [openChat], 'supplier'))[0];
+assert.equal(named.counterpart, 'Acme GmbH', 'RFQ chung: nhà cung cấp đã mở thấy tên công ty người mua');
+assert.equal(await chat.rfqChatPrivacy(store, openChat), null, 'Không còn che danh tính trong cuộc RFQ chung');
+await chat.postMessage({ store, conversation: openChat, sender: 'supplier', senderEmail: 'owner@mekong.vn', body: 'Call +84 912 345 678' });
 await chat.postMessage({ store, conversation: openChat, sender: 'supplier', senderEmail: 'owner@mekong.vn', body: 'Which grade do you need?' });
 const fromSupplier = await chat.startSupplierRfqConversation({ store, supplierId: 's1', supplierEmail: 'owner@mekong.vn', buyerEmail: 'buyer@acme.de', label: 'RFQ-9', body: 'W320 or W240?', rfqId: 'r-open' });
 assert.equal(fromSupplier.id, openChat.id, 'NCC hỏi từ trang RFQ vào đúng cuộc RFQ');
-rfqs['r-open'].specs.buyer_contact_shares = [{ supplier_id: 's1', at: '2026-12-20T00:00:00Z', by: 'buyer' }];
-assert.equal((await chat.conversationViews(store, [openChat], 'supplier'))[0].counterpart, 'Acme GmbH', 'Đã chia sẻ: hiện tên công ty');
 await chat.postMessage({ store, conversation: openChat, sender: 'buyer', senderEmail: 'buyer@acme.de', body: 'Mail me at buyer@acme.de' });
 assert.equal(await chat.rfqChatPrivacy(store, { rfq_id: 'missing', supplier_id: 's1' }).then((p) => p?.label), 'Người mua ẩn danh', 'Không đọc được RFQ: vẫn ẩn danh');
 assert.equal(await chat.rfqChatPrivacy(store, { rfq_id: null, supplier_id: 's1' }), null);

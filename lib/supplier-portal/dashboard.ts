@@ -238,6 +238,7 @@ function projectInvites(relevant: SupplierRfqInvitation[], products: SupplierPro
           companyChecked: typeof rfq.buyer_company_checked_at === "string" && Number.isFinite(Date.parse(rfq.buyer_company_checked_at)),
         };
       })(),
+      // Nhà cung cấp còn cần phản hồi (liên hệ hoặc chat với người mua); không còn form báo giá.
       canQuote: authorized && ["sent_to_supplier", "no_response", "quoted", "presented_to_buyer"].includes(m.status) && open &&
         (!openPolicy || slotActive),
       blocked,

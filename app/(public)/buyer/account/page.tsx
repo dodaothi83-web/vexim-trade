@@ -172,7 +172,7 @@ export default async function BuyerAccountPage({ searchParams }: { searchParams:
           </section>}
           {(tab === "overview" || tab === "vexim") && <section className={panel} aria-label={titles.vexim}>
             <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-bold">{titles.vexim}</h2>{tab === "overview" && sourcingRfqs.length > 5 && viewAll("/buyer/account?tab=vexim", sourcingRfqs.length)}</div>
-            {tab === "vexim" && <p className="mt-2 text-sm leading-6 text-ink-600">{vi ? "Vexim duyệt rồi đăng yêu cầu lên bảng. Nhà cung cấp báo giá thẳng cho bạn; bạn tự chọn và tự quyết chia sẻ liên hệ." : "Vexim reviews and posts your request on the board. Suppliers quote you directly; you choose and decide when to share your contact."}</p>}
+            {tab === "vexim" && <p className="mt-2 text-sm leading-6 text-ink-600">{vi ? "Vexim duyệt rồi đăng yêu cầu lên bảng. Tối đa 8 nhà cung cấp mở yêu cầu, liên hệ và chat thẳng với bạn." : "Vexim reviews and posts your request on the board. Up to 8 suppliers open it, then contact and chat with you directly."}</p>}
             {!sourcingRfqs.length ? <p className="mt-4 text-sm text-ink-500">{vi ? "Chưa có RFQ chung." : "No open RFQs yet."}</p>
               : <ul className="mt-2 divide-y divide-ink-100">{(tab === "overview" ? sourcingRfqs.slice(0, 5) : sourcingRfqs).map((r) => requestRow(r, {
                 status: requestStatus(r, vi, publishedRequests.has(r.id)),

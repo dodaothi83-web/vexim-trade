@@ -284,7 +284,7 @@ assert.equal(createdRfqs.at(-1).preferred_supplier_ids.join(','), 's-a', 'Publis
 const productPage = fs.readFileSync(new URL('../app/(public)/products/[slug]/[productId]/page.tsx', import.meta.url), 'utf8');
 assert.match(productPage, /product_id=\$\{encodeURIComponent\(card\.id\)\}/);
 
-// RFQ chung theo chính sách mở (giữ chỗ 48 giờ): báo giá thẳng người mua, liên hệ chỉ khi được chia sẻ.
+// RFQ chung theo chính sách mở: lượt mở RFQ cũ có hạn 48 giờ vẫn được xử lý, lượt mới không có hạn.
 {
   const real = Date.now();
   const iso = (h) => new Date(real + h * 3600_000).toISOString();
@@ -297,11 +297,14 @@ assert.match(productPage, /product_id=\$\{encodeURIComponent\(card\.id\)\}/);
   assert.equal(active.directToBuyer, true, 'Báo giá đến thẳng người mua');
   assert.equal(active.buyerContact, null, 'Chưa chia sẻ thì không lộ liên hệ');
   assert.equal(active.openSlot.quoteDue, true);
-  assert.equal(active.status, 'Đang giữ suất · chờ báo giá');
+  assert.equal(active.status, 'Đã mở RFQ');
+  const openedNoDue = view({ ...held, response_due_at: null });
+  assert.equal(openedNoDue.canQuote, true, 'Lượt mở RFQ mới không có hạn 48 giờ');
+  assert.equal(openedNoDue.status, 'Đã mở RFQ');
   const expired = view({ ...held, response_due_at: iso(-1) });
   assert.equal(expired.canQuote, false, 'Quá 48 giờ (cron chưa chạy) thì không báo giá được');
   assert.equal(expired.openSlot.released, 'expired');
-  assert.equal(expired.status, 'Hết hạn giữ suất');
+  assert.equal(expired.status, 'Hết lượt mở');
   assert.equal(view({ ...held, status: 'no_response', slot_released_at: iso(-1), slot_release_reason: 'expired' }).canQuote, false);
   const removed = view({ ...held, status: 'declined', slot_released_at: iso(-1), slot_release_reason: 'removed' });
   assert.notEqual(removed.status, 'Vexim đã gỡ suất', 'Vexim không gỡ suất nữa');
@@ -313,7 +316,7 @@ assert.match(productPage, /product_id=\$\{encodeURIComponent\(card\.id\)\}/);
   assert.equal(view(otherShared).buyerContact, null, 'Chia sẻ cho nhà cung cấp khác không tính');
   const staffNoNote = { ...held, rfq: { ...openRfq, buyer_contact_shares: [{ supplier_id: 's-a', at: iso(-1), by: 'staff' }] } };
   assert.equal(view(staffNoNote).buyerContact, null, 'Nhân viên chia sẻ thiếu ghi chú đồng ý thì không tính');
-  assert.equal(view(held, 'en').status, 'Slot held · quote due');
+  assert.equal(view(held, 'en').status, 'RFQ opened');
   // Công bố thẳng và bàn Vexim
   const openRfqFull = { id: 'r-open', status: 'matching', specs: openSpec, source_page: '/rfq', source_product_id: null, preferred_supplier_ids: [] };
   const fullMatch = { id: 'm1', rfq_id: 'r-open', supplier_id: 's-a', status: 'sent_to_supplier', sent_to_supplier_at: iso(-1), slot_claimed_at: iso(-1), response_due_at: iso(47) };
