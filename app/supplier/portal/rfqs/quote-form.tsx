@@ -10,7 +10,7 @@ import { QuoteFiles } from "./quote-files";
 const INITIAL: SupplierQuoteState = { error: null };
 
 /** One clear action: open the form, then send the quote. Validation and ownership stay on the server. */
-export function SupplierQuoteForm({ matchId, code, defaults, currencies, incoterms, editing, direct = false, openSlot = false, locale = "vi", copy }: {
+export function SupplierQuoteForm({ matchId, code, defaults, currencies, incoterms, editing, direct = false, openSlot = false, locale = "vi", buyerTarget = null, buyerDelivery = null, copy }: {
   matchId: string;
   code: string;
   defaults: { price: string; currency: string; unit: string; incoterm: string; leadTimeDays: string; validUntil: string; buyerNote?: string };
@@ -22,6 +22,9 @@ export function SupplierQuoteForm({ matchId, code, defaults, currencies, incoter
   /** RFQ chung theo chính sách mở: nhà cung cấp tự giữ chỗ, báo giá đến thẳng người mua. */
   openSlot?: boolean;
   locale?: string;
+  /** Giá mục tiêu và mốc giao người mua đã chia sẻ, đặt ngay cạnh ô giá để khỏi cuộn lên đối chiếu. */
+  buyerTarget?: string | null;
+  buyerDelivery?: string | null;
   copy: RfqsMessages["quote"];
 }) {
   const [state, action, pending] = useActionState(submitSupplierQuoteAction, INITIAL);
@@ -31,15 +34,20 @@ export function SupplierQuoteForm({ matchId, code, defaults, currencies, incoter
   const d = v ? { price: v.price, currency: v.currency, unit: v.unit, incoterm: v.incoterm, leadTimeDays: v.lead_time_days, validUntil: v.valid_until } : defaults;
   const field = "input mt-1.5";
   const label = "flex min-w-0 flex-col text-sm font-semibold text-ink-700";
+  // Vừa nhận suất (48 giờ) thì mở sẵn form; sửa báo giá cũ thì để gập.
   return (
-    <details className="group w-full" open={!!state.error}>
+    <details className="group w-full" open={!!state.error || (openSlot && !editing)}>
       <summary className={`btn min-h-11 list-none ${editing ? "btn-ghost" : "btn-primary"}`}>
         <Send className="h-4 w-4" aria-hidden="true" /> {editing ? copy.revise : copy.open}
         <ChevronDown className="h-4 w-4 transition group-open:rotate-180" aria-hidden="true" />
       </summary>
       <form key={JSON.stringify(state)} action={action} className="mt-3 rounded-xl border border-ink-200 bg-ink-50/70 p-4 sm:p-5">
         <input type="hidden" name="match_id" value={matchId} />
-        <p className="mb-4 text-sm leading-6 text-ink-700">{copy.intro}</p>
+        <p className="mb-3 text-sm leading-6 text-ink-700">{copy.intro}</p>
+        {(buyerTarget || buyerDelivery) && <p className="mb-4 flex flex-wrap gap-x-5 gap-y-1 rounded-lg bg-white px-3 py-2 text-[13px] text-ink-700 ring-1 ring-ink-200">
+          {buyerTarget && <span>{copy.buyerTarget.replace("{price}", "")}<strong className="text-ink-900">{buyerTarget}</strong></span>}
+          {buyerDelivery && <span>{copy.buyerDelivery.replace("{date}", "")}<strong className="text-ink-900">{buyerDelivery}</strong></span>}
+        </p>}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <label className={label}>{copy.price}
             <input name="price" required inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,4})?" placeholder={copy.pricePlaceholder} defaultValue={d.price} className={field} />
@@ -72,9 +80,10 @@ export function SupplierQuoteForm({ matchId, code, defaults, currencies, incoter
           <p className="mt-2 text-[12.5px] leading-5 text-ink-600">{copy.buyerNoteHint}</p>
         </div>
         {openSlot && <QuoteFiles matchId={matchId} locale={locale} copy={copy.files} onBusyChange={onBusyChange} />}
-        <label className={`${label} mt-4`}>{copy.note}
+        {/* RFQ chung: không ai đọc ghi chú riêng (Vexim không trình báo giá), nên chỉ giữ lời nhắn gửi người mua. */}
+        {!openSlot && <label className={`${label} mt-4`}>{copy.note}
           <textarea name="note" rows={2} maxLength={1000} defaultValue={v?.note ?? ""} placeholder={direct ? copy.noteDirectPlaceholder : copy.notePlaceholder} className={`${field} font-normal`} />
-        </label>
+        </label>}
         {state.error && <p role="alert" className="mt-3 text-sm font-semibold text-rose-700">{state.error}</p>}
         {filesBusy && <p role="status" className="mt-3 text-[13px] font-semibold text-ink-600">{copy.files.wait}</p>}
         <div className="mt-5 flex flex-col gap-3 border-t border-ink-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
