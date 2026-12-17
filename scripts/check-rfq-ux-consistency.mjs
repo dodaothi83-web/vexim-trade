@@ -23,6 +23,7 @@ const productText = load('lib/rfq/product-text.ts');
 const detail = load('components/buyer-enquiry-detail.tsx', {
   'next/link': link, 'lucide-react': icons, '@/components/ui': { Breadcrumbs: () => null },
   '@/lib/rfq/portal-copy': copy, '@/lib/rfq/channel': channel, '@/lib/rfq/product-text': productText,
+  '@/lib/buyer/account-lang': { accountLink: (href, locale) => locale === 'vi' ? `${href}${href.includes('?') ? '&' : '?'}lang=vi` : href },
   '@/components/rfq-supplier-chat-button': { RfqSupplierChatButton: ({ children, href, testId, supplierId, draft }) =>
     React.createElement('a', { href, 'data-testid': testId, 'data-supplier': supplierId, 'data-draft': draft }, children) },
 });
@@ -114,6 +115,7 @@ const quickChat = load('components/rfq-supplier-chat-button.tsx', {
   react: React, '@/components/chat/dock': { CHAT_DOCK_CLASS: 'dock', useChatDock: () => {} },
   '@/components/chat/chat-workspace': { ChatWorkspace: () => React.createElement('div', { 'data-workspace': true }) },
   '@/lib/chat/buyer-labels': { BUYER_CHAT_LABELS: { vi: {}, en: {} } },
+  '@/lib/buyer/account-lang': { accountLink: (href, locale) => locale === 'vi' ? `${href}${href.includes('?') ? '&' : '?'}lang=vi` : href },
 });
 const quick = renderToStaticMarkup(React.createElement(quickChat.RfqSupplierChatButton, { supplierId: 's-1', supplierName: 'Mekong', draft: 'Về yêu cầu RFQ-1: ',
   locale: 'vi', href: '/buyer/account/messages?supplier=s-1&rfq=RFQ-1', testId: 'x' }, 'Chat'));

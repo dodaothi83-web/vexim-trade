@@ -47,7 +47,7 @@ export default async function BuyerOfferPage({ params, searchParams }: {
   // RFQ chung: tệp nhà cung cấp gửi kèm báo giá (hoặc trong Tin nhắn) hiện ngay dưới báo giá.
   const files = open && quote && buyer?.email ? await supplierFilesForOpenRfq(store, { buyerEmail: buyer.email, supplierId: match.supplier_id, rfqId: rfq.id })
     .catch((err) => { console.error("[buyer] quote files unavailable", err); return []; }) : [];
-  const chatHref = !sourcing && supplier && await supplierChatAvailable(store, supplier.id) ? buyerRfqChatHref(supplier.id, rfq.code) : null;
+  const chatHref = !sourcing && supplier && await supplierChatAvailable(store, supplier.id) ? accountLink(buyerRfqChatHref(supplier.id, rfq.code), locale) : null;
   const markRead = buyerRfqReadAction.bind(null, rfq.id, match.id);
   const supplierName = supplier?.display_name ?? supplier?.trade_name ?? supplier?.name ?? (locale === "vi" ? "Nhà cung cấp" : "Supplier");
   const requestUrl = accountLink(`/buyer/account/requests/${encodeURIComponent(rfq.id)}`, locale);
@@ -140,7 +140,7 @@ export default async function BuyerOfferPage({ params, searchParams }: {
               <p className="mt-1 text-[13px] leading-5 text-ink-600">{copy.chat.buyerBody}</p>
             </div>
           </div>
-          {supplier && <RfqSupplierChatButton supplierId={supplier.id} supplierName={supplierName} href={accountLink(chatHref, locale)} locale={locale}
+          {supplier && <RfqSupplierChatButton supplierId={supplier.id} supplierName={supplierName} href={chatHref} locale={locale}
             draft={copy.chat.buyerDraft.replace("{code}", rfq.code)} className="btn btn-primary min-h-11 w-full shrink-0 justify-center sm:w-auto">
             <MessageCircle className="h-4 w-4" aria-hidden="true" />{copy.chat.buyerAction}</RfqSupplierChatButton>}
         </section>}
