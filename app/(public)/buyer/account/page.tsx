@@ -157,7 +157,7 @@ export default async function BuyerAccountPage({ searchParams }: { searchParams:
                 <a href={`mailto:${COMPANY.contactEmail}`} className="inline-flex min-h-10 items-center gap-2 px-2 text-sm font-semibold text-brand-700 hover:underline"><Headphones className="h-4 w-4" aria-hidden />{vi ? "Hỗ trợ" : "Support"}</a>
               </div>
             </div>
-            <div className="mt-5 grid grid-cols-3 divide-x divide-ink-200 border-t border-ink-100 pt-4">{[{ value: countedRfqs.length, label: vi ? "Yêu cầu đã gửi" : "Requests sent" }, { value: activeRequests, label: vi ? "Đang tìm nhà cung cấp" : "Finding suppliers" }, { value: account.saved.products.length, label: titles.saved }].map((stat, i) => <p key={i} className="px-2 text-center"><strong className="block text-2xl text-ink-900">{stat.value}</strong><span className="mt-1 block text-xs text-ink-500 sm:text-sm">{stat.label}</span></p>)}</div>
+            <div className="mt-5 grid grid-cols-3 divide-x divide-ink-200 border-t border-ink-100 pt-4">{[{ value: countedRfqs.length, label: vi ? "Yêu cầu đã gửi" : "Requests sent" }, { value: activeRequests, label: vi ? "Đang xử lý" : "In progress" }, { value: account.saved.products.length, label: titles.saved }].map((stat, i) => <p key={i} className="px-2 text-center"><strong className="block text-2xl text-ink-900">{stat.value}</strong><span className="mt-1 block text-xs text-ink-500 sm:text-sm">{stat.label}</span></p>)}</div>
           </section>
           {/* Ngay sau khi đăng ký: bước chọn ngành hàng nhận giới thiệu (một lần; Skip là thôi). */}
           {tab === "overview" && showOnboarding(account) && <IntroOnboardingCard categories={introOptions} locale={vi ? "vi" : "en"}

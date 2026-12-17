@@ -154,7 +154,7 @@ for (const locale of ['en', 'vi']) {
     if (tab === 'overview') {
       assert.match(html, locale === 'vi' ? />6<\/strong><span[^>]*>Yêu cầu đã gửi/ : />6<\/strong><span[^>]*>Requests sent/,
         'Historical questions are not RFQs');
-      assert.match(html, locale === 'vi' ? />6<\/strong><span[^>]*>Đang tìm nhà cung cấp/ : />6<\/strong><span[^>]*>Finding suppliers/);
+      assert.match(html, locale === 'vi' ? />6<\/strong><span[^>]*>Đang xử lý/ : />6<\/strong><span[^>]*>In progress/);
     }
     if (tab === 'requests' || tab === 'overview') {
       assert.match(html, /\/buyer\/account\/requests\/mine/);
