@@ -8,6 +8,7 @@ import { getStore } from "@/lib/db";
 import { listOpenBoardPosts, type BoardFeedPost } from "@/lib/rfq/board-feed";
 import { boardDaysLeft, redactBoardText } from "@/lib/rfq/board";
 import { countryShortEn } from "@/lib/public/country";
+import { FREQUENCY_VI } from "@/lib/rfq/buyer-labels";
 import { CountryFlag } from "@/components/public/country-flag";
 import { SlotStatus } from "@/components/public/slot-status";
 import { MaskedBuyerLine } from "@/components/public/masked-buyer";
@@ -53,8 +54,8 @@ export async function generateMetadata({ searchParams }: { searchParams?: Promis
   const { posts } = await loadBoard();
   const title = vi ? "Yêu cầu mua hàng từ nhà nhập khẩu | Vexim Trade" : "Buying requests from importers | Vexim Trade";
   const description = vi
-    ? "Yêu cầu mua nông sản và thực phẩm Việt Nam do Vexim duyệt. Người mua ẩn danh; nhà cung cấp đăng nhập để mở RFQ."
-    : "Live requests from importers for Vietnamese food and agricultural products, reviewed by Vexim. Buyers stay anonymous; suppliers sign in to open requests.";
+    ? "Yêu cầu mua nông sản và thực phẩm Việt Nam từ nhà nhập khẩu, Vexim duyệt trước khi đăng. Nhà cung cấp đăng nhập để mở RFQ và báo giá."
+    : "Requests from importers for Vietnamese food and agricultural products, reviewed by Vexim. Suppliers sign in to open an RFQ and quote.";
   const canonical = vi ? "/buying-requests?lang=vi" : "/buying-requests";
   return {
     title: { absolute: title },
@@ -70,17 +71,17 @@ const COPY = {
   en: {
     home: "Home", crumb: "Buying requests",
     h1: "Buying requests from importers",
-    sub: "Import demand for Vietnamese products, reviewed by Vexim before it goes live. Open an RFQ in your category to get the buyer's contact and quote right in the chat. Each RFQ is open to 8 suppliers at most.",
+    sub: "Importers looking for Vietnamese products. Open an RFQ to see the buyer's contact and send your quote in the chat. Each RFQ can be opened by 8 suppliers.",
     supplierCta: "Supplier sign in", registerCta: "Register as a supplier",
-    buyerTitle: "Importing from Vietnam?", buyerText: "Describe what you need once and compare quotes from Vietnamese suppliers in your account.", buyerCta: "Post a buying request",
+    buyerTitle: "Need to buy?", buyerText: "Post one request and get quotes from Vietnamese suppliers.", buyerCta: "Post a buying request",
     all: "All", filtersAria: "Filter by category",
-    empty: "No open buying requests right now.", emptyText: "New requests appear here after Vexim reviews them. Suppliers get them by email in their categories.",
-    noMatch: "No open request in this category.", showAll: "Show all requests",
-    unavailable: "Buying requests cannot be loaded right now. Please try again later.",
+    empty: "No open requests yet.", emptyText: "New requests show up here. Suppliers in the same category also get them by email.",
+    noMatch: "No open requests in this category.", showAll: "Show all requests",
+    unavailable: "Requests could not be loaded. Please try again in a few minutes.",
     buyerIn: (c: string) => `Buyer in ${c}`, buyer: "Buyer",
     quantity: "Quantity", terms: "Delivery terms", market: "Market", neededBy: "Needed by",
-    targetPrice: "Target price", certificates: "Certificates", frequency: "Frequency", clarified: "Vexim clarified:", buyerContact: "Buyer contact (partly hidden)",
-    contactHidden: "Buyer contact details are partly hidden until a supplier opens the request.",
+    targetPrice: "Target price", certificates: "Certificates", frequency: "Frequency", clarified: "Vexim note:", buyerContact: "Buyer contact, partly hidden",
+    contactHidden: "Open the RFQ to see the full contact and chat with the buyer.",
     quote: "Sign in to open RFQ",
     slots: (left: number, total: number) => ({
       open: `${left} of ${total} opens left`,
@@ -90,34 +91,32 @@ const COPY = {
     daysLeft: (n: number) => n <= 1 ? "Last day" : `${n} days left`,
     posted: (d: number) => d <= 0 ? "Posted today" : d === 1 ? "Posted yesterday" : `Posted ${d} days ago`,
     month: (m: number, y: string) => new Date(Date.UTC(Number(y), m - 1, 1)).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }),
-    order: "Listed by date posted. Supplier plans and verification do not change the order.",
-    original: "Original request (Vietnamese)",
+    order: "Newest first. Supplier plans and verification do not change the order.",
   },
   vi: {
     home: "Trang chủ", crumb: "Yêu cầu mua hàng",
     h1: "Yêu cầu mua hàng từ nhà nhập khẩu",
-    sub: "Nhu cầu nhập khẩu hàng Việt Nam, được Vexim kiểm duyệt trước khi đăng. Mở RFQ đúng ngành hàng để nhận liên hệ người mua và báo giá ngay trong chat. Mỗi RFQ chỉ dành cho tối đa 8 nhà cung cấp.",
+    sub: "Nhà nhập khẩu đang tìm hàng Việt Nam. Mở RFQ để xem liên hệ người mua và gửi báo giá ngay trong chat. Mỗi RFQ chỉ 8 nhà cung cấp được mở.",
     supplierCta: "Đăng nhập nhà cung cấp", registerCta: "Đăng ký nhà cung cấp",
-    buyerTitle: "Bạn là nhà nhập khẩu?", buyerText: "Mô tả hàng cần mua một lần, nhận và so sánh báo giá từ nhà cung cấp Việt Nam ngay trong tài khoản.", buyerCta: "Đăng yêu cầu mua hàng",
+    buyerTitle: "Bạn cần mua hàng?", buyerText: "Đăng một yêu cầu, nhận báo giá từ nhà cung cấp Việt Nam.", buyerCta: "Đăng yêu cầu mua hàng",
     all: "Tất cả", filtersAria: "Lọc theo ngành hàng",
-    empty: "Hiện chưa có yêu cầu mua hàng đang mở.", emptyText: "Yêu cầu mới hiện ở đây sau khi Vexim duyệt. Nhà cung cấp nhận email theo ngành hàng của mình.",
-    noMatch: "Không có yêu cầu đang mở trong ngành này.", showAll: "Xem tất cả yêu cầu",
-    unavailable: "Chưa tải được yêu cầu mua hàng. Vui lòng thử lại sau.",
+    empty: "Chưa có yêu cầu nào đang mở.", emptyText: "Yêu cầu mới sẽ hiện ở đây. Nhà cung cấp cùng ngành hàng cũng nhận qua email.",
+    noMatch: "Ngành này chưa có yêu cầu đang mở.", showAll: "Xem tất cả yêu cầu",
+    unavailable: "Chưa tải được danh sách. Hãy thử lại sau ít phút.",
     buyerIn: (c: string) => `Người mua tại ${c}`, buyer: "Người mua",
     quantity: "Số lượng", terms: "Điều kiện giao", market: "Thị trường", neededBy: "Cần hàng",
-    targetPrice: "Giá mục tiêu", certificates: "Chứng nhận", frequency: "Tần suất", clarified: "Vexim làm rõ:", buyerContact: "Liên hệ người mua (đã che một phần)",
-    contactHidden: "Liên hệ của người mua được che một phần cho tới khi nhà cung cấp mở yêu cầu.",
+    targetPrice: "Giá mục tiêu", certificates: "Chứng nhận", frequency: "Tần suất", clarified: "Ghi chú của Vexim:", buyerContact: "Liên hệ người mua, đã che một phần",
+    contactHidden: "Mở RFQ để xem đầy đủ liên hệ và chat với người mua.",
     quote: "Đăng nhập để mở RFQ",
     slots: (left: number, total: number) => ({
       open: `Còn ${left}/${total} lượt mở`,
       few: `Chỉ còn ${left} lượt mở`,
-      full: `Đã đủ ${total} nhà cung cấp mở`,
+      full: `Đã đủ ${total} nhà cung cấp`,
     }),
     daysLeft: (n: number) => n <= 1 ? "Ngày cuối" : `Còn ${n} ngày`,
     posted: (d: number) => d <= 0 ? "Đăng hôm nay" : d === 1 ? "Đăng hôm qua" : `Đăng ${d} ngày trước`,
     month: (m: number, y: string) => `Tháng ${m}/${y}`,
-    order: "Bài xếp theo ngày đăng. Gói dịch vụ và xác thực của nhà cung cấp không ảnh hưởng thứ tự.",
-    original: "Yêu cầu gốc",
+    order: "Mới nhất ở trên. Gói dịch vụ hay xác thực của nhà cung cấp không đổi thứ tự.",
   },
 } as const;
 
@@ -183,6 +182,24 @@ export default async function BuyingRequestsPage({ searchParams }: { searchParam
   );
 }
 
+/** Tần suất trên bài lưu bằng tiếng Việt; trang tiếng Anh đổi lại cho người đọc. */
+const FREQUENCY_EN: Record<string, string> = Object.fromEntries(Object.entries(FREQUENCY_VI).map(([en, vi]) => [vi, en]));
+function frequencyEn(value: string | null): string | null {
+  return value ? FREQUENCY_EN[value] ?? value : null;
+}
+
+/**
+ * Mô tả trên thẻ: bỏ dòng đầu khi trùng tiêu đề (tiêu đề đã hiện ngay trên), và trên trang tiếng Anh
+ * đổi nhãn "Quy cách:", "Đóng gói:" do bản nháp thêm vào.
+ */
+function boardDescription(text: string | null, title: string, lang: Lang): string | null {
+  if (!text) return null;
+  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  if (lines[0]?.trim() === title.trim()) lines.shift();
+  const out = lang === "en" ? lines.map((l) => l.replace(/^Quy cách:/, "Specification:").replace(/^Đóng gói:/, "Packaging:")) : lines;
+  return out.join("\n").trim() || null;
+}
+
 function PublicPostCard({ post, lang, categoryName }: { post: BoardFeedPost; lang: Lang; categoryName: string | null }) {
   const t = COPY[lang];
   const country = post.destination_country ? countryShortEn(post.destination_country) : null;
@@ -197,9 +214,9 @@ function PublicPostCard({ post, lang, categoryName }: { post: BoardFeedPost; lan
     [t.neededBy, month ? t.month(Number(month[2]), month[1]) : null],
     [t.targetPrice, clean(post.target_price_label)],
     [t.certificates, clean(post.certifications)],
-    [t.frequency, clean(post.frequency)],
+    [t.frequency, lang === "en" ? frequencyEn(clean(post.frequency)) : clean(post.frequency)],
   ];
-  const description = clean(post.description);
+  const description = boardDescription(clean(post.description), post.title, lang);
   const clarification = clean(post.clarification);
   // Tiêu đề chính dựng từ dữ liệu có cấu trúc để đọc được ở cả hai ngôn ngữ; tiêu đề Vexim viết (tiếng Việt) để bên dưới.
   const headline = [categoryName, post.quantity_label, country].filter(Boolean).join(" · ") || post.title;
@@ -212,8 +229,7 @@ function PublicPostCard({ post, lang, categoryName }: { post: BoardFeedPost; lan
       </div>
       <MaskedBuyerLine buyer={post.buyer_masked} label={t.buyerContact} />
       <h2 className="mt-2 text-[16px] font-semibold leading-6 text-ink-900">{headline}</h2>
-      {lang === "en" && <p className="mt-0.5 text-[13px] text-ink-600"><span className="sr-only">{t.original}: </span><span lang="vi">{post.title}</span></p>}
-      {lang === "vi" && headline !== post.title && <p className="mt-0.5 text-[13px] text-ink-600">{post.title}</p>}
+      {headline !== post.title && <p className="mt-0.5 text-[13px] text-ink-600">{post.title}</p>}
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
         {facts.filter(([, v]) => v).map(([label, value]) => <div key={label} className="min-w-0">
           <dt className="text-[11px] text-ink-500">{label}</dt><dd className="break-words text-[13px] font-semibold text-ink-900">{value}</dd>

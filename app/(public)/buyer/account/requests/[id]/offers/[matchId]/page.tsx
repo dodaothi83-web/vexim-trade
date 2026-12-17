@@ -82,10 +82,10 @@ export default async function BuyerOfferPage({ params, searchParams }: {
                 <span className="break-words text-ink-700">{o.label}</span><span className="font-bold text-brand-900">{priceText(quote, o.price)}</span></li>)}</ul>
             </div>}
             <dl className="mt-5 grid gap-3 border-t border-ink-100 pt-4 text-[13px] sm:grid-cols-3">
-              <div><dt className="text-ink-500">{copy.shipping}</dt><dd className="mt-1 break-words font-semibold text-ink-900">{quote.quote_incoterm || "—"}{terms.deliveryPlace ? ` · ${terms.deliveryPlace}` : ""}</dd></div>
-              <div><dt className="text-ink-500">{copy.delivery}</dt><dd className="mt-1 font-semibold text-ink-900">{quote.quote_lead_time_days ? `${quote.quote_lead_time_days} ${copy.days}` : "—"}</dd></div>
+              <div><dt className="text-ink-500">{copy.shipping}</dt><dd className="mt-1 break-words font-semibold text-ink-900">{quote.quote_incoterm || copy.notGiven}{terms.deliveryPlace ? ` · ${terms.deliveryPlace}` : ""}</dd></div>
+              <div><dt className="text-ink-500">{copy.delivery}</dt><dd className="mt-1 font-semibold text-ink-900">{quote.quote_lead_time_days ? `${quote.quote_lead_time_days} ${copy.days}` : copy.notGiven}</dd></div>
               {terms.moq && <div><dt className="text-ink-500">{copy.moq}</dt><dd data-testid="quote-moq" className="mt-1 break-words font-semibold text-ink-900">{terms.moq}</dd></div>}
-              <div><dt className="text-ink-500">{copy.validUntil}</dt><dd className="mt-1 font-semibold text-ink-900">{quote.quote_valid_until ? date(quote.quote_valid_until) : "—"}</dd></div>
+              <div><dt className="text-ink-500">{copy.validUntil}</dt><dd className="mt-1 font-semibold text-ink-900">{quote.quote_valid_until ? date(quote.quote_valid_until) : copy.notGiven}</dd></div>
               {terms.quantity && <div><dt className="text-ink-500">{copy.quantityOffered}</dt><dd className="mt-1 break-words font-semibold text-ink-900">{terms.quantity}</dd></div>}
               {terms.spec && <div className="sm:col-span-2"><dt className="text-ink-500">{copy.specMatch}</dt><dd className="mt-1 break-words font-semibold text-ink-900">{terms.spec}</dd>
                 {terms.specNote && <dd className="mt-1 whitespace-pre-wrap break-words text-ink-700">{terms.specNote}</dd>}</div>}
@@ -106,7 +106,7 @@ export default async function BuyerOfferPage({ params, searchParams }: {
               <summary className="cursor-pointer text-[13px] font-semibold text-brand-700">{copy.pastVersions} ({older.length})</summary>
               <ol className="mt-3 space-y-3 border-t border-ink-100 pt-3">{older.map((old) => <li key={old.id} className="rounded-lg bg-ink-50 p-3 text-[13px]">
                 <p className="font-semibold text-ink-900">{copy.version} {old.version} · {amount(old)}</p>
-                <p className="mt-1 text-ink-600">{date(old.published_at)} · {old.quote_incoterm || "—"} · {old.quote_lead_time_days ? `${old.quote_lead_time_days} ${copy.days}` : "—"}</p>
+                <p className="mt-1 text-ink-600">{date(old.published_at)} · {old.quote_incoterm || copy.notGiven} · {old.quote_lead_time_days ? `${old.quote_lead_time_days} ${copy.days}` : copy.notGiven}</p>
                 {old.buyer_note && <p className="mt-1 whitespace-pre-wrap break-words text-ink-700">{old.buyer_note}</p>}
               </li>)}</ol>
             </details>}

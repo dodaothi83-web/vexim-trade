@@ -233,10 +233,10 @@ export function BuyerEnquiryDetail({ rfq, buyer, quotes = [], preQuoteSuppliers 
         <dl className="mt-6 grid gap-3 border-t border-ink-100 pt-5 text-[13.5px] sm:grid-cols-2">
           <Row k={locale === "vi" ? "Sản phẩm" : "Product"} v={productParts.product} />
           {productParts.requirements && <Row k={locale === "vi" ? "Yêu cầu của bạn" : "Your requirements"} v={productParts.requirements} />}
-          {isQuestion ? <Row k={locale === "vi" ? "Câu hỏi" : "Question"} v={String(rfq.specs?.notes ?? "—")} /> : <>
-            <Row k={locale === "vi" ? "Số lượng" : "Quantity"} v={rfq.quantity && rfq.unit ? `${rfq.quantity} ${rfq.unit}` : "—"} />
-            <Row k={locale === "vi" ? "Nơi giao" : "Destination"} v={rfq.destination_country ?? "—"} />
-            <Row k="Incoterm" v={rfq.incoterm ?? "—"} />
+          {isQuestion ? <Row k={locale === "vi" ? "Câu hỏi" : "Question"} v={String(rfq.specs?.notes ?? (locale === "vi" ? "Chưa có" : "Not given"))} /> : <>
+            <Row k={locale === "vi" ? "Số lượng" : "Quantity"} v={rfq.quantity && rfq.unit ? `${rfq.quantity} ${rfq.unit}` : (locale === "vi" ? "Chưa có" : "Not given")} />
+            <Row k={locale === "vi" ? "Nơi giao" : "Destination"} v={rfq.destination_country ?? (locale === "vi" ? "Chưa có" : "Not given")} />
+            <Row k="Incoterm" v={rfq.incoterm ?? (locale === "vi" ? "Chưa có" : "Not given")} />
           </>}
           {buyer && <Row k={locale === "vi" ? "Công ty" : "Company"} v={buyer.company} />}
           {buyer?.email && <Row k={locale === "vi" ? "Liên hệ" : "Contact"} v={buyer.email} />}
