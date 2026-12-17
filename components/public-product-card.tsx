@@ -11,6 +11,7 @@ import { VeximLeadTimeIcon } from "@/components/brand/vexim-icons";
 import type { ProductComparisonSelection } from "@/lib/public/product-comparison";
 import type { VerificationLevel } from "@/lib/types";
 import { priceAmountText, priceCurrencySymbol } from "@/lib/products/price-display";
+import { fillText, langHref, productPageCopy, tradeValue, type ProductLang } from "@/lib/i18n/product-page";
 
 /** Ảnh CDN: srcset 400w/1024w cho thẻ; ảnh chưa chép lên CDN thì null. */
 const cardSrcSet = (path: string) => {
@@ -32,11 +33,11 @@ export interface PublicProductCardGradeRow {
 }
 
 /** Only explicit weight MOQ is displayed; never guess container or package weight. */
-function cardWeightMoq(raw: string | null | undefined): string {
+function cardWeightMoq(raw: string | null | undefined, onRequest = "On request"): string {
   const match = raw?.trim().match(/^((?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?)\s*(kg|mt|metric\s+tons?|tonnes?|tons?)$/i);
-  if (!match) return "On request";
+  if (!match) return onRequest;
   const amount = Number(match[1].replace(/,/g, ""));
-  if (!Number.isFinite(amount) || amount <= 0) return "On request";
+  if (!Number.isFinite(amount) || amount <= 0) return onRequest;
   return `${match[1]} ${match[2].toLowerCase() === "kg" ? "kg" : "MT"}`;
 }
 
@@ -72,7 +73,9 @@ function resolveCardOfferDisplay({
   moq,
   gradeRows,
   highlightedGrades,
+  lang = "en",
 }: {
+  lang?: ProductLang;
   test: boolean;
   price: string | null;
   incoterm?: string | null;
@@ -88,13 +91,14 @@ function resolveCardOfferDisplay({
   hasPrice: boolean;
   moqText: string;
 } {
+  const t = productPageCopy[lang].card;
   const defaultMoq = moq || "On request";
   if (test) {
     return {
-      pricePrimary: "Test data · not a price",
+      pricePrimary: t.test,
       incotermText: "",
       gradeCountLabel: "",
-      priceTitle: "Test data · not a price",
+      priceTitle: t.test,
       hasPrice: false,
       moqText: defaultMoq,
     };
@@ -127,10 +131,10 @@ function resolveCardOfferDisplay({
 
     if (pricedRows.length === 0) {
       return {
-        pricePrimary: "Price on request",
+        pricePrimary: t.priceOnRequest,
         incotermText: "",
         gradeCountLabel: "",
-        priceTitle: "Price on request",
+        priceTitle: t.priceOnRequest,
         hasPrice: false,
         moqText,
       };
@@ -157,8 +161,8 @@ function resolveCardOfferDisplay({
 
     const minVal = Math.min(...pricedRows.map((row) => row.priceMin!));
     const low = formatCardNumber(minVal);
-    const pricePrimary = `From ${priceCurrencySymbol(CARD_CURRENCY)}${low}${unitSuffix}`;
-    const gradeCountLabel = `${targetRows.length} grades`;
+    const pricePrimary = fillText(t.from, { price: `${priceCurrencySymbol(CARD_CURRENCY)}${low}${unitSuffix}` });
+    const gradeCountLabel = fillText(t.grades, { n: targetRows.length });
     const summaryParts = [pricePrimary, term, gradeCountLabel].filter(Boolean);
     return {
       pricePrimary,
@@ -172,10 +176,10 @@ function resolveCardOfferDisplay({
 
   if (!price || !price.trim()) {
     return {
-      pricePrimary: "Price on request",
+      pricePrimary: t.priceOnRequest,
       incotermText: "",
       gradeCountLabel: "",
-      priceTitle: "Price on request",
+      priceTitle: t.priceOnRequest,
       hasPrice: false,
       moqText: defaultMoq,
     };
@@ -185,7 +189,7 @@ function resolveCardOfferDisplay({
   const trailingTermMatch = compact.match(
     /^(.*?)\s+(?:·\s*)?((?:EXW|FCA|FAS|FOB|CFR|CNF|CIF|CPT|CIP|DAP|DPU|DDP)(?:\s*[,/]\s*(?:EXW|FCA|FAS|FOB|CFR|CNF|CIF|CPT|CIP|DAP|DPU|DDP))*)\s*$/i,
   );
-  const pricePrimary = trailingTermMatch ? trailingTermMatch[1].trim() : compact;
+  const pricePrimary = tradeValue(trailingTermMatch ? trailingTermMatch[1].trim() : compact, lang);
   const embeddedTerm = trailingTermMatch ? trailingTermMatch[2].trim().toUpperCase() : "";
   const incotermText = embeddedTerm || fallbackTerm;
   return {
@@ -213,7 +217,7 @@ export function cardTitleGrades(product: {
 
 /** Standardized responsive product offer card shared across Category, Home, Search, Supplier Profile, and PDP. */
 export function PublicProductCard({
-  href,
+  href: rawHref,
   imagePath,
   name,
   grades,
@@ -227,7 +231,7 @@ export function PublicProductCard({
   leadTimeDays,
   leadTimeText,
   supplierName,
-  supplierHref,
+  supplierHref: rawSupplierHref,
   verificationSteps,
   l2Scope,
   test = false,
@@ -235,7 +239,10 @@ export function PublicProductCard({
   comparison,
   sponsored = false,
   certificates = [],
+  lang = "en",
 }: {
+  /** Ngôn ngữ chữ trên thẻ; tiếng Việt thì link sản phẩm và nhà cung cấp mang thêm ?lang=vi. */
+  lang?: ProductLang;
   /** Chứng nhận đã duyệt áp cho sản phẩm; thẻ hiện tối đa 3, còn lại gộp thành "+N". */
   certificates?: readonly string[];
   href: string;
@@ -274,6 +281,9 @@ export function PublicProductCard({
 
   // Preserve the supplied public title, including any grade codes.
   const displayName = name;
+  const t = productPageCopy[lang].card;
+  const href = langHref(rawHref, lang);
+  const supplierHref = rawSupplierHref ? langHref(rawSupplierHref, lang) : rawSupplierHref;
 
   const {
     pricePrimary,
@@ -290,10 +300,11 @@ export function PublicProductCard({
     moq,
     gradeRows,
     highlightedGrades,
+    lang,
   });
-  const moqText = cardWeightMoq(rawMoqText);
-  const leadTimeDisplay = leadTimeText?.trim() || (leadTimeDays != null ? `${leadTimeDays} days` : "On request");
-  const fullPriceTitle = hasPrice && volumePricing ? `${priceTitle} · Volume pricing` : priceTitle;
+  const moqText = cardWeightMoq(rawMoqText, t.onRequest);
+  const leadTimeDisplay = tradeValue(leadTimeText?.trim() || (leadTimeDays != null ? `${leadTimeDays} days` : "On request"), lang);
+  const fullPriceTitle = hasPrice && volumePricing ? `${priceTitle} · ${t.volume}` : priceTitle;
 
   const comparisonItem: ProductComparisonSelection | null =
     comparison && linkable && !test
@@ -335,7 +346,7 @@ export function PublicProductCard({
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={`View details of ${displayName} (opens in a new tab)`}
+          aria-label={fillText(t.view, { name: displayName })}
           className="block h-full w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
         >
           {image}
@@ -345,17 +356,17 @@ export function PublicProductCard({
       )}
       {test && (
         <span className="absolute left-2 top-2 z-20 rounded bg-brand-100 px-2 py-1 text-[10px] font-bold text-brand-700">
-          TEST · Not an offer
+          {t.testBadge}
         </span>
       )}
-      {comparisonItem && <ProductCompareCheckbox product={comparisonItem} />}
+      {comparisonItem && <ProductCompareCheckbox product={comparisonItem} lang={lang} />}
       {/* Nhãn chứng nhận nằm đè góc dưới ảnh ở mọi cỡ màn hình, để mọi thẻ có cùng hai dòng tiêu đề
           và giá thẳng hàng. Điện thoại: hai chứng nhận thì hiện cả hai, từ ba trở lên hiện nhãn đầu + "+N".
           Từ sm: tối đa ba nhãn, còn lại gộp "+N". */}
       {certificates.length > 0 && (
-        <div className="pointer-events-none absolute inset-x-1.5 bottom-1.5 z-10 flex min-w-0 flex-nowrap items-center gap-1 overflow-hidden sm:inset-x-2 sm:bottom-2" aria-label={`Certificates: ${certificates.join(", ")}`}>
+        <div className="pointer-events-none absolute inset-x-1.5 bottom-1.5 z-10 flex min-w-0 flex-nowrap items-center gap-1 overflow-hidden sm:inset-x-2 sm:bottom-2" aria-label={fillText(t.certificates, { list: certificates.join(", ") })}>
           {certificates.slice(0, 3).map((label, index) => (
-            <span key={label} title={`${label} certified`} className={`pointer-events-auto min-w-0 truncate rounded bg-white/95 px-1 text-[9.5px] font-bold leading-[14px] text-emerald-800 shadow-sm ring-1 ring-emerald-300 sm:px-1.5 sm:text-[10.5px] sm:leading-4 ${
+            <span key={label} title={fillText(t.certified, { name: label })} className={`pointer-events-auto min-w-0 truncate rounded bg-white/95 px-1 text-[9.5px] font-bold leading-[14px] text-emerald-800 shadow-sm ring-1 ring-emerald-300 sm:px-1.5 sm:text-[10.5px] sm:leading-4 ${
               index >= mobileCertificateCount ? "max-sm:hidden" : ""}`}>
               {label}
             </span>
@@ -409,7 +420,7 @@ export function PublicProductCard({
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={`${displayName} (opens in a new tab)`}
+              aria-label={fillText(t.opens, { name: displayName })}
               className="block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 after:absolute after:inset-0 after:z-10 after:rounded-xl after:content-['']"
             >
               {title}
@@ -449,7 +460,7 @@ export function PublicProductCard({
               {gradeCountLabel && <span className="max-sm:hidden">{gradeCountLabel}</span>}
               {hasPrice && volumePricing && (
                 <span className={gradeCountLabel ? "sm:ml-1.5" : undefined}>
-                  {gradeCountLabel ? <><span className="max-sm:hidden">· </span>Volume pricing</> : "Volume pricing"}
+                  {gradeCountLabel ? <><span className="max-sm:hidden">· </span>{t.volume}</> : t.volume}
                 </span>
               )}
             </p>
@@ -459,15 +470,15 @@ export function PublicProductCard({
 
         {/* MOQ và thời gian giao trên một dòng: "MOQ 5 MT · (đồng hồ) 18 days". */}
         <dl className="mt-1 flex min-w-0 items-center gap-x-1.5 whitespace-nowrap text-ink-900 max-sm:mb-1.5 sm:mb-1 sm:mt-1.5">
-          <div title={`MOQ: ${moqText}`} className="flex min-w-0 items-baseline gap-1">
-            <dt className="shrink-0 text-[11px] font-semibold leading-4 text-ink-500 sm:leading-5">MOQ</dt>
+          <div title={`${t.moq}: ${moqText}`} className="flex min-w-0 items-baseline gap-1">
+            <dt className="shrink-0 text-[11px] font-semibold leading-4 text-ink-500 sm:leading-5">{t.moq}</dt>
             <dd className="truncate text-[11px] font-bold leading-4 tabular-nums sm:text-[13px] sm:leading-5">{moqText}</dd>
           </div>
           <span aria-hidden="true" className="shrink-0 text-ink-300">·</span>
-          <div title={`Lead time: ${leadTimeDisplay}`} className="flex shrink-0 items-center gap-1">
+          <div title={`${t.leadTime}: ${leadTimeDisplay}`} className="flex shrink-0 items-center gap-1">
             <dt className="shrink-0 text-ink-500">
               <VeximLeadTimeIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={3} />
-              <span className="sr-only">Lead time</span>
+              <span className="sr-only">{t.leadTime}</span>
             </dt>
             <dd className="text-[11px] font-bold leading-4 tabular-nums sm:text-[13px] sm:leading-5">{leadTimeDisplay}</dd>
           </div>
@@ -485,7 +496,7 @@ export function PublicProductCard({
                 target="_blank"
                 rel="noopener noreferrer"
                 title={supplierName}
-                aria-label={`${supplierName} (opens in a new tab)`}
+                aria-label={fillText(t.opens, { name: supplierName })}
                 className="min-w-0 flex-1 truncate text-[11px] font-bold leading-4 text-brand-700 hover:underline sm:text-xs sm:leading-5"
               >
                 {supplierName}
@@ -497,7 +508,7 @@ export function PublicProductCard({
             )}
             {/* Bấm/di chuột để xem các thuộc tính đã xác thực (kể cả nhà máy đối tác). */}
             <span className="flex shrink-0">
-              <VerifiedAttributeBadge levels={test ? [] : verificationSteps} l2Scope={l2Scope} certificates={certificates} />
+              <VerifiedAttributeBadge levels={test ? [] : verificationSteps} l2Scope={l2Scope} certificates={certificates} lang={lang} />
             </span>
           </div>
         </div>

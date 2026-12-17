@@ -40,7 +40,8 @@ assert.equal(lib.similarOffers(current, all, { limit: 2, window: 1 }).length, 2)
 assert.equal(lib.similarOffers(current, [current, card('x', 's0', ['W320'])], { window: 1 }).length, 0, 'Chỉ có hàng của chính nhà cung cấp thì không có gợi ý');
 
 const page = fs.readFileSync(new URL('../app/(public)/products/[slug]/[productId]/page.tsx', import.meta.url), 'utf8');
-assert.match(page, /Similar offers from other suppliers/);
+assert.match(page, /title=\{t\.similarOffers\}/);
+assert.match(fs.readFileSync(new URL("../lib/i18n/product-page.ts", import.meta.url), "utf8"), /Similar offers from other suppliers/);
 // Hai khối gợi ý là component riêng (tải sau phần chính, trong Suspense): vị trí trên trang là chỗ đặt component.
 assert.ok(page.indexOf('<SimilarOffersSection ') > page.indexOf('product-description-heading'), 'Similar offers nằm cuối trang, sau phần mô tả (A+)');
 assert.match(page, /\{similar\.length > 0 && <section id="similar-offers"/, 'Không có nhà cung cấp khác thì ẩn khối Similar offers');

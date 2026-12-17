@@ -1,4 +1,5 @@
 // node scripts/check-quantity-price-table.mjs
+import { productPageCopyModule } from './lib/product-page-copy.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -9,7 +10,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const exports = {};
 const code = ts.transpileModule(readFileSync(new URL('../components/public/quantity-price-table.tsx', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
-vm.runInNewContext(code, { exports, Date, Intl, Number, require: (key) => { if (key === 'react/jsx-runtime') return require(key); throw Error(key); } });
+vm.runInNewContext(code, { exports, Date, Intl, Number, require: (key) => { if (key === 'react/jsx-runtime') return require(key); if (key === '@/lib/i18n/product-page') return productPageCopyModule; throw Error(key); } });
 const offer = { grade: 'W320', incoterm: 'FOB', moq: '1 MT', price: 'USD 6.00–6.40/kg',
   tiers: [{ from: '1 MT', to: '4.999 MT', price: 'USD 6.40/kg' }, { from: '5 MT', to: null, price: 'USD 6.00/kg' }],
   updatedAt: '2026-10-29T00:00:00Z' };

@@ -27,3 +27,33 @@ export function publicProductUrlFor(pathname: string): string | null {
   const match = STAFF_PRODUCT_PATH.exec(pathname);
   return match ? `/products/${match[1]}/${match[2]}` : "/products";
 }
+
+/** Bản dựng sẵn tiếng Việt: /products/<slug>/<id>?lang=vi được viết lại (URL không đổi) sang đây. */
+export const PRODUCT_RENDER_VI_PREFIX = "/products/product-render/vi";
+const PRODUCT_RENDER_PATH = /^\/products\/product-render\/vi\/([^/]+)\/([^/]+)\/?$/;
+
+export function productRenderPath(slug: string, productId: string): string {
+  return `${PRODUCT_RENDER_VI_PREFIX}/${slug}/${productId}`;
+}
+
+/** Đích viết lại cho khách xem ?lang=vi; null nếu không phải trang chi tiết hoặc không phải tiếng Việt. */
+export function productRenderTarget(pathname: string, params: URLSearchParams): string | null {
+  if (params.get("lang") !== "vi" || pathname.startsWith("/products/product-render")) return null;
+  const match = PUBLIC_PRODUCT_PATH.exec(pathname);
+  if (!match || match[1] === "category-render") return null;
+  return productRenderPath(match[1], match[2]);
+}
+
+/** Pathname công khai của bản dựng sẵn tiếng Việt; null nếu không phải route đó. */
+export function publicProductRenderPathFor(pathname: string): string | null {
+  if (pathname !== "/products/product-render" && !pathname.startsWith("/products/product-render/")) return null;
+  const match = PRODUCT_RENDER_PATH.exec(pathname);
+  return match ? `/products/${match[1]}/${match[2]}` : "/products";
+}
+
+/** URL công khai (kèm ?lang=vi) để chuyển hướng khi ai đó gõ thẳng route nội bộ tiếng Việt. */
+export function publicProductRenderUrlFor(pathname: string): string | null {
+  const path = publicProductRenderPathFor(pathname);
+  if (!path) return null;
+  return path === "/products" ? path : `${path}?lang=vi`;
+}

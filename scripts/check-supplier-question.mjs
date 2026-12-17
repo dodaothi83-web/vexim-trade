@@ -137,7 +137,7 @@ assert.match(dialog, /dialog\.current\?\.show\(\)/);
 assert.doesNotMatch(dialog, /showModal\(\)/);
 assert.match(dialog, /className=\{CHAT_DOCK_CLASS\}/);
 assert.match(dialog, /useChatDock\("supplier-chat"/);
-assert.match(dialog, /expandHref="\/buyer\/account\/messages"/);
+assert.match(dialog, /expandHref=(?:"\/buyer\/account\/messages"|\{langHref\("\/buyer\/account\/messages", lang\)\})/);
 const dock = fs.readFileSync(new URL('../components/chat/dock.ts', import.meta.url), 'utf8');
 assert.match(dock, /md:right-20 md:top-24/, 'Máy tính: bám cạnh phải');
 assert.match(dock, /fixed inset-0/, 'Điện thoại: toàn màn hình');

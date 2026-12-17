@@ -112,7 +112,7 @@ const editor = read("app/supplier/portal/products/product-editor.tsx");
 assert.match(editor, /\(richContentAllowed \|\| !!readGalleryVideo\(product\?\.gallery_video\)\) && <Row label=\{aplusCopy\.productVideo\.label\}>/, "Basic không thấy ô video");
 assert.match(page, /const galleryVideo = planRules\?\.video \? readGalleryVideo\(p\.gallery_video\) : null/, "Trang người mua chỉ hiện video khi gói còn quyền");
 assert.match(page, /streamVideo=\{galleryVideo \?/);
-assert.match(read("components/product-media-gallery.tsx"), /aria-label=\{`Play product video of \$\{name\}`\}/);
+assert.match(read("components/product-media-gallery.tsx"), /aria-label=\{fillText\(t\.playVideo, \{ name \}\)\}/);
 assert.match(read("app/crm/products/[slug]/edit/aplus-actions.ts"), /export async function removeGalleryVideoAction/);
 const videoMigration = read("supabase/migrations/20261201_product_gallery_video.sql");
 assert.match(videoMigration, /add column if not exists gallery_video jsonb/);

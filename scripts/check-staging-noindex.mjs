@@ -16,7 +16,7 @@ const middlewareMocks = {
   'next/server': { NextResponse: { next: response, rewrite: response, redirect: response } },
   '@/lib/auth/session-token-edge': { verifySessionTokenEdge: async () => null },
   '@/lib/public/home-route': { homeRenderPath: (lang) => `/homepage/${lang}`, publicHomeUrlFor: () => null },
-  '@/lib/public/product-route': { publicProductUrlFor: () => null, staffProductViewPath: () => null },
+  '@/lib/public/product-route': { publicProductUrlFor: () => null, publicProductRenderUrlFor: () => null, productRenderTarget: () => null, staffProductViewPath: () => null },
   '@/lib/public/board-route': { publicBoardUrlFor: () => null, boardRenderTarget: () => null },
   '@/lib/public/rfq-route': { publicRfqPathFor: () => null, publicRfqUrlFor: () => null, rfqRenderTarget: () => null },
   '@/lib/public/supplier-route': { publicSupplierPathFor: () => null, publicSupplierUrlFor: () => null, supplierRenderTarget: () => null },

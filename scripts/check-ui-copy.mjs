@@ -12,6 +12,8 @@ const SCOPE = [
   'lib/i18n/about.ts',
   'lib/i18n/rfq-form.ts',
   'lib/i18n/supplier-profile.ts',
+  'lib/i18n/product-page.ts',
+  'app/(public)/how-we-verify/how-we-verify-content.tsx',
   'lib/i18n/portal/showcase.ts',
   'app/supplier/portal/storefront/showcase-editor.tsx',
   'app/crm/suppliers/[slug]/plan-controls.tsx',

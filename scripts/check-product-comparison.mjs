@@ -1,4 +1,5 @@
 // node --experimental-strip-types --no-warnings scripts/check-product-comparison.mjs
+import { productPageCopyModule } from './lib/product-page-copy.mjs';
 import { mediaMocks } from './lib/media-mocks.mjs';
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -48,6 +49,7 @@ function compile(path, mocks) {
   vm.runInNewContext(code, {
     exports,
     require: (key) => {
+      if (key === '@/lib/i18n/product-page') return productPageCopyModule;
       if (!((key in mocks || key in mediaMocks))) throw new Error(`Unexpected import: ${key}`);
       return key in mocks ? mocks[key] : mediaMocks[key];
     },

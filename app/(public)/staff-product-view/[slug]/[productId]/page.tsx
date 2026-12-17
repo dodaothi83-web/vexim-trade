@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
-import { enableStaffProductView } from "@/lib/public/product-staff-view";
+import { productLang } from "@/lib/i18n/product-page";
+import { enableStaffProductView, setProductViewLang } from "@/lib/public/product-staff-view";
 import PublicProductDetail, { generateMetadata as generateProductMetadata } from "../../../products/[slug]/[productId]/page";
 
 /**
@@ -8,17 +9,20 @@ import PublicProductDetail, { generateMetadata as generateProductMetadata } from
  * cấp). Không ai thấy URL này: middleware.ts viết lại /products/<slug>/<id> sang đây khi có phiên
  * (xem lib/public/product-route.ts). Dùng CHUNG mã với trang công khai, chỉ bật cờ để trang được
  * đọc phiên: xem trước danh mục chưa công khai và không đếm lượt xem của chính mình.
+ * Bản này render động nên đọc thẳng ?lang=vi.
  */
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ slug: string; productId: string }> };
+type Props = { params: Promise<{ slug: string; productId: string }>; searchParams: Promise<{ lang?: string }> };
 
-export async function generateMetadata(props: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   enableStaffProductView();
-  return generateProductMetadata(props);
+  setProductViewLang(productLang((await searchParams)?.lang));
+  return generateProductMetadata({ params });
 }
 
-export default async function StaffProductDetail(props: Props) {
+export default async function StaffProductDetail({ params, searchParams }: Props) {
   enableStaffProductView();
-  return <PublicProductDetail {...props} />;
+  setProductViewLang(productLang((await searchParams)?.lang));
+  return <PublicProductDetail params={params} />;
 }
