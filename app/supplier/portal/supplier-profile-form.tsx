@@ -130,7 +130,15 @@ export function SupplierProfileFields({ supplier, email, categories, categoryReq
     <div data-step-panel={3} className={step === 3 ? "space-y-7" : "hidden"}>
     <section><h2 className="text-xl font-black text-ink-900">{m.publicPage.title}</h2>
       <p className="mt-1 text-sm text-ink-600">{m.publicPage.intro.map((line, index) => <span key={line}>{index > 0 && <br />}{line}</span>)}</p>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+      {/* Mọi ô ở đây đều không bắt buộc (17/12/2026): gập lại để form đăng ký chỉ còn phần cần cho việc duyệt.
+          Ô trong <details> đóng vẫn được gửi; hồ sơ đã có dữ liệu thì mở sẵn để thấy giá trị cũ. */}
+      <details className="group mt-4 rounded-xl border border-ink-200 bg-white" open={hasPublicDetails(supplier)}>
+      <summary className="cursor-pointer list-none px-4 py-3 text-sm">
+        <span className="font-semibold text-brand-700 group-open:text-ink-900">{m.publicPage.optionalToggle}</span>
+        <span className="mt-0.5 block text-ink-600">{m.publicPage.optionalHint}</span>
+      </summary>
+      <div className="border-t border-ink-100 px-4 pt-4 pb-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Field label={m.publicPage.labels.displayName} name="display_name" maxLength={180} defaultValue={supplier?.display_name ?? ""} />
         <Field label={m.publicPage.labels.website} name="website" maxLength={250} placeholder={m.publicPage.labels.websitePlaceholder} defaultValue={supplier?.website ?? ""} />
         <Field label={m.publicPage.labels.country} name="country" maxLength={100} defaultValue={supplier?.country ?? "Vietnam"} />
@@ -148,6 +156,8 @@ export function SupplierProfileFields({ supplier, email, categories, categoryReq
       </div>
       <label className="mt-4 block text-sm"><span className="mb-1 block font-semibold">{m.publicPage.introLabel}</span><textarea name="intro_source" rows={4} maxLength={1500} className="input" defaultValue={supplier?.intro_source ?? supplier?.summary_i18n?.en ?? ""} placeholder={m.publicPage.introPlaceholder} /></label>
       <label className="mt-4 flex gap-2 text-sm"><input type="checkbox" name="private_label" value="yes" defaultChecked={supplier?.private_label ?? false} /> {m.publicPage.privateLabel}</label>
+      </div>
+      </details>
     </section>
     <section className="rounded-xl border border-brand-200 bg-brand-50/60 p-4" aria-labelledby="supplier-commitments-title">
       <h2 id="supplier-commitments-title" className="text-base font-bold text-ink-900">{m.commitments.title}</h2>
@@ -175,6 +185,14 @@ function CategoryProposals({ categories, supplier, requests, messages: m }: {
       other={supplier?.requested_category_other ?? ""} requests={requests} messages={m.picker}
       title={m.categories.title} intro={m.categories.intro} />
   </section>;
+}
+
+/** Hồ sơ đã khai phần hiển thị (nộp lại sau khi bị trả về) thì mở sẵn khung thông tin thêm. */
+function hasPublicDetails(supplier?: Supplier): boolean {
+  if (!supplier) return false;
+  return Boolean(supplier.display_name || supplier.website || supplier.contact_title || supplier.zalo || supplier.founded_year ||
+    supplier.employees || supplier.annual_output || supplier.lead_time_days || supplier.markets || supplier.export_markets?.length ||
+    supplier.ports?.length || supplier.incoterms?.length || supplier.payment_terms || supplier.intro_source || supplier.private_label);
 }
 
 /** First invalid (enabled, non-hidden) field inside one wizard step panel, if any. */

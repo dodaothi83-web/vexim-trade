@@ -15,6 +15,12 @@ const en = {
     note: "What to add: {note}",
   },
   pending: {
+    boardPreview: {
+      title: "Buying requests open on Vexim",
+      sub: "Preview them now. Claim a place and send quotes once your profile is approved.",
+      empty: "No open requests right now. New requests will show here.",
+      viewAll: "See all requests",
+    },
     title: "Profile awaiting review",
     body: "Your profile for {company} has been sent and is waiting for review. The result goes to {email}.",
     timing: "Usually within 1 working day",
@@ -128,6 +134,12 @@ const vi: OverviewMessages = {
     note: "Nội dung cần bổ sung: {note}",
   },
   pending: {
+    boardPreview: {
+      title: "Yêu cầu mua hàng đang mở trên sàn",
+      sub: "Bạn xem trước được ngay. Nhận chỗ và gửi báo giá sau khi hồ sơ được duyệt.",
+      empty: "Hiện chưa có yêu cầu đang mở. Yêu cầu mới sẽ hiện ở đây.",
+      viewAll: "Xem tất cả yêu cầu",
+    },
     title: "Hồ sơ đang chờ duyệt",
     body: "Hồ sơ {company} đã gửi và đang chờ duyệt. Kết quả sẽ gửi về {email}.",
     timing: "Thường có kết quả trong 1 ngày làm việc",
