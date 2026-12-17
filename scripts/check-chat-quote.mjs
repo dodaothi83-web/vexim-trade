@@ -1,6 +1,6 @@
 // node --experimental-strip-types --no-warnings scripts/check-chat-quote.mjs
 // Báo giá ngay trong ô chat (17/12/2026): nhà cung cấp đã mở RFQ chung bấm "Báo giá" trong chat, báo giá
-// được lưu, công bố, báo người mua một email và hiện thành một tin trong chat. Nút "Nhận tin nhắn từ người mua" ở đầu
+// được lưu, công bố, báo người mua một email và hiện thành một tin trong chat. Nút "Báo ngay qua email" ở đầu
 // khung chat bật thì mỗi tin người mua gửi báo ngay qua email và chuông trong cổng; báo giá đầu tự bật.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -126,7 +126,7 @@ assert.equal((await rfqQuote.submitChatQuote({ store: makeStore({ ...baseMatch, 
   'unavailable', 'Chưa mở RFQ');
 assert.equal(log.length + posted.length, 0, 'Lỗi thì không công bố, không gửi tin');
 
-/* ---------- 3b. Nút "Nhận tin nhắn từ người mua" ở đầu khung chat ---------- */
+/* ---------- 3b. Nút "Báo ngay qua email" ở đầu khung chat ---------- */
 const updates = [];
 const followStore = (match) => ({ ...makeStore(match), updateRfqMatch: async (id, patch) => { updates.push([id, patch]); return { ...match, ...patch }; } });
 assert.equal((await rfqQuote.chatFollowState(followStore(baseMatch), conversation, 's1')).on, false, 'Đã mở RFQ, chưa bật');
@@ -140,7 +140,7 @@ assert.equal(updates[1][1].supplier_follows_buyer_at, null);
 assert.equal((await rfqQuote.setChatFollow(followStore({ ...baseMatch, supplier_follows_buyer_at: T }), conversation, 's1', true, now)).on, true, 'Đã bật thì giữ nguyên');
 assert.equal(updates.length, 2, 'Không ghi lại khi không đổi');
 assert.equal(await rfqQuote.setChatFollow(followStore({ ...baseMatch, slot_claimed_at: null }), conversation, 's1', true, now), null);
-assert.match(read('lib/supplier-portal/quote.ts'), /match\.quote_price == null && !match\.supplier_follows_buyer_at \? \{ supplier_follows_buyer_at: now \}/, 'Báo giá đầu tự bật Nhận tin nhắn từ người mua');
+assert.match(read('lib/supplier-portal/quote.ts'), /match\.quote_price == null && !match\.supplier_follows_buyer_at \? \{ supplier_follows_buyer_at: now \}/, 'Báo giá đầu tự bật Báo ngay qua email');
 
 /* ---------- 4. Báo ngay cho nhà cung cấp đang theo dõi ---------- */
 const sent = [];
@@ -193,15 +193,15 @@ assert.match(quoteRoute, /submitChatQuote\(/);
 const workspace = read('components/chat/chat-workspace.tsx');
 assert.match(workspace, /data-testid="chat-quote"/, 'Nút Báo giá trong ô chat');
 assert.match(workspace, /<ChatQuotePanel/);
-assert.match(read('components/chat/chat-quote.tsx'), /data-testid="chat-follow"/, 'Nút Nhận tin nhắn từ người mua');
+assert.match(read('components/chat/chat-quote.tsx'), /data-testid="chat-follow"/, 'Nút Báo ngay qua email');
 assert.doesNotMatch(read('components/chat/chat-quote.tsx'), /chat-quote-follow|follow_buyer/, 'Form báo giá không còn nút gạt');
-assert.match(workspace, /<ChatFollowToggle/, 'Nút Nhận tin nhắn từ người mua ở đầu khung chat');
+assert.match(workspace, /<ChatFollowToggle/, 'Nút Báo ngay qua email ở đầu khung chat');
 const followRoute = read('app/api/chat/[id]/follow/route.ts');
 assert.match(followRoute, /sameOrigin/);
 assert.match(followRoute, /setChatFollow\(/);
 assert.match(route, /chatFollowState\(/);
-assert.match(read('app/supplier/portal/rfqs/page.tsx'), /data-testid="rfq-following"/, 'Nhãn Đang nhận tin trên trang RFQ');
-assert.match(read('lib/chat/quote-labels.ts'), /follow: "Nhận tin nhắn từ người mua"/);
+assert.match(read('app/supplier/portal/rfqs/page.tsx'), /data-testid="rfq-following"/, 'Nhãn Đang báo qua email trên trang RFQ');
+assert.match(read('lib/chat/quote-labels.ts'), /follow: "Báo ngay qua email"/);
 assert.match(read('app/(public)/buyer/account/requests/[id]/offers/[matchId]/page.tsx'), /data-testid="quote-chat"/, 'Người mua chat với nhà cung cấp từ báo giá');
 assert.match(read('supabase/migrations/20270112_rfq_follow_buyer.sql'), /add column if not exists supplier_follows_buyer_at timestamptz/);
 assert.match(read('lib/supplier-portal/dashboard.ts'), /chat:\$\{c\.id\}/, 'Chuông trong cổng có tin của người mua đang theo dõi');

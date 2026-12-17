@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 const json = (body: object, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
-/** Nhà cung cấp bật hoặc tắt "Nhận tin nhắn từ người mua" cho cuộc chat RFQ này (xem lib/chat/rfq-quote.ts). */
+/** Nhà cung cấp bật hoặc tắt "Báo ngay qua email" cho cuộc chat RFQ này (xem lib/chat/rfq-quote.ts). */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!sameOrigin(request)) return json({ error: "origin" }, 403);
   const viewer = await chatViewer("supplier");

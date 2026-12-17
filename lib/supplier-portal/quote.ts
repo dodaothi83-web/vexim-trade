@@ -144,7 +144,7 @@ export async function recordSupplierPortalQuote(input: {
           ? { ...quote.terms, quantity: { mode: "full", requested: `${rfq.quantity} ${rfq.unit}`.slice(0, QUANTITY_MAX) } }
           : quote.terms,
         supplier_replied_at: match.supplier_replied_at ?? now,
-        // "Nhận tin nhắn từ người mua" tự bật ở báo giá đầu; sau đó nhà cung cấp bật tắt ở đầu khung chat.
+        // "Báo ngay qua email" tự bật ở báo giá đầu; sau đó nhà cung cấp bật tắt ở đầu khung chat.
         ...(match.quote_price == null && !match.supplier_follows_buyer_at ? { supplier_follows_buyer_at: now } : {}),
       }
     : { status: "declined", supplier_replied_at: match.supplier_replied_at ?? now };

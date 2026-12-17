@@ -54,7 +54,7 @@ export async function chatQuoteTarget(store: DataStore, c: ChatConversation, sup
   };
 }
 
-/** Cuộc chat RFQ mà nhà cung cấp đã mở: nút "Nhận tin nhắn từ người mua" ở đầu khung chat. */
+/** Cuộc chat RFQ mà nhà cung cấp đã mở: nút "Báo ngay qua email" ở đầu khung chat. */
 async function followableMatch(store: DataStore, c: ChatConversation, supplierId: string): Promise<RfqMatch | null> {
   if (!c.rfq_id || c.supplier_id !== supplierId) return null;
   const [rfq, matches] = await Promise.all([store.getRfq(c.rfq_id).catch(() => null), store.listRfqMatches(c.rfq_id).catch(() => [] as RfqMatch[])]);
@@ -64,7 +64,7 @@ async function followableMatch(store: DataStore, c: ChatConversation, supplierId
 }
 
 /**
- * "Nhận tin nhắn từ người mua": bật thì mỗi tin người mua gửi trong cuộc chat này báo ngay cho nhà cung cấp qua email
+ * "Báo ngay qua email": bật thì mỗi tin người mua gửi trong cuộc chat này báo ngay cho nhà cung cấp qua email
  * và chuông trong cổng. Báo giá đầu tự bật; nhà cung cấp bật tắt lúc nào cũng được ở đầu khung chat.
  */
 export async function chatFollowState(store: DataStore, c: ChatConversation, supplierId: string): Promise<{ on: boolean } | null> {

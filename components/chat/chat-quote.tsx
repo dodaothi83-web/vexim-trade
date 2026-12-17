@@ -12,7 +12,7 @@ export interface ChatQuoteTargetView {
   defaults: { price: string; currency: string; unit: string; incoterm: string; leadTimeDays: string; validUntil: string; moq: string; note: string };
 }
 
-/** Trạng thái "Nhận tin nhắn từ người mua" của cuộc chat RFQ (từ GET /api/chat/[id]). */
+/** Trạng thái "Báo ngay qua email" của cuộc chat RFQ (từ GET /api/chat/[id]). */
 export interface ChatFollowView { on: boolean }
 
 const CURRENCIES = ["USD", "EUR", "VND"];
@@ -91,7 +91,7 @@ export function ChatQuotePanel({ conversationId, target, locale, onClose, onSent
 }
 
 /**
- * Nút "Nhận tin nhắn từ người mua" ở đầu khung chat RFQ: bật thì mỗi tin người mua gửi, nhà cung cấp nhận email và
+ * Nút "Báo ngay qua email" ở đầu khung chat RFQ: bật thì mỗi tin người mua gửi, nhà cung cấp nhận email và
  * thông báo trong cổng ngay. Báo giá đầu tự bật; bấm lại để tắt, lúc nào cũng được.
  */
 export function ChatFollowToggle({ conversationId, follow, locale, onChange }: {
