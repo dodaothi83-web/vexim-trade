@@ -9,6 +9,6 @@ import { usePublicSession } from "@/lib/buyer/public-session-context";
  * bộ PublicHeaderControls (ví dụ header của /blog).
  */
 export function BuyerSignInStatus({ lang = "en" }: { lang?: "en" | "vi" }) {
-  const { buyerEmail, buyerCompanyName } = usePublicSession();
-  return <PublicSignInLink lang={lang} buyerEmail={buyerEmail} buyerCompanyName={buyerCompanyName} />;
+  const { buyerEmail, buyerCompanyName, portalHref } = usePublicSession();
+  return <PublicSignInLink lang={lang} buyerEmail={buyerEmail} buyerCompanyName={buyerCompanyName} portalHref={portalHref} />;
 }

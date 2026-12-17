@@ -234,10 +234,11 @@ export function SupplierTopbar({
         </>}
       </div>
       <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-      <Link prefetch={false} href={lang === "vi" ? "/buying-requests?lang=vi" : "/buying-requests"}
+      {/* Về website công khai: trên đó header có nút "Trang quản trị" để quay lại cổng. */}
+      <Link prefetch={false} href={lang === "vi" ? "/?lang=vi" : "/"}
         title={messages.topbar.website} aria-label={messages.topbar.website}
-        className="hidden items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] font-semibold text-ink-600 transition hover:bg-ink-100 hover:text-brand-700 md:inline-flex">
-        <Globe className="h-4 w-4" aria-hidden="true" />{messages.topbar.website}
+        className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-ink-600 transition hover:bg-ink-100 hover:text-brand-700">
+        <Globe className="h-4 w-4" aria-hidden="true" /><span className="hidden md:inline">{messages.topbar.website}</span>
       </Link>
       <div className="hidden sm:block"><LocaleSwitch locale={lang} label={messages.topbar.language} /></div>
       <div className="relative">

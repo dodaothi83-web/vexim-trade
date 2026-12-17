@@ -1,13 +1,34 @@
 "use client";
 
+import { LayoutDashboard } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { signOutBuyerAction } from "@/app/(public)/buyer/sign-in/actions";
 import { VeximAccountIcon } from "@/components/brand/vexim-icons";
 import { usePublicSessionActions } from "@/lib/buyer/public-session-context";
 
+/** Nhãn nút về trang quản trị (nhà cung cấp, nhân viên đang đăng nhập). */
+export function portalLabel(lang: "en" | "vi"): string {
+  return lang === "vi" ? "Trang quản trị" : "My dashboard";
+}
+
+/**
+ * Nhà cung cấp/nhân viên đang đăng nhập xem website: nút về trang quản trị thay cho "Đăng nhập".
+ * Luôn hiện chữ để họ thấy ngay đường quay lại, không phải đoán một biểu tượng.
+ */
+export function PublicPortalLink({ lang = "en", href, compact = false }: { lang?: "en" | "vi"; href: string; compact?: boolean }) {
+  const label = portalLabel(lang);
+  return (
+    <Link href={href} prefetch={false} lang={lang} data-testid="public-portal-link" aria-label={label} title={label}
+      className={`inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-brand-200 bg-brand-50 font-semibold text-brand-800 transition hover:border-brand-300 hover:bg-brand-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${compact ? "w-10 px-0 text-[13px] min-[400px]:w-auto min-[400px]:px-3" : "px-3.5 text-[14px]"}`}>
+      <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+      <span className={compact ? "hidden min-[400px]:inline" : undefined}>{compact && lang === "vi" ? "Quản trị" : label}</span>
+    </Link>
+  );
+}
+
 /** Lối vào chọn loại tài khoản từ header công khai. */
-export function PublicSignInLink({ lang = "en", buyerEmail = null, buyerCompanyName = null }: { lang?: "en" | "vi"; buyerEmail?: string | null; buyerCompanyName?: string | null }) {
+export function PublicSignInLink({ lang = "en", buyerEmail = null, buyerCompanyName = null, portalHref = null }: { lang?: "en" | "vi"; buyerEmail?: string | null; buyerCompanyName?: string | null; portalHref?: string | null }) {
   const menuRef = useRef<HTMLDetailsElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const keyboardNavigation = useRef(false);
@@ -100,6 +121,7 @@ export function PublicSignInLink({ lang = "en", buyerEmail = null, buyerCompanyN
       </div>
     </details>
   );
+  if (portalHref) return <PublicPortalLink lang={lang} href={portalHref} />;
   return (
     <Link
       href="/sign-in"

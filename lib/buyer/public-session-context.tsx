@@ -7,9 +7,11 @@ export interface PublicSessionState {
   buyerCompanyName: string | null;
   oneTapClientId: string | null;
   showOneTap: boolean;
+  /** Đường vào trang quản trị khi đang có phiên nhà cung cấp/nhân viên; null với khách và người mua. */
+  portalHref: string | null;
 }
 
-const GUEST: PublicSessionState = { buyerEmail: null, buyerCompanyName: null, oneTapClientId: null, showOneTap: false };
+const GUEST: PublicSessionState = { buyerEmail: null, buyerCompanyName: null, oneTapClientId: null, showOneTap: false, portalHref: null };
 
 interface PublicSessionContextValue {
   state: PublicSessionState;
@@ -53,6 +55,7 @@ export function PublicSessionProvider({ children }: { children: ReactNode }) {
           buyerCompanyName: data.buyerCompanyName ?? null,
           oneTapClientId: data.oneTapClientId ?? null,
           showOneTap: Boolean(data.showOneTap),
+          portalHref: typeof data.portalHref === "string" && data.portalHref.startsWith("/") ? data.portalHref : null,
         });
       })
       .catch(() => { /* giữ trạng thái hiện có — không chặn trang vì một lỗi mạng nhỏ */ });
@@ -64,7 +67,7 @@ export function PublicSessionProvider({ children }: { children: ReactNode }) {
     setState((previous) => ({ ...previous, buyerEmail: email, showOneTap: false }));
   }, []);
 
-  const setSignedOut = useCallback(() => setState(GUEST), []);
+  const setSignedOut = useCallback(() => setState((previous) => ({ ...GUEST, portalHref: previous.portalHref })), []);
 
   return <Context.Provider value={{ state, refresh, setSignedIn, setSignedOut }}>{children}</Context.Provider>;
 }
