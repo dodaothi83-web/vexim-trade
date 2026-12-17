@@ -47,6 +47,8 @@ function primaryNavItems(pathname: string, isVi: boolean, buyer: boolean) {
     { href: "/how-we-verify", label: isVi ? "Quy trình xác thực" : "How we verify", active: pathname.startsWith("/how-we-verify") || pathname.startsWith("/verify") },
     { href: isVi ? "/buying-requests?lang=vi" : "/buying-requests", label: isVi ? "Yêu cầu mua hàng" : "Buying requests", active: pathname.startsWith("/buying-requests") },
     ...(buyer ? [] : [{ href: "/for-suppliers", label: isVi ? "Dành cho nhà cung cấp" : "For suppliers", active: pathname.startsWith("/for-suppliers") }]),
+    // Trang giới thiệu (17/12/2026): ai là Vexim, vì sao lập sàn, thông tin pháp nhân để khách tự kiểm.
+    { href: isVi ? "/about?lang=vi" : "/about", label: isVi ? "Về chúng tôi" : "About us", active: pathname.startsWith("/about") },
   ];
 }
 
