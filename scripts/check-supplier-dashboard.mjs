@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 import * as rfqShippingModule from "../lib/rfq/shipping.ts";
+import * as buyerLabelsModule from "../lib/rfq/buyer-labels.ts";
 import * as boardDisplayModule from "../lib/rfq/board-display.ts";
 import * as countriesModule from "../lib/countries.ts";
 
@@ -40,6 +41,7 @@ const dashboard = load('../lib/supplier-portal/dashboard.ts', {
   '@/lib/rfq/buyer-contact': contact, '@/lib/rfq/slots': slots,
   '@/lib/rfq/channel': channel,
   '@/lib/rfq/shipping': rfqShippingModule,
+  '@/lib/rfq/buyer-labels': buyerLabelsModule,
   '@/lib/rfq/portal-core': core,
   '@/lib/public/display-name': displayName,
   '@/lib/i18n/format': loadFormat(),

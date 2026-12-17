@@ -4,6 +4,8 @@ import type { Rfq, RfqBoardPost } from "@/lib/types";
 import { rfqChannel } from "@/lib/rfq/channel";
 import { isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
 import { buyerProductTitle } from "@/lib/buyer/request-summary";
+import { BUSINESS_VI, FREQUENCY_VI } from "@/lib/rfq/buyer-labels";
+export { BUSINESS_VI, FREQUENCY_VI };
 
 /**
  * Bảng "Yêu cầu mua hàng" (15/12/2026). Quy tắc chung, dùng ở CRM, cổng NCC và email:
@@ -61,16 +63,6 @@ export function boardQuantityLabel(quantity: number | null | undefined, unit: st
   return `${label} MT`;
 }
 
-const BUSINESS_VI: Record<string, string> = {
-  "Importer / Distributor": "Nhà nhập khẩu",
-  "Brand / Manufacturer": "Nhà sản xuất",
-  Wholesaler: "Nhà bán buôn",
-  Retailer: "Nhà bán lẻ",
-  "Trading company": "Công ty thương mại",
-};
-export const FREQUENCY_VI: Record<string, string> = {
-  "One-time": "Một lần", Monthly: "Hằng tháng", Quarterly: "Hằng quý", Spot: "Mua lẻ", Contract: "Hợp đồng dài hạn",
-};
 
 /**
  * "Nhà nhập khẩu tại Germany"; thiếu loại hình thì "Người mua tại Germany". Tên nước luôn bằng tiếng Anh

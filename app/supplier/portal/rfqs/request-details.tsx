@@ -1,16 +1,20 @@
+import { MailCheck } from "lucide-react";
+import { VeximDocumentCheckedIcon } from "@/components/brand/vexim-icons";
 import type { PortalInvite } from "@/lib/supplier-portal/dashboard";
 import type { RfqsMessages } from "@/lib/i18n/portal/rfqs";
 
-/** The buyer's request in the order a B2B supplier quotes from: order terms first, then
- * product requirements, then services, then the buyer's own words. Every field comes from
- * the allowlisted, sanitized projection, never from full RFQ specs. */
+/** The buyer's request in the order a B2B supplier quotes from: who the buyer is, order terms,
+ * product requirements, services, then the buyer's own words. Every field comes from the
+ * allowlisted, sanitized projection, never from full RFQ specs. Terms the buyer left empty
+ * stay visible as "Not specified" so the supplier knows to ask instead of guessing. */
 export function RequestDetails({ item, copy, className = "rounded-xl border border-brand-100 bg-brand-50/40 p-4 sm:p-5" }: {
   item: PortalInvite; copy: RfqsMessages["request"]; className?: string;
 }) {
-  const groups: Array<[string, Array<[string, string | null]>]> = [
-    [copy.terms, [[copy.quantity, item.quantity], [copy.targetPrice, item.request.targetPrice], [copy.frequency, item.request.frequency],
-      [copy.incoterm, item.request.incoterm], [copy.shippingMethod, item.request.shippingMethod],
-      [copy.destination, item.destination], [copy.delivery, item.request.delivery]]],
+  const groups: Array<[string, Array<[string, string | null, string?]>]> = [
+    [copy.terms, [[copy.quantity, item.quantity], [copy.targetPrice, item.request.targetPrice, copy.notShared],
+      [copy.frequency, item.request.frequency], [copy.incoterm, item.request.incoterm],
+      [copy.destination, item.destination], [copy.delivery, item.request.delivery],
+      [copy.shippingMethod, item.request.shippingMethod]]],
     [copy.specs, [[copy.grade, item.request.grade], [copy.packaging, item.request.packaging],
       [copy.certifications, item.request.certifications]]],
   ];
@@ -19,15 +23,27 @@ export function RequestDetails({ item, copy, className = "rounded-xl border bord
     item.request.wantsInspection && copy.inspection,
     item.request.wantsVideoCall && copy.video,
   ].filter(Boolean);
+  const facts = item.buyerFacts;
+  const hasFacts = !!facts && (!!facts.businessType || facts.emailVerified || facts.companyChecked);
   return <div className={className}>
     <h3 className="text-sm font-bold text-brand-900">{copy.title}</h3>
     {!item.linkedProduct && <p className="mt-2 text-[13px] leading-5 text-ink-600">{copy.noLinkedProduct}</p>}
-    {groups.map(([heading, facts]) => facts.some(([, value]) => !!value) && <section key={heading} className="mt-4 first-of-type:mt-3">
+    {hasFacts && <section className="mt-4">
+      <h4 className="text-[12px] font-bold uppercase tracking-wide text-ink-600">{copy.buyerTitle}</h4>
+      <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-900">
+        {facts.businessType && <li><span className="text-ink-600">{copy.buyerType}: </span><span className="font-semibold">{facts.businessType}</span>
+          <span className="text-[12px] text-ink-500"> ({copy.selfDeclared})</span></li>}
+        {facts.emailVerified && <li className="inline-flex items-center gap-1.5 font-semibold"><MailCheck className="h-4 w-4 text-brand-700" aria-hidden="true" />{copy.emailVerified}</li>}
+        {facts.companyChecked && <li className="inline-flex items-center gap-1.5 font-semibold"><VeximDocumentCheckedIcon className="h-4 w-4" aria-hidden="true" />{copy.companyChecked}</li>}
+      </ul>
+      {!item.buyerContact && <p className="mt-2 text-[12.5px] leading-5 text-ink-600">{copy.buyerAnonymous}</p>}
+    </section>}
+    {groups.map(([heading, facts]) => <section key={heading} className="mt-4 first-of-type:mt-3">
       <h4 className="text-[12px] font-bold uppercase tracking-wide text-ink-600">{heading}</h4>
       <dl className="mt-2 grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
-        {facts.filter(([, value]) => !!value).map(([label, value]) => <div key={label} className="min-w-0">
+        {facts.map(([label, value, empty]) => <div key={label} className="min-w-0">
           <dt className="text-[13px] text-ink-600">{label}</dt>
-          <dd className="mt-0.5 break-words text-sm font-semibold text-ink-900">{value}</dd>
+          <dd className={`mt-0.5 break-words text-sm ${value ? "font-semibold text-ink-900" : "text-ink-500"}`}>{value || empty || copy.notStated}</dd>
         </div>)}
       </dl>
     </section>)}

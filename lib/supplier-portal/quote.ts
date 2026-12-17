@@ -1,5 +1,5 @@
 import type { DataStore } from "@/lib/db/types";
-import type { EmailMessage, RfqMatch, RfqMatchStatus, Supplier } from "@/lib/types";
+import type { EmailMessage, QuoteTerms, RfqMatch, RfqMatchStatus, Supplier } from "@/lib/types";
 import { withoutDirectContacts } from "@/lib/public/product-selection";
 import { canDirectPublishRfqQuote, cleanQuoteBuyerNote, openSlotActive } from "@/lib/rfq/portal-core";
 import { isOpenPolicyRfq, rfqBuyerContact } from "@/lib/rfq/buyer-contact";
@@ -15,10 +15,28 @@ export const QUOTABLE_MATCH_STATUSES: RfqMatchStatus[] = ["sent_to_supplier", "n
 const CLOSED_RFQ = ["won", "lost", "spam"];
 
 export type QuoteErrorKey =
-  | "notFound" | "closed" | "expired" | "price" | "currency" | "unit" | "incoterm" | "leadTime" | "validUntil" | "note" | "buyerNote";
+  | "notFound" | "closed" | "expired" | "price" | "currency" | "unit" | "incoterm" | "leadTime" | "validUntil" | "note" | "buyerNote"
+  | "deliveryPlace" | "quantity" | "specMatch" | "specNote";
+
+/** Ô trên form ứng với từng lỗi, để giao diện hiện lỗi ngay dưới ô đó. */
+export const QUOTE_ERROR_FIELD: Partial<Record<QuoteErrorKey, string>> = {
+  price: "price", currency: "currency", unit: "unit", incoterm: "incoterm", leadTime: "lead_time_days",
+  validUntil: "valid_until", buyerNote: "buyer_note", deliveryPlace: "delivery_place", quantity: "quantity_value",
+  specMatch: "spec_match", specNote: "spec_note",
+};
+export const QUOTE_SPEC_LEVELS = ["full", "partial", "alternative"] as const;
+const DELIVERY_PLACE_MAX = 120;
+const QUANTITY_MAX = 60;
+const SPEC_NOTE_MAX = 500;
+/** Chữ tự do kèm báo giá: một dòng, không email, điện thoại hay đường dẫn. */
+function cleanTermText(value: FormDataEntryValue | null, max: number): { ok: true; text: string } | { ok: false } {
+  const text = String(value ?? "").replace(/\s+/g, " ").trim();
+  if (text.length > max || withoutDirectContacts(text) !== text) return { ok: false };
+  return { ok: true, text };
+}
 
 export type SupplierQuoteInput =
-  | { intent: "quote"; price: number; currency: string; unit: string; incoterm: string; leadTimeDays: number; validUntil: string | null; note: string; buyerNote: string }
+  | { intent: "quote"; price: number; currency: string; unit: string; incoterm: string; leadTimeDays: number; validUntil: string; note: string; buyerNote: string; terms: QuoteTerms }
   | { intent: "decline"; note: string };
 
 /** Đọc và kiểm tra form; trả mã lỗi để giao diện hiện đúng ngôn ngữ. */
@@ -41,15 +59,28 @@ export function parseSupplierQuote(fd: FormData, now = new Date()): { ok: true; 
   const leadRaw = String(fd.get("lead_time_days") ?? "").trim();
   const leadTimeDays = Number(leadRaw);
   if (!/^\d+$/.test(leadRaw) || leadTimeDays < 1 || leadTimeDays > 365) return { ok: false, error: "leadTime" };
+  const place = cleanTermText(fd.get("delivery_place"), DELIVERY_PLACE_MAX);
+  if (!place.ok || !place.text) return { ok: false, error: "deliveryPlace" };
+  const mode = String(fd.get("quantity_mode") ?? "");
+  if (mode !== "full" && mode !== "partial") return { ok: false, error: "quantity" };
+  const qty = cleanTermText(fd.get("quantity_value"), QUANTITY_MAX);
+  if (mode === "partial" && (!qty.ok || !qty.text)) return { ok: false, error: "quantity" };
+  // Người mua đã hỏi giá: hiệu lực bắt buộc để người mua biết giá giữ tới khi nào.
   const validRaw = String(fd.get("valid_until") ?? "").trim();
-  let validUntil: string | null = null;
-  if (validRaw) {
-    const day = /^\d{4}-\d{2}-\d{2}$/.test(validRaw) ? Date.parse(`${validRaw}T23:59:59Z`) : NaN;
-    const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-    if (!Number.isFinite(day) || day < today || day > today + 366 * 86400_000) return { ok: false, error: "validUntil" };
-    validUntil = validRaw;
-  }
-  return { ok: true, value: { intent: "quote", price, currency, unit, incoterm, leadTimeDays, validUntil, note, buyerNote: publicNote.note } };
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(validRaw) ? Date.parse(`${validRaw}T23:59:59Z`) : NaN;
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  if (!Number.isFinite(day) || day < today || day > today + 366 * 86400_000) return { ok: false, error: "validUntil" };
+  const level = String(fd.get("spec_match") ?? "");
+  if (!(QUOTE_SPEC_LEVELS as readonly string[]).includes(level)) return { ok: false, error: "specMatch" };
+  const specNote = cleanTermText(fd.get("spec_note"), SPEC_NOTE_MAX);
+  if (!specNote.ok || (level !== "full" && !specNote.text)) return { ok: false, error: "specNote" };
+  const terms: QuoteTerms = {
+    delivery_place: place.text,
+    quantity: mode === "full" ? { mode: "full" } : { mode: "partial", value: (qty as { text: string }).text },
+    spec_match: level === "full" ? { level: "full" } : { level: level as "partial" | "alternative", note: specNote.text },
+  };
+  return { ok: true, value: { intent: "quote", price, currency, unit, incoterm, leadTimeDays, validUntil: validRaw, note,
+    buyerNote: publicNote.note, terms } };
 }
 
 /** Ghi báo giá / từ chối vào lời mời. Ném lỗi mã `notFound`, `closed` hoặc `expired` (chỗ báo giá RFQ chung đã mất) khi không được phép. */
@@ -85,6 +116,10 @@ export async function recordSupplierPortalQuote(input: {
         quote_lead_time_days: quote.leadTimeDays,
         quote_valid_until: quote.validUntil,
         quote_buyer_note: quote.buyerNote || null,
+        // "Đủ số lượng" chép lại số lượng người mua cần lúc gửi, để bản lưu vẫn đúng nếu RFQ đổi sau.
+        quote_terms: quote.terms.quantity?.mode === "full" && rfq.quantity && rfq.unit
+          ? { ...quote.terms, quantity: { mode: "full", requested: `${rfq.quantity} ${rfq.unit}`.slice(0, QUANTITY_MAX) } }
+          : quote.terms,
         supplier_replied_at: match.supplier_replied_at ?? now,
       }
     : { status: "declined", supplier_replied_at: match.supplier_replied_at ?? now };
@@ -97,7 +132,10 @@ export async function recordSupplierPortalQuote(input: {
         `Giá: ${quote.price} ${quote.currency} / ${quote.unit}`,
         `Incoterm: ${quote.incoterm}`,
         `Lead time: ${quote.leadTimeDays} ngày`,
-        quote.validUntil ? `Hiệu lực đến: ${quote.validUntil}` : null,
+        `Hiệu lực đến: ${quote.validUntil}`,
+        quote.terms.delivery_place ? `Nơi giao: ${quote.terms.delivery_place}` : null,
+        quote.terms.quantity ? `Số lượng: ${quote.terms.quantity.mode === "full" ? "đủ theo yêu cầu" : quote.terms.quantity.value}` : null,
+        quote.terms.spec_match ? `Quy cách: ${{ full: "đáp ứng đủ", partial: "đáp ứng một phần", alternative: "quy cách thay thế" }[quote.terms.spec_match.level]}${quote.terms.spec_match.note ? ` (${quote.terms.spec_match.note})` : ""}` : null,
         quote.buyerNote ? `Điều kiện hiển thị cho người mua: ${quote.buyerNote}` : null,
       ].filter(Boolean).join("\n")
     : "Nhà cung cấp không tham gia chào giá lần này.";

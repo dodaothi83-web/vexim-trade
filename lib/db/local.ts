@@ -2925,7 +2925,7 @@ export const localStore: DataStore = {
           quote_currency: m.quote_currency, quote_unit: m.quote_unit,
           quote_incoterm: m.quote_incoterm, quote_lead_time_days: m.quote_lead_time_days,
           quote_valid_until: m.quote_valid_until, sent_to_buyer_at: m.sent_to_buyer_at,
-          quote_buyer_note: m.quote_buyer_note ?? null, buyer_last_read_at: m.buyer_last_read_at ?? null,
+          quote_buyer_note: m.quote_buyer_note ?? null, quote_terms: m.quote_terms ?? {}, buyer_last_read_at: m.buyer_last_read_at ?? null,
           supplier_last_read_at: m.supplier_last_read_at ?? null, last_thread_message_at: m.last_thread_message_at ?? null,
           last_thread_sender: m.last_thread_sender ?? null,
           last_buyer_message_at: m.last_buyer_message_at ?? null,
@@ -2948,6 +2948,7 @@ export const localStore: DataStore = {
           buyer_contact_policy_version: specs.buyer_contact_policy_version,
           buyer_contact_consent_at: specs.buyer_contact_consent_at,
           buyer_contact_consent_source: specs.buyer_contact_consent_source,
+          buyer_company_checked_at: (specs.buyer_company_checked as { at?: unknown } | undefined)?.at ?? null,
           buyer_contact_supplier_ids: specs.buyer_contact_supplier_ids,
           buyer_contact_shares: specs.buyer_contact_shares,
           },
@@ -3087,7 +3088,7 @@ export const localStore: DataStore = {
           version: Math.max(0, ...(db.rfq_quote_versions ?? []).filter((v) => v.match_id === m.id).map((v) => v.version)) + 1,
           quote_price: m.quote_price!, quote_currency: m.quote_currency ?? "USD", quote_unit: m.quote_unit ?? "unit",
           quote_incoterm: m.quote_incoterm, quote_lead_time_days: m.quote_lead_time_days,
-          quote_valid_until: m.quote_valid_until, buyer_note: m.quote_buyer_note ?? null, published_at: stamp,
+          quote_valid_until: m.quote_valid_until, buyer_note: m.quote_buyer_note ?? null, quote_terms: m.quote_terms ?? {}, published_at: stamp,
         };
         db.rfq_quote_versions = [...(db.rfq_quote_versions ?? []), row];
         Object.assign(m, { status: "presented_to_buyer", sent_to_buyer_at: stamp,

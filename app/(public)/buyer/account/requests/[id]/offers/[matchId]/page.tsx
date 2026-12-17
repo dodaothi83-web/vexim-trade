@@ -18,6 +18,7 @@ import { buyerRfqChatHref } from "@/lib/rfq/chat-link";
 import { supplierChatAvailable } from "@/lib/chat/service";
 import { supplierFilesForOpenRfq } from "@/lib/rfq/quote-files";
 import { formatChatFileSize } from "@/lib/chat/attachments-core";
+import { quoteTermsText } from "@/lib/rfq/quote-terms";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Supplier quote | Vexim Trade", robots: { index: false, follow: false } };
@@ -35,6 +36,7 @@ export default async function BuyerOfferPage({ params, searchParams }: {
   const productParts = rfqProductParts(rfq);
   const versions = await store.listRfqQuoteVersions([match.id]);
   const quote = lastPublishedQuote(versions, match);
+  const terms = quoteTermsText(quote?.quote_terms, copy);
   // Hỏi đáp với nhà cung cấp đi qua Tin nhắn (một kênh duy nhất).
   // RFQ chung theo chính sách mở: người mua tự thao tác trên báo giá, không qua bàn Vexim.
   const open = isOpenPolicyRfq(rfq);
@@ -80,9 +82,12 @@ export default async function BuyerOfferPage({ params, searchParams }: {
             <p className="text-[12px] font-semibold text-ink-500">{copy.version} {quote.version} · {date(quote.published_at)}</p>
             <p className="mt-1 break-words text-[27px] font-extrabold leading-tight tracking-tight text-brand-900 sm:text-[32px]">{amount(quote)}</p>
             <dl className="mt-5 grid gap-3 border-t border-ink-100 pt-4 text-[13px] sm:grid-cols-3">
-              <div><dt className="text-ink-500">{copy.shipping}</dt><dd className="mt-1 font-semibold text-ink-900">{quote.quote_incoterm || "—"}</dd></div>
+              <div><dt className="text-ink-500">{copy.shipping}</dt><dd className="mt-1 break-words font-semibold text-ink-900">{quote.quote_incoterm || "—"}{terms.deliveryPlace ? ` · ${terms.deliveryPlace}` : ""}</dd></div>
               <div><dt className="text-ink-500">{copy.delivery}</dt><dd className="mt-1 font-semibold text-ink-900">{quote.quote_lead_time_days ? `${quote.quote_lead_time_days} ${copy.days}` : "—"}</dd></div>
               <div><dt className="text-ink-500">{copy.validUntil}</dt><dd className="mt-1 font-semibold text-ink-900">{quote.quote_valid_until ? date(quote.quote_valid_until) : "—"}</dd></div>
+              {terms.quantity && <div><dt className="text-ink-500">{copy.quantityOffered}</dt><dd className="mt-1 break-words font-semibold text-ink-900">{terms.quantity}</dd></div>}
+              {terms.spec && <div className="sm:col-span-2"><dt className="text-ink-500">{copy.specMatch}</dt><dd className="mt-1 break-words font-semibold text-ink-900">{terms.spec}</dd>
+                {terms.specNote && <dd className="mt-1 whitespace-pre-wrap break-words text-ink-700">{terms.specNote}</dd>}</div>}
             </dl>
             {quote.buyer_note && <div className="mt-5 rounded-xl border border-brand-100 bg-brand-50/60 p-4"><h3 className="text-[13px] font-bold text-brand-900">{copy.terms}</h3><p className="mt-1 whitespace-pre-wrap break-words text-[13.5px] leading-6 text-ink-800">{quote.buyer_note}</p></div>}
             {files.length > 0 && <div data-testid="quote-files" className="mt-5 rounded-xl border border-ink-200 p-4">
