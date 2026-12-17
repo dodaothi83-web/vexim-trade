@@ -12,6 +12,7 @@ import {
   moveShowcaseBlock, normalizeShowcaseBlocks, SHOWCASE_BODY_MAX, SHOWCASE_TITLE_MAX, showcaseTextProblem,
 } from "@/lib/supplier-showcase";
 import { revalidatePublicCatalog } from "@/lib/public/revalidate-public";
+import { revalidateSupplierProfile } from "@/lib/public/revalidate-supplier";
 
 type Result = { ok: boolean; message?: string };
 
@@ -26,7 +27,7 @@ async function context() {
 function refresh(slug: string) {
   revalidatePath("/supplier/portal/storefront");
   revalidatePublicCatalog();
-  revalidatePath(`/suppliers/${slug}`);
+  revalidateSupplierProfile(slug);
 }
 
 /** Sửa tiêu đề, mô tả. Gói hết hạn vẫn sửa được nội dung đã có (không hiện công khai). */

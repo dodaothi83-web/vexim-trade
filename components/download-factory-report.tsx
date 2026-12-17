@@ -4,6 +4,7 @@ import { useState } from "react";
 import { FileDown, Loader2 } from "lucide-react";
 import type { FactoryReportData, FactoryReportPhoto } from "@/lib/public/factory-report";
 import { useBuyerEnquiryAuth } from "@/components/buyer-enquiry-auth";
+import { supplierProfileCopy, type SupplierLang } from "@/lib/i18n/supplier-profile";
 
 /**
  * Tải báo cáo xác minh nhà máy (PDF). Chưa đăng nhập thì đưa tới trang đăng nhập người mua
@@ -13,13 +14,16 @@ import { useBuyerEnquiryAuth } from "@/components/buyer-enquiry-auth";
  * trình duyệt qua useBuyerEnquiryAuth; bấm khi chưa đăng nhập thì mở hộp đăng nhập nhanh rồi tải
  * tiếp. API báo cáo vẫn tự bắt buộc đăng nhập.
  */
-export function DownloadFactoryReport({ code, signedIn, nextPath, label = "Download factory review (PDF)", className = "" }: {
+export function DownloadFactoryReport({ code, signedIn, nextPath, label, className = "", lang = "en" }: {
+  lang?: SupplierLang;
   code: string;
   signedIn?: boolean;
   nextPath: string;
   label?: string;
   className?: string;
 }) {
+  const t = supplierProfileCopy[lang].download;
+  const text = label ?? t.report;
   const { email, requireBuyer } = useBuyerEnquiryAuth();
   const isSignedIn = signedIn ?? Boolean(email);
   const [busy, setBusy] = useState(false);
@@ -36,7 +40,7 @@ export function DownloadFactoryReport({ code, signedIn, nextPath, label = "Downl
         event.preventDefault();
         requireBuyer(nextPath, () => void download());
       } : undefined}>
-      <FileDown className="size-4" aria-hidden="true" />{label}<span className="font-normal text-ink-500">· sign in</span>
+      <FileDown className="size-4" aria-hidden="true" />{text}<span className="font-normal text-ink-500">{t.signIn}</span>
     </a>;
   }
 
@@ -46,21 +50,21 @@ export function DownloadFactoryReport({ code, signedIn, nextPath, label = "Downl
     try {
       const response = await fetch(`/api/public/factory-report/${encodeURIComponent(code)}`, { cache: "no-store" });
       const data = await response.json() as { ok?: boolean; message?: string; report?: FactoryReportData; photos?: FactoryReportPhoto[] };
-      if (!response.ok || !data.report) throw new Error(data.message || "Could not load the report.");
+      if (!response.ok || !data.report) throw new Error(data.message || t.reportFailed);
       const [{ default: pdfMake }, { default: fonts }, { factoryReportPdfDefinition }] = await Promise.all([
         import("pdfmake/build/pdfmake"), import("pdfmake/build/vfs_fonts"), import("@/lib/public/factory-report"),
       ]);
       pdfMake.addVirtualFileSystem(fonts);
       await pdfMake.createPdf(factoryReportPdfDefinition(data.report, data.photos ?? [])).download(`vexim-factory-review-${data.report.code}.pdf`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create the PDF. Please try again.");
+      setError(err instanceof Error ? err.message : t.failed);
     } finally { setBusy(false); }
   }
 
   return <span className="inline-flex flex-col gap-1">
     <button type="button" onClick={() => void download()} disabled={busy} aria-busy={busy} className={classes}>
       {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <FileDown className="size-4" aria-hidden="true" />}
-      {busy ? "Preparing PDF…" : label}
+      {busy ? t.preparing : text}
     </button>
     {error && <span role="alert" className="text-xs text-red-700">{error}</span>}
   </span>;

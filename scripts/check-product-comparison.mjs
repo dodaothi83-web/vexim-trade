@@ -337,6 +337,7 @@ const { SupplierWebsiteLink } = compile("../components/public/supplier-website-l
   "react/jsx-runtime": jsx,
   "lucide-react": require("lucide-react"),
   "@/lib/public/supplier-website": { publicSupplierWebsite },
+  "@/lib/i18n/supplier-profile": compile("../lib/i18n/supplier-profile.ts", {}),
 });
 const tableModule = compile("../components/public/product-comparison-table.tsx", {
   "@/components/download-comparison-pdf": { DownloadComparisonPdf: ({ products }) => React.createElement("button", { "data-pdf-count": products.length }, "Download PDF") },

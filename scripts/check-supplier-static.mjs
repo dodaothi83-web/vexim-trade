@@ -34,7 +34,12 @@ function load(file, mocks) {
 }
 
 // ---- 1. Page source ----------------------------------------------------------------------
-const page = read("app/(public)/suppliers/[slug]/page.tsx");
+// Thân trang nằm ở supplier-profile-view.tsx, dùng chung cho bản tiếng Anh và bản tiếng Việt dựng sẵn.
+const page = read("app/(public)/suppliers/[slug]/page.tsx") + read("app/(public)/suppliers/[slug]/supplier-profile-view.tsx");
+const viPage = read("app/(public)/suppliers/supplier-render/vi/[slug]/page.tsx");
+assert.match(viPage, /export const revalidate = 3600;/, "The Vietnamese profile is prebuilt on the same timer");
+assert.match(viPage, /<SupplierProfileView slug=\{\(await params\)\.slug\} lang="vi" \/>/, "The Vietnamese profile renders the shared view");
+assert.doesNotMatch(viPage, /cookies\(\)|headers\(\)|getSession/, "The Vietnamese profile reads no session");
 assert.doesNotMatch(page, /export const dynamic\b/, "The supplier profile is not force-dynamic");
 assert.match(page, /export const revalidate = \d+;/, "The prebuilt profile refreshes on a timer");
 assert.match(page, /export async function generateStaticParams\(\)[^\n]*\{\n\s*return \[\];/, "Profiles are built on first visit");
@@ -43,10 +48,31 @@ assert.doesNotMatch(page, /getSession|getBuyerSession|from "next\/headers"|cooki
 assert.match(page, /const countView = !synthetic;/, "Test profiles are never counted");
 assert.match(page, /<SupplierTrafficBeacon pageKey=\{`profile:\$\{s\.id\}`\} profile=\{\{ supplierId: s\.id, slug: s\.slug \|\| s\.id \}\} \/>/,
   "The beacon sends the canonical slug (or id), not the URL segment");
-assert.match(page, /<DownloadFactoryReport code=\{code\} nextPath=/, "The report button decides sign-in state in the browser");
+assert.match(page, /<DownloadFactoryReport lang=\{lang\} code=\{code\} nextPath=/, "The report button decides sign-in state in the browser");
 assert.doesNotMatch(page, /signedIn=\{/, "No server-side sign-in flag on the cached page");
 assert.doesNotMatch(page, /safe\(s\.display_name \|\| s\.name\)/, "Title and JSON-LD use the same name casing as the H1");
 assert.equal((page.match(/safe\(supplierShortName\(s\)\)/g) ?? []).length, 2, "Metadata and page body share supplierShortName");
+
+// ---- 1b. Vietnamese prebuilt profile (?lang=vi) -------------------------------------------
+const supplierRoute = load("lib/public/supplier-route.ts", {});
+const q = (query) => new URLSearchParams(query);
+assert.equal(supplierRoute.supplierRenderTarget("/suppliers/acme-foods", q("lang=vi&utm_source=zalo")), "/suppliers/supplier-render/vi/acme-foods");
+assert.equal(supplierRoute.supplierRenderTarget("/suppliers/acme-foods/", q("lang=vi")), "/suppliers/supplier-render/vi/acme-foods");
+assert.equal(supplierRoute.supplierRenderTarget("/suppliers/acme-foods", q("")), null, "English keeps the existing prebuilt route");
+assert.equal(supplierRoute.supplierRenderTarget("/suppliers/acme-foods", q("lang=en")), null);
+assert.equal(supplierRoute.supplierRenderTarget("/suppliers/acme-foods/products/p1", q("lang=vi")), null, "Test product previews are untouched");
+assert.equal(supplierRoute.supplierRenderTarget("/suppliers/supplier-render", q("lang=vi")), null);
+assert.equal(supplierRoute.publicSupplierPathFor("/suppliers/supplier-render/vi/acme-foods"), "/suppliers/acme-foods", "Client components see the public path");
+assert.equal(supplierRoute.publicSupplierUrlFor("/suppliers/supplier-render/vi/acme-foods"), "/suppliers/acme-foods?lang=vi", "Typed internal path redirects with lang");
+assert.equal(supplierRoute.publicSupplierUrlFor("/suppliers/acme-foods"), null);
+const middlewareSource = read("middleware.ts");
+assert.match(middlewareSource, /const publicSupplier = publicSupplierUrlFor\(pathname\);\n\s*if \(publicSupplier\) return NextResponse\.redirect\(new URL\(publicSupplier, req\.url\), 308\);/);
+assert.match(middlewareSource, /supplierRenderTarget\(pathname, req\.nextUrl\.searchParams\)/);
+assert.match(read("lib/public/revalidate-supplier.ts"), /revalidatePath\(supplierRenderPath\(slugOrId\)\)/, "Refreshing a profile clears the Vietnamese copy too");
+// Chữ giao diện đi qua từ điển; trang tiếng Việt không còn nút "Request a quote" viết cứng.
+const storefrontSource = read("components/public/supplier-storefront.tsx");
+assert.doesNotMatch(storefrontSource, />Request a quote <|>Trade overview<|>Company details<|>Verification details<|>Not yet verified</);
+assert.match(read("lib/i18n/supplier-profile.ts"), /requestQuote: "Hỏi giá"/);
 
 // ---- 2. Traffic: profile reference re-checked on the server ------------------------------
 const SUPPLIER = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -116,22 +142,26 @@ assert.match(reportApi, /if \(!buyer && !staffAllowed\)/, "The report API still 
 
 // ---- 4. Copy -----------------------------------------------------------------------------
 const premium = read("components/public/premium-storefront.tsx");
-assert.match(premium, /`\$\{markets\.length\} markets`/, "Export regions are counted as markets, not countries");
+const profileCopy = read("lib/i18n/supplier-profile.ts");
+assert.match(premium, /fill\(t\.premium\.markets, \{ n: markets\.length \}\)/, "Export regions are counted as markets, not countries");
+assert.match(profileCopy, /markets: "\{n\} markets"/);
+assert.match(profileCopy, /markets: "\{n\} thị trường"/);
 assert.doesNotMatch(premium, /\$\{markets\.length\} countries/);
-assert.match(premium, /return s\.annual_output\?\.trim\(\) \? supplierAnnualFigureLabel\(supplierAnnualOutputDisplay\(s\)\) : "Monthly capacity";/, "Capacity stat: annual revenue/output by value, else per month");
+assert.match(premium, /return kind \? \(kind === "output" \? t\.annualOutput : t\.annualRevenue\) : t\.monthlyCapacity;/, "Capacity stat: annual revenue/output by value, else per month");
+assert.match(read("lib/public/supplier-display.ts"), /supplierAnnualFigureLabel\(annual\) === "Annual output"/, "Annual figure kind still follows the value");
 assert.match(premium, /fetchPriority="high"/, "The hero image loads first");
 const storefront = read("components/public/supplier-storefront.tsx");
 assert.doesNotMatch(storefront, /supplierHref=/, "Product cards on the profile do not link back to the same profile in a new tab");
 
 // 5. Địa chỉ cũ theo id (/suppliers/<id>, dùng khi hồ sơ chưa có slug và đã được Google lưu)
 //    chuyển hướng vĩnh viễn sang /suppliers/<slug> thay vì 404; chỉ với hồ sơ đang công khai.
-assert.match(page, /async function redirectLegacySupplierUrl\(param: string\)/);
+assert.match(page, /async function redirectLegacySupplierUrl\(param: string, lang: SupplierLang\)/);
 assert.match(page, /\(await publicSuppliersForRequest\(\)\)\.find\(\(s\) => s\.id === param && s\.slug && s\.slug !== param\)/,
   "Only a public profile that now has a slug is redirected");
-assert.match(page, /permanentRedirect\(`\/suppliers\/\$\{encodeURIComponent\(supplier\.slug\)\}`\)/, "The old id URL redirects permanently");
-const pageBody = page.slice(page.indexOf("export default async function SupplierProfile"));
-assert.match(pageBody, /if \(!s\) \{\n    await redirectLegacySupplierUrl\(slug\);\n    notFound\(\);/, "Redirect before 404 on the page");
-const metaBody = page.slice(page.indexOf("export async function generateMetadata"), page.indexOf("export default async function SupplierProfile"));
-assert.match(metaBody, /await redirectLegacySupplierUrl\(slug\);/, "Redirect in metadata so crawlers get a real 308");
+assert.match(page, /permanentRedirect\(supplierHref\(`\/suppliers\/\$\{encodeURIComponent\(supplier\.slug\)\}`, lang\)\)/, "The old id URL redirects permanently (keeping ?lang=vi)");
+const pageBody = page.slice(page.indexOf("export async function SupplierProfileView"));
+assert.match(pageBody, /if \(!s\) \{\n    await redirectLegacySupplierUrl\(slug, lang\);\n    notFound\(\);/, "Redirect before 404 on the page");
+const metaBody = page.slice(page.indexOf("export async function supplierProfileMetadata"), page.indexOf("export async function SupplierProfileView"));
+assert.match(metaBody, /await redirectLegacySupplierUrl\(slug, lang\);/, "Redirect in metadata so crawlers get a real 308");
 
 console.log("✅ Supplier profile static: ISR without cookies, server-verified view counting, browser-side report sign-in, copy fixes, old id URLs redirect to the slug.");

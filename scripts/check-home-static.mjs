@@ -103,7 +103,7 @@ const categoryRoute = load("lib/public/category-route.ts");
 const boardRoute = load("lib/public/board-route.ts");
 const rfqRoute = load("lib/public/rfq-route.ts");
 const langPageRoute = load("lib/public/lang-page-route.ts");
-const homeRoute = load("lib/public/home-route.ts", { mocks: { "@/lib/public/product-route": productRoute, "@/lib/public/category-route": categoryRoute, "@/lib/public/board-route": boardRoute, "@/lib/public/rfq-route": rfqRoute, "@/lib/public/lang-page-route": langPageRoute } });
+const homeRoute = load("lib/public/home-route.ts", { mocks: { "@/lib/public/product-route": productRoute, "@/lib/public/category-route": categoryRoute, "@/lib/public/board-route": boardRoute, "@/lib/public/rfq-route": rfqRoute, "@/lib/public/supplier-route": load("lib/public/supplier-route.ts"), "@/lib/public/lang-page-route": langPageRoute } });
 const NextResponse = {
   next: () => ({ kind: "next", headers: new Headers() }),
   rewrite: (url) => ({ kind: "rewrite", url: String(url), headers: new Headers() }),
@@ -118,7 +118,7 @@ const { middleware } = load("middleware.ts", {
     "@/lib/public/product-route": productRoute,
     "@/lib/public/category-route": categoryRoute,
     "@/lib/public/board-route": boardRoute,
-    "@/lib/public/rfq-route": rfqRoute, "@/lib/public/lang-page-route": langPageRoute, "@/lib/buyer/account-lang": { BUYER_LANG_COOKIE: { name: "vexim_locale" }, buyerLangStep: () => ({ kind: "none" }) },
+    "@/lib/public/rfq-route": rfqRoute, "@/lib/public/supplier-route": load("lib/public/supplier-route.ts"), "@/lib/public/lang-page-route": langPageRoute, "@/lib/buyer/account-lang": { BUYER_LANG_COOKIE: { name: "vexim_locale" }, buyerLangStep: () => ({ kind: "none" }) },
   },
 });
 function request(url, { method = "GET", host = "www.veximtrade.com", cookie } = {}) {

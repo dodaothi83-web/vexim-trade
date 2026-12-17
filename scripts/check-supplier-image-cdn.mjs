@@ -73,7 +73,7 @@ withEnv({ MEDIA_CDN_ENABLED: 'true', NEXT_PUBLIC_R2_PUBLIC_URL: 'https://media.v
 });
 
 // Trang công khai đi qua helper; trang thẻ tìm kiếm nhận được bản CDN của chính nhà cung cấp.
-const supplierPage = read('app/(public)/suppliers/[slug]/page.tsx');
+const supplierPage = read('app/(public)/suppliers/[slug]/supplier-profile-view.tsx');
 assert.match(supplierPage, /publicSupplierImagePath\(s, "cover"\)/);
 assert.match(supplierPage, /publicSupplierImagePath\(s, "profile"\)/);
 assert.match(supplierPage, /publicSupplierImagePath\(r, "profile"\)/);

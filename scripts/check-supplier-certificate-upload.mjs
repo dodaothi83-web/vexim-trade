@@ -155,6 +155,7 @@ const routeMocks = {
   '@/lib/certificate-supplier-copy': certificateCopy.exports,
   'next/server': { NextResponse: { json: (body, { status = 200 } = {}) => Response.json(body, { status }) } },
   'next/cache': { revalidatePath: () => {} },
+  '@/lib/public/revalidate-supplier': { revalidateSupplierProfile: () => {} },
   'node:crypto': { randomUUID: () => '22222222-2222-2222-2222-222222222222' },
   '@/lib/supplier-portal/access': { supplierPortalAccess: async () => ({
     supplier, review: currentReview, user: { id: 'user-1', email: 'supplier@example.com' }, store,

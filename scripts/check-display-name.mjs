@@ -143,7 +143,7 @@ assert.doesNotMatch(
 );
 
 // Thân hồ sơ dùng chung với Hồ sơ doanh nghiệp trong cổng NCC.
-const supplierPage = readFileSync(new URL("../app/(public)/suppliers/[slug]/page.tsx", import.meta.url), "utf8") +
+const supplierPage = readFileSync(new URL("../app/(public)/suppliers/[slug]/supplier-profile-view.tsx", import.meta.url), "utf8") +
   readFileSync(new URL("../components/public/supplier-storefront.tsx", import.meta.url), "utf8");
 assert.match(supplierPage, /publicProductTitle\(p\)/, "Thẻ sản phẩm trên hồ sơ NCC cũng đọc tên soạn sẵn");
 assert.match(

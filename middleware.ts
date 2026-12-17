@@ -38,6 +38,7 @@
  *    không có `?lang` mà cookie là `vi` thì thêm `?lang=vi`. Xem lib/buyer/account-lang.ts.
  *
  *  - Trang song ngữ tĩnh (/for-suppliers): viết lại sang /<trang>/render/en|vi theo ?lang=.
+ *  - Hồ sơ nhà cung cấp /suppliers/<slug>?lang=vi: viết lại sang /suppliers/supplier-render/vi/<slug>.
  *    Xem lib/public/lang-page-route.ts.
  *
  * Không can thiệp vào API hay static assets.
@@ -51,6 +52,7 @@ import { publicProductUrlFor, staffProductViewPath } from "@/lib/public/product-
 import { categoryRenderTarget, publicCategoryUrlFor } from "@/lib/public/category-route";
 import { boardRenderTarget, publicBoardUrlFor } from "@/lib/public/board-route";
 import { publicRfqUrlFor, rfqRenderTarget } from "@/lib/public/rfq-route";
+import { publicSupplierUrlFor, supplierRenderTarget } from "@/lib/public/supplier-route";
 import { langPageRenderTarget, publicLangPageUrlFor } from "@/lib/public/lang-page-route";
 import { BUYER_LANG_COOKIE, buyerLangStep } from "@/lib/buyer/account-lang";
 
@@ -201,6 +203,18 @@ export function middleware(req: NextRequest): NextResponse | Promise<NextRespons
   if (rfqTarget) {
     const target = req.nextUrl.clone();
     target.pathname = rfqTarget;
+    target.search = "";
+    return finish(req, target);
+  }
+
+  // Trang hồ sơ nhà cung cấp: route nội bộ tiếng Việt không lộ thành URL thứ hai; ?lang=vi nhận bản
+  // tiếng Việt dựng sẵn (lib/public/supplier-route.ts). Bỏ query để mọi lượt xem dùng chung một bản cache.
+  const publicSupplier = publicSupplierUrlFor(pathname);
+  if (publicSupplier) return NextResponse.redirect(new URL(publicSupplier, req.url), 308);
+  const supplierTarget = req.method === "GET" || req.method === "HEAD" ? supplierRenderTarget(pathname, req.nextUrl.searchParams) : null;
+  if (supplierTarget) {
+    const target = req.nextUrl.clone();
+    target.pathname = supplierTarget;
     target.search = "";
     return finish(req, target);
   }

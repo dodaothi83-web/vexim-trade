@@ -130,7 +130,7 @@ for (const forbidden of ['SupplierTrafficBeacon', 'createTrafficToken', 'safeJso
 assert.ok(!source.includes('notFound('), 'Hồ sơ chưa publish không bị 404');
 
 // 5. Hai nơi dùng chung một khung, nên nội dung không thể lệch nhau.
-const publicPage = read('app/(public)/suppliers/[slug]/page.tsx');
+const publicPage = read('app/(public)/suppliers/[slug]/supplier-profile-view.tsx');
 assert.match(publicPage, /<SupplierStorefront/, 'Trang công khai dùng khung chung');
 assert.match(read('app/supplier/portal/storefront/page.tsx'), /<SupplierStorefront/, 'Hồ sơ doanh nghiệp dùng đúng khung đó');
 const shared = read('components/public/supplier-storefront.tsx');

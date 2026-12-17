@@ -140,7 +140,7 @@ assert.match(profile, /\{view\.info\.groups\.contact\}/, 'Nhóm liên hệ đọ
 // 7. “Hồ sơ doanh nghiệp”: đúng giao diện buyer, dựng từ component dùng chung với trang công khai.
 const storefront = read('app/supplier/portal/storefront/page.tsx');
 assert.match(storefront, /<SupplierStorefront/, 'Hồ sơ doanh nghiệp dùng chung khung với trang công khai');
-assert.match(read('app/(public)/suppliers/[slug]/page.tsx'), /<SupplierStorefront/, 'Trang công khai cũng dùng khung đó');
+assert.match(read('app/(public)/suppliers/[slug]/supplier-profile-view.tsx'), /<SupplierStorefront/, 'Trang công khai cũng dùng khung đó');
 assert.doesNotMatch(storefront, /notFound\(/, 'Hồ sơ chưa publish vẫn xem trước được, không 404');
 assert.match(storefront, /productLinks=\{published\}/, 'Chưa publish thì sản phẩm không dẫn tới trang 404');
 assert.match(storefront, /rfqActions=\{false\}/, 'Nhà cung cấp không tự gửi RFQ cho chính mình');

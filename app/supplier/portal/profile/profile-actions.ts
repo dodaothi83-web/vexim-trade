@@ -8,6 +8,7 @@ import { portalApproved } from "@/lib/supplier-portal/onboarding";
 import { getPortalMessages } from "@/lib/i18n/server";
 import type { SupplierInput } from "@/lib/types";
 import { revalidatePublicCatalog } from "@/lib/public/revalidate-public";
+import { revalidateSupplierProfile } from "@/lib/public/revalidate-supplier";
 
 type Result = { ok: boolean; message: string };
 
@@ -92,7 +93,7 @@ export async function saveSupplierProfileEditAction(form: FormData): Promise<Res
     revalidatePath("/supplier/portal/profile/edit");
     revalidatePath("/supplier/portal/storefront");
     revalidatePublicCatalog();
-    revalidatePath(`/suppliers/${supplier.slug || supplier.id}`);
+    revalidateSupplierProfile(supplier.slug || supplier.id);
     revalidatePath(`/crm/suppliers/${supplier.slug || supplier.id}`);
     revalidatePath(`/crm/suppliers/${supplier.id}`);
     return { ok: true, message: `${copy.saved}${translationNote}` };

@@ -48,6 +48,7 @@ const revalidated = [];
 const dictionary = loadPortalDictionary();
 const owner = load('app/supplier/portal/profile/profile-actions.ts', {
   'next/cache': { revalidatePath: (path) => revalidated.push(path) },
+  '@/lib/public/revalidate-supplier': { revalidateSupplierProfile: (slug) => { revalidated.push(`/suppliers/${slug}`); revalidated.push(`/suppliers/supplier-render/vi/${slug}`); } },
   '@/lib/ai/supplier-translation-service': { ensureSupplierProfileEnglish: async () => ({ status: 'unconfigured' }) },
   '@/lib/i18n/server': { getPortalMessages: async () => ({ m: dictionary.en }) },
   '@/lib/supplier-portal/onboarding': { portalApproved: () => approved },
@@ -86,7 +87,8 @@ const profile = read('app/supplier/portal/profile/page.tsx');
 assert.match(profile, /f\.annualOutput\} value=\{supplier\.annual_output/);
 assert.doesNotMatch(profile, /value=\{supplier\.(?:moq_text|capacity_per_month)\}/);
 const storefront = read('components/public/supplier-storefront.tsx');
-assert.match(storefront, /supplierAnnualFigureLabel\(supplierAnnualOutputDisplay\(s\)\) : "Monthly capacity"/);
+assert.match(storefront, /text\.annualKind \? \(text\.annualKind === "output" \? t\.annualOutput : t\.annualRevenue\) : t\.monthlyCapacity/);
+assert.match(read('lib/public/supplier-display.ts'), /const annual = s\.annual_output\?\.trim\(\) \? supplierAnnualOutputDisplay\(s\) : "";/);
 // Trường annual_output: tiền tệ là doanh thu; đơn vị khối lượng/số lượng (hồ sơ cũ) là sản lượng,
 // không để nhãn "Annual revenue" cạnh "tons".
 {
@@ -102,7 +104,7 @@ assert.match(storefront, /supplierAnnualFigureLabel\(supplierAnnualOutputDisplay
     ['300 containers', 'Annual output'], ['US$3 million (about 1,200 tons)', 'Annual revenue'],
   ]) assert.equal(fn(value), label, value);
 }
-assert.match(storefront, /supplierAnnualOutputDisplay\(s\)/);
+assert.match(storefront, /text\.annualKind \? text\.annualOutput : text\.capacity/, 'Giá trị lấy từ supplierText (bản tiếng Anh vẫn qua supplierAnnualOutputDisplay)');
 assert.match(read('components/supplier-form.tsx'), /set\("annual_output", e\.target\.value\)/);
 assert.match(read('app/actions.ts'), /annual_output: str\(raw\.annual_output\)/);
 for (const lang of ['en', 'vi']) {

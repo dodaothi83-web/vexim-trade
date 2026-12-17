@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-const source = readFileSync(new URL('../app/(public)/suppliers/[slug]/page.tsx', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../app/(public)/suppliers/[slug]/supplier-profile-view.tsx', import.meta.url), 'utf8');
 const expression = source.slice(source.indexOf('  const jsonLd = ') + '  const jsonLd = '.length, source.indexOf('\n\n  const countView'));
 const context = {
   SITE_URL: 'https://www.veximtrade.com', profileUrl: 'https://www.veximtrade.com/suppliers/example',

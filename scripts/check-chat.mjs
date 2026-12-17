@@ -154,7 +154,7 @@ assert.match(read('app/api/chat/start/route.ts'), /startSupplierConversation\(/)
 // Hồ sơ thử (synthetic) không có nút Chat; nút Chat ở trang Basic nằm trong khung cao 44px.
 assert.match(read('components/public/supplier-storefront.tsx'), /\{!synthetic && chatAction && <div className="\[&>button\]:h-11 \[&>button\]:w-full">\{chatAction\}<\/div>\}/);
 assert.doesNotMatch(read('components/public/supplier-storefront.tsx'), />Browse products</, 'Bỏ nút Browse products');
-assert.match(read('app/(public)/suppliers/[slug]/page.tsx'), /chatAction=\{canChat \?/);
+assert.match(read('app/(public)/suppliers/[slug]/supplier-profile-view.tsx'), /chatAction=\{canChat \?/);
 assert.match(read('app/(public)/products/[slug]/[productId]/page.tsx'), /\{canChat && <Suspense/, 'Trang sản phẩm cũng chỉ hiện chat khi nhà cung cấp trả lời được');
 // Thẻ sản phẩm trong khung chat có ảnh, giá, đường dẫn; nút đổi tên thành Chat with supplier.
 assert.match(read('lib/chat/service.ts'), /cardImagePath/);

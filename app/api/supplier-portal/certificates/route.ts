@@ -16,6 +16,7 @@ import {
 } from "@/lib/certificate-service";
 import { refreshCrmBadges } from "@/lib/crm/badges";
 import { revalidatePublicCatalog } from "@/lib/public/revalidate-public";
+import { revalidateSupplierProfile } from "@/lib/public/revalidate-supplier";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -148,7 +149,7 @@ export async function POST(request: Request) {
     revalidatePath(`/crm/suppliers/${access.supplier.id}/audit/documents`);
     if (currentSupplier.slug) {
       revalidatePublicCatalog();
-      revalidatePath(`/suppliers/${currentSupplier.slug}`);
+      revalidateSupplierProfile(currentSupplier.slug);
     }
     revalidatePath("/crm/certificates");
     // Giấy vừa tải vào hàng chờ duyệt: huy hiệu sidebar của CRM phải tăng ngay.
