@@ -1,8 +1,6 @@
-import { listBuyersWithSupplier } from "@/lib/queries";
 import { getStore } from "@/lib/db";
-import { buildSupplierOrderUsage, buildSupplierReviewTimes } from "@/lib/crm/supplier-list";
+import { buildSupplierReviewTimes } from "@/lib/crm/supplier-list";
 import { requirePagePermission } from "@/lib/auth/session";
-import { ownerScopeOf } from "@/lib/auth/scope";
 import { hasPermission } from "@/lib/auth/permissions";
 import { PageHeader } from "@/components/page-header";
 import { SupplierTable } from "@/components/supplier-table";
@@ -26,9 +24,8 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
 
   const store = getStore();
   const scoped = isSupplierScopedRole(session.role);
-  const [allSuppliers, buyers, reviewDecisions, serviceRequests, users] = await Promise.all([
+  const [allSuppliers, reviewDecisions, serviceRequests, users] = await Promise.all([
     store.listSuppliers(),
-    hasPermission(session.role, "buyers.view") ? listBuyersWithSupplier(ownerScopeOf(session)) : Promise.resolve([]),
     store.listSupplierOnboardingDecisions().catch((error) => {
       console.error("[crm-suppliers] cannot load onboarding review times", error);
       return [];
@@ -64,7 +61,6 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
     return at ? [[s.id, at] as const] : [];
   }));
 
-  const usage = buildSupplierOrderUsage(buyers);
   const reviewedAt = buildSupplierReviewTimes(suppliers, reviewDecisions);
 
   // Ngành NCC đề nghị mở: gom theo ngành + đếm số NCC. Thiếu migration thì chỉ mất khối này,
@@ -105,7 +101,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
           <IndustryRequests groups={industryGroups} supplierNames={supplierNames} options={categoryOptions} />
         </div>
       </details>}
-      <SupplierTable key={initialPlanFilter ?? "all"} suppliers={suppliers} usage={usage} reviewedAt={reviewedAt} lastSeen={lastSeen} canManage={canManage}
+      <SupplierTable key={initialPlanFilter ?? "all"} suppliers={suppliers} reviewedAt={reviewedAt} lastSeen={lastSeen} canManage={canManage}
         upgradeRequests={upgradeRequests} initialPlanFilter={initialPlanFilter}
         owners={scoped ? undefined : staff} ownerNames={scoped ? {} : ownerNames}
         distributeSlot={canAssign ? <DistributeSuppliersButton unassigned={unassigned} staffCount={staff.length} /> : null} />

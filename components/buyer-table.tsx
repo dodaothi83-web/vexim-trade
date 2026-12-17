@@ -1,282 +1,110 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import {
-  ArrowUpDown,
-  CalendarClock,
-  Check,
-  ChevronDown,
-  Globe2,
-  MailWarning,
-  PackageX,
-  Search,
-  UserPlus,
-} from "lucide-react";
+import { useMemo, useState } from "react";
+import { ArrowUpDown, CalendarClock, Globe2, MailWarning, Search, UserPlus } from "lucide-react";
 
-import { attachSupplierAction } from "@/app/actions";
-import { STAGES, getStage } from "@/lib/pipeline";
-import { buyerProductTitle } from "@/lib/buyer/request-summary";
-import { groupBuyerRfqOutreach, hasBuyerSupplierRelation } from "@/lib/rfq/buyer-outreach";
-import type { BuyerRfqOutreach, BuyerWithSupplier, Supplier } from "@/lib/types";
-import { StageSelect, type StageTarget } from "@/components/stage-select";
-import { Badge, Button, EmptyState, cx, formatDate, formatMoney } from "@/components/ui";
-import { useToast } from "@/components/toast";
-import { useAutoSend } from "@/components/auto-send";
-import {
-  getFloatingMenuPosition,
-  type FloatingMenuPosition,
-} from "@/components/floating-menu-position";
+import type { BuyerRfqSummary } from "@/lib/crm/buyer-rfq-summary";
+import { RFQ_TONE_CLASS } from "@/lib/crm/buyer-rfq-summary";
+import type { BuyerWithSupplier } from "@/lib/types";
+import { Badge, Button, EmptyState, cx, formatDate, relativeTime } from "@/components/ui";
 
-type SortKey = "updated" | "value" | "company" | "ship";
-type SupplierFilter = "all" | "unrelated" | "notAssigned";
+type SortKey = "activity" | "quotes" | "company";
+type RfqFilter = "all" | "withRfq" | "noRfq" | "quoted";
 
-const PRIORITY_STYLE: Record<string, string> = {
-  high: "bg-red-50 text-red-700 ring-1 ring-red-200",
-  normal: "",
-  low: "bg-ink-100 text-ink-500",
-};
+const EMPTY: BuyerRfqSummary = { rfqs: [], quotes: 0, lastActivityAt: null };
 
-type SupplierChoice = Pick<Supplier, "id" | "name">;
-
-function SupplierPicker({
-  value,
-  suppliers,
-  onChange,
-}: {
-  value: string;
-  suppliers: SupplierChoice[];
-  onChange: (supplierId: string) => void;
-}) {
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [selectedId, setSelectedId] = useState(value);
-  const [menuPosition, setMenuPosition] = useState<FloatingMenuPosition | null>(null);
-
-  useEffect(() => setSelectedId(value), [value]);
-
-  useEffect(() => {
-    if (!open) return;
-    const updatePosition = () => {
-      const anchor = triggerRef.current?.getBoundingClientRect();
-      if (anchor) setMenuPosition(getFloatingMenuPosition(anchor, 320, 380));
-    };
-    const onDoc = (event: MouseEvent) => {
-      const node = event.target as Node;
-      if (!triggerRef.current?.contains(node) && !menuRef.current?.contains(node)) {
-        setOpen(false);
-      }
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-
-    updatePosition();
-    document.addEventListener("mousedown", onDoc);
-    document.addEventListener("keydown", onKey);
-    window.addEventListener("resize", updatePosition);
-    window.addEventListener("scroll", updatePosition, true);
-    return () => {
-      document.removeEventListener("mousedown", onDoc);
-      document.removeEventListener("keydown", onKey);
-      window.removeEventListener("resize", updatePosition);
-      window.removeEventListener("scroll", updatePosition, true);
-    };
-  }, [open]);
-
-  const selected = suppliers.find((supplier) => supplier.id === selectedId);
-  const filtered = suppliers.filter((supplier) =>
-    supplier.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
-  );
-
-  function choose(supplierId: string) {
-    setOpen(false);
-    setQuery("");
-    if (supplierId === selectedId) return;
-    setSelectedId(supplierId);
-    onChange(supplierId);
-  }
-
-  return (
-    <>
-      <button
-        ref={triggerRef}
-        type="button"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
-        className={cx(
-          "flex w-full max-w-[180px] items-center justify-between gap-1 rounded-lg border px-2 py-1.5 text-left text-[12px] transition",
-          selectedId
-            ? "border-ink-200 bg-white text-ink-700"
-            : "border-dashed border-amber-300 bg-amber-50/70 text-amber-800",
-          open && "ring-2 ring-brand-500/25",
-        )}
-        title={selected?.name ?? "Gắn nhà cung cấp trong CRM (có thể gửi email kết nối)"}
-      >
-        <span className="truncate">{selected?.name ?? "Gắn nhà cung cấp CRM"}</span>
-        <ChevronDown className={cx("h-3.5 w-3.5 shrink-0 transition", open && "rotate-180")} />
-      </button>
-      {open && menuPosition && typeof document !== "undefined" && createPortal(
-        <div
-          ref={menuRef}
-          role="listbox"
-          aria-label="Chọn nhà cung cấp"
-          className="fixed z-[1000] overflow-hidden rounded-xl border border-ink-200 bg-white shadow-pop"
-          style={{
-            top: menuPosition.top,
-            left: menuPosition.left,
-            width: menuPosition.width,
-            maxHeight: menuPosition.maxHeight,
-          }}
-        >
-          <div className="relative border-b border-ink-100 p-2">
-            <Search className="pointer-events-none absolute top-1/2 left-4 h-3.5 w-3.5 -translate-y-1/2 text-ink-400" />
-            <input
-              autoFocus
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Tìm nhà cung cấp..."
-              className="w-full rounded-md border border-ink-200 py-1.5 pr-2 pl-8 text-[12px] outline-none focus:border-brand-500"
-              aria-label="Tìm nhà cung cấp"
-            />
-          </div>
-          <div className="overflow-y-auto py-1" style={{ maxHeight: menuPosition.maxHeight - 54 }}>
-            <button
-              type="button"
-              role="option"
-              aria-selected={!selectedId}
-              onClick={() => choose("")}
-              className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-[12px] text-ink-600 transition hover:bg-ink-50"
-            >
-              <span>Chưa gắn trong CRM</span>
-              {!selectedId && <Check className="h-3.5 w-3.5 text-brand-600" />}
-            </button>
-            {filtered.map((supplier) => (
-              <button
-                key={supplier.id}
-                type="button"
-                role="option"
-                aria-selected={selectedId === supplier.id}
-                onClick={() => choose(supplier.id)}
-                title={supplier.name}
-                className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-[12px] text-ink-700 transition hover:bg-ink-50"
-              >
-                <span className="min-w-0 truncate">{supplier.name}</span>
-                {selectedId === supplier.id && <Check className="h-3.5 w-3.5 shrink-0 text-brand-600" />}
-              </button>
-            ))}
-            {filtered.length === 0 && (
-              <p className="px-3 py-3 text-[12px] text-ink-400">Không tìm thấy nhà cung cấp.</p>
-            )}
-          </div>
-        </div>,
-        document.body,
-      )}
-    </>
-  );
+/** Lần cuối có thay đổi: RFQ/báo giá của người mua, hoặc hồ sơ CRM nếu mới hơn. */
+function lastActivity(buyer: BuyerWithSupplier, summary: BuyerRfqSummary): string {
+  const rfq = summary.lastActivityAt;
+  return rfq && rfq > buyer.updated_at ? rfq : buyer.updated_at;
 }
 
+/**
+ * Danh sách người mua trong CRM: chỉ đọc dữ liệu thật (RFQ người mua gửi, báo giá nhà cung cấp gửi).
+ * Không có giai đoạn thủ công, không gửi email khi thao tác trên bảng.
+ */
 export function BuyerTable({
   buyers,
-  outreach,
-  suppliers,
+  summaries,
   canManage = false,
   ownerOptions = [],
 }: {
   buyers: BuyerWithSupplier[];
-  /** Chỉ lượt RFQ thực sự đã gửi, đã giới hạn theo các buyer được xem ở server. */
-  outreach: BuyerRfqOutreach[];
-  suppliers: Pick<Supplier, "id" | "name">[];
-  /** Có quyền thêm / sửa buyer (buyers.manage) hay chỉ được xem */
+  /** RFQ thật của từng người mua, đã giới hạn theo các người mua được xem ở server. */
+  summaries: Record<string, BuyerRfqSummary>;
+  /** Có quyền thêm / sửa người mua (buyers.manage) hay chỉ được xem */
   canManage?: boolean;
-  /** Tên tài khoản sale đang hoạt động — luôn có trong dropdown, kể cả khi không buyer nào được gán */
+  /** Tên tài khoản sale đang hoạt động, luôn có trong bộ lọc */
   ownerOptions?: string[];
 }) {
-  const router = useRouter();
-  const toast = useToast();
-  const { value: autoSend } = useAutoSend();
   const [q, setQ] = useState("");
-  const [stage, setStage] = useState<string>("all");
   const [owner, setOwner] = useState("all");
-  const [supplierFilter, setSupplierFilter] = useState<SupplierFilter>("all");
-  const [sort, setSort] = useState<SortKey>("updated");
-  const outreachByBuyer = useMemo(() => groupBuyerRfqOutreach(outreach), [outreach]);
+  const [rfqFilter, setRfqFilter] = useState<RfqFilter>("all");
+  const [sort, setSort] = useState<SortKey>("activity");
 
   const owners = useMemo(
     () =>
       Array.from(
-        new Set([
-          ...ownerOptions,
-          ...buyers.map((b) => b.owner).filter((o): o is string => Boolean(o)),
-        ]),
+        new Set([...ownerOptions, ...buyers.map((b) => b.owner).filter((o): o is string => Boolean(o))]),
       ).sort((a, b) => a.localeCompare(b, "vi")),
     [buyers, ownerOptions],
   );
 
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    let out = buyers.filter((b) => {
-      if (stage !== "all" && b.stage !== stage) return false;
+    const out = buyers.filter((b) => {
+      const s = summaries[b.id] ?? EMPTY;
       if (owner !== "all" && b.owner !== owner) return false;
-      if (supplierFilter === "unrelated" && hasBuyerSupplierRelation(b, outreachByBuyer.get(b.id) ?? [])) return false;
-      if (supplierFilter === "notAssigned" && b.supplier_id) return false;
+      if (rfqFilter === "withRfq" && s.rfqs.length === 0) return false;
+      if (rfqFilter === "noRfq" && s.rfqs.length > 0) return false;
+      if (rfqFilter === "quoted" && s.quotes === 0) return false;
       if (!needle) return true;
-      return [b.company, b.contact_name, b.country, b.product, b.email, b.port]
+      return [b.company, b.contact_name, b.country, b.product, b.email, ...s.rfqs.map((r) => r.code)]
         .filter(Boolean)
-        .some((s) => (s as string).toLowerCase().includes(needle));
+        .some((v) => (v as string).toLowerCase().includes(needle));
     });
-    out = [...out].sort((a, b) => {
+    return [...out].sort((a, b) => {
+      const sa = summaries[a.id] ?? EMPTY;
+      const sb = summaries[b.id] ?? EMPTY;
       switch (sort) {
-        case "value":
-          return (b.deal_value ?? 0) - (a.deal_value ?? 0);
+        case "quotes":
+          return sb.quotes - sa.quotes || lastActivity(b, sb).localeCompare(lastActivity(a, sa));
         case "company":
           return a.company.localeCompare(b.company, "vi");
-        case "ship":
-          return (
-            (a.expected_ship_date ?? "9999").localeCompare(b.expected_ship_date ?? "9999") ||
-            a.company.localeCompare(b.company, "vi")
-          );
         default:
-          return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
+          return lastActivity(b, sb).localeCompare(lastActivity(a, sa));
       }
     });
-    return out;
-  }, [buyers, outreachByBuyer, q, stage, owner, supplierFilter, sort]);
+  }, [buyers, summaries, q, owner, rfqFilter, sort]);
 
-  const totalValue = rows.reduce((s, b) => s + (b.deal_value ?? 0), 0);
-
-  async function onAttach(buyerId: string, supplierId: string) {
-    const res = await attachSupplierAction(buyerId, supplierId || null);
-    toast.push({ kind: res.ok ? "success" : "error", title: res.message, lines: res.details });
-    router.refresh();
-  }
+  const withRfq = rows.filter((b) => (summaries[b.id]?.rfqs.length ?? 0) > 0).length;
+  const quotes = rows.reduce((n, b) => n + (summaries[b.id]?.quotes ?? 0), 0);
+  const today = new Date().toISOString().slice(0, 10);
 
   return (
     <div className="card overflow-hidden">
-      {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-2 border-b border-ink-200 p-3">
         <div className="relative min-w-[220px] flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-400" />
           <input
             className="input pl-9"
-            placeholder="Tìm người mua, mặt hàng, quốc gia, email..."
+            placeholder="Tìm người mua, mã RFQ, quốc gia, email..."
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
         </div>
 
-        <select className="input w-auto min-w-[150px]" value={stage} onChange={(e) => setStage(e.target.value)}>
-          <option value="all">Mọi trạng thái</option>
-          {STAGES.map((s) => (
-            <option key={s.key} value={s.key}>
-              {s.label}
-            </option>
-          ))}
+        <select
+          className="input w-auto min-w-[160px] text-[13px]"
+          aria-label="Lọc theo RFQ"
+          value={rfqFilter}
+          onChange={(e) => setRfqFilter(e.target.value as RfqFilter)}
+        >
+          <option value="all">Mọi người mua</option>
+          <option value="withRfq">Đã gửi RFQ</option>
+          <option value="quoted">Đã nhận báo giá</option>
+          <option value="noRfq">Chưa gửi RFQ</option>
         </select>
 
         <select className="input w-auto min-w-[140px]" value={owner} onChange={(e) => setOwner(e.target.value)}>
@@ -288,53 +116,33 @@ export function BuyerTable({
           ))}
         </select>
 
-        <select
-          className="input w-auto min-w-[190px] text-[13px]"
-          aria-label="Lọc theo nhà cung cấp"
-          value={supplierFilter}
-          onChange={(e) => setSupplierFilter(e.target.value as SupplierFilter)}
-        >
-          <option value="all">Mọi nhà cung cấp</option>
-          <option value="unrelated">Chưa có nhà cung cấp liên quan</option>
-          <option value="notAssigned">Chưa gắn trong CRM</option>
-        </select>
-
         <div className="ml-auto flex items-center gap-1.5">
           <ArrowUpDown className="h-3.5 w-3.5 text-ink-400" />
           <select
             className="input w-auto py-1.5 text-[13px]"
+            aria-label="Sắp xếp"
             value={sort}
             onChange={(e) => setSort(e.target.value as SortKey)}
           >
-            <option value="updated">Mới cập nhật</option>
-            <option value="value">Giá trị lớn nhất</option>
-            <option value="ship">Ngày giao gần nhất</option>
+            <option value="activity">Hoạt động gần nhất</option>
+            <option value="quotes">Nhiều báo giá nhất</option>
             <option value="company">Tên A→Z</option>
           </select>
         </div>
       </div>
 
-      {/* Summary strip */}
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-ink-200 bg-ink-50/70 px-4 py-2 text-xs text-ink-600">
         <span>
-          <strong className="text-ink-900">{rows.length}</strong> buyer
+          <strong className="text-ink-900">{rows.length}</strong> người mua
         </span>
         <span>
-          Tổng giá trị: <strong className="font-mono tabular-nums text-ink-900">{formatMoney(totalValue)}</strong>
+          Đã gửi RFQ: <strong className="text-ink-900">{withRfq}</strong>
         </span>
         <span>
-          Chưa có nhà cung cấp liên quan:{" "}
-          <strong className="text-ink-900">
-            {rows.filter((b) => !hasBuyerSupplierRelation(b, outreachByBuyer.get(b.id) ?? [])).length}
-          </strong>
+          Báo giá đã nhận: <strong className="text-ink-900">{quotes}</strong>
         </span>
         <span>
-          Chưa gắn trong CRM:{" "}
-          <strong className="text-ink-900">{rows.filter((b) => !b.supplier_id).length}</strong>
-        </span>
-        <span>
-          Thiếu email buyer:{" "}
-          <strong className="text-ink-900">{rows.filter((b) => !b.email).length}</strong>
+          Thiếu email: <strong className="text-ink-900">{rows.filter((b) => !b.email).length}</strong>
         </span>
       </div>
 
@@ -344,7 +152,7 @@ export function BuyerTable({
           title={buyers.length === 0 ? "Chưa có người mua nào" : "Không tìm thấy người mua phù hợp"}
           sub={
             buyers.length === 0
-              ? "Thêm người mua đầu tiên để bắt đầu theo dõi pipeline xuất khẩu."
+              ? "Người mua gửi RFQ trên website sẽ tự hiện ở đây."
               : "Thử bỏ bớt bộ lọc hoặc từ khoá tìm kiếm."
           }
           action={
@@ -360,9 +168,8 @@ export function BuyerTable({
                 variant="ghost"
                 onClick={() => {
                   setQ("");
-                  setStage("all");
                   setOwner("all");
-                  setSupplierFilter("all");
+                  setRfqFilter("all");
                 }}
               >
                 Xoá bộ lọc
@@ -376,110 +183,82 @@ export function BuyerTable({
             <thead>
               <tr>
                 <th className="table-th">Người mua</th>
-                <th className="table-th">Mặt hàng &amp; số lượng</th>
-                <th className="table-th">Nhà cung cấp</th>
-                <th className="table-th">Trạng thái</th>
-                <th className="table-th">Giá trị</th>
-                <th className="table-th">Việc tiếp theo</th>
+                <th className="table-th">RFQ</th>
+                <th className="table-th">Báo giá</th>
+                <th className="table-th">Hoạt động gần nhất</th>
+                <th className="table-th">Phụ trách &amp; việc tiếp theo</th>
                 <th className="table-th" />
               </tr>
             </thead>
             <tbody>
               {rows.map((b) => {
-                const picker = canManage ? (
-                  <SupplierPicker
-                    value={b.supplier_id ?? ""}
-                    suppliers={suppliers}
-                    onChange={(supplierId) => void onAttach(b.id, supplierId)}
-                  />
-                ) : null;
-                const target: StageTarget = {
-                  id: b.id,
-                  company: b.company,
-                  stage: b.stage,
-                  buyerEmail: b.email,
-                  buyerCc: b.cc_emails,
-                  supplierName: b.supplier?.name ?? null,
-                  supplierEmail: b.supplier?.email ?? null,
-                  owner: b.owner,
-                };
-                const overdue =
-                  b.next_action_date &&
-                  b.next_action_date < new Date().toISOString().slice(0, 10) &&
-                  !getStage(b.stage).terminal;
+                const s = summaries[b.id] ?? EMPTY;
+                const last = lastActivity(b, s);
+                const overdue = Boolean(b.next_action_date && b.next_action_date < today);
                 return (
                   <tr key={b.id} className="group transition hover:bg-brand-50/40">
                     <td className="table-td">
-                      <div className="flex items-start gap-2.5">
-                        <span
-                          className="mt-1 h-8 w-1 shrink-0 rounded-full"
-                          style={{ backgroundColor: getStage(b.stage).color }}
-                        />
-                        <div className="min-w-0">
-                          <Link
-                            href={`/crm/buyers/${b.id}`}
-                            className="block max-w-[230px] truncate text-[13.5px] font-semibold text-ink-900 transition hover:text-brand-700"
-                          >
-                            {b.company}
-                          </Link>
-                          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11.5px] text-ink-500">
-                            {b.contact_name && <span>{b.contact_name}</span>}
-                            {b.country && (
-                              <span className="inline-flex items-center gap-1">
-                                <Globe2 className="h-3 w-3" />
-                                {b.country}
-                              </span>
-                            )}
-                          </p>
-                          <div className="mt-1 flex flex-wrap items-center gap-1">
-                            {b.priority === "high" && (
-                              <Badge className={PRIORITY_STYLE.high}>Ưu tiên cao</Badge>
-                            )}
-                            {!b.email && (
-                              <Badge className="bg-amber-50 text-amber-700">
-                                <MailWarning className="h-3 w-3" />
-                                thiếu email
-                              </Badge>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="table-td max-w-[210px]">
-                      <p className="truncate text-[13px] font-medium text-ink-800" title={b.product ?? undefined}>
-                        {buyerProductTitle(b.product) || <span className="text-ink-400">—</span>}
+                      <Link
+                        href={`/crm/buyers/${b.id}`}
+                        className="block max-w-[240px] truncate text-[13.5px] font-semibold text-ink-900 transition hover:text-brand-700"
+                      >
+                        {b.company}
+                      </Link>
+                      <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11.5px] text-ink-500">
+                        {b.contact_name && <span>{b.contact_name}</span>}
+                        {b.country && (
+                          <span className="inline-flex items-center gap-1">
+                            <Globe2 className="h-3 w-3" />
+                            {b.country}
+                          </span>
+                        )}
                       </p>
-                      <p className="truncate text-[11.5px] text-ink-500">{b.quantity || ""}</p>
-                    </td>
-                    <td className="table-td min-w-[210px]">
-                      <div className="max-w-[240px] space-y-1.5">
-                        {b.supplier && (
-                          <div>
-                            <p className="mb-0.5 text-[11px] text-ink-500">Gắn trong CRM</p>
-                            {picker ?? <span className="text-[12.5px] font-semibold text-ink-700">{b.supplier.name}</span>}
-                          </div>
-                        )}
-                        {!b.supplier && (outreachByBuyer.get(b.id)?.length ?? 0) === 0 && (
-                          <p className="text-[12.5px] text-amber-700">Chưa có nhà cung cấp liên quan</p>
-                        )}
-                        {!b.supplier && picker}
-                      </div>
-                    </td>
-                    <td className="table-td">
-                      <StageSelect target={target} autoSend={autoSend} readOnly={!canManage} />
-                    </td>
-                    <td className="table-td">
-                      <span className="font-mono text-[13px] font-semibold tabular-nums text-ink-800">
-                        {formatMoney(b.deal_value)}
-                      </span>
-                      {b.incoterm && (
-                        <span className="ml-1 text-[11px] text-ink-400">{b.incoterm}</span>
+                      {b.email ? (
+                        <p className="mt-0.5 max-w-[240px] truncate text-[11.5px] text-ink-500">{b.email}</p>
+                      ) : (
+                        <Badge className="mt-1 bg-amber-50 text-amber-700">
+                          <MailWarning className="h-3 w-3" />
+                          thiếu email
+                        </Badge>
                       )}
                     </td>
+                    <td className="table-td min-w-[220px]">
+                      {s.rfqs.length === 0 ? (
+                        <span className="text-[12px] text-ink-400">Chưa gửi RFQ</span>
+                      ) : (
+                        <ul className="space-y-1">
+                          {s.rfqs.slice(0, 2).map((r) => (
+                            <li key={r.id} className="flex flex-wrap items-center gap-1.5 text-[12px]">
+                              <Link href={`/crm/rfqs/${r.id}`} className="font-mono font-semibold text-brand-700 hover:underline">
+                                {r.code}
+                              </Link>
+                              <span className={cx("rounded px-1.5 py-px text-[11px] font-semibold", RFQ_TONE_CLASS[r.tone])}>
+                                {r.statusText}
+                              </span>
+                            </li>
+                          ))}
+                          {s.rfqs.length > 2 && (
+                            <li className="text-[11px] text-ink-500">và {s.rfqs.length - 2} RFQ khác</li>
+                          )}
+                        </ul>
+                      )}
+                    </td>
+                    <td className="table-td">
+                      <span className={cx("text-[13px] font-semibold tabular-nums", s.quotes ? "text-ink-900" : "text-ink-400")}>
+                        {s.quotes}
+                      </span>
+                    </td>
+                    <td className="table-td whitespace-nowrap">
+                      <p className="text-[12.5px] text-ink-700">{relativeTime(last)}</p>
+                      <p className="text-[11px] text-ink-400">{formatDate(last)}</p>
+                    </td>
                     <td className="table-td max-w-[220px]">
-                      {b.next_action ? (
+                      <p className={cx("text-[12px]", b.owner ? "text-ink-700" : "font-semibold text-amber-700")}>
+                        {b.owner || "Chưa có sale phụ trách"}
+                      </p>
+                      {b.next_action && (
                         <>
-                          <p className="truncate text-[12.5px] text-ink-700">{b.next_action}</p>
+                          <p className="mt-0.5 truncate text-[12px] text-ink-600">{b.next_action}</p>
                           {b.next_action_date && (
                             <p
                               className={cx(
@@ -493,14 +272,6 @@ export function BuyerTable({
                             </p>
                           )}
                         </>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-[11.5px] text-ink-400">
-                          <PackageX className="h-3 w-3" />
-                          chưa đặt việc
-                        </span>
-                      )}
-                      {b.owner && (
-                        <p className="mt-1 text-[11px] text-ink-400">PT: {b.owner}</p>
                       )}
                     </td>
                     <td className="table-td text-right">

@@ -58,11 +58,9 @@ import {
   saveDraft,
   updateDraft,
   sendManualMail,
-  sendStageUpdate,
-  sendSupplierAssigned,
   transport,
 } from "@/lib/email/send";
-import { getStage, isStage } from "@/lib/pipeline";
+import { isStage } from "@/lib/pipeline";
 import { notifyRecipients } from "@/lib/mail/inbound";
 import { isMyMail, type MailViewer } from "@/lib/mail/visibility";
 import { loadMailboxData } from "@/lib/mail/mailbox-access";
@@ -1082,146 +1080,6 @@ export async function addNoteAction(
     });
     revalidateAll();
     return { ok: true, message: "Đã thêm ghi chú." };
-  } catch (err) {
-    return { ok: false, message: err instanceof Error ? err.message : "Lỗi không xác định" };
-  }
-}
-
-/* ------------------------- THAY ĐỔI TRẠNG THÁI ----------------------- */
-
-export interface ChangeStageOptions {
-  sendEmail?: boolean;
-  force?: boolean;
-  note?: string | null;
-  messageToBuyer?: string | null;
-  messageToSupplier?: string | null;
-}
-
-export async function changeStageAction(
-  buyerId: string,
-  stage: string,
-  options: ChangeStageOptions = {},
-): Promise<ActionResult> {
-  const gate = await guard("buyers.manage");
-  if (gate) return gate;
-  const denied = await denyIfNotOwnedBuyer(buyerId);
-  if (denied) return denied;
-  if (!isStage(stage)) return { ok: false, message: "Trạng thái không hợp lệ." };
-
-  const store = getStore();
-  const buyer = await store.getBuyer(buyerId);
-  if (!buyer) return { ok: false, message: "Không tìm thấy khách hàng." };
-
-  const from = buyer.stage;
-  const details: string[] = [];
-
-  try {
-    const updated = await store.updateBuyer(buyerId, { stage });
-    await store.addActivity({
-      buyer_id: buyerId,
-      type: "stage_change",
-      from_stage: from,
-      to_stage: stage,
-      message: `${getStage(from).label} → ${getStage(stage).label}`,
-      created_by: updated.owner,
-    });
-
-    if (options.sendEmail !== false) {
-      const supplier = updated.supplier_id
-        ? await store.getSupplier(updated.supplier_id)
-        : null;
-      const result = await sendStageUpdate({
-        buyer: updated,
-        supplier,
-        stage,
-        note: options.note ?? null,
-        force: options.force,
-        messageToBuyer: options.messageToBuyer,
-        messageToSupplier: options.messageToSupplier,
-      });
-      details.push(...result.messages);
-      if (result.simulated && result.sent) {
-        details.unshift(
-          "Chưa cấu hình RESEND_API_KEY — email được tạo ở chế độ DEMO, xem nội dung ở mục Nhật ký email.",
-        );
-      }
-      if (result.sent) {
-        await store
-          .addActivity({
-            buyer_id: buyerId,
-            type: "email",
-            message: `Gửi email cập nhật "${getStage(stage).label}" → ${
-              result.buyerSent && result.supplierSent
-                ? "người mua + nhà cung cấp"
-                : result.buyerSent
-                  ? "buyer"
-                  : "nhà cung cấp"
-            }`,
-            created_by: updated.owner,
-          })
-          .catch(() => null);
-      }
-    } else {
-      details.push("Không gửi email (đã tắt ở hộp thoại).");
-    }
-
-    revalidateAll();
-    return {
-      ok: true,
-      message: `Đã chuyển "${updated.company}" sang: ${getStage(stage).label}`,
-      details,
-    };
-  } catch (err) {
-    return { ok: false, message: err instanceof Error ? err.message : "Lỗi không xác định" };
-  }
-}
-
-/** Gắn / gỡ nhanh NCC ngay trên danh sách */
-export async function attachSupplierAction(
-  buyerId: string,
-  supplierId: string | null,
-): Promise<ActionResult> {
-  const gate = await guard("buyers.manage");
-  if (gate) return gate;
-  const denied = await denyIfNotOwnedBuyer(buyerId);
-  if (denied) return denied;
-
-  const store = getStore();
-  const buyer = await store.getBuyer(buyerId);
-  if (!buyer) return { ok: false, message: "Không tìm thấy khách hàng." };
-  const details: string[] = [];
-  try {
-    await store.updateBuyer(buyerId, { supplier_id: supplierId });
-    const sup = supplierId ? await store.getSupplier(supplierId) : null;
-    await store.addActivity({
-      buyer_id: buyerId,
-      type: "supplier_change",
-      message: sup ? `Gắn nhà cung cấp: ${sup.name}` : "Đã gỡ nhà cung cấp",
-      created_by: buyer.owner,
-    });
-
-    // GÁN NCC => hệ thống tự bắn email cho supplier báo "có buyer đã kết nối"
-    if (sup) {
-      const assigned = await sendSupplierAssigned(buyer, sup);
-      if (assigned.ok) {
-        details.push(
-          `${assigned.status === "simulated" ? "[DEMO] Đã tạo" : "Đã gửi"} email thông báo kết nối → nhà cung cấp ${sup.email}`,
-        );
-      } else {
-        details.push(`Không gửi được email kết nối cho nhà cung cấp: ${assigned.error}`);
-      }
-    } else {
-      details.push("Đã gỡ nhà cung cấp — các email tiến độ từ giờ chỉ gửi tới người mua.");
-    }
-
-    revalidateAll();
-    return {
-      ok: true,
-      message: sup
-        ? `Đã gắn nhà cung cấp "${sup.name}" và thông báo kết nối cho nhà cung cấp.`
-        : "Đã gỡ nhà cung cấp khỏi đơn.",
-      details,
-    };
   } catch (err) {
     return { ok: false, message: err instanceof Error ? err.message : "Lỗi không xác định" };
   }
@@ -2497,57 +2355,6 @@ export async function deleteMediaAction(id: string): Promise<ActionResult> {
 /** Thử lưu lại tệp từ client (dùng khi trình duyệt gửi kèm ảnh đã nén). */
 
 /* -------- Đánh dấu đã đọc thư đến trong một mạch thư -------- */
-
-export async function saveTemplateOverrideAction(input: {
-  stage: string;
-  dir: "buyer" | "supplier";
-  subject: string;
-  body: string;
-  action: string;
-  tasks: string;
-  deadline: string;
-}): Promise<ActionResult> {
-  const gate = await guard("templates.manage");
-  if (gate) return gate;
-  if (!input.subject.trim()) return { ok: false, message: "Tiêu đề không được để trống." };
-  if (!input.body.trim()) return { ok: false, message: "Nội dung không được để trống." };
-  try {
-    await getStore().saveTemplateOverride({
-      stage: input.stage,
-      dir: input.dir,
-      subject: input.subject.trim(),
-      body: input.body.trim(),
-      action: input.action.trim() || null,
-      tasks: input.tasks.trim() || null,
-      deadline: input.deadline.trim() || null,
-    });
-    revalidateAll();
-    return { ok: true, message: "Đã lưu template — email tự động lần sau sẽ dùng nội dung này." };
-  } catch (err) {
-    const raw = err instanceof Error ? err.message : "Lỗi không xác định";
-    return {
-      ok: false,
-      message:
-        "Không lưu được template. Nếu dùng Supabase, chạy câu CREATE TABLE email_template_overrides trong supabase/schema.sql.",
-      details: ["Lỗi gốc: " + raw],
-    };
-  }
-}
-
-export async function clearTemplateOverrideAction(
-  stage: string,
-  dir: "buyer" | "supplier",
-): Promise<ActionResult> {
-  const gate = await guard("templates.manage");
-  if (gate) return gate;
-  try {
-    await getStore().clearTemplateOverride(stage, dir);
-    revalidateAll();
-    return { ok: true, message: "Đã khôi phục nội dung mặc định của giai đoạn này." };
-  } catch (err) {
-    return { ok: false, message: err instanceof Error ? err.message : "Lỗi không xác định" };
-  }
-}
 
 export async function saveProspectOutreachTemplateAction(input: {
   id: string;

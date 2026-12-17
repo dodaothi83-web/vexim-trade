@@ -1,5 +1,5 @@
-// node scripts/check-buyer-rfq-outreach.mjs — hide RFQ cards from the Buyer list,
-// but keep dispatched RFQs in detail/history and in supplier filters (not CRM assignments).
+// node scripts/check-buyer-rfq-outreach.mjs — Buyer list reads real RFQ data (no manual pipeline);
+// detail keeps the RFQ outreach history without leaking private fields.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -133,12 +133,35 @@ assert.equal(helpers.hasBuyerSupplierRelation({ supplier_id: null }, grouped.get
 assert.equal(helpers.hasBuyerSupplierRelation({ supplier_id: null }, grouped.get('abc') ?? []), false);
 assert.equal(helpers.hasBuyerSupplierRelation({ supplier_id: 's2' }, []), true);
 
-// Render the actual Buyer list: its supplier cell shows the CRM picker, not sent-RFQ cards.
-// The "unrelated" filter/count still include dispatched RFQs; "notAssigned" means only CRM.
+// The Buyer list shows real RFQ data only: status per RFQ, quotes received, last activity. No pipeline.
+const summaryMod = runTs(read('lib/crm/buyer-rfq-summary.ts'), {
+  '@/lib/rfq/channel': { rfqChannel: (r) => r.channel },
+  '@/lib/rfq/buyer-contact': { isOpenPolicyRfq: (r) => r.open === true },
+  '@/lib/rfq/open-stage': {
+    OPEN_RFQ_STAGE_LABEL: { collecting: 'Đang nhận báo giá', quoted: 'Đã có báo giá', closed: 'Đã đóng', review: 'Chờ duyệt đăng' },
+    openRfqStage: (rfq, post, ms) => rfq.status === 'lost' ? 'closed' : !post ? 'review' : ms.some((m) => m.sent_to_buyer_at) ? 'quoted' : 'collecting',
+  },
+});
+const summary = summaryMod.summarizeBuyerRfqs([
+  { rfq: { id: 'r1', code: 'RFQ-1', created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-02T00:00:00Z', status: 'matching', channel: 'sourcing', open: true },
+    post: { status: 'published', expires_at: null },
+    matches: [
+      { id: 'a', status: 'quoted', sent_to_buyer_at: '2026-12-05T00:00:00Z', updated_at: '2026-12-05T00:00:00Z' },
+      { id: 'b', status: 'sent_to_supplier', sent_to_buyer_at: null, updated_at: '2026-12-03T00:00:00Z' },
+    ] },
+  { rfq: { id: 'r2', code: 'RFQ-2', created_at: '2026-12-10T00:00:00Z', updated_at: '2026-12-10T00:00:00Z', status: 'quoted', channel: 'direct' },
+    post: null, matches: [{ id: 'c', status: 'declined', sent_to_buyer_at: null, updated_at: '2026-12-11T00:00:00Z' }] },
+]);
+assert.deepEqual(summary.rfqs.map((r) => r.code), ['RFQ-2', 'RFQ-1'], 'Newest RFQ first');
+assert.equal(summary.rfqs[1].statusText, 'Đã có báo giá', 'Shared RFQ uses the real board stage');
+assert.equal(summary.rfqs[0].statusText, 'Nhà cung cấp đã báo giá', 'Direct RFQ uses its own status');
+assert.equal(summary.quotes, 1, 'Only quotes actually sent count; a claimed slot or a decline does not');
+assert.equal(summary.lastActivityAt, '2026-12-11T00:00:00Z');
+assert.equal(summaryMod.summarizeBuyerRfqs([]).lastActivityAt, null);
+
 const dom = new JSDOM('<div id="root"></div>', { url: 'https://www.veximtrade.com/crm/buyers' });
 for (const key of ['window', 'document', 'HTMLElement', 'Element', 'Event', 'MouseEvent', 'Node']) globalThis[key] = dom.window[key];
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-let attaches = 0;
 const link = ({ children, ...props }) => React.createElement('a', props, children);
 const ui = {
   Badge: ({ children }) => React.createElement('span', null, children),
@@ -146,81 +169,64 @@ const ui = {
   EmptyState: ({ title }) => React.createElement('p', null, title),
   cx: (...values) => values.filter(Boolean).join(' '),
   formatDate: (value) => value ?? '—',
-  formatMoney: (value) => String(value ?? 0),
+  relativeTime: (value) => `lúc ${value}`,
 };
 const table = runTs(read('components/buyer-table.tsx'), {
   react: React, 'react/jsx-runtime': jsx,
-  'next/navigation': { useRouter: () => ({ refresh() {} }) },
   'next/link': { default: link },
-  'react-dom': { createPortal: () => null },
   'lucide-react': new Proxy({}, { get: () => () => null }),
-  '@/app/actions': { attachSupplierAction: () => { attaches++; throw Error('No automatic CRM attachment'); } },
-  '@/lib/pipeline': { STAGES: [], getStage: () => ({ color: '#123', terminal: false }) },
-  '@/lib/rfq/buyer-outreach': helpers,
-  '@/lib/buyer/request-summary': runTs(read('lib/buyer/request-summary.ts')),
-  '@/components/stage-select': { StageSelect: () => null },
+  '@/lib/crm/buyer-rfq-summary': { RFQ_TONE_CLASS: summaryMod.RFQ_TONE_CLASS },
   '@/components/ui': ui,
-  '@/components/toast': { useToast: () => ({ push() {} }) },
-  '@/components/auto-send': { useAutoSend: () => ({ value: false }) },
-  '@/components/floating-menu-position': { getFloatingMenuPosition: () => null },
 }, { window: dom.window, document: dom.window.document });
 const buyers = [
-  { id: 'ira', company: 'Iraivan Traders', stage: 'lead', supplier_id: null, supplier: null, updated_at: '2026-11-11T10:00:00Z' },
-  { id: 'abc', company: 'Công ty ABC', stage: 'lead', supplier_id: null, supplier: null, updated_at: '2026-11-10T10:00:00Z' },
-  { id: 'crm', company: 'Có nhà cung cấp CRM', stage: 'lead', supplier_id: 's2', supplier: { id: 's2', name: 'Nhà cung cấp khác' }, updated_at: '2026-11-09T10:00:00Z' },
+  { id: 'ira', company: 'Iraivan Traders', email: 'ira@example.com', owner: 'Minh', updated_at: '2026-11-11T10:00:00Z' },
+  { id: 'abc', company: 'Công ty ABC', email: null, owner: null, updated_at: '2026-11-10T10:00:00Z' },
 ];
 const root = createRoot(document.getElementById('root'));
 await act(async () => root.render(React.createElement(table.BuyerTable, {
-  buyers, outreach: remoteRows, suppliers, canManage: true,
+  buyers, summaries: { ira: summary }, canManage: true,
 })));
+const rowsText = () => [...document.querySelectorAll('tbody tr')].map((tr) => tr.cells[0].textContent);
+assert.match(rowsText()[0], /Iraivan/, 'Sorted by latest RFQ activity');
 const iraRow = document.querySelector('a[href="/crm/buyers/ira"]')?.closest('tr');
-assert.ok(iraRow);
-assert.match(iraRow.cells[2].textContent, /Gắn nhà cung cấp CRM/);
-assert.doesNotMatch(iraRow.cells[2].textContent, /RFQ đã gửi|RFQ-2026111|CÔNG TY TNHH CHÂU Á HÙNG MẠNH|Chưa có nhà cung cấp liên quan/);
-assert.equal(document.querySelector('a[href^="/crm/rfqs/"]'), null, 'RFQ links remain on the Buyer detail, not in the list');
-assert.match(document.querySelector('a[href="/crm/buyers/abc"]')?.closest('tr')?.cells[2].textContent, /Chưa có nhà cung cấp liên quan/);
-assert.match(document.querySelector('a[href="/crm/buyers/crm"]')?.closest('tr')?.cells[2].textContent, /Gắn trong CRM[\s\S]*Nhà cung cấp khác/);
-assert.match(document.body.textContent, /Chưa có nhà cung cấp liên quan:\s*1/);
-assert.match(document.body.textContent, /Chưa gắn trong CRM:\s*2/);
-assert.doesNotMatch(document.body.textContent, /DO-NOT-LEAK|SECRET/);
-const filter = document.querySelector('select[aria-label="Lọc theo nhà cung cấp"]');
+assert.match(iraRow.cells[1].textContent, /RFQ-2[\s\S]*Nhà cung cấp đã báo giá[\s\S]*RFQ-1[\s\S]*Đã có báo giá/);
+assert.ok(iraRow.querySelector('a[href="/crm/rfqs/r1"]'), 'RFQ code links to the CRM RFQ');
+assert.equal(iraRow.cells[2].textContent.trim(), '1');
+assert.match(iraRow.cells[3].textContent, /2026-12-11/);
+const abcRow = document.querySelector('a[href="/crm/buyers/abc"]')?.closest('tr');
+assert.match(abcRow.cells[1].textContent, /Chưa gửi RFQ/);
+assert.match(abcRow.cells[4].textContent, /Chưa có sale phụ trách/);
+assert.match(document.body.textContent, /Đã gửi RFQ:\s*1/);
+assert.match(document.body.textContent, /Báo giá đã nhận:\s*1/);
+assert.match(document.body.textContent, /Thiếu email:\s*1/);
+assert.doesNotMatch(document.body.textContent, /Gắn nhà cung cấp|Giá trị|pipeline|Mọi trạng thái/i, 'No manual pipeline left');
+const filter = document.querySelector('select[aria-label="Lọc theo RFQ"]');
 await act(async () => {
-  filter.value = 'unrelated';
+  filter.value = 'noRfq';
   filter.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
 });
-assert.doesNotMatch(document.querySelector('tbody').textContent, /Iraivan Traders|Có nhà cung cấp CRM/);
+assert.doesNotMatch(document.querySelector('tbody').textContent, /Iraivan/);
 assert.match(document.querySelector('tbody').textContent, /Công ty ABC/);
 await act(async () => {
-  filter.value = 'notAssigned';
+  filter.value = 'quoted';
   filter.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
 });
-assert.match(document.querySelector('tbody').textContent, /Iraivan Traders/);
-assert.match(document.querySelector('tbody').textContent, /Công ty ABC/);
-assert.doesNotMatch(document.querySelector('tbody').textContent, /Có nhà cung cấp CRM/);
-assert.equal(attaches, 0, 'Displaying outreach and filtering must never invoke attachSupplierAction');
-await act(async () => {
-  filter.value = 'all';
-  filter.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
-});
-await act(async () => root.render(React.createElement(table.BuyerTable, {
-  buyers, outreach: remoteRows, suppliers, canManage: false,
-})));
-assert.match(document.querySelector('tbody').textContent, /Iraivan Traders/);
-assert.doesNotMatch(document.querySelector('tbody').textContent, /RFQ đã gửi|RFQ-2026111|CÔNG TY TNHH CHÂU Á HÙNG MẠNH/);
-assert.match(document.querySelector('a[href="/crm/buyers/crm"]')?.closest('tr')?.cells[2].textContent, /Nhà cung cấp khác/);
-assert.equal(document.querySelector('button[aria-haspopup="listbox"]'), null, 'Read-only staff cannot attach suppliers');
+assert.match(document.querySelector('tbody').textContent, /Iraivan/);
+assert.doesNotMatch(document.querySelector('tbody').textContent, /Công ty ABC/);
 await act(async () => root.unmount());
 
 const listPage = read('app/crm/buyers/page.tsx');
 assert.match(listPage, /requirePagePermission\("buyers.view"/);
 assert.match(listPage, /listBuyersWithSupplier\(ownerScopeOf\(session\)\)/);
 assert.match(listPage, /hasPermission\(session.role, "rfq.view"\)/);
-assert.match(listPage, /listBuyerRfqOutreach\(shownBuyers.map\(\(b\) => b.id\)\)/);
+assert.match(listPage, /loadBuyerRfqSummaries\(getStore\(\), shownBuyers.map\(\(b\) => b.id\)\)/);
+assert.doesNotMatch(listPage, /crm\/pipeline/);
 const detail = read('app/crm/buyers/[id]/page.tsx');
 assert.match(detail, /if \(!buyer\) notFound\(\)/);
 assert.match(detail, /listBuyerRfqOutreach\(\[buyer.id\]\)/);
-assert.match(detail, /Đã gửi RFQ · chưa gắn trong CRM/);
-assert.match(detail, /Nhà cung cấp đã được gửi RFQ/);
+assert.match(detail, /Nhà cung cấp nhận RFQ/);
 assert.ok(detail.includes('href={`/crm/rfqs/${item.rfq_id}`}'), 'Buyer detail keeps the historical RFQ link');
-assert.doesNotMatch(listPage + detail, /updateBuyer\(|attachSupplierAction\(|dispatchRfqToSuppliers\(/);
-console.log('✅ CRM buyer: RFQ card hidden from list; history retained in detail; supplier filters/counts preserved; no leaks, writes or new mail.');
+assert.doesNotMatch(detail, /StageSelect|SupplierPicker|deal_value|FUNNEL_STAGES/);
+assert.doesNotMatch(listPage + detail + read('components/buyer-table.tsx'), /updateBuyer\(|attachSupplierAction|changeStageAction|dispatchRfqToSuppliers\(/);
+assert.ok(!fs.existsSync(new URL('../app/crm/pipeline/page.tsx', import.meta.url)), 'Pipeline page removed');
+console.log('✅ CRM buyer: list shows real RFQ status, quotes and last activity; no pipeline, no writes or mail; detail keeps RFQ history.');

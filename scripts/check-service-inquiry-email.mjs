@@ -33,12 +33,8 @@ const COMPANY = {
   contactEmail: "contact@veximglobal.com",
 };
 
-const pipeline = loadTS("../lib/pipeline.ts", {});
-const stageContent = loadTS("../lib/email/stage-content.ts", {});
 const templates = loadTS("../lib/email/templates.ts", {
   "@/lib/config": { COMPANY, MAIL_DOMAIN: "veximtrade.com", FROM_ADDRESS: "Vexim <sales@veximtrade.com>" },
-  "@/lib/email/stage-content": stageContent,
-  "@/lib/pipeline": pipeline,
 });
 const mail = loadTS("../lib/email/service-inquiry.ts", {
   "@/lib/config": { COMPANY },

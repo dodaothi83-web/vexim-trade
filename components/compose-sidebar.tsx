@@ -23,11 +23,10 @@ import {
   vietnameseRatio,
   type SensitiveTerm,
 } from "@/lib/email/privacy";
-import { getStage } from "@/lib/pipeline";
 import { buyerOrderSummary, buyerSourceLabel } from "@/lib/buyer/request-summary";
 import { roleLabel, statusMeta } from "@/lib/supplier";
 import type { ComposeContext, RecentMail } from "@/lib/compose-context";
-import { Badge, cx, formatDate, formatDateTime, formatMoney } from "@/components/ui";
+import { cx, formatDate, formatDateTime, formatMoney } from "@/components/ui";
 import { formatCompanyIntroductionSummary } from "@/lib/ai/company-introduction-format";
 
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -229,12 +228,6 @@ export function ComposeSidebar({
               label: `Đính kèm ${attachmentCount} tệp (${(attachmentBytes / 1024 / 1024).toFixed(2)}MB)`,
             },
       );
-    } else if (active?.stage && ["quoted", "negotiation", "confirmed"].includes(active.stage)) {
-      items.push({
-        level: "info",
-        label: "Giai đoạn này thường kèm báo giá / PI",
-        hint: "Cân nhắc đính kèm tài liệu cho người mua.",
-      });
     }
 
     return items;
@@ -406,14 +399,6 @@ export function ComposeSidebar({
             <p className="text-ink-500">
               {[active.contactName, active.country].filter(Boolean).join(" · ") || "—"}
             </p>
-
-            {active.kind === "buyer" && active.stage && (
-              <p className="pt-0.5">
-                <Badge className="bg-brand-50 text-brand-700">
-                  {getStage(active.stage).label}
-                </Badge>
-              </p>
-            )}
 
             <dl className="mt-1.5 space-y-1">
               {active.kind === "buyer" ? (

@@ -1,19 +1,4 @@
-import type { AuditLogEntry, Buyer, Supplier } from "@/lib/types";
-import { getStage } from "@/lib/pipeline";
-
-export type SupplierOrderUsage = Record<string, { total: number; active: number }>;
-
-/** Count every linked order once, while only open pipeline stages remain active. */
-export function buildSupplierOrderUsage(buyers: Pick<Buyer, "supplier_id" | "stage">[]): SupplierOrderUsage {
-  const usage: SupplierOrderUsage = {};
-  for (const buyer of buyers) {
-    if (!buyer.supplier_id) continue;
-    usage[buyer.supplier_id] ??= { total: 0, active: 0 };
-    usage[buyer.supplier_id].total += 1;
-    if (!getStage(buyer.stage).terminal) usage[buyer.supplier_id].active += 1;
-  }
-  return usage;
-}
+import type { AuditLogEntry, Supplier } from "@/lib/types";
 
 /** Use the latest audit event matching each supplier's current onboarding decision. */
 export function buildSupplierReviewTimes(

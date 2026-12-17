@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { KanbanSquare, UserPlus } from "lucide-react";
+import { UserPlus } from "lucide-react";
 
 import { listBuyersWithSupplier, listSalesOwnerNames } from "@/lib/queries";
 import { getStore } from "@/lib/db";
@@ -8,6 +8,7 @@ import { ownerScopeOf } from "@/lib/auth/scope";
 import { hasPermission } from "@/lib/auth/permissions";
 import { PageHeader } from "@/components/page-header";
 import { BuyerTable } from "@/components/buyer-table";
+import { loadBuyerRfqSummaries } from "@/lib/crm/buyer-rfq-summary";
 
 export const dynamic = "force-dynamic";
 
@@ -22,32 +23,27 @@ export default async function BuyersPage({
   const { owner: ownerFilter } = await searchParams;
   const canManage = hasPermission(session.role, "buyers.manage");
 
-  const [buyers, suppliers, salesNames] = await Promise.all([
+  const [buyers, salesNames] = await Promise.all([
     listBuyersWithSupplier(ownerScopeOf(session)),
-    getStore().listSuppliers(),
     listSalesOwnerNames(),
   ]);
   // Chỉ quản trị viên thấy buyer chưa có người phụ trách (nhân viên sale đã bị giới hạn theo phạm vi)
   const unassignedCount = buyers.filter((b) => !(b.owner ?? "").trim()).length;
   const shownBuyers = ownerFilter === "unassigned" ? buyers.filter((b) => !(b.owner ?? "").trim()) : buyers;
   // RFQ data follows the same owner scope as the visible buyers; never join by email/company.
-  const outreach = hasPermission(session.role, "rfq.view")
-    ? await getStore().listBuyerRfqOutreach(shownBuyers.map((b) => b.id))
-    : [];
+  const summaries = hasPermission(session.role, "rfq.view")
+    ? Object.fromEntries(await loadBuyerRfqSummaries(getStore(), shownBuyers.map((b) => b.id)))
+    : {};
 
   return (
     <>
       <PageHeader
         title="Buyer"
-        sub={`${buyers.length} khách hàng · đổi trạng thái ngay trên dòng để gửi email cập nhật cho người mua và nhà cung cấp`}
+        sub={`${buyers.length} khách hàng · RFQ và báo giá lấy từ dữ liệu thật, không cần cập nhật tay`}
         actions={
           <>
             <Link href="/crm/buyers/introductions" className="btn btn-ghost">Người mua nhận giới thiệu</Link>
             <Link href="/crm/buyers/digest" className="btn btn-ghost">Thư giới thiệu</Link>
-            <Link href="/crm/pipeline" className="btn btn-ghost">
-              <KanbanSquare className="h-4 w-4" />
-              Xem pipeline
-            </Link>
             {canManage && (
               <Link href="/crm/buyers/new" className="btn btn-primary">
                 <UserPlus className="h-4 w-4" />
@@ -72,9 +68,8 @@ export default async function BuyersPage({
       </div>
       <BuyerTable
         buyers={shownBuyers}
-        outreach={outreach}
+        summaries={summaries}
         ownerOptions={salesNames}
-        suppliers={suppliers.map((s) => ({ id: s.id, name: s.name }))}
         canManage={canManage}
       />
     </>
