@@ -14,12 +14,12 @@ export default function TermsPage() {
   return <article className="rounded-2xl border border-ink-200 bg-white px-5 py-8 shadow-sm sm:px-10 sm:py-10">
     <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-700">Vexim Trade · Legal</p>
     <h1 className="mt-3 text-3xl font-black tracking-tight text-ink-900 sm:text-4xl">Terms of Service</h1>
-    <p className="mt-3 text-sm text-ink-500">Effective date: November 9, 2026 · Version 2</p>
+    <p className="mt-3 text-sm text-ink-500">Effective date: December 16, 2026 · Version 3</p>
     <p className="mt-6 text-sm leading-7 text-ink-700">These terms apply to the website <a href={SITE_URL} className="font-semibold text-brand-700 underline">{SITE_URL}</a> and the services provided through it by VEXIM GLOBAL CO., LTD (“Vexim Trade”, “Vexim”, “we” or “us”). Please read them before submitting an enquiry, creating an account or using the supplier portal. If you do not agree, do not use these services. For a plain-language overview of how the platform operates, read the <Link href="/platform-rules" className="font-semibold text-brand-700 underline">Platform Operating Rules</Link>.</p>
 
     <section className="mt-9 space-y-3" aria-labelledby="terms-service">
       <h2 id="terms-service" className="text-xl font-bold text-ink-900">1. What Vexim Trade provides</h2>
-      <p className="text-sm leading-7 text-ink-700">Vexim Trade is a business-to-business sourcing and supplier-discovery service. Buyers can browse information and send a request for quotation (RFQ). Suppliers may submit business profiles and products for Vexim review. We may introduce parties, help compare offers and coordinate follow-up. Sending an RFQ, receiving a suggested supplier or viewing a reference price does <strong>not</strong> create an order, guarantee a quotation, or confirm a purchase or shipment. Commercial terms are agreed separately by the relevant parties in writing.</p>
+      <p className="text-sm leading-7 text-ink-700">Vexim Trade is a business-to-business sourcing and supplier-discovery service. Buyers can browse information and send a request for quotation (RFQ). Suppliers may submit business profiles and products for Vexim review. Vexim reviews open RFQs before they are posted on the buying-request board and may introduce parties when asked. Vexim does not choose quotes, share contact details or negotiate on behalf of buyers or suppliers. Sending an RFQ, receiving a suggested supplier or viewing a reference price does <strong>not</strong> create an order, guarantee a quotation, or confirm a purchase or shipment. Commercial terms are agreed separately by the relevant parties in writing.</p>
     </section>
 
     <section className="mt-9 space-y-3" aria-labelledby="terms-accounts">
@@ -35,7 +35,7 @@ export default function TermsPage() {
 
     <section className="mt-9 space-y-3" aria-labelledby="terms-rfq">
       <h2 id="terms-rfq" className="text-xl font-bold text-ink-900">4. RFQs and introductions</h2>
-      <p className="text-sm leading-7 text-ink-700">Buyers should provide genuine, reasonably complete requirements and use the RFQ service for legitimate business enquiries. When the buyer consents on the RFQ form, only suppliers actually sent that request receive the company and contact details the buyer provided for that RFQ; suggested suppliers do not. Earlier requests require separate permission before any contact-sharing outreach. Vexim does not share internal CRM notes or private access credentials. We cannot promise that a particular supplier will respond, that a requested price or delivery date will be available, or that a transaction will be completed. Samples, inspections, payments, shipping and any binding commitments require separate agreement.</p>
+      <p className="text-sm leading-7 text-ink-700">Buyers should provide genuine, reasonably complete requirements and use the RFQ service for legitimate business enquiries. For a direct RFQ, only the supplier(s) the buyer selected receive the company and contact details the buyer provided. For an open RFQ, suppliers see an anonymised post and receive the buyer&apos;s contact details only when the buyer shares them or chooses that supplier&apos;s quote. Earlier requests require separate permission before contact details are shared. Vexim does not share internal CRM notes or private access credentials. We cannot promise that a particular supplier will respond, that a requested price or delivery date will be available, or that a transaction will be completed. Samples, inspections, payments, shipping and any binding commitments require separate agreement.</p>
     </section>
 
     <section className="mt-9 space-y-3" aria-labelledby="terms-conduct">
