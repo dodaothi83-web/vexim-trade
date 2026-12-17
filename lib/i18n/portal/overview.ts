@@ -96,9 +96,10 @@ const en = {
     posted: "Posted {date}",
   },
   verificationLine: {
-    title: "Verification is optional",
-    have: "Verified: {list}.",
-    none: "You do not need it to list products or quote.",
+    title: "Build buyer trust",
+    body: "Buyers trust verified suppliers more and can filter to find them. Each badge shows on your profile.",
+    count: "{done} of {total} badges",
+    add: "Add a badge",
     link: "Verification centre",
   },
   activity: {
@@ -215,9 +216,10 @@ const vi: OverviewMessages = {
     posted: "Đăng {date}",
   },
   verificationLine: {
-    title: "Xác thực là tuỳ chọn",
-    have: "Đã xác thực: {list}.",
-    none: "Không cần xác thực để đăng sản phẩm hay báo giá.",
+    title: "Tăng uy tín với người mua",
+    body: "Người mua tin nhà cung cấp đã xác thực hơn và có thể lọc để tìm họ. Mỗi dấu hiện ngay trên hồ sơ của bạn.",
+    count: "Đã có {done}/{total} dấu",
+    add: "Thêm dấu xác thực",
     link: "Trung tâm xác thực",
   },
   activity: {

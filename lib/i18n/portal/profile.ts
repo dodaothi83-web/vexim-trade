@@ -87,7 +87,7 @@ const en = {
     },
     levels: {
       title: "Verifications",
-      sub: "Each one is checked on its own. Do them in any order.",
+      sub: "Verified badges help buyers trust you. Start with any item.",
       business: "Business verification",
       factory: "Factory verification",
       partner: "Partner factory verification",
@@ -268,7 +268,7 @@ const vi: ProfileMessages = {
     },
     levels: {
       title: "Xác thực",
-      sub: "Mỗi mục được kiểm tra riêng. Làm mục nào trước cũng được.",
+      sub: "Dấu xác thực giúp người mua tin bạn hơn. Bắt đầu từ mục nào cũng được.",
       business: "Xác thực doanh nghiệp",
       factory: "Xác thực nhà máy",
       partner: "Xác thực nhà máy đối tác",

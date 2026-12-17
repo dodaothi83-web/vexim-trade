@@ -60,7 +60,7 @@ export function RfqBoardPanel({ rfq, post, categories, canManage, notice }: {
           ? [masked.company, masked.contact, masked.email, masked.phone].filter(Boolean).join(" · ") : "chưa có liên hệ"}</strong>
       </p>
       {volume && <p className="mt-1">Khối lượng người mua nhập: {volume}</p>}
-      <p className="mt-1 text-ink-600">Chỉ còn chế độ ẩn danh. Dấu đã kiểm tra hiện cho nhà cung cấp là “Vexim đã kiểm tra người mua”.</p>
+      <p className="mt-1 text-ink-600">Chỉ còn chế độ ẩn danh. Dấu đã kiểm tra hiện cho nhà cung cấp là “Người mua đã được kiểm tra”.</p>
       {canManage ? (
         <form action={boardBuyerSettingsAction} className="mt-2 flex flex-wrap items-center gap-3">
           <input type="hidden" name="rfq_id" value={rfq.id} />
