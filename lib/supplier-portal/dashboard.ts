@@ -61,6 +61,8 @@ export interface PortalInvite {
     wantsVideoCall: boolean;
     /** What the buyer wrote beyond the linked product's name; null when they added nothing. */
     note: string | null;
+    /** Ô hệ thống tách từ thư của người mua (không phải người mua tự chọn), để ghi rõ nguồn. */
+    fromLetter: string[];
   };
   /** Only the consented, whitelisted snapshot for this actually invited supplier. */
   buyerContact: RfqBuyerContact | null;
@@ -224,6 +226,7 @@ function projectInvites(relevant: SupplierRfqInvitation[], products: SupplierPro
         shippingMethod: shippingMethodLabel(rfq.shipping_method, language === "vi" ? "vi" : "en"),
         wantsSamples: rfq.wants_samples === true, wantsInspection: rfq.wants_inspection === true,
         wantsVideoCall: rfq.wants_video_call === true,
+        fromLetter: Array.isArray(rfq.ai_filled) ? rfq.ai_filled.filter((key): key is string => typeof key === "string").slice(0, 30) : [],
       },
       buyerContact: directContact,
       buyerFacts: (() => {

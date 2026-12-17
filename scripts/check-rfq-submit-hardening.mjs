@@ -75,8 +75,14 @@ const valid = {
   assert.equal(ok.ok, true);
   assert.equal(ok.data.unknown_key, undefined, 'Unknown keys are stripped');
   assert.equal(ok.data.referrer.length, 1_000, 'Browser metadata is truncated, not rejected');
-  const { company: _drop, ...noCompany } = valid;
-  assert.deepEqual(plain(inputMod.parseSubmitRfqInput(noCompany)), { ok: false, field: 'company' });
+  // Thư hỏi hàng: công ty và tên bổ sung sau khi gửi. Thiếu khoá là chuỗi rỗng, không lỗi 500.
+  const { company: _drop, contact_name: _dropName, ...noCompany } = valid;
+  const lean = inputMod.parseSubmitRfqInput({ ...noCompany, product_name: 'Cashew kernels' });
+  assert.equal(lean.ok, true);
+  assert.equal(lean.data.company, '');
+  assert.equal(lean.data.contact_name, '');
+  assert.equal(lean.data.product_name, 'Cashew kernels');
+  assert.deepEqual(plain(inputMod.parseSubmitRfqInput({ ...valid, company: 42 })), { ok: false, field: 'company' });
   for (const [field, value] of [
     ['company', 'x'.repeat(limits.RFQ_FIELD_LIMITS.company + 1)],
     ['phone', '1'.repeat(limits.RFQ_FIELD_LIMITS.phone + 1)],
@@ -95,7 +101,7 @@ const valid = {
 }
 // Form maxLength and server limits come from the same constants.
 const formSource = read('app/(public)/rfq/rfq-form.tsx');
-for (const key of ['company', 'contact_name', 'email', 'phone', 'website', 'packaging', 'grade', 'destination_port', 'destination_country']) {
+for (const key of ['email', 'destination_country']) {
   assert.match(formSource, new RegExp(`maxLength=\\{LIMITS\\.${key}\\}`), `form caps ${key} with the shared limit`);
 }
 
@@ -183,10 +189,14 @@ function makeSubmit({ afterImpl }) {
   assert.equal(state.challengeSeen.at(-1), false, 'A token of a saved RFQ cannot be reused');
   assert.equal(replay.status, 'needs_review');
 
-  const { company: _drop, ...noCompany } = raw;
-  const missing = await submit.submitRfq(noCompany);
-  assert.equal(missing.ok, false, 'Missing company is a validation message, not a crash');
-  assert.match(missing.message, /missing or too long/);
+  // Thư hỏi hàng: chỉ email đã xác minh, chưa có công ty/tên. Được lưu, bản liên hệ để trống.
+  const { company: _drop, contact_name: _dropName, ...noCompany } = raw;
+  const letter = await submit.submitRfq({ ...noCompany, product_name: 'Cashew kernels', challenge_token: await solve() });
+  assert.equal(letter.ok, true, 'An inquiry with only a verified email is saved');
+  const letterRow = state.created.at(-1);
+  assert.equal(letterRow.specs.buyer_contact.company, '', 'The RFQ contact keeps what the buyer typed: nothing yet');
+  assert.equal(letterRow.product_text, 'Cashew kernels\nCashew W320', 'Product name on the first line, requirements below');
+  assert.equal(letter.status, 'new', 'A missing company alone does not hold the inquiry');
   const huge = await submit.submitRfq({ ...raw, phone: '9'.repeat(10_000) });
   assert.equal(huge.ok, false);
 }

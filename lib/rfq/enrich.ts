@@ -25,9 +25,22 @@ export interface EnrichmentJob {
   productText: string;
   message?: string | null;
   categorySlug?: string | null;
-  allowedCategories?: string[];
+  /**
+   * Slug danh mục model được phép chọn. Truyền hàm khi cần đọc CSDL: hàm chỉ chạy trong tác vụ nền,
+   * nên người mua không phải chờ thêm truy vấn lúc gửi.
+   */
+  allowedCategories?: string[] | (() => Promise<string[]>);
   store: EnrichmentStore;
 }
+
+/**
+ * Ô nằm trong `specs` (bảng rfqs không có cột riêng). Nhà cung cấp đọc chúng qua projection
+ * `specs->>key` (lib/db/supabase.ts listSupplierRfqInvitations), nên tên khoá phải giữ nguyên.
+ */
+const SPEC_KEYS = ["grade", "packaging", "certifications", "destination_port", "target_price_unit"] as const;
+/** Ô là cột thật của bảng rfqs. */
+const COLUMN_KEYS = ["quantity", "unit", "destination_country", "needed_by", "incoterm", "frequency", "target_price", "target_price_currency"] as const;
+const FLAG_KEYS = ["wants_samples", "wants_inspection", "wants_video_call"] as const;
 
 function isBlank(value: unknown): boolean {
   return value === null || value === undefined || value === "" || (typeof value === "string" && !value.trim());
@@ -67,11 +80,14 @@ export async function enrichRfqAfterSubmit(
     // Nhân viên đã sửa tay rồi thì không động vào nữa.
     if ((rfq.specs as Record<string, unknown> | undefined)?.ai_extract) return { applied: false, reason: "already_extracted" };
 
+    const allowedCategories = typeof job.allowedCategories === "function"
+      ? await job.allowedCategories().catch(() => [] as string[])
+      : job.allowedCategories ?? [];
     const result = await extract({
       productText: job.productText,
       message: job.message ?? null,
       categorySlug: job.categorySlug ?? null,
-      allowedCategories: job.allowedCategories ?? [],
+      allowedCategories,
     });
 
     const specs = (rfq.specs as Record<string, unknown>) ?? {};
@@ -86,25 +102,34 @@ export async function enrichRfqAfterSubmit(
     // Chỉ điền ô trống. Đây là lớp bảo vệ quan trọng nhất: AI không được ghi đè dữ liệu người thật.
     const patch: Record<string, unknown> = {};
     const filled: string[] = [];
-    for (const key of ["grade", "quantity", "unit", "destination_country", "needed_by", "incoterm", "target_price", "target_price_currency"] as const) {
+    const row = rfq as unknown as Record<string, unknown>;
+    for (const key of COLUMN_KEYS) {
       const value = result.fields[key];
       if (value === undefined || value === null) continue;
-      if (!isBlank((rfq as unknown as Record<string, unknown>)[key])) continue;
+      // Đơn vị chỉ có nghĩa đi cùng số lượng do chính lần trích xuất này điền.
+      // Form luôn gửi sẵn đơn vị mặc định, nên đơn vị chỉ được thay khi số lượng cũng đến từ thư.
+      if (key === "unit" ? !filled.includes("quantity") && !isBlank(row.unit) : !isBlank(row[key])) continue;
+      if (key === "unit" && row.unit === value) continue;
       patch[key] = value;
       filled.push(key);
     }
-    if (result.fields.wants_samples === true && rfq.wants_samples !== true) {
-      patch.wants_samples = true;
-      filled.push("wants_samples");
-    }
-    if (result.fields.wants_inspection === true && rfq.wants_inspection !== true) {
-      patch.wants_inspection = true;
-      filled.push("wants_inspection");
+    for (const key of FLAG_KEYS) {
+      if (result.fields[key] === true && row[key] !== true) {
+        patch[key] = true;
+        filled.push(key);
+      }
     }
 
-    const grade = result.fields.grade;
     const nextSpecs: Record<string, unknown> = { ...specs };
-    if (grade && isBlank(specs.grade)) nextSpecs.grade = grade;
+    for (const key of SPEC_KEYS) {
+      const value = result.fields[key];
+      if (!value || !isBlank(specs[key])) continue;
+      nextSpecs[key] = value;
+      filled.push(key);
+    }
+    // Giá mục tiêu do người mua tự viết trong thư (nhà cung cấp vốn đã đọc thư): hiện ở ô giá như
+    // form công khai luôn làm (chủ dự án quyết định 24/11/2026). Không đụng cờ người mua đã đặt.
+    if (filled.includes("target_price") && specs.share_target_price !== true) nextSpecs.share_target_price = true;
     if (result.fields.category_slug && isBlank(rfq.category_id)) {
       // category_id cần UUID thật nên chỉ ghi gợi ý để nhân viên xác nhận.
       nextSpecs.ai_category_slug = result.fields.category_slug;
@@ -113,6 +138,7 @@ export async function enrichRfqAfterSubmit(
       ok: true,
       model: result.model,
       at: now,
+      // Tên khoá như nhà cung cấp đọc; cổng nhà cung cấp ghi "theo thư của người mua" cạnh các ô này.
       filled,
       // Tóm tắt để nhân viên đọc nhanh; không gửi cho người mua hay nhà cung cấp.
       summary: result.fields.summary ?? null,

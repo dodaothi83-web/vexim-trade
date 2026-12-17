@@ -39,7 +39,12 @@ import { boardDisplaySpec, cleanVolumeNote, parseBoardDisplay } from "./board-di
 import { buyerProductTitle, buyerRequestMessage } from "@/lib/buyer/request-summary";
 
 export interface SubmitRfqInput {
-  // Step 1 – product
+  // Thư hỏi hàng – sản phẩm
+  /**
+   * Tên sản phẩm người mua gõ (form thư hỏi hàng 12/2026). Server ghép "tên\nyêu cầu" vào
+   * product_text; RFQ mở từ trang sản phẩm thì bỏ qua ô này vì tên lấy từ sản phẩm đã xác thực.
+   */
+  product_name?: string | null;
   product_text: string;
   source_product_id?: string | null;
   category_slug?: string | null;
@@ -74,7 +79,8 @@ export interface SubmitRfqInput {
   certifications?: string | null;
   message?: string | null;
 
-  // Step 2 – company
+  // Liên hệ: chỉ email (của phiên) là bắt buộc. Công ty, tên và nước người mua bổ sung sau
+  // trên trang yêu cầu (app/(public)/buyer/account/requests/[id]); bỏ trống thì gửi "".
   company: string;
   contact_name: string;
   email: string;
@@ -198,6 +204,7 @@ async function submitRfqChecked(input: SubmitRfqInput): Promise<SubmitRfqResult>
   }
   // Phần người mua tự viết (có thể rỗng khi họ vào từ trang sản phẩm).
   const extraText = typeof raw.product_text === "string" ? raw.product_text.trim() : "";
+  const productName = typeof raw.product_name === "string" ? raw.product_name.replace(/\s+/g, " ").trim().slice(0, 150) : "";
   // 1) Rate limit per IP/UA — lớp chặn rẻ, sớm (xem ghi chú trên countRecentRfqsForBuyer
   //    về lý do không đủ CHÍNH XÁC một mình trên nhiều lambda instance).
   gcRateLimit();
@@ -260,9 +267,11 @@ async function submitRfqChecked(input: SubmitRfqInput): Promise<SubmitRfqResult>
   if (extraText.length > 4_000 || (raw.message?.length ?? 0) > 4_000) {
     return { ok: false, message: "The description is too long. Please keep it under 4,000 characters." };
   }
-  if (!raw.company.trim() || !raw.contact_name.trim() || !raw.email.trim()) {
-    return { ok: false, message: "Please enter your company name, contact name and email." };
+  // Thư hỏi hàng chỉ đòi email đã xác minh; công ty và tên người mua bổ sung sau khi gửi.
+  if (!raw.email.trim()) {
+    return { ok: false, message: "Please enter your email." };
   }
+  raw = { ...raw, company: (raw.company ?? "").trim(), contact_name: (raw.contact_name ?? "").trim() };
   // Nước theo danh sách chung (lib/countries.ts): lưu tên chuẩn để thẻ trên bảng có cờ và tên ngắn.
   const destinationCountry = canonicalCountryName(raw.destination_country);
   const buyerCountry = canonicalCountryName(raw.country);
@@ -322,7 +331,10 @@ async function submitRfqChecked(input: SubmitRfqInput): Promise<SubmitRfqResult>
   const sourceProduct = publishedSource && preferredIds.includes(publishedSource.supplierId) ? publishedSource : null;
   const sourceProductId = sourceProduct?.id ?? null;
   // product_text = tên sản phẩm đã xác thực, nối thêm phần người mua tự viết (nếu có).
-  const productText = sourceProduct ? (extraText ? `${sourceProduct.name}. ${extraText}` : sourceProduct.name) : extraText;
+  // Thư hỏi hàng chung: "tên sản phẩm" ở dòng đầu, yêu cầu chi tiết bên dưới.
+  const typedName = sourceProduct ? "" : productName;
+  const productText = sourceProduct ? (extraText ? `${sourceProduct.name}. ${extraText}` : sourceProduct.name)
+    : [typedName, extraText].filter(Boolean).join("\n");
 
   // 3) Spam score (3 ngưỡng):
   //    - < 40   : new        → ghi nhận ngay, ack buyer, báo desk (SLA 4h/24h áp dụng).
@@ -335,10 +347,11 @@ async function submitRfqChecked(input: SubmitRfqInput): Promise<SubmitRfqResult>
     company: raw.company,
     website: raw.website,
     message: raw.message,
-    productText: extraText,
+    productText: [typedName, extraText].filter(Boolean).join("\n"),
     phone: raw.phone,
     honeypot: raw.honeypot,
     challengeOk,
+    contactLater: true,
     // Sản phẩm / nhà cung cấp đã xác thực ở bước 5b: không bắt người mua gõ thêm.
     hasVerifiedContext: Boolean(sourceProduct) || preferredIds.length > 0,
   });
@@ -367,7 +380,9 @@ async function submitRfqChecked(input: SubmitRfqInput): Promise<SubmitRfqResult>
   let buyer: Buyer | null = knownBuyer;
 
   const buyerInput = {
-    company: raw.company.trim(),
+    // Hồ sơ CRM cần tên công ty (cột NOT NULL): người mua chưa nhập thì tạm dùng tên miền email
+    // công ty, hoặc chính email. Bản liên hệ trên RFQ (cho nhà cung cấp) vẫn để trống như người mua gửi.
+    company: raw.company.trim() || (domain && !isLikelyWebmail(raw.email) ? domain : raw.email.trim().toLowerCase()),
     contact_name: raw.contact_name.trim(),
     email: raw.email.trim().toLowerCase(),
     email_domain: domain,
@@ -381,10 +396,10 @@ async function submitRfqChecked(input: SubmitRfqInput): Promise<SubmitRfqResult>
     // RFQ is its own requirement line, never glued onto the product name. A general RFQ
     // has one free-text box, often a whole letter: "Mặt hàng" keeps a short product title
     // and the letter, verbatim, goes to "Quy cách / yêu cầu". The RFQ keeps the full text.
-    product: sourceProduct ? sourceProduct.name : buyerProductTitle(productText) || productText,
+    product: sourceProduct ? sourceProduct.name : typedName || buyerProductTitle(productText) || productText,
     spec: [
       [raw.grade, raw.packaging, raw.certifications, sourceProduct ? extraText : null].filter(Boolean).join(" · "),
-      sourceProduct ? null : buyerRequestMessage(productText),
+      sourceProduct ? null : typedName ? extraText || null : buyerRequestMessage(productText),
     ].filter(Boolean).join("\n\n") || null,
     quantity: raw.quantity && raw.unit ? `${raw.quantity} ${raw.unit}` : null,
     target_price:
@@ -415,12 +430,15 @@ async function submitRfqChecked(input: SubmitRfqInput): Promise<SubmitRfqResult>
   if (buyer) {
     // Only fields the buyer provided in THIS request. Never write back a stale
     // supplier_id/stage/owner, CRM notes, CC list or next action: another worker can
-    // attach a supplier while this form is submitting.
+    // attach a supplier while this form is submitting. The inquiry form leaves contact
+    // fields empty: an empty value never erases what CRM already holds.
+    const typed = <T,>(value: T | null | undefined, existing: T | null) => (typeof value === "string" ? value.trim() : value) ? value as T : existing;
     buyer = await store.updateBuyer(buyer.id, {
-      company: buyerInput.company, contact_name: buyerInput.contact_name,
+      company: raw.company ? buyerInput.company : buyer.company || buyerInput.company,
+      contact_name: typed(buyerInput.contact_name, buyer.contact_name),
       email: buyerInput.email, email_domain: buyerInput.email_domain,
-      phone: buyerInput.phone, country: buyerInput.country,
-      website: buyerInput.website, business_type: buyerInput.business_type,
+      phone: typed(buyerInput.phone, buyer.phone), country: typed(buyerInput.country, buyer.country),
+      website: typed(buyerInput.website, buyer.website), business_type: typed(buyerInput.business_type, buyer.business_type),
       product: buyerInput.product, spec: buyerInput.spec, quantity: buyerInput.quantity,
       target_price: buyerInput.target_price, incoterm: buyerInput.incoterm,
       port: buyerInput.port, expected_ship_date: buyerInput.expected_ship_date,
@@ -586,7 +604,9 @@ async function submitRfqChecked(input: SubmitRfqInput): Promise<SubmitRfqResult>
         productText: rfq.product_text,
         message: raw.message ?? null,
         categorySlug: category?.slug ?? null,
-        allowedCategories: category?.slug ? [category.slug] : [],
+        // Chưa biết danh mục: model chọn trong các danh mục đang mở (đọc trong tác vụ nền).
+        allowedCategories: category?.slug ? [category.slug]
+          : async () => (await store.listCategories({ publishedOnly: true })).map((c) => c.slug),
         store,
       });
     } catch (err) {

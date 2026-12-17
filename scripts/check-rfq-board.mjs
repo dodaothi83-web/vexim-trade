@@ -227,7 +227,8 @@ console.log("✅ RFQ board: mọi RFQ chung lên bảng sau khi duyệt, bản n
     assert.doesNotMatch(read(file), /countryVi|COUNTRY_VI/, `${file} không dịch tên nước sang tiếng Việt`);
   for (const file of ["app/(public)/rfq/rfq-form.tsx", "app/crm/sourcing/new/staff-rfq-form.tsx", "app/crm/rfqs/[id]/board-panel.tsx"])
     assert.match(read(file), /<CountryInput /, `${file} dùng ô chọn nước chung`);
-  assert.match(read("app/(public)/rfq/rfq-form.tsx"), /<CountryInput id="rfq-country"/, "Form người mua có ô nước của công ty");
+  // Thư hỏi hàng (12/2026): nước của công ty hỏi sau khi gửi, cùng ô chọn nước chung.
+  assert.match(read("components/buyer-contact-prompt.tsx"), /<CountryInput name="country"/, "Người mua bổ sung nước của công ty bằng ô chọn nước chung");
   assert.match(read("lib/rfq/submit.ts"), /canonicalCountryName\(raw\.destination_country\)/, "Server lưu tên nước chuẩn");
   assert.match(read("app/crm/rfqs/[id]/board-actions.ts"), /back\("bad_country"\)/, "Thị trường trên bài phải là nước trong danh sách");
   assert.doesNotMatch(flags, /https?:\/\/(?!www\.w3\.org)/, "Cờ không tải tài nguyên ngoài");

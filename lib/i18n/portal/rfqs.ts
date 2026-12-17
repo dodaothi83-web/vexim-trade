@@ -61,7 +61,7 @@ const en = {
   },
   request: {
     title: "What the buyer needs", noLinkedProduct: "No product from your catalog is linked. Use the buyer's description below.",
-    note: "Buyer's note", terms: "Order terms", specs: "Product requirements",
+    note: "Buyer's message", fromLetter: "from the buyer's message", terms: "Order terms", specs: "Product requirements",
     quantity: "Quantity", destination: "Destination",
     delivery: "Requested delivery", incoterm: "Incoterm", frequency: "Buying frequency",
     targetPrice: "Target price", shippingMethod: "Shipping method",
@@ -288,7 +288,7 @@ const vi: RfqsMessages = {
   },
   request: {
     title: "Người mua cần", noLinkedProduct: "Chưa gắn với sản phẩm nào trong gian hàng. Hãy xem mô tả của người mua bên dưới.",
-    note: "Ghi chú của người mua", terms: "Điều kiện đơn hàng", specs: "Yêu cầu sản phẩm",
+    note: "Thư của người mua", fromLetter: "theo thư của người mua", terms: "Điều kiện đơn hàng", specs: "Yêu cầu sản phẩm",
     quantity: "Số lượng", destination: "Nơi đến",
     delivery: "Thời điểm giao", incoterm: "Incoterm", frequency: "Tần suất mua",
     targetPrice: "Giá mục tiêu", shippingMethod: "Phương thức vận chuyển",

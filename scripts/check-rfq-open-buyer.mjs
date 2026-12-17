@@ -32,7 +32,7 @@ assert.deepEqual(summary, { quoted: 1, held: 2, total: 8 }, '"1/8 chỗ đã có
 const submit = read('lib/rfq/submit.ts');
 assert.match(submit, /"rfq_form", !direct\)/);
 const form = read('app/(public)/rfq/rfq-form.tsx');
-assert.match(form, /Suppliers can quote and message me in my Vexim account\./);
+assert.match(form, /Suppliers quote and message me in my Vexim account and see my contact details only if I share them\./);
 
 // Thao tác người mua: kiểm quyền sở hữu, quy tắc chung, chọn báo giá đóng RFQ và trả chỗ còn lại.
 const buyer = read('lib/rfq/open-buyer.ts');

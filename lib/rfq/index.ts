@@ -97,6 +97,11 @@ export function scoreSpam(input: {
   challengeOk?: boolean;
   /** RFQ gửi từ trang sản phẩm / nhà cung cấp đã xác thực: nội dung ngắn không phải dấu hiệu spam. */
   hasVerifiedContext?: boolean;
+  /**
+   * Form thư hỏi hàng (12/2026) chỉ hỏi email đã xác minh; công ty, tên và điện thoại người mua
+   * bổ sung sau trên trang yêu cầu. Thiếu chúng vẫn ghi cờ cho nhân viên nhưng không cộng điểm.
+   */
+  contactLater?: boolean;
 }): SpamScore {
   const flags: string[] = [];
   let score = 0;
@@ -116,11 +121,11 @@ export function scoreSpam(input: {
   }
   if (!input.company || input.company.trim().length < 2) {
     flags.push("missing_company");
-    score += 15;
+    if (!input.contactLater) score += 15;
   }
   if (!input.phone || input.phone.replace(/\D/g, "").length < 7) {
     flags.push("invalid_phone");
-    score += 10;
+    if (!input.contactLater) score += 10;
   }
   const msg = (input.message ?? "").trim();
   const prod = (input.productText ?? "").trim();
@@ -139,7 +144,7 @@ export function scoreSpam(input: {
   }
   if (!input.name || input.name.trim().length < 2) {
     flags.push("missing_name");
-    score += 10;
+    if (!input.contactLater) score += 10;
   }
   return { score, flags };
 }

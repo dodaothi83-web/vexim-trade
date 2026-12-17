@@ -17,6 +17,8 @@ export type RfqContactShare = {
   note: string | null;
 };
 export const RFQ_CONTACT_SHARE_NOTE_MAX = 300;
+/** Cùng giá trị ô "Business type" mà form RFQ cũ lưu, để CRM và nhà cung cấp đọc như trước. */
+export const BUYER_BUSINESS_TYPES = ["Importer / Distributor", "Brand / Manufacturer", "Wholesaler", "Retailer", "Trading company", "Other"];
 export type RfqBuyerContact = {
   company: string;
   contact_name: string | null;
@@ -86,7 +88,9 @@ export function authorizedBuyerContact(
   const raw = fields.buyer_contact;
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const obj = raw as Record<string, unknown>;
-  if (typeof obj.company !== "string" || !obj.company.trim() || typeof obj.email !== "string" ||
+  // Thư hỏi hàng (12/2026) gửi được trước khi người mua nhập công ty: email đã xác minh là đủ,
+  // công ty có thể còn trống cho tới khi họ bổ sung trên trang yêu cầu.
+  if (typeof obj.company !== "string" || typeof obj.email !== "string" ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(obj.email.trim())) return null;
   return snapshotBuyerContact({
     company: obj.company, contact_name: clean(obj.contact_name, 160), email: obj.email,

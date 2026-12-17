@@ -33,6 +33,12 @@ assert.ok(general.score < NEW);
 // Email công ty, đủ thông tin.
 assert.equal(scoreSpam({ ...buyer, email: "anna@annafoods.com", phone: "+31 20 123 4567", hasVerifiedContext: true }).score, 0);
 
+// Thư hỏi hàng chỉ có email đã xác minh: thiếu công ty/tên/điện thoại vẫn ghi cờ, không cộng điểm.
+const letter = scoreSpam({ email: "anna@gmail.com", productText: "Cashew W320\nNeed 2 containers, vacuum tins", challengeOk: true, contactLater: true, hasVerifiedContext: true });
+assert.equal(letter.score, 5, "Gmail is the only weight; a direct letter is delivered");
+assert.ok(["missing_company", "missing_name", "invalid_phone"].every((flag) => letter.flags.includes(flag)), "staff still see the missing contact");
+assert.ok(scoreSpam({ email: "anna@gmail.com", productText: "Cashew", challengeOk: false, contactLater: true }).score >= NEW, "bots are still held");
+
 // Tín hiệu bot vẫn giữ lại / cách ly.
 assert.ok(scoreSpam({ ...buyer, challengeOk: false, hasVerifiedContext: true }).score >= NEW, "missing challenge still held for review");
 assert.ok(scoreSpam({ ...buyer, challengeOk: false }).score >= NEW);

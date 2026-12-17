@@ -73,16 +73,13 @@ assert.match(supplierPage, /Đã khớp, chờ gửi/, 'phải phân biệt RFQ 
 const form = fs.readFileSync(new URL('../app/(public)/rfq/rfq-form.tsx', import.meta.url), 'utf8');
 assert.match(form, /You are requesting a quote from/, 'form phải nói rõ nhà cung cấp mà người mua đang xin báo giá');
 assert.match(form, /This request goes straight to the selected supplier\(s\)\. Vexim does not review or manage your direct transaction\. If it does not work out, post a buying request instead\./, 'không tự chuyển RFQ cũ sang Vexim: buyer phải gửi RFQ chung mới');
-assert.match(form, /Describe what you need\. Vexim reviews your request, then suppliers in your product category quote you directly\./, 'form chung nói rõ luồng: Vexim duyệt, nhà cung cấp cùng ngành hàng báo giá trực tiếp');
-assert.match(form, /Your company and contact details remain private until you choose to share them\./, 'form chung nói rõ liên hệ giữ kín');
-// 15/12/2026 (chủ dự án): gộp hai ô đồng ý thành một. Ô duy nhất phải NÊU RÕ phạm vi chia sẻ
-// liên hệ (không suy ra từ đồng ý xử lý dữ liệu) và bật cả hai cờ mà server vẫn đòi riêng.
-assert.match(form, /Share my company, name, verified email, phone, country, website and business type with only the supplier\(s\) I selected\./, 'direct chỉ chia sẻ liên hệ cho NCC đã chọn, nói rõ trong ô đồng ý');
-assert.match(form, /They see my contact details only if I share them or choose their quote\./, 'RFQ chung chỉ chia sẻ liên hệ khi người mua chọn');
-assert.match(form, /id="rfq-consent"[^>]+checked=\{data\.consent && data\.share_contact_consent\}/, 'Ô đồng ý chỉ tick khi cả hai cờ đều bật');
-assert.match(form, /consent: e\.target\.checked, share_contact_consent: e\.target\.checked/, 'Ô đồng ý duy nhất bật cả hai cờ');
-assert.match(form, /share_contact_consent: data\.share_contact_consent/, 'Payload vẫn gửi cờ chia sẻ liên hệ riêng');
-assert.match(form, /share_contact_consent: false,/, 'Cờ chia sẻ liên hệ mặc định tắt');
+assert.match(form, /After Vexim checks your request, suppliers in this product category send their quotes to your Vexim account\./, 'form chung nói rõ luồng: Vexim duyệt, nhà cung cấp cùng ngành hàng báo giá trực tiếp');
+// Thư hỏi hàng (12/2026): một ô đồng ý nêu rõ phạm vi chia sẻ và bật cả hai cờ server vẫn đòi riêng.
+assert.match(form, /Share my verified email and the company details I add with only the supplier\(s\) I selected\./, 'direct chỉ chia sẻ liên hệ cho NCC đã chọn, nói rõ trong ô đồng ý');
+assert.match(form, /see my contact details only if I share them\./, 'RFQ chung chỉ chia sẻ liên hệ khi người mua chọn');
+assert.match(form, /id="rfq-consent"[^>]+checked=\{data\.consent\}/, 'Một ô đồng ý');
+assert.match(form, /share_contact_consent: data\.consent,/, 'Payload gửi cờ chia sẻ liên hệ theo đúng ô đồng ý');
+assert.match(form, /consent: false,/, 'Ô đồng ý mặc định tắt');
 const rfqPublicPage = fs.readFileSync(new URL('../app/(public)/rfq/page.tsx', import.meta.url), 'utf8');
 assert.match(rfqPublicPage, /initialSuppliers/, 'trang RFQ phải truyền tên NCC chỉ định xuống form');
 
