@@ -144,6 +144,29 @@ assert.equal('quantity' in patch, false, 'Không ghi đè số lượng người
 assert.equal(patch.destination_country, 'Germany', 'Chỉ điền ô còn trống');
 assert.equal(patch.specs.grade, 'W320');
 assert.equal(patch.specs.ai_extract.model, 'm');
+// Bảng rfqs không có cột grade: grade chỉ nằm trong specs, nếu không câu UPDATE hỏng cả lượt.
+assert.equal('grade' in patch, false, 'grade chỉ ghi vào specs, không ghi cột');
+// 4c'. Thư hỏi hàng tự do: quy cách, đóng gói, chứng nhận, cảng, giá vào đúng chỗ nhà cung cấp đọc.
+const before = updates.length;
+out = await enrich.enrichRfqAfterSubmit({ ...job, store: { ...store, getRfq: async () => ({ ...rfqRow, specs: { packaging: 'Buyer typed' }, frequency: null, wants_video_call: false }) } }, {
+  extract: async () => ({ ok: true, model: 'm', fields: { packaging: '25 kg bags', certifications: 'HACCP, Halal', destination_port: 'Rotterdam',
+    target_price: 6.9, target_price_currency: 'USD', target_price_unit: 'kg', frequency: 'Monthly', wants_video_call: true } }),
+});
+const letterPatch = updates.at(-1);
+assert.equal(updates.length, before + 1);
+assert.equal(letterPatch.specs.packaging, 'Buyer typed', 'Không ghi đè đóng gói người mua đã nhập');
+assert.equal(letterPatch.specs.certifications, 'HACCP, Halal');
+assert.equal(letterPatch.specs.destination_port, 'Rotterdam');
+assert.equal(letterPatch.specs.target_price_unit, 'kg');
+assert.equal(letterPatch.specs.share_target_price, true, 'Giá người mua tự viết trong thư hiện ở ô giá cho nhà cung cấp');
+assert.equal(letterPatch.frequency, 'Monthly');
+assert.equal(letterPatch.wants_video_call, true);
+for (const key of ['certifications', 'destination_port', 'target_price', 'frequency', 'wants_video_call']) {
+  assert.ok(letterPatch.specs.ai_extract.filled.includes(key), `ai_extract.filled ghi "${key}"`);
+}
+assert.ok(!letterPatch.specs.ai_extract.filled.includes('packaging'), 'Ô người mua tự nhập không bị đánh dấu là tự tách');
+same(ai.sanitizeExtraction({ certifications: ['HACCP', ' Halal ', 'HACCP'], frequency: 'every month', target_price_unit: 'tons', packaging: '<b>bags</b>' }),
+  { target_price_unit: 'MT', packaging: 'b bags /b', certifications: 'HACCP, Halal', frequency: 'Monthly' });
 // 4d. Chạy lần hai thì bỏ qua, không gọi lại model
 const second = await enrich.enrichRfqAfterSubmit({ ...job, store: { getRfq: async () => ({ ...rfqRow, specs: patch.specs }), updateRfq: async () => ({}) } },
   { extract: async () => { throw new Error('must not be called'); } });

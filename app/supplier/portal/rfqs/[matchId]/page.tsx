@@ -201,7 +201,7 @@ export default async function SupplierOfferPage({ params, searchParams }: {
         <section className="rounded-2xl border border-ink-200 bg-white p-5 shadow-sm">
           <h2 className="text-[13px] font-bold uppercase tracking-wide text-ink-600">{m.rfqs.buyer.title}</h2>
           {(!sourcing || slot) && item.buyerContact ? <dl className="mt-3 space-y-3 text-[13px]">
-            <div><dt className="text-ink-500">{m.rfqs.buyer.company}</dt><dd className="break-words font-semibold text-ink-900">{item.buyerContact.company}</dd></div>
+            <div><dt className="text-ink-500">{m.rfqs.buyer.company}</dt><dd className="break-words font-semibold text-ink-900">{item.buyerContact.company || "—"}</dd></div>
             <div><dt className="text-ink-500">{m.rfqs.buyer.name}</dt><dd className="break-words font-semibold text-ink-900">{item.buyerContact.contact_name || "—"}</dd></div>
             <div><dt className="text-ink-500">{m.rfqs.buyer.email}</dt><dd className="break-all font-semibold text-ink-900">{item.buyerContact.email}</dd></div>
             <p className="border-t border-ink-100 pt-3 text-[12px] leading-5 text-ink-500">{m.rfqs.buyer.scope}</p>

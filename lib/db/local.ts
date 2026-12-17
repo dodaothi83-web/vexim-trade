@@ -2943,6 +2943,7 @@ export const localStore: DataStore = {
           grade: specs.grade, packaging: specs.packaging, certifications: specs.certifications,
           destination_port: specs.destination_port, shipment_month: specs.shipment_month,
           shipping_method: specs.shipping_method, target_price_unit: specs.target_price_unit,
+          ai_filled: (specs.ai_extract as { filled?: unknown } | undefined)?.filled,
           share_target_price: specs.share_target_price,
           buyer_contact: specs.buyer_contact,
           buyer_contact_policy_version: specs.buyer_contact_policy_version,

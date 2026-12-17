@@ -1,0 +1,72 @@
+import { CountryInput } from "@/components/country-input";
+import type { Locale } from "@/lib/i18n/config";
+import { RFQ_FIELD_LIMITS as LIMITS } from "@/lib/rfq/input-limits";
+import { BUYER_BUSINESS_TYPES } from "@/lib/rfq/buyer-contact";
+
+
+const COPY = {
+  en: {
+    sent: "Your inquiry is sent.",
+    title: "Tell suppliers who is asking",
+    body: "Suppliers reply faster to a named company. This takes a minute and is optional.",
+    direct: "Shared only with the supplier(s) you selected, as you agreed when sending.",
+    open: "Suppliers see these details only if you share your contact with them or choose their quote.",
+    company: "Company", name: "Your name", country: "Company country", phone: "Phone / WhatsApp (optional)",
+    website: "Website (optional)", type: "Business type (optional)", select: "Select...",
+    save: "Save details", saved: "Saved. Suppliers now see who is asking.", error: "Enter your company and your name.",
+  },
+  vi: {
+    sent: "Đã gửi thư hỏi hàng.",
+    title: "Cho nhà cung cấp biết ai đang hỏi",
+    body: "Nhà cung cấp trả lời nhanh hơn khi biết tên công ty. Chỉ mất một phút và không bắt buộc.",
+    direct: "Chỉ chia sẻ với nhà cung cấp bạn đã chọn, như bạn đã đồng ý khi gửi.",
+    open: "Nhà cung cấp chỉ thấy các thông tin này khi bạn chia sẻ liên hệ hoặc chọn báo giá của họ.",
+    company: "Công ty", name: "Tên của bạn", country: "Nước của công ty", phone: "Điện thoại / WhatsApp (không bắt buộc)",
+    website: "Website (không bắt buộc)", type: "Loại hình (không bắt buộc)", select: "Chọn...",
+    save: "Lưu thông tin", saved: "Đã lưu. Nhà cung cấp đã thấy ai đang hỏi.", error: "Nhập tên công ty và tên của bạn.",
+  },
+} as const;
+
+export type BuyerContactDraft = { company: string; contact_name: string; country: string; phone: string; website: string; business_type: string };
+
+/**
+ * Sau khi gửi thư hỏi hàng (chỉ cần email), người mua bổ sung công ty và tên ở đây, không chặn
+ * việc gửi. Form thường, không cần JavaScript; action ghi vào bản liên hệ của chính RFQ này.
+ */
+export function BuyerContactPrompt({ rfqId, direct, initial, sent, status, locale, action }: {
+  rfqId: string; direct: boolean; initial: BuyerContactDraft; sent?: boolean; status?: "saved" | "error" | null;
+  locale: Locale; action: (fd: FormData) => Promise<void>;
+}) {
+  const t = COPY[locale === "vi" ? "vi" : "en"];
+  const field = "mb-1 block text-[12.5px] font-semibold text-ink-700";
+  return (
+    <form id="contact" action={action} className="scroll-mt-20 rounded-xl border border-brand-200 bg-brand-50/50 p-5">
+      <input type="hidden" name="rfq_id" value={rfqId} />
+      {sent && <p role="status" className="mb-3 text-[13.5px] font-semibold text-emerald-700">{t.sent}</p>}
+      <h2 className="text-[15px] font-bold text-ink-900">{t.title}</h2>
+      <p className="mt-1 text-[13px] leading-relaxed text-ink-700">{t.body} {direct ? t.direct : t.open}</p>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <label className="block"><span className={field}>{t.company} <span className="text-red-500">*</span></span>
+          <input name="company" required minLength={2} maxLength={LIMITS.company} autoComplete="organization" defaultValue={initial.company} className="input" /></label>
+        <label className="block"><span className={field}>{t.name} <span className="text-red-500">*</span></span>
+          <input name="contact_name" required maxLength={LIMITS.contact_name} autoComplete="name" defaultValue={initial.contact_name} className="input" /></label>
+        <label className="block"><span className={field}>{t.country}</span>
+          <CountryInput name="country" defaultValue={initial.country} maxLength={LIMITS.country} /></label>
+        <label className="block"><span className={field}>{t.phone}</span>
+          <input name="phone" type="tel" maxLength={LIMITS.phone} autoComplete="tel" defaultValue={initial.phone} className="input" /></label>
+        <label className="block"><span className={field}>{t.website}</span>
+          <input name="website" maxLength={LIMITS.website} defaultValue={initial.website} className="input" placeholder="company.com" /></label>
+        <label className="block"><span className={field}>{t.type}</span>
+          <select name="business_type" defaultValue={initial.business_type} className="input">
+            <option value="">{t.select}</option>
+            {BUYER_BUSINESS_TYPES.map((type) => <option key={type}>{type}</option>)}
+          </select></label>
+      </div>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <button type="submit" className="btn btn-primary min-h-10">{t.save}</button>
+        {status === "saved" && <span role="status" className="text-[12.5px] font-semibold text-emerald-700">{t.saved}</span>}
+        {status === "error" && <span role="alert" className="text-[12.5px] font-semibold text-red-700">{t.error}</span>}
+      </div>
+    </form>
+  );
+}

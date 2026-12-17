@@ -27,6 +27,7 @@ const amount = z.preprocess(
 );
 
 const schema = z.object({
+  product_name: text(150),
   product_text: z.string().max(RFQ_TEXT_MAX * 5),
   source_product_id: text(64),
   category_slug: text(120),
@@ -54,8 +55,9 @@ const schema = z.object({
   certifications: text(L.certifications + 500),
   message: z.string().max(RFQ_TEXT_MAX * 5).nullish(),
 
-  company: z.string().max(L.company),
-  contact_name: z.string().max(L.contact_name),
+  // Thư hỏi hàng không hỏi công ty/tên lúc gửi: thiếu khoá coi như chuỗi rỗng.
+  company: z.string().max(L.company).default(""),
+  contact_name: z.string().max(L.contact_name).default(""),
   email: z.string().max(L.email),
   phone: text(L.phone),
   country: text(L.country),

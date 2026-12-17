@@ -6,7 +6,8 @@ import { canBuyerOpenRfqMatch, canSupplierChatAboutRfq, buyerDirectOutcome, buye
 import { buyerRfqChatHref } from "@/lib/rfq/chat-link";
 import { supplierChatAvailable } from "@/lib/chat/service";
 import { rfqChannel } from "@/lib/rfq/channel";
-import { buyerBoardDisplayAction } from "./actions";
+import { buyerBoardDisplayAction, buyerContactAction } from "./actions";
+import { BuyerContactPrompt } from "@/components/buyer-contact-prompt";
 import { BuyerBoardDisplay } from "@/components/buyer-board-display";
 import { rfqBoardEligible } from "@/lib/rfq/board";
 import { boardDisplayChoice, buyerCompanyCheck } from "@/lib/rfq/board-display";
@@ -21,10 +22,11 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "My enquiry | Vexim Trade", robots: { index: false, follow: false } };
 
 export default async function BuyerEnquiryPage({ params, searchParams }: {
-  params: Promise<{ id: string }>; searchParams: Promise<{ board?: string }>;
+  params: Promise<{ id: string }>; searchParams: Promise<{ board?: string; sent?: string; contact?: string }>;
 }) {
   const { id } = await params;
-  const board = (await searchParams)?.board;
+  const query = await searchParams;
+  const board = query?.board;
   const { rfq, buyer } = await requireOwnedBuyerEnquiry({ id, next: `/buyer/account/requests/${encodeURIComponent(id)}` });
   // Buyer sees only published snapshots. A pending sourcing quote or revision may
   // already exist on rfq_matches; never derive the public price from that draft.
@@ -97,7 +99,18 @@ export default async function BuyerEnquiryPage({ params, searchParams }: {
     ? <BuyerBoardDisplay rfqId={rfq.id} choice={boardDisplayChoice(rfq)} checked={!!buyerCompanyCheck(rfq)}
       saved={board === "saved"} locale={locale} action={buyerBoardDisplayAction} />
     : null;
-  return <BuyerEnquiryDetail rfq={rfq} boardDisplay={boardDisplay} buyer={buyer} quotes={quotes} preQuoteSuppliers={preQuoteSuppliers}
+  // Thư hỏi hàng chỉ cần email: người mua bổ sung công ty và tên ở đầu trang (không bắt buộc).
+  const contact = rfq.specs?.buyer_contact && typeof rfq.specs.buyer_contact === "object" ? rfq.specs.buyer_contact as Record<string, unknown> : {};
+  const str = (value: unknown) => (typeof value === "string" ? value : "");
+  const contactMissing = !str(contact.company).trim() || !str(contact.contact_name).trim();
+  const contactStatus = query?.contact === "saved" ? "saved" : query?.contact === "error" ? "error" : null;
+  const contactPrompt = rfq.specs?.buyer_contact_consent_source === "rfq_form" && !["won", "lost", "spam"].includes(rfq.status) &&
+    (contactMissing || contactStatus)
+    ? <BuyerContactPrompt rfqId={rfq.id} direct={rfqChannel(rfq) === "direct"} sent={query?.sent === "1"} status={contactStatus} locale={locale}
+      action={buyerContactAction} initial={{ company: str(contact.company), contact_name: str(contact.contact_name), country: str(contact.country),
+        phone: str(contact.phone), website: str(contact.website), business_type: str(contact.business_type) }} />
+    : null;
+  return <BuyerEnquiryDetail rfq={rfq} contactPrompt={contactPrompt} boardDisplay={boardDisplay} buyer={buyer} quotes={quotes} preQuoteSuppliers={preQuoteSuppliers}
     declined={declined} directOutcome={directOutcome} introPrompt={introPrompt}
     quotesUnavailable={quotesUnavailable} locale={locale} open={openRfq ? open ?? { quoted: 0, total: openRfqSummary([], new Date()).total } : null} />;
 }

@@ -116,12 +116,14 @@ export type BuyerQuote = { id: string; supplier: string; location: string | null
 export type BuyerPreQuoteSupplier = { id: string; supplierId: string; supplier: string; chatHref: string; noReply?: boolean };
 
 export function BuyerEnquiryDetail({ rfq, buyer, quotes = [], preQuoteSuppliers = [], declined = [], directOutcome = null,
-  quotesUnavailable = false, locale = "en", introPrompt, boardDisplay, open = null }: {
+  quotesUnavailable = false, locale = "en", introPrompt, contactPrompt, boardDisplay, open = null }: {
   rfq: Rfq; buyer: Buyer; quotes?: BuyerQuote[]; preQuoteSuppliers?: BuyerPreQuoteSupplier[];
   declined?: Array<{ id: string; supplier: string }>; directOutcome?: "declined" | "no_response" | null;
   quotesUnavailable?: boolean; locale?: Locale;
   /** Lời mời nhận giới thiệu nhà cung cấp cùng ngành (chỉ khi người mua chưa bật). */
   introPrompt?: React.ReactNode;
+  /** Ô bổ sung công ty và tên sau khi gửi thư hỏi hàng (chỉ khi bản liên hệ còn thiếu). */
+  contactPrompt?: React.ReactNode;
   /** Bài trên bảng yêu cầu mua hàng: người mua đổi giữa ẩn danh và hiện tên công ty. */
   boardDisplay?: React.ReactNode;
   /** RFQ chung theo chính sách mở: số chỗ đã có báo giá trên tổng số chỗ. */
@@ -146,6 +148,7 @@ export function BuyerEnquiryDetail({ rfq, buyer, quotes = [], preQuoteSuppliers 
           { label: rfq.code },
         ]}
       />
+      {contactPrompt && <div className="mt-4">{contactPrompt}</div>}
       {introPrompt && <div className="mt-4">{introPrompt}</div>}
 
       <div className="mt-6 rounded-2xl border border-ink-200 bg-white p-7 shadow-sm">

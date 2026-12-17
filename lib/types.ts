@@ -1281,6 +1281,8 @@ export type SupplierRfqInvitation = Pick<RfqMatch,
       target_price_unit?: unknown;
       /** Target price is shown to the supplier only when this is true (the public form always sets it). */
       share_target_price?: unknown;
+      /** Khoá các ô hệ thống tách từ thư của người mua (specs.ai_extract.filled), không kèm tóm tắt nội bộ. */
+      ai_filled?: unknown;
       /** Whitelisted contact snapshot; the board only uses it after verifying RFQ-specific consent. */
       buyer_contact?: unknown;
       buyer_contact_policy_version?: unknown;
