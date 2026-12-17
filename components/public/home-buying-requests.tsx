@@ -98,7 +98,7 @@ export async function HomeBoardHeroLink({ lang }: { lang: Lang }) {
   if (!count) return null;
   const t = COPY[lang];
   return (
-    <p className="mt-2 text-sm text-white/75">
+    <p className="text-sm text-white/75">
       {t.heroLead}
       <a href="#home-requests" className="whitespace-nowrap font-semibold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white">
         {count.kind === "week" ? t.heroWeek(count.n) : t.heroOpen(count.n)} <span aria-hidden="true">→</span>
