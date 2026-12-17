@@ -12,6 +12,7 @@ import { FREQUENCY_VI } from "@/lib/rfq/buyer-labels";
 import { CountryFlag } from "@/components/public/country-flag";
 import { SlotStatus } from "@/components/public/slot-status";
 import { MaskedBuyerLine } from "@/components/public/masked-buyer";
+import { SupplierAwareLink } from "@/components/public/supplier-aware-link";
 import { isPrebuiltBoardRender } from "@/lib/public/board-render-mode";
 import type { Category } from "@/lib/types";
 
@@ -72,7 +73,7 @@ const COPY = {
     home: "Home", crumb: "Buying requests",
     h1: "Buying requests from importers",
     sub: "Importers looking for Vietnamese products. Open an RFQ to see the buyer's contact and send your quote in the chat. Each RFQ can be opened by 8 suppliers.",
-    supplierCta: "Supplier sign in", registerCta: "Register as a supplier",
+    supplierCta: "Supplier sign in", supplierBoard: "Go to your supplier board", registerCta: "Register as a supplier",
     buyerTitle: "Need to buy?", buyerText: "Post one request and get quotes from Vietnamese suppliers.", buyerCta: "Post a buying request",
     all: "All", filtersAria: "Filter by category",
     empty: "No open requests yet.", emptyText: "New requests show up here. Suppliers in the same category also get them by email.",
@@ -82,7 +83,7 @@ const COPY = {
     quantity: "Quantity", terms: "Delivery terms", market: "Market", neededBy: "Needed by",
     targetPrice: "Target price", certificates: "Certificates", frequency: "Frequency", clarified: "Vexim note:", buyerContact: "Buyer contact, partly hidden",
     contactHidden: "Open the RFQ to see the full contact and chat with the buyer.",
-    quote: "Sign in to open RFQ",
+    quote: "Sign in to open RFQ", openRfq: "Open RFQ",
     notStated: "Not stated", more: "More details", less: "Hide details",
     slots: (left: number, total: number) => ({
       open: `${left} of ${total} opens left`,
@@ -98,7 +99,7 @@ const COPY = {
     home: "Trang chủ", crumb: "Yêu cầu mua hàng",
     h1: "Yêu cầu mua hàng từ nhà nhập khẩu",
     sub: "Nhà nhập khẩu đang tìm hàng Việt Nam. Mở RFQ để xem liên hệ người mua và gửi báo giá ngay trong chat. Mỗi RFQ chỉ 8 nhà cung cấp được mở.",
-    supplierCta: "Đăng nhập nhà cung cấp", registerCta: "Đăng ký nhà cung cấp",
+    supplierCta: "Đăng nhập nhà cung cấp", supplierBoard: "Vào bảng yêu cầu của bạn", registerCta: "Đăng ký nhà cung cấp",
     buyerTitle: "Bạn cần mua hàng?", buyerText: "Đăng một yêu cầu, nhận báo giá từ nhà cung cấp Việt Nam.", buyerCta: "Đăng yêu cầu mua hàng",
     all: "Tất cả", filtersAria: "Lọc theo ngành hàng",
     empty: "Chưa có yêu cầu nào đang mở.", emptyText: "Yêu cầu mới sẽ hiện ở đây. Nhà cung cấp cùng ngành hàng cũng nhận qua email.",
@@ -108,7 +109,7 @@ const COPY = {
     quantity: "Số lượng", terms: "Điều kiện giao", market: "Thị trường", neededBy: "Cần hàng",
     targetPrice: "Giá mục tiêu", certificates: "Chứng nhận", frequency: "Tần suất", clarified: "Ghi chú của Vexim:", buyerContact: "Liên hệ người mua, đã che một phần",
     contactHidden: "Mở RFQ để xem đầy đủ liên hệ và chat với người mua.",
-    quote: "Đăng nhập để mở RFQ",
+    quote: "Đăng nhập để mở RFQ", openRfq: "Mở RFQ",
     notStated: "Chưa ghi", more: "Xem thêm chi tiết", less: "Thu gọn",
     slots: (left: number, total: number) => ({
       open: `Còn ${left}/${total} lượt mở`,
@@ -151,7 +152,8 @@ export default async function BuyingRequestsPage({ searchParams }: { searchParam
           <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-ink-900 sm:text-[38px]">{t.h1}</h1>
           <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-700">{t.sub}</p>
           <div className="mt-5 flex flex-wrap gap-2">
-            <Link href="/login" className="inline-flex h-11 items-center gap-2 rounded-lg bg-brand-700 px-5 text-sm font-semibold text-white hover:bg-brand-800">{t.supplierCta}<ArrowRight className="h-4 w-4" aria-hidden /></Link>
+            <SupplierAwareLink guestHref="/login" guestLabel={t.supplierCta} supplierHref="/supplier/portal/board" supplierLabel={t.supplierBoard}
+              className="inline-flex h-11 items-center gap-2 rounded-lg bg-brand-700 px-5 text-sm font-semibold text-white hover:bg-brand-800"><ArrowRight className="h-4 w-4" aria-hidden /></SupplierAwareLink>
             <Link href="/supplier/register" className="inline-flex h-11 items-center rounded-lg border border-ink-200 bg-white px-5 text-sm font-semibold text-ink-800 hover:border-brand-300">{t.registerCta}</Link>
           </div>
         </div>
@@ -263,7 +265,8 @@ function PublicPostCard({ post, lang, categoryName }: { post: BoardFeedPost; lan
           </div>)}
         </dl>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-ink-100 pt-3 lg:flex-col lg:items-stretch lg:border-t-0 lg:border-l lg:pl-5 lg:pt-0">
-          <Link href="/login" className="order-last ml-auto whitespace-nowrap rounded-lg bg-brand-700 px-3 py-2 text-center text-[13px] font-semibold text-white hover:bg-brand-800 lg:order-none lg:ml-0">{t.quote}</Link>
+          <SupplierAwareLink guestHref="/login" guestLabel={t.quote} supplierHref={`/supplier/portal/board#post-${post.id}`} supplierLabel={t.openRfq}
+            className="order-last ml-auto whitespace-nowrap rounded-lg bg-brand-700 px-3 py-2 text-center text-[13px] font-semibold text-white hover:bg-brand-800 lg:order-none lg:ml-0" />
           <SlotStatus left={post.slots.left} total={post.slots.total} labels={t.slots(post.slots.left, post.slots.total)} meter />
           <span className="inline-flex items-center gap-1 text-[12px] text-ink-600"><Clock className="h-3.5 w-3.5" aria-hidden />{t.daysLeft(boardDaysLeft(post.expires_at))}</span>
         </div>
