@@ -120,7 +120,14 @@ assert.doesNotMatch(select, /(?:\bspecs\b\s*[,)]|\bnotes\b|\baccess_token\b|\bbu
   'No full specs, internal notes or buyer row may reach the supplier');
 // Giá mục tiêu chỉ hiện cho NCC khi RFQ cho phép (form công khai luôn bật từ 24/11/2026).
 assert.match(select, /shipping_method:specs->>shipping_method,target_price_unit:specs->>target_price_unit,share_target_price:specs->share_target_price/);
-assert.match(read('lib/supplier-portal/dashboard.ts'), /targetPrice: rfq\.share_target_price === true \|\| rfq\.share_target_price === "true"\s*\? targetPriceText\(/, 'Target price is gated by share_target_price');
+const dashboardSrc = read('lib/supplier-portal/dashboard.ts');
+assert.match(dashboardSrc, /const shareTarget = rfq\.share_target_price === true \|\| rfq\.share_target_price === "true";/, 'Target price is gated by share_target_price');
+assert.match(dashboardSrc, /targetPrice: shareTarget\s*\? targetPriceText\(/, 'Target price shown only when shared');
+assert.match(dashboardSrc, /currency: m\.quote_currency \|\| \(shareTarget &&/, 'Quote currency defaults to the shared target only');
+const quoteForm = read('app/supplier/portal/rfqs/quote-form.tsx');
+assert.match(quoteForm, /open=\{!!state\.error \|\| \(openSlot && !editing\)\}/, 'Open slot: quote form opens right away');
+assert.match(quoteForm, /\{!openSlot && <label className=\{`\$\{label\} mt-4`\}>\{copy\.note\}/, 'Open slot: no private note nobody reads');
+assert.match(quoteForm, /buyerTarget && <span>/, 'Buyer target sits next to the price field');
 
 const products = [
   { id: 'p1', supplier_id: supplierId, name: 'Mixed dried fruit chips',

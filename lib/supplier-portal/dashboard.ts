@@ -13,6 +13,9 @@ import { holdsSlot } from "@/lib/rfq/slots";
 import { rfqChannel } from "@/lib/rfq/channel";
 import { shippingMethodLabel, targetPriceText } from "@/lib/rfq/shipping";
 
+/** Tiền tệ có trong form báo giá (khớp QUOTE_CURRENCIES ở lib/supplier-portal/quote.ts). */
+const QUOTE_DEFAULT_CURRENCIES: readonly string[] = ["USD", "EUR", "VND"];
+
 export interface PortalNotice {
   key: string;
   title: string;
@@ -163,6 +166,7 @@ function projectInvites(relevant: SupplierRfqInvitation[], products: SupplierPro
     const copyStatus = rfqsMessages[language].status;
     const blocked = direct && !authorized && open && ["sent_to_supplier", "no_response"].includes(m.status);
     const description = text(rfq.product_text, 4_000) || fallback.title;
+    const shareTarget = rfq.share_target_price === true || rfq.share_target_price === "true";
     return {
       matchId: m.id, code: rfq.code, title, matchStatus: m.status,
       // Quoted is a saved draft until an immutable version is published; direct and open quotes auto-publish.
@@ -190,7 +194,7 @@ function projectInvites(relevant: SupplierRfqInvitation[], products: SupplierPro
         grade: text(rfq.grade), packaging: text(rfq.packaging, 500),
         certifications: text(rfq.certifications, 500), frequency: text(rfq.frequency, 100),
         incoterm: text(rfq.incoterm, 30), delivery: deliveryMonth || text(rfq.needed_by, 100),
-        targetPrice: rfq.share_target_price === true || rfq.share_target_price === "true"
+        targetPrice: shareTarget
           ? targetPriceText(rfq.target_price, rfq.target_price_currency, rfq.target_price_unit) : null,
         shippingMethod: shippingMethodLabel(rfq.shipping_method, language === "vi" ? "vi" : "en"),
         wantsSamples: rfq.wants_samples === true, wantsInspection: rfq.wants_inspection === true,
@@ -206,8 +210,10 @@ function projectInvites(relevant: SupplierRfqInvitation[], products: SupplierPro
       directToBuyer: (direct && !!directContact) || slotActive,
       quoteDefaults: {
         price: m.quote_price != null ? String(m.quote_price) : "",
-        currency: m.quote_currency || "USD",
-        unit: text(m.quote_unit || rfq.unit, 20) || "",
+        // Chưa báo giá: lấy theo giá mục tiêu người mua chia sẻ để hai bên báo cùng tiền tệ, cùng đơn vị.
+        currency: m.quote_currency || (shareTarget && QUOTE_DEFAULT_CURRENCIES.includes(String(rfq.target_price_currency))
+          ? String(rfq.target_price_currency) : "USD"),
+        unit: text(m.quote_unit || (shareTarget && typeof rfq.target_price_unit === "string" && rfq.target_price_unit) || rfq.unit, 20) || "",
         incoterm: (m.quote_incoterm || rfq.incoterm || "FOB").toUpperCase(),
         leadTimeDays: m.quote_lead_time_days != null ? String(m.quote_lead_time_days) : "",
         validUntil: m.quote_valid_until ? m.quote_valid_until.slice(0, 10) : "",

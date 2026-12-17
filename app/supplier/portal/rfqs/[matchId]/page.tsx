@@ -135,10 +135,10 @@ export default async function SupplierOfferPage({ params, searchParams }: {
           <RequestDetails item={item} copy={m.rfqs.request} className="" />
           {productPageHref && item.productId && !item.linkedProduct && <Link href={productPageHref} className="mt-4 inline-flex items-center gap-1 text-[13px] font-semibold text-brand-700 hover:underline">{m.rfqs.product.view}<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>}
         </section>
-        <section aria-label={copy.offersTitle} className="rounded-2xl border border-ink-200 bg-white px-5 py-5 shadow-sm sm:px-6">
+        <section aria-label={copy.yourQuoteTitle} className="rounded-2xl border border-ink-200 bg-white px-5 py-5 shadow-sm sm:px-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div><h2 className="text-[15px] font-bold text-ink-900">{copy.offersTitle}</h2>
-              <p className="mt-1 text-[13px] text-ink-600">{quote ? `${copy.published} · ${copy.version} ${quote.version} · ${date(quote.published_at)}` : copy.noQuote}</p></div>
+            <div><h2 className="text-[15px] font-bold text-ink-900">{copy.yourQuoteTitle}</h2>
+              <p className="mt-1 text-[13px] text-ink-600">{quote ? `${copy.published} · ${copy.version} ${quote.version} · ${date(quote.published_at)}` : copy.yourNoQuote}</p></div>
             {quote && <span className="rounded-full bg-emerald-50 px-3 py-1 text-[12px] font-bold text-emerald-800">{copy.published}</span>}
           </div>
           {quote && <div className="mt-4 rounded-xl bg-brand-50/70 px-4 py-3">
@@ -148,9 +148,10 @@ export default async function SupplierOfferPage({ params, searchParams }: {
           </div>}
           {match.status === "quoted" && <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-[13px] text-amber-900">{quote ? copy.pendingRevision : copy.pendingInitialDirect}</p>}
           {item.canQuote && <div className="mt-5 border-t border-ink-100 pt-5">
-            <p className="mb-3 text-[13px] text-ink-600">{quote ? (item.directToBuyer ? copy.reviseHint : copy.pendingHint) : m.rfqs.quote.intro}</p>
+            {quote && <p className="mb-3 text-[13px] text-ink-600">{item.directToBuyer ? copy.reviseHint : copy.pendingHint}</p>}
             <SupplierQuoteForm matchId={match.id} code={rfq.code} defaults={item.quoteDefaults}
-              currencies={QUOTE_CURRENCIES} incoterms={QUOTE_INCOTERMS} editing={!!item.quotePrice} direct={item.directToBuyer} openSlot={!!slot} locale={locale} copy={m.rfqs.quote} />
+              currencies={QUOTE_CURRENCIES} incoterms={QUOTE_INCOTERMS} editing={!!item.quotePrice} direct={item.directToBuyer} openSlot={!!slot} locale={locale}
+              buyerTarget={item.request.targetPrice} buyerDelivery={item.request.delivery} copy={m.rfqs.quote} />
           </div>}
           {versions.length > 1 && <details className="mt-4 rounded-lg border border-ink-200 px-4 py-3 text-[13px]">
             <summary className="cursor-pointer font-semibold text-brand-700">{copy.pastVersions} ({versions.length - 1})</summary>
