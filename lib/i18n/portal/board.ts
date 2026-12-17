@@ -1,11 +1,11 @@
 /**
  * Chuỗi trang "Yêu cầu mua hàng" trong cổng nhà cung cấp (15/12/2026).
- * Nội dung bài do Vexim duyệt và viết bằng tiếng Việt; phần khung trang theo ngôn ngữ cổng.
+ * Viết theo góc nhìn nhà cung cấp (17/12/2026, mô hình CLEAR): nói họ được gì và làm gì tiếp, không nói về quy trình nội bộ.
  */
 const en = {
   metaTitle: "Buying requests",
   title: "Buying requests",
-  sub: "Vexim reviews every buyer post first. Open an RFQ to see the buyer's contact details and chat with the buyer.",
+  sub: "Importers looking to buy now. Open an RFQ to get the buyer's contact and send your quote in the chat.",
   filtersAria: "Filter by category",
   all: "All",
   followed: "Your categories",
@@ -13,15 +13,15 @@ const en = {
   searchPlaceholder: "Search product, spec or market",
   searchButton: "Search",
   empty: {
-    title: "No open buying requests yet",
-    body: "New requests appear here after Vexim reviews them. Turn on email alerts for your categories so you hear first.",
+    title: "No open requests yet",
+    body: "Turn on email alerts below to hear about new requests in your categories first.",
   },
-  noMatch: "No open request matches your filter.",
+  noMatch: "No requests match your filter.",
   clearFilter: "Show all requests",
-  unavailable: "Buying requests cannot be loaded right now. Please try again later.",
+  unavailable: "Requests could not be loaded. Please try again in a few minutes.",
   suspended: {
     title: "Your storefront is suspended",
-    body: "Buying requests are not available while your storefront is suspended. Contact Vexim to reopen it.",
+    body: "You cannot see buying requests while your storefront is suspended. Contact Vexim to reopen it.",
   },
   posted: {
     today: "Today",
@@ -30,11 +30,11 @@ const en = {
   },
   verifiedEmail: "Verified email",
   buyer: {
-    checked: "Vexim checked this buyer",
+    checked: "Buyer checked",
     history: "Requests posted: {posted} · Suppliers chosen: {selected}",
     historyPosted: "Requests posted: {posted}",
     volume: "Typical volume",
-    contact: "Buyer contact (partly hidden)",
+    contact: "Buyer contact, partly hidden",
   },
   specs: {
     quantity: "Quantity",
@@ -70,7 +70,7 @@ const en = {
     title: "RFQ opens this month",
     used: "{used} of {limit} used",
     usedUnlimited: "{used} used, no monthly limit for now",
-    hint: "Each RFQ you open uses 1 open. It is returned if the buyer cancels the request.",
+    hint: "Each RFQ you open uses 1 open. You get it back if the buyer cancels.",
   },
   notice: {
     closed: "This request is closed.",
@@ -83,15 +83,15 @@ const en = {
   how: {
     title: "How it works",
     items: [
-      { title: "Buyer details are partly hidden.", text: "Company, name, email and phone show with *** until you open the request." },
-      { title: "Vexim reviews every post.", text: "Only real requests from buyers with a verified email." },
-      { title: "8 opens per request.", text: "First come, first served. Once 8 suppliers open it, the request leaves the board." },
-      { title: "Open, then talk to the buyer.", text: "Copy the buyer's contact details or chat with the buyer in the portal." },
+      { title: "Open an RFQ to see the full contact.", text: "Before that, company, name, email and phone show as ***." },
+      { title: "Real buyers only.", text: "Every buyer has a verified email." },
+      { title: "8 suppliers per request.", text: "First come, first served. After 8 opens, the request leaves the board." },
+      { title: "Quote in the chat.", text: "After you open an RFQ, chat with the buyer and tap Send quote in the chat box." },
     ],
   },
   follow: {
     title: "Email me new requests",
-    hint: "Based on your business categories. At most one email per day.",
+    hint: "Based on the categories in your profile. One email a day at most.",
     none: "Add business categories to your profile to get alerts.",
     save: "Save alerts",
     on: "On",
@@ -102,7 +102,7 @@ const en = {
   },
   order: {
     title: "Display order",
-    text: "Posts are listed by date posted. Plans and verification do not change the order.",
+    text: "Newest first. Supplier plans and verification do not change the order.",
   },
 };
 
@@ -111,7 +111,7 @@ export type BoardMessages = typeof en;
 const vi: BoardMessages = {
   metaTitle: "Yêu cầu mua hàng",
   title: "Yêu cầu mua hàng",
-  sub: "Vexim duyệt mọi bài của người mua trước khi hiện. Mở RFQ để xem liên hệ người mua và chat với người mua.",
+  sub: "Nhà nhập khẩu đang cần mua hàng. Mở RFQ để lấy liên hệ người mua và gửi báo giá ngay trong chat.",
   filtersAria: "Lọc theo ngành hàng",
   all: "Tất cả",
   followed: "Ngành bạn theo dõi",
@@ -119,15 +119,15 @@ const vi: BoardMessages = {
   searchPlaceholder: "Tìm theo sản phẩm, quy cách, thị trường",
   searchButton: "Tìm",
   empty: {
-    title: "Chưa có yêu cầu mua hàng đang mở",
-    body: "Yêu cầu mới hiện ở đây sau khi Vexim duyệt. Bật email theo ngành hàng để biết sớm nhất.",
+    title: "Chưa có yêu cầu nào đang mở",
+    body: "Bật email bên dưới để biết ngay khi ngành của bạn có yêu cầu mới.",
   },
-  noMatch: "Không có yêu cầu đang mở khớp bộ lọc.",
+  noMatch: "Không có yêu cầu khớp bộ lọc.",
   clearFilter: "Xem tất cả yêu cầu",
-  unavailable: "Chưa tải được yêu cầu mua hàng. Vui lòng thử lại sau.",
+  unavailable: "Chưa tải được danh sách. Hãy thử lại sau ít phút.",
   suspended: {
     title: "Gian hàng đang tạm ngưng",
-    body: "Bạn chưa xem được yêu cầu mua hàng trong thời gian gian hàng tạm ngưng. Liên hệ Vexim để mở lại.",
+    body: "Gian hàng đang tạm ngưng nên bạn chưa xem được yêu cầu mua hàng. Liên hệ Vexim để mở lại.",
   },
   posted: {
     today: "Hôm nay",
@@ -136,11 +136,11 @@ const vi: BoardMessages = {
   },
   verifiedEmail: "Đã xác thực email",
   buyer: {
-    checked: "Vexim đã kiểm tra người mua",
+    checked: "Người mua đã được kiểm tra",
     history: "Đã đăng {posted} yêu cầu · đã chọn nhà cung cấp {selected} lần",
     historyPosted: "Đã đăng {posted} yêu cầu",
     volume: "Khối lượng tham khảo",
-    contact: "Liên hệ người mua (đã che một phần)",
+    contact: "Liên hệ người mua, đã che một phần",
   },
   specs: {
     quantity: "Số lượng",
@@ -159,7 +159,7 @@ const vi: BoardMessages = {
     left: "Còn {left}/{total} lượt mở",
     few: "Chỉ còn {left} lượt mở",
     fewOne: "Chỉ còn 1 lượt mở",
-    full: "Đã đủ {total} nhà cung cấp mở",
+    full: "Đã đủ {total} nhà cung cấp",
     claim: "Mở RFQ",
     chat: "Chat với người mua",
     copy: "Sao chép",
@@ -176,7 +176,7 @@ const vi: BoardMessages = {
     title: "Lượt mở RFQ tháng này",
     used: "Đã dùng {used}/{limit} lượt",
     usedUnlimited: "Đã dùng {used} lượt, hiện chưa giới hạn",
-    hint: "Mỗi lần mở RFQ dùng 1 lượt. Lượt được trả lại khi người mua huỷ yêu cầu.",
+    hint: "Mỗi RFQ bạn mở dùng 1 lượt. Người mua huỷ yêu cầu thì bạn được trả lại lượt.",
   },
   notice: {
     closed: "Yêu cầu này đã đóng.",
@@ -189,15 +189,15 @@ const vi: BoardMessages = {
   how: {
     title: "Cách hoạt động",
     items: [
-      { title: "Liên hệ người mua được che một phần.", text: "Công ty, tên, email, điện thoại hiện dạng *** cho tới khi bạn mở RFQ." },
-      { title: "Vexim duyệt mọi bài.", text: "Chỉ đăng yêu cầu có thật, từ người mua đã xác thực email." },
-      { title: "8 lượt mở mỗi yêu cầu.", text: "Ai mở trước được trước. Đủ 8 nhà cung cấp mở thì yêu cầu rời khỏi bảng." },
-      { title: "Mở RFQ rồi liên hệ người mua.", text: "Sao chép liên hệ của người mua hoặc chat với người mua ngay trong cổng." },
+      { title: "Mở RFQ để thấy đủ liên hệ.", text: "Trước khi mở, công ty, tên, email và điện thoại hiện dạng ***." },
+      { title: "Chỉ người mua thật.", text: "Người mua nào cũng đã xác thực email." },
+      { title: "Mỗi yêu cầu chỉ 8 nhà cung cấp.", text: "Ai mở trước được trước. Đủ 8 lượt thì yêu cầu rời khỏi bảng." },
+      { title: "Báo giá ngay trong chat.", text: "Mở RFQ xong, chat với người mua và bấm Báo giá trong ô chat." },
     ],
   },
   follow: {
-    title: "Nhận email khi có bài mới",
-    hint: "Theo ngành hàng trong hồ sơ của bạn. Tối đa một email mỗi ngày.",
+    title: "Nhận email khi có yêu cầu mới",
+    hint: "Theo ngành hàng trong hồ sơ. Tối đa một email mỗi ngày.",
     none: "Thêm ngành hàng vào hồ sơ để nhận thông báo.",
     save: "Lưu thông báo",
     on: "Bật",
@@ -208,7 +208,7 @@ const vi: BoardMessages = {
   },
   order: {
     title: "Thứ tự hiển thị",
-    text: "Bài xếp theo ngày đăng. Gói dịch vụ và xác thực không ảnh hưởng thứ tự.",
+    text: "Mới nhất ở trên. Gói dịch vụ hay xác thực của nhà cung cấp không đổi thứ tự.",
   },
 };
 

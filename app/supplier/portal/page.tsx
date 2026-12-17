@@ -344,6 +344,9 @@ export default async function SupplierPortal() {
       </Panel> : <p className="rounded-xl border border-ink-200 bg-white px-5 py-3 text-[13px] text-ink-500">{copy.work.empty}</p>}
     </div>
 
+    {/* Dấu xác thực tăng uy tín với người mua (17/12/2026): thẻ nổi bật, nêu dấu đã có, dấu còn thiếu và nút thêm. */}
+    <div className="mt-5"><VerificationSummaryLine progress={verification} messages={copy.verificationLine} lang={locale} /></div>
+
     {/* Hồ sơ đã công khai: cho nhà cung cấp biết người mua thấy nhãn hoạt động và cách giữ nhãn tốt. */}
     {publishedProfile && SHOW_SUPPLIER_ACTIVITY_TO_BUYERS && <section aria-label={copy.activity.title} data-testid="portal-activity-label"
       className="mt-5 rounded-xl border border-ink-200 bg-white p-5">
@@ -361,8 +364,6 @@ export default async function SupplierPortal() {
       </p>}
     </section>}
 
-    {/* Xác thực là tuỳ chọn: một dòng gọn ở cuối, không phải khối việc cần làm (17/12/2026). */}
-    <div className="mt-5"><VerificationSummaryLine progress={verification} messages={copy.verificationLine} lang={locale} /></div>
 
     <footer className="mt-8 flex items-start gap-2 border-t border-ink-200 pt-4 text-[11px] leading-5 text-ink-500">
       <Mail className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />

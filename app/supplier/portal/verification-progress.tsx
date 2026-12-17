@@ -38,8 +38,8 @@ function StepDot({ step, size = "h-9 w-9", icon = "h-4 w-4" }: {
 }
 
 /**
- * Bản một dòng cho trang Tổng quan (17/12/2026): xác thực là tuỳ chọn nên không chiếm một khối
- * việc cần làm. Chỉ liệt kê mục đã được duyệt và một liên kết tới Trung tâm xác thực.
+ * Thẻ xác thực trên trang Tổng quan (17/12/2026): dấu xác thực giúp người mua tin và tìm thấy nhà
+ * cung cấp, nên thẻ nổi bật, liệt kê từng dấu (đã có hay chưa) và một nút thêm dấu.
  */
 export function VerificationSummaryLine({ progress, messages, lang }: {
   progress: VerificationProgress;
@@ -47,14 +47,37 @@ export function VerificationSummaryLine({ progress, messages, lang }: {
   lang: Locale;
 }) {
   const rows = [...progress.steps, ...(progress.certificate ? [progress.certificate] : [])];
-  const have = rows.filter((row) => row.state === "approved").map((row) => lang === "en" ? row.titleEn : row.title);
-  return <section lang={lang} aria-label={messages.title}
-    className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-ink-200 bg-white px-5 py-3 text-[13px] text-ink-600">
-    <ShieldCheck className="h-4 w-4 shrink-0 text-brand-700" aria-hidden="true" />
-    <span className="font-semibold text-ink-800">{messages.title}</span>
-    <span className="min-w-0 flex-1">{have.length ? fill(messages.have, { list: have.join(", ") }) : messages.none}</span>
-    <Link href="/supplier/portal/verification" className="inline-flex items-center gap-1 font-semibold text-brand-700 hover:underline">
-      {messages.link}<ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+  const done = rows.filter((row) => row.state === "approved").length;
+  const complete = rows.length > 0 && done === rows.length;
+  return <section lang={lang} aria-labelledby="overview-verification" data-testid="overview-verification"
+    className="rounded-xl border border-brand-200 bg-gradient-to-br from-brand-50 to-white p-5 shadow-sm">
+    <div className="flex flex-wrap items-start gap-3">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-700 text-white"><ShieldCheck className="h-5 w-5" aria-hidden="true" /></span>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 id="overview-verification" className="text-[16px] font-bold text-ink-900">{messages.title}</h2>
+          <span className="rounded-full bg-white px-2.5 py-0.5 text-[12px] font-semibold text-brand-800 ring-1 ring-brand-200">
+            {fill(messages.count, { done, total: rows.length })}</span>
+        </div>
+        <p className="mt-1 text-[13px] leading-5 text-ink-700">{messages.body}</p>
+      </div>
+    </div>
+    <ul className="mt-3 flex flex-wrap gap-2">
+      {rows.map((row) => <li key={row.titleEn}>
+        <Link href={row.href} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-semibold ${row.state === "approved"
+          ? "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200" : "bg-white text-ink-700 ring-1 ring-ink-200 hover:ring-brand-300"}`}>
+          {row.state === "approved" ? <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+            : row.state === "reviewing" ? <Clock3 className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
+            : <Circle className="h-3.5 w-3.5 text-ink-400" aria-hidden="true" />}
+          {lang === "en" ? row.titleEn : row.title}
+          {row.state !== "approved" && <span className="font-normal text-ink-500">· {lang === "en" ? row.statusEn : row.status}</span>}
+        </Link>
+      </li>)}
+    </ul>
+    <Link href="/supplier/portal/verification" className={complete
+      ? "mt-4 inline-flex items-center gap-1 text-[13px] font-semibold text-brand-700 hover:underline"
+      : "mt-4 inline-flex h-10 items-center gap-1.5 rounded-lg bg-brand-700 px-4 text-[13px] font-semibold text-white hover:bg-brand-800"}>
+      {complete ? messages.link : messages.add}<ArrowRight className="h-4 w-4" aria-hidden="true" />
     </Link>
   </section>;
 }
