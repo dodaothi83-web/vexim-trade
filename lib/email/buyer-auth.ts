@@ -29,7 +29,7 @@ const ABOUT = "Vexim Trade is a B2B marketplace for food and agricultural produc
 /** Lợi ích viết theo điều người mua được, mỗi ý chỉ nói điều nền tảng đang làm thật. */
 const BENEFITS: { lead: string; text: string }[] = [
   { lead: "Know who you are dealing with.", text: "Vexim staff check supplier documents, review factories by video call and look at delivery history. Each profile shows what was checked." },
-  { lead: "Compare offers without chasing suppliers.", text: "Post one open RFQ and get quotes from several suppliers." },
+  { lead: "Compare offers without chasing suppliers.", text: "Post one buying request and get quotes from several suppliers." },
   { lead: "Get help finding a match.", text: "Send your requirements and Vexim looks for suppliers that fit." },
   { lead: "Deal directly with the supplier.", text: "You agree samples, price, contract and payment with them." },
   { lead: "Keep your contact details private.", text: "Suppliers see them only if you agree to share them." },

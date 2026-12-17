@@ -426,7 +426,7 @@ export default async function PublicProductDetail({ params }: Props) {
                   detailsHref={`/suppliers/${encodeURIComponent(card.supplierSlug || card.supplierId)}#verification`} detailsTarget="_blank" />
               : <p className="mt-1 text-xs leading-5 text-ink-500">No Vexim check is published for this supplier yet. <Link prefetch={false} href="/how-we-verify" className="font-semibold text-brand-700 underline">How we verify</Link></p>}
             <Link prefetch={false} href={`/suppliers/${encodeURIComponent(card.supplierSlug || card.supplierId)}`} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-brand-800 hover:underline">View supplier profile <ArrowRight className="h-4 w-4" /></Link>
-            <p className="mt-3 text-xs leading-5 text-ink-500">Ask this supplier directly through an RFQ in your account. The website is supplier-provided.</p>
+            <p className="mt-3 text-xs leading-5 text-ink-500">Ask this supplier for a quote from your account. The website is supplier-provided.</p>
             <Link href={`/khieu-nai?product=${encodeURIComponent(card.id)}`} className="mt-3 inline-block text-xs font-semibold text-brand-700 underline">Report this listing</Link>
           </div>
         </aside>
@@ -486,11 +486,11 @@ export default async function PublicProductDetail({ params }: Props) {
           </div>
         )}
         {(p.oem || p.odm || p.samples) && <div className="mt-4"><ProductTradeLabels oem={p.oem} odm={p.odm} samples={p.samples} />
-          <p className="mt-1.5 text-xs text-ink-500">Stated by the supplier. Confirm availability, scope and sample costs with Vexim in your RFQ.</p></div>}
+          <p className="mt-1.5 text-xs text-ink-500">Stated by the supplier. Confirm availability, scope and sample costs in your quote request.</p></div>}
         <div className="mt-5 overflow-hidden rounded-xl border border-ink-200 bg-white shadow-sm">
           <div className="border-b border-ink-100 bg-ink-50/70 px-5 py-3">
             <h2 className="text-sm font-bold text-ink-900">Key terms</h2>
-            <p className="mt-0.5 text-xs text-ink-500">Commercial details for your RFQ</p>
+            <p className="mt-0.5 text-xs text-ink-500">Commercial details for your quote request</p>
           </div>
           <dl className="px-5">
             {!card.quantityOffer && gradeRows.length === 0 && (
@@ -520,7 +520,7 @@ export default async function PublicProductDetail({ params }: Props) {
             </p>
           </section>
         )}
-        <p className="mt-2 text-xs leading-5 text-ink-500">Product details and reference prices are supplier-provided and reviewed for listing. Confirm current specifications, availability and final terms in your RFQ.</p>
+        <p className="mt-2 text-xs leading-5 text-ink-500">Product details and reference prices are supplier-provided and reviewed for listing. Confirm current specifications, availability and final terms in your quote request.</p>
         <div className={canChat ? "mt-5 grid grid-cols-2 gap-3" : "mt-5 grid grid-cols-1 gap-3"}>
           <Link href={rfq} className="btn btn-primary min-h-12 w-full justify-center px-2 text-sm font-bold shadow-lg shadow-brand-900/20 sm:px-4 sm:text-base">Request a quote <ArrowRight className="hidden h-5 w-5 sm:block" /></Link>
           {canChat && <Suspense fallback={<button disabled className="btn btn-soft min-h-12 w-full justify-center">Chat with supplier</button>}>

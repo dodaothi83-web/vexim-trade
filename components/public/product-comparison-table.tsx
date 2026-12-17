@@ -263,7 +263,7 @@ export function ProductComparisonTable({ products }: { products: PublicComparedP
       <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-ink-50 p-4 text-xs leading-5 text-ink-600">
         <Info className="mt-0.5 size-4 shrink-0 text-ink-400" aria-hidden="true" />
         <div>
-          <p>Product details and reference prices are supplier-provided. Prices may apply to different MOQs. Confirm your target quantity, specifications, availability and final terms in your RFQ.</p>
+          <p>Product details and reference prices are supplier-provided. Prices may apply to different MOQs. Confirm your target quantity, specifications, availability and final terms in your request.</p>
           <p className="mt-1.5">Supplier verification and certificates have their own scope. They do not certify these products or a specific lot.</p>
         </div>
       </div>

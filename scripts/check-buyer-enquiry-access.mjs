@@ -105,7 +105,7 @@ await assert.rejects(legacy.default({ params: Promise.resolve({ token: 'old-secr
 let tree = await detail.default({ params: Promise.resolve({ id: 'r1' }) });
 let html = renderToStaticMarkup(React.createElement(tree.type, tree.props));
 assert.match(html, /Private product/);
-assert.match(html, /All open RFQs/);
+assert.match(html, /All buying requests/);
 assert.match(html, /Quotes received \(1\)/, 'Buyer sees only published offers in their account');
 assert.doesNotMatch(html, /data-vexim-desk|Talk to Vexim/, 'No Vexim desk between buyer and suppliers');
 assert.match(html, /Shown Supplier[\s\S]*6\.35 USD \/ kg/);

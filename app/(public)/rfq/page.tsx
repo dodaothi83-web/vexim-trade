@@ -18,7 +18,7 @@ import { pageTitle } from "@/lib/site";
 import { isPrebuiltRfqRender } from "@/lib/public/rfq-render-mode";
 
 export const metadata = {
-  title: pageTitle("Post a buying request (RFQ)"),
+  title: pageTitle("Post a buying request"),
   description: "Get quotes directly from Vietnamese suppliers in your product category. Your details always stay private.",
   robots: { index: false, follow: true },
 };
@@ -124,7 +124,7 @@ export default async function RfqPage({
       </ul>
 
       {unavailableDirect ? <div role="alert" className="mt-8 rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm leading-6 text-amber-950">
-        A selected supplier does not currently have an active RFQ portal. No request has been sent.
+        A selected supplier cannot receive quote requests right now. No request has been sent.
         <Link href="/rfq" className="ml-2 font-semibold underline">Post a buying request instead</Link>.
       </div> : <>
       {productChoices.length > 0 && <section aria-labelledby="rfq-product-choice" className="mt-8 rounded-xl border border-ink-200 bg-white p-5">

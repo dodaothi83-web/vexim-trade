@@ -67,7 +67,7 @@ export function comparisonPdfDefinition(products: PublicComparedProduct[], origi
       hLineColor: () => "#D5DCE6", vLineColor: () => "#D5DCE6",
       paddingLeft: () => 7, paddingRight: () => 7, paddingTop: () => 7, paddingBottom: () => 7,
     } },
-    { text: "Product details and reference prices are supplier-provided. Prices may apply to different MOQs. Confirm your target quantity, specifications, availability and final terms in your RFQ.", fontSize: 9, color: "#536174", margin: [0, 12, 0, 4] },
+    { text: "Product details and reference prices are supplier-provided. Prices may apply to different MOQs. Confirm your target quantity, specifications, availability and final terms in your request.", fontSize: 9, color: "#536174", margin: [0, 12, 0, 4] },
     { text: "Supplier verification and certificates have their own scope. They do not certify these products or a specific lot.", fontSize: 9, color: "#536174" },
   ];
   return {

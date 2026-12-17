@@ -19,8 +19,8 @@ export function buyerAccountHref(id: BuyerAccountTab, vi = false): string {
 
 export function BuyerAccountNav({ active, vi, unread = {} }: { active: BuyerAccountTab; vi: boolean; unread?: Partial<Record<BuyerAccountTab, number>> }) {
   const labels: Record<BuyerAccountTab, string> = {
-    overview: vi ? "Tổng quan" : "Overview", messages: vi ? "Tin nhắn" : "Messages", requests: vi ? "RFQ trực tiếp" : "Direct RFQs",
-    vexim: vi ? "RFQ chung" : "Open RFQs", saved: vi ? "Đã lưu" : "Saved", profile: vi ? "Tài khoản" : "Account",
+    overview: vi ? "Tổng quan" : "Overview", messages: vi ? "Tin nhắn" : "Messages", requests: vi ? "Hỏi giá nhà cung cấp" : "Quote requests",
+    vexim: vi ? "Yêu cầu mua hàng" : "Buying requests", saved: vi ? "Đã lưu" : "Saved", profile: vi ? "Tài khoản" : "Account",
   };
   return <aside className="min-w-0 lg:sticky lg:top-24">
     <p className="mb-2 px-3 text-xs font-bold uppercase tracking-wider text-ink-500 lg:mb-4">{vi ? "Tài khoản người mua" : "Buyer account"}</p>

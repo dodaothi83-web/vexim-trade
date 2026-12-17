@@ -58,12 +58,12 @@ export default async function BuyerOfferPage({ params, searchParams }: {
   const amount = (offer: RfqQuoteVersion) => priceText(offer, offer.quote_price);
   const older = versions.filter((v) => v.match_id === match.id && v.id !== quote?.id).sort((a, b) => b.version - a.version);
   return <div lang={locale} className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-10">
-    <Breadcrumbs items={[{ label: sourcing ? (locale === "vi" ? "RFQ chung" : "Open RFQs") : (locale === "vi" ? "RFQ trực tiếp" : "Direct RFQs"), href: accountLink(sourcing ? "/buyer/account?tab=vexim" : "/buyer/account?tab=requests", locale) },
+    <Breadcrumbs items={[{ label: sourcing ? (locale === "vi" ? "Yêu cầu mua hàng" : "Buying requests") : (locale === "vi" ? "Hỏi giá nhà cung cấp" : "Quote requests"), href: accountLink(sourcing ? "/buyer/account?tab=vexim" : "/buyer/account?tab=requests", locale) },
       { label: rfq.code, href: requestUrl }, { label: supplierName }]} />
     <Link href={requestUrl} className="mt-5 inline-flex items-center gap-1.5 text-[13px] font-semibold text-brand-700 hover:underline"><ArrowLeft className="h-4 w-4" aria-hidden="true" />{copy.backToRequest}</Link>
     <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <p className="text-xs font-bold uppercase tracking-wide text-ink-500">{sourcing ? (locale === "vi" ? "Báo giá RFQ chung · Nhà cung cấp" : "Open RFQ quote · Supplier") : copy.buyerIntro} · {rfq.code}</p>
+        <p className="text-xs font-bold uppercase tracking-wide text-ink-500">{sourcing ? (locale === "vi" ? "Báo giá cho yêu cầu mua hàng · Nhà cung cấp" : "Buying request quote · Supplier") : copy.buyerIntro} · {rfq.code}</p>
         <h1 className="mt-1 break-words text-2xl font-bold tracking-tight text-ink-900 sm:text-3xl">{supplierName}</h1>
         {supplier?.province && <p className="mt-1 text-sm text-ink-600">{supplier.province}</p>}
       </div>

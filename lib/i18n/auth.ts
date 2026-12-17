@@ -66,7 +66,7 @@ const en = {
     shellCaption: "Sign in to manage your company profile and buyer requests.",
     shellPoints: [
       "For suppliers and the Vexim team.",
-      "Buyers sign in with an email code before sending an RFQ.",
+      "Buyers sign in with an email code before sending a request.",
       "Only selected direct suppliers see consented contact; Vexim keeps sourcing contact private.",
     ],
   },
@@ -88,7 +88,7 @@ const en = {
       "are free to open and reviewed within one working day; once your profile is approved you list products and receive quote requests. The supplier application form is in Vietnamese.",
     shellCaption: "Meet the team that checks the factory before you do.",
     shellPoints: [
-      "Buyers: send a direct RFQ to a chosen supplier, or post an open RFQ for suppliers to quote.",
+      "Buyers: ask a chosen supplier for a quote, or post a buying request for suppliers to quote.",
       "Suppliers: sign up free, get reviewed within one working day, then list products and receive quote requests.",
       "Buyers pay nothing and contract directly with the supplier they choose.",
     ],
@@ -358,8 +358,8 @@ const vi: AuthMessages = {
     shellCaption: "Đăng nhập để quản lý hồ sơ doanh nghiệp và yêu cầu báo giá.",
     shellPoints: [
       "Dành cho nhà cung cấp và đội ngũ Vexim.",
-      "Người mua đăng nhập bằng mã email trước khi gửi RFQ.",
-      "RFQ đích danh: chỉ nhà cung cấp được chọn thấy liên hệ. RFQ chung: chỉ khi người mua chia sẻ.",
+      "Người mua đăng nhập bằng mã email trước khi gửi yêu cầu.",
+      "Hỏi giá nhà cung cấp: chỉ nhà cung cấp được chọn thấy liên hệ. Yêu cầu mua hàng: chỉ khi người mua chia sẻ.",
     ],
   },
   register: {
@@ -379,7 +379,7 @@ const vi: AuthMessages = {
       "đăng ký miễn phí và được duyệt trong 1 ngày làm việc; khi hồ sơ được duyệt, bạn đăng sản phẩm và nhận yêu cầu báo giá. Hồ sơ lưu nháp được, nộp khi đã đủ giấy tờ.", // copy-allow: đoạn giải thích dài, hiển thị thành khối riêng
     shellCaption: "Gặp đội ngũ kiểm tra nhà máy trước khi bạn đặt hàng.",
     shellPoints: [
-      "Người mua: chọn nhà cung cấp để gửi RFQ đích danh, hoặc đăng RFQ chung lên bảng yêu cầu mua hàng.",
+      "Người mua: hỏi giá nhà cung cấp mình chọn, hoặc gửi yêu cầu mua hàng để nhiều nhà cung cấp báo giá.",
       "Nhà cung cấp: đăng ký miễn phí, duyệt hồ sơ trong 1 ngày làm việc, rồi đăng sản phẩm và nhận yêu cầu báo giá.",
       "Người mua không mất phí và ký hợp đồng trực tiếp với nhà cung cấp mình chọn.",
     ],

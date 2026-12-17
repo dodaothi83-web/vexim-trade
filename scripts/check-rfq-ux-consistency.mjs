@@ -56,15 +56,15 @@ for (const locale of ['en', 'vi']) {
   const vi = locale === 'vi';
   const direct = view(base, locale, [quote]);
   assert.match(direct, vi ? /Có báo giá từ nhà cung cấp/ : /Supplier quote available/);
-  assert.match(direct, vi ? /RFQ trực tiếp/ : /Direct RFQ/);
+  assert.match(direct, vi ? /Hỏi giá nhà cung cấp/ : /Quote request/);
   assert.match(direct, /\/buyer\/account\?tab=requests/);
   assert.match(direct, /\/buyer\/account\/requests\/rfq-1\/offers\/match-1/);
-  assert.match(direct, vi ? /Tạo RFQ chung mới/ : /Create a new open RFQ/);
+  assert.match(direct, vi ? /Gửi yêu cầu mua hàng mới/ : /Post a new buying request/);
   assert.match(direct, vi ? /Vexim không điều phối giao dịch này/ : /Vexim does not manage this transaction/);
   assert.doesNotMatch(direct, /Sourcing quotes|Báo giá tìm nguồn|Đã chia sẻ liên hệ|Đã công bố|Published/);
   const openSpecs = { buyer_contact_policy_version: 'rfq_open_v1' };
   const open = view({ ...base, status: 'matching', preferred_supplier_ids: [], specs: openSpecs }, locale, [quote]);
-  assert.match(open, vi ? /RFQ chung · nhà cung cấp báo giá trực tiếp/ : /Open RFQ · suppliers quote directly/);
+  assert.match(open, vi ? /Yêu cầu mua hàng · nhà cung cấp báo giá trực tiếp/ : /Buying request · suppliers quote directly/);
   assert.match(open, vi ? /xem đủ điều kiện và chat với nhà cung cấp/ : /see the full terms and chat with the supplier/, 'Người mua mở báo giá rồi chat với nhà cung cấp');
   assert.doesNotMatch(open, /vexim-conversation|Trao đổi với Vexim|Talk to Vexim|sourcing\//);
   const awaiting = view({ ...base, status: 'new', preferred_supplier_ids: [], specs: openSpecs }, locale);
@@ -143,8 +143,8 @@ const guide = load('app/(public)/how-it-works/page.tsx', {
   '@/lib/site': site,
 });
 for (const [lang, directText, openText] of [
-  ['en', 'Only your chosen supplier receives this RFQ', 'Up to 8 suppliers open it and send you quotes directly in chat'],
-  ['vi', 'Chỉ nhà cung cấp bạn chọn nhận RFQ', 'Tối đa 8 nhà cung cấp mở yêu cầu và gửi báo giá thẳng cho bạn trong chat'],
+  ['en', 'Only the supplier you choose receives this quote request', 'Up to 8 suppliers open it and send you quotes directly in chat'],
+  ['vi', 'Chỉ nhà cung cấp bạn chọn nhận yêu cầu hỏi giá', 'Tối đa 8 nhà cung cấp mở yêu cầu và gửi báo giá thẳng cho bạn trong chat'],
 ]) {
   const html = renderToStaticMarkup(await guide.default({ searchParams: Promise.resolve({ lang }) }));
   assert.match(html, new RegExp(directText));
@@ -155,7 +155,7 @@ const supplierGuide = read('lib/i18n/for-suppliers.ts');
 assert.match(supplierGuide, /open a request \(up to 8 suppliers each\) to see the buyer's contact details and chat with the buyer/);
 assert.doesNotMatch(supplierGuide, /Vexim presents your quote to the buyer/);
 const product = read('app/(public)/products/[slug]/[productId]/page.tsx');
-assert.match(product, /Ask this supplier directly through an RFQ/);
+assert.match(product, /Ask this supplier for a quote from your account/);
 assert.doesNotMatch(product, /Quotes are coordinated through Vexim/);
 assert.doesNotMatch(read('app/(public)/products/[slug]/page.tsx'), /no account needed/);
 assert.doesNotMatch(read('app/(public)/compare/page.tsx'), /confirmed quotes within 1 business day/);
