@@ -20,10 +20,8 @@ import {
   Phone,
   Plus,
   Send,
-  ShieldCheck,
   Star,
   UserRound,
-  Users,
 } from "lucide-react";
 
 import { listBuyersWithSupplier } from "@/lib/queries";
@@ -33,11 +31,10 @@ import { hasPermission } from "@/lib/auth/permissions";
 import { roleLabel, supplierTypeLabel, statusMeta } from "@/lib/supplier";
 import { CRM_PRODUCTS_PAGE_SIZE, orderCrmProducts, paginateCrmProducts } from "@/lib/crm/product-list";
 import { MediaGallery, MediaThumb } from "@/components/media-gallery";
-import { Breadcrumbs, Badge, Card, EmptyState, cx, formatDate, formatMoney } from "@/components/ui";
+import { Breadcrumbs, Badge, Card, EmptyState, cx, formatDate } from "@/components/ui";
 import { PageHeader } from "@/components/page-header";
 import { presenceKey, readPresence } from "@/lib/chat/presence";
 import { daysSinceSeen, lastSeenAgo } from "@/lib/supplier-portal/inactivity-core";
-import { StageBadge } from "@/components/stage-select";
 import { DeleteSupplierButton } from "@/components/supplier-actions";
 import { VerifiedAttributeBadge } from "@/components/verified-attribute-badge";
 import { VerifiedCoverSeal } from "@/components/verified-badge";
@@ -162,7 +159,6 @@ export default async function SupplierDetailPage({
   )).filter((row): row is { match: (typeof rfqMatches)[number]; rfq: NonNullable<Awaited<ReturnType<typeof store.getRfq>>> } => row !== null);
   const buyerById = new Map(buyers.map((b) => [b.id, b]));
   const attached = buyers.filter((b) => b.supplier_id === id);
-  const active = attached.filter((b) => !["completed", "lost"].includes(b.stage));
   const st = statusMeta(supplier.status);
   const approvedLevels = verifications.filter((v) => v.status === "approved").map((v) => v.target_level);
   const displayName = supplier.display_name || supplier.name;
@@ -284,10 +280,10 @@ export default async function SupplierDetailPage({
                 <dt className="text-[11px] font-bold uppercase tracking-wide text-ink-500">Sản phẩm</dt>
                 <dd className="mt-0.5 text-lg font-black leading-6 text-ink-900">{products.length}</dd>
               </div>
-              {canSeeBuyers && (
+              {canSeeRfqs && (
                 <div>
-                  <dt className="text-[11px] font-bold uppercase tracking-wide text-ink-500">Đơn đang chạy</dt>
-                  <dd className="mt-0.5 text-lg font-black leading-6 text-ink-900">{active.length}<span className="text-xs font-semibold text-ink-400"> / {attached.length} tổng</span></dd>
+                  <dt className="text-[11px] font-bold uppercase tracking-wide text-ink-500">RFQ đã nhận</dt>
+                  <dd className="mt-0.5 text-lg font-black leading-6 text-ink-900">{rfqMatches.length}</dd>
                 </div>
               )}
               <div>
@@ -396,51 +392,6 @@ export default async function SupplierDetailPage({
                 </ul>
               )}
               {rfqMatches.length > 8 && <p className="mt-2 text-xs text-ink-500">Đang hiển thị 8 RFQ gần nhất trong tổng số {rfqMatches.length} RFQ.</p>}
-            </Card>
-          )}
-
-          {canSeeBuyers && (
-            <Card className="p-5">
-              <SectionHead
-                icon={Users}
-                title="Đơn hàng đang giao cho nhà cung cấp này"
-                sub={`Tổng giá trị ${formatMoney(attached.reduce((sum, b) => sum + (b.deal_value ?? 0), 0))}`}
-              />
-              {attached.length === 0 ? (
-                <EmptyState
-                  icon={<ShieldCheck className="h-5 w-5" />}
-                  title="Chưa có đơn nào gắn nhà cung cấp này"
-                  sub="Vào trang người mua hoặc pipeline, chọn nhà cung cấp ở cột “Nhà cung cấp” để gắn."
-                />
-              ) : (
-                <ul className="divide-y divide-ink-100">
-                  {attached.map((b) => (
-                    <li key={b.id}>
-                      <Link
-                        href={`/crm/buyers/${b.id}`}
-                        className="flex flex-wrap items-center gap-3 rounded-lg px-2 py-3 transition hover:bg-brand-50/40"
-                      >
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[13.5px] font-semibold text-ink-900">
-                            {b.company}
-                          </span>
-                          <span className="mt-0.5 block truncate text-[11.5px] text-ink-500">
-                            {b.product || "Chưa rõ sản phẩm"} · {b.quantity || "chưa rõ số lượng"}
-                          </span>
-                        </span>
-                        <span className="font-mono text-[13px] font-bold tabular-nums text-ink-800">
-                          {formatMoney(b.deal_value)}
-                        </span>
-                        <StageBadge stage={b.stage} />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <p className="mt-3 rounded-xl bg-ink-50 px-3.5 py-2.5 text-[11.5px] leading-5 text-ink-500">
-                <ShieldCheck className="mr-1 inline h-3 w-3" />
-Chỉ nhân viên CRM thấy danh sách này. Chỉ nhà cung cấp được chọn trong RFQ đích danh mới thấy liên hệ người mua đã đồng ý chia sẻ. RFQ chung chỉ lộ liên hệ khi chính người mua chia sẻ với nhà cung cấp đó.
-              </p>
             </Card>
           )}
 

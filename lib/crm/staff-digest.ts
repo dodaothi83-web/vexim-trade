@@ -148,11 +148,9 @@ async function saleContent(store: DataStore, shared: Shared, user: AppUser, now:
   const unanswered = ids.length ? await safe("unanswered chats", 0, async () =>
     (await store.listChatConversations({ limit: 500 })).filter((c) => ids.includes(c.supplier_id) && unansweredNeedsStaff(c)).length) : 0;
   const today = vnDate(now);
-  const due = buyers.filter((b) => b.next_action_date && b.next_action_date.slice(0, 10) <= today && !["completed", "lost"].includes(b.stage)).length;
-  const leads = buyers.filter((b) => (b.stage ?? "lead") === "lead").length;
+  const due = buyers.filter((b) => b.next_action_date && b.next_action_date.slice(0, 10) <= today).length;
   const todo: DigestLine[] = [
-    { label: "Việc hẹn với người mua đến hạn", count: due, href: "/crm/pipeline" },
-    { label: "Người mua mới chưa xử lý", count: leads, href: "/crm/buyers" },
+    { label: "Việc hẹn với người mua đến hạn", count: due, href: "/crm/buyers" },
     { label: "Người mua chờ nhà cung cấp của bạn trả lời quá 48 giờ", count: unanswered, href: "/crm/tasks" },
     { label: "Nhà cung cấp của bạn chờ xác nhận quyền cổng", count: suppliers, href: "/crm/suppliers" },
     { label: "Sản phẩm của bạn chờ kiểm nội dung", count: products, href: "/crm/products?view=pending" },

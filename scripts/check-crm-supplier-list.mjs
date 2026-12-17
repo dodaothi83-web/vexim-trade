@@ -21,21 +21,8 @@ function load(path, mocks = {}) {
   return mod.exports;
 }
 
-const pipeline = load("../lib/pipeline.ts");
-const list = load("../lib/crm/supplier-list.ts", { "@/lib/pipeline": pipeline });
-
-const usage = list.buildSupplierOrderUsage([
-  { supplier_id: "s-a", stage: "production" },
-  { supplier_id: "s-a", stage: "completed" },
-  { supplier_id: "s-a", stage: "lost" },
-  { supplier_id: "s-b", stage: "quoted" },
-  { supplier_id: null, stage: "lead" },
-]);
-assert.equal(usage["s-a"].total, 3, "Completed and lost orders still count toward the supplier total");
-assert.equal(usage["s-a"].active, 1, "Only the open order remains active");
-assert.equal(usage["s-b"].total, 1);
-assert.equal(usage["s-b"].active, 1);
-assert.equal(usage[""], undefined, "Unassigned buyers are not supplier orders");
+const list = load("../lib/crm/supplier-list.ts");
+assert.equal(list.buildSupplierOrderUsage, undefined, "Pipeline order counts removed");
 
 const decisions = [
   { entity_id: "s-a", action: "supplier.portal_access_approved", created_at: "2026-01-10T01:00:00.000Z" },
@@ -59,18 +46,15 @@ assert.equal(reviewedAt["s-d"], undefined, "Missing audit history stays honestly
 assert.equal(reviewedAt.foreign, undefined, "Another supplier's decision is never reused");
 
 const table = fs.readFileSync(new URL("../components/supplier-table.tsx", import.meta.url), "utf8");
-assert.match(table, /Tổng đơn hàng/);
+assert.doesNotMatch(table, /Tổng đơn hàng|u\.total|u\.active/, "No pipeline order column");
 assert.match(table, /Ngày giờ xét duyệt/);
-assert.match(table, /u\.total\.toLocaleString\("vi-VN"\)/);
-assert.match(table, /u\.active\.toLocaleString\("vi-VN"\)/);
 assert.match(table, /timeZone: "Asia\/Ho_Chi_Minh"/);
 assert.match(table, /Chưa ghi nhận/);
 assert.match(table, /Chưa xét duyệt/);
 assert.doesNotMatch(table, /s\.lead_time_days/, "Lead time is removed from this CRM table only");
-assert.doesNotMatch(table, /\/ \{u\.total\} đơn/, "Total is not duplicated inside the active-order cell");
 
 const page = fs.readFileSync(new URL("../app/crm/suppliers/page.tsx", import.meta.url), "utf8");
-assert.match(page, /buildSupplierOrderUsage\(buyers\)/);
+assert.doesNotMatch(page, /buildSupplierOrderUsage/);
 assert.match(page, /buildSupplierReviewTimes\(suppliers, reviewDecisions\)/);
 assert.match(page, /listSupplierOnboardingDecisions\(\)\.catch/, "Audit read failure must not break the supplier list");
 
@@ -81,4 +65,4 @@ for (const path of ["../lib/db/supabase.ts", "../lib/db/local.ts"]) {
   assert.match(store, /supplier\.profile_changes_requested/);
 }
 
-console.log("✅ CRM supplier list: total and active orders, scoped review timestamps and honest empty states.");
+console.log("✅ CRM supplier list: no pipeline order column, scoped review timestamps and honest empty states.");

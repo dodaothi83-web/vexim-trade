@@ -83,7 +83,6 @@ function primaryBadge(s: Supplier) {
 
 export function SupplierTable({
   suppliers,
-  usage,
   reviewedAt = {},
   lastSeen = {},
   canManage = false,
@@ -94,7 +93,6 @@ export function SupplierTable({
   distributeSlot,
 }: {
   suppliers: Supplier[];
-  usage: Record<string, { total: number; active: number }>;
   /** Current onboarding decision time from the audit log, keyed by supplier. */
   reviewedAt?: Record<string, string>;
   /** Lần cuối nhà cung cấp mở cổng hoặc chat (chat presence), theo nhà cung cấp. */
@@ -311,14 +309,12 @@ export function SupplierTable({
                 <th className="table-th">Gói</th>
                 <th className="table-th">Mặt hàng</th>
                 <th className="table-th">Liên hệ</th>
-                <th className="table-th">Tổng đơn hàng</th>
                 <th className="table-th whitespace-normal">Ngày giờ xét duyệt</th>
                 <th className="table-th whitespace-normal">Truy cập gần nhất</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((s) => {
-                const u = usage[s.id] ?? { total: 0, active: 0 };
                 const hasReviewDecision = s.onboarding_status === "approved" || s.onboarding_status === "changes_requested";
                 const reviewedAtIso = hasReviewDecision ? reviewedAt[s.id] : null;
                 const review = reviewDateParts(reviewedAtIso);
@@ -403,13 +399,6 @@ export function SupplierTable({
                           <MailWarning className="h-3 w-3" />
                           thiếu email
                         </Badge>
-                      )}
-                    </td>
-                    <td className="table-td whitespace-nowrap">
-                      <span className="text-[13px] font-bold text-ink-900">{u.total.toLocaleString("vi-VN")}</span>
-                      <span className="text-[11.5px] text-ink-500"> đơn</span>
-                      {u.active > 0 && (
-                        <p className="mt-0.5 text-[11.5px] text-emerald-700">{u.active.toLocaleString("vi-VN")} đang chạy</p>
                       )}
                     </td>
                     <td className="table-td whitespace-nowrap text-[12px] text-ink-600">

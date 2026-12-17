@@ -20,12 +20,10 @@ function region(file, startMarker, endMarker) {
 const builders = [
   region('lib/rfq/buyer-notify.ts', 'function buildBody(', 'export async function notifyBuyerRfqStatus'),
   region('lib/email/rfq.ts', 'export async function sendRfqAckBuyer', '/** RFQ chung only:'),
-  region('lib/email/templates.ts', 'export function buildBuyerEmail', 'export function buildSupplierEmail'),
 ];
-const stageSource = stripComments(read('lib/email/stage-content.ts'));
-const stageBlocks = [...stageSource.matchAll(/buyer: \{([\s\S]*?)\n    \},\n    supplier: \{/g)]
-  .map((match) => ({ file: 'lib/email/stage-content.ts', text: match[1] }));
-assert.ok(builders.length + stageBlocks.length >= 11, 'Thiếu các đoạn email người mua hoặc mẫu theo giai đoạn');
+// Thư theo giai đoạn (pipeline cũ) đã bỏ; chỉ còn thư RFQ gửi người mua.
+const stageBlocks = [];
+assert.ok(!existsSync(new URL('../lib/email/stage-content.ts', import.meta.url)), 'Thư theo giai đoạn đã bỏ');
 const problems = [];
 for (const block of [...builders, ...stageBlocks]) {
   for (const line of block.text.split('\n')) {
@@ -39,13 +37,11 @@ for (const block of builders) {
 }
 assert.match(builders[0].text, /\(Ref \$\{rfq\.code\}\)/);
 assert.match(builders[1].text, /\(Ref \$\{rfq\.code\}\)/);
-assert.match(builders[2].text, /\(Ref \$\{refCode\}\)/);
 
-// The non-RFQ stage lifecycle still opens a real RFC thread, but a portal RFQ
-// must never advertise a Reply-To address or use email to deliver a quote.
+// Stage emails (old pipeline) are gone; a portal RFQ must never advertise a Reply-To
+// address or use email to deliver a quote.
 const stageSender = stripComments(read('lib/email/send.ts'));
-assert.match(stageSender, /openThread\(mailTopic\(/);
-assert.match(stageSender, /headers: mailThread\.headers/);
+assert.doesNotMatch(stageSender, /sendStageUpdate|sendSupplierAssigned/);
 for (const file of ['lib/email/rfq.ts', 'lib/rfq/buyer-notify.ts', 'lib/rfq/outreach.ts',
   'lib/rfq/portal-alerts.ts']) {
   const source = stripComments(read(file));
@@ -64,4 +60,4 @@ assert.match(portal, /"New quote" : "New message"\} for your request \(Ref \$\{r
   'Buyer quote/message notices have an English subject and reference at the end');
 for (const gone of ['lib/rfq/mediated-alerts.ts', 'lib/sourcing/mail.ts']) assert.ok(!existsSync(gone), `${gone}: luồng Vexim trung gian đã bỏ`);
 assert.deepEqual(problems, [], `Thư gửi người mua chưa đạt:\n${problems.join('\n')}`);
-console.log(`✅ Buyer email: ${builders.length + stageBlocks.length} English buyer blocks; portal RFQ notices are link-only without Reply-To, stage mail keeps RFC threading.`);
+console.log(`✅ Buyer email: ${builders.length + stageBlocks.length} English buyer blocks; portal RFQ notices are link-only without Reply-To; stage mail removed.`);

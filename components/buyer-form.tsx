@@ -2,14 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Loader2, Save, ShieldCheck, Sparkles } from "lucide-react";
+import { Loader2, Save } from "lucide-react";
 
 import { createBuyerAction, updateBuyerAction } from "@/app/actions";
-import { STAGES } from "@/lib/pipeline";
-import type { Buyer, Supplier } from "@/lib/types";
+import type { Buyer } from "@/lib/types";
 import { Button, Field, cx } from "@/components/ui";
 import { useToast } from "@/components/toast";
-import { StageDot } from "@/components/stage-select";
 
 const INCOTERMS = ["EXW", "FOB", "CFR", "CIF", "DAP", "DDP", "FCA"];
 const PAYMENT_METHODS = ["T/T", "L/C at sight", "L/C trả chậm", "D/P", "D/A", "CAD"];
@@ -56,19 +54,14 @@ function init(b?: Buyer | null): FormState {
 
 export function BuyerForm({
   buyer,
-  suppliers,
-  canCreateSupplier = false,
   owners = [],
   canReassign = false,
 }: {
   buyer?: Buyer | null;
-  suppliers: Pick<Supplier, "id" | "name" | "status">[];
   /** Tên nhân viên kinh doanh để chọn làm người phụ trách */
   owners?: string[];
   /** Chỉ quản trị viên được đổi người phụ trách */
   canReassign?: boolean;
-  /** Có quyền tạo nhà cung cấp (suppliers.manage) */
-  canCreateSupplier?: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -119,7 +112,7 @@ export function BuyerForm({
     <form onSubmit={submit} className="space-y-5">
       <Panel
         title="1. Thông tin người mua"
-        desc="Khách hàng nước ngoài. Email là bắt buộc để hệ thống gửi cập nhật tiến độ."
+        desc="Khách hàng nước ngoài. Email dùng để nhân viên liên hệ và để khớp với tài khoản người mua."
       >
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field label="Tên công ty" required className="sm:col-span-2">
@@ -148,7 +141,7 @@ export function BuyerForm({
               placeholder="VD: Ahmed Al Mansouri"
             />
           </Field>
-          <Field label="Email buyer" required hint="Email nhận thông báo tiến độ (tiếng Anh)">
+          <Field label="Email buyer" required hint="Thư CRM gửi người mua viết bằng tiếng Anh">
             <input
               type="email"
               className="input"
@@ -209,7 +202,7 @@ export function BuyerForm({
         </div>
       </Panel>
 
-      <Panel title="2. Đơn hàng" desc="Thông tin dùng trong nội dung email gửi người mua & nhà cung cấp.">
+      <Panel title="2. Đơn hàng" desc="Ghi chú nội bộ về nhu cầu của người mua. RFQ thật xem ở trang chi tiết.">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field label="Mặt hàng" className="sm:col-span-2">
             <input
@@ -298,92 +291,11 @@ export function BuyerForm({
               onChange={(e) => set("expected_ship_date", e.target.value)}
             />
           </Field>
-          <Field label="Giá trị đơn (USD)">
-            <input
-              type="number"
-              min={0}
-              step={100}
-              className="input"
-              value={v("deal_value")}
-              onChange={(e) => set("deal_value", e.target.value)}
-              placeholder="320000"
-            />
-          </Field>
         </div>
       </Panel>
 
-      <Panel
-        title="3. Nhà cung cấp"
-        desc="Có thể để trống — giai đoạn hỏi hàng / báo giá thường chưa chốt nhà cung cấp."
-      >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field
-            label="Nhà cung cấp phụ trách đơn"
-            hint="Chưa chọn thì email chỉ gửi tới người mua."
-          >
-            <select
-              className="input"
-              value={v("supplier_id")}
-              onChange={(e) => set("supplier_id", e.target.value)}
-            >
-              <option value="">— Chưa chọn nhà cung cấp —</option>
-              {suppliers.map((s) => (
-                <option key={s.id} value={s.id} disabled={s.status === "paused"}>
-                  {s.name}
-                  {s.status === "paused" ? " (tạm ngưng)" : ""}
-                </option>
-              ))}
-            </select>
-          </Field>
-          {canCreateSupplier && (
-            <div className="flex items-end">
-              <a
-                href="/crm/suppliers/new"
-                className="btn btn-ghost w-full"
-                target="_blank"
-                rel="noreferrer"
-              >
-                <Sparkles className="h-4 w-4" />
-                Thêm nhà cung cấp mới
-              </a>
-            </div>
-          )}
-        </div>
-
-        <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-ink-200 bg-ink-50 px-4 py-3">
-          <input
-            type="checkbox"
-            className="mt-0.5 h-4 w-4 accent-[#0f766e]"
-            checked={Boolean(form.hide_buyer_from_supplier)}
-            onChange={(e) => set("hide_buyer_from_supplier", e.target.checked)}
-          />
-          <span>
-            <span className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-800">
-              <ShieldCheck className="h-4 w-4 text-brand-600" />
-              Ẩn danh trong email CRM giai đoạn (không áp dụng RFQ)
-            </span>
-            <span className="mt-0.5 block text-[11px] leading-relaxed text-ink-500">
-              Chỉ áp dụng email giai đoạn từ CRM cho hồ sơ cũ. RFQ đích danh dùng liên hệ người mua đã đồng ý chia sẻ. RFQ chung chỉ lộ liên hệ khi chính người mua chia sẻ; cờ này không cấp quyền xem RFQ.
-            </span>
-          </span>
-        </label>
-      </Panel>
-
-      <Panel title="4. Theo dõi" desc="Trạng thái pipeline và việc cần làm tiếp theo.">
+      <Panel title="3. Theo dõi" desc="Người phụ trách và việc cần làm tiếp theo.">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Field label="Trạng thái">
-            <select
-              className="input font-semibold"
-              value={v("stage")}
-              onChange={(e) => set("stage", e.target.value)}
-            >
-              {STAGES.map((s) => (
-                <option key={s.key} value={s.key}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-          </Field>
           <Field label="Sale phụ trách khách">
             <select
               className="input"
@@ -449,14 +361,6 @@ export function BuyerForm({
 
       <div className="sticky bottom-0 -mx-1 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-200 bg-white/95 px-4 py-3 shadow-card backdrop-blur">
         <p className="flex items-center gap-2 text-xs text-ink-500">
-          {v("stage") && (
-            <>
-              <StageDot stage={v("stage")} />
-              <span>
-                Trạng thái hiện tại: <strong className="text-ink-800">{STAGES.find((s) => s.key === v("stage"))?.label}</strong>
-              </span>
-            </>
-          )}
           {buyer && dirty && (
             <span className="ml-2 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
               Chưa lưu thay đổi

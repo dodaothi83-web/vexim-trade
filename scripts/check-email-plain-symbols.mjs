@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 
 const FILES = [
   "lib/buyer/alerts-server.ts", "lib/buyer/alerts.ts", "lib/buyer/digest-server.ts", "lib/buyer/digest.ts", "lib/buyer/introductions-server.ts",
-  "lib/email/templates.ts", "lib/email/rfq.ts", "lib/email/buyer-auth.ts", "lib/email/service-inquiry.ts", "lib/email/stage-content.ts", "lib/email/signature.ts",
+  "lib/email/templates.ts", "lib/email/rfq.ts", "lib/email/buyer-auth.ts", "lib/email/service-inquiry.ts", "lib/email/signature.ts",
   "lib/rfq/buyer-notify.ts", "lib/rfq/direct-followup.ts", "lib/rfq/mediated-alerts.ts", "lib/rfq/outreach.ts", "lib/rfq/portal-alerts.ts", "lib/rfq/targeted-portal.ts",
   "lib/chat/notify.ts", "lib/sourcing/mail.ts",
   "lib/supplier-portal/notify.ts", "lib/supplier-portal/reminders.ts", "lib/supplier-portal/weekly-report.ts", "lib/supplier-portal/plan-expiry-server.ts",

@@ -184,7 +184,6 @@ if (roleSection('sale').includes('"suppliers.manage"')) {
 for (const [path, permission] of [
   ["app/crm/buyers/page.tsx", "buyers.view"],
   ["app/crm/buyers/[id]/page.tsx", "buyers.view"],
-  ["app/crm/pipeline/page.tsx", "buyers.view"],
   ["app/crm/mail/page.tsx", "mail.view"],
   ["app/crm/mail/[id]/page.tsx", "mail.view"],
 ]) {

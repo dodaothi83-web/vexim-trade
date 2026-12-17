@@ -139,8 +139,7 @@ export function Sidebar({
 }) {
   const pathname = usePathname();
   // Những trang phụ vẫn đánh dấu mục cha, dù không chiếm riêng một dòng menu.
-  const navPath = pathname === "/crm/pipeline" ? "/crm/buyers" :
-    pathname === "/crm/templates" ? "/crm/settings" : pathname;
+  const navPath = pathname === "/crm/templates" ? "/crm/settings" : pathname;
   const pathActiveHref = NAV.map((i) => i.href)
     .filter((href) => navPath === href || navPath.startsWith(`${href}/`))
     .sort((a, b) => b.length - a.length)[0];

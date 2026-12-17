@@ -136,7 +136,7 @@ assert.match(admin.text, /- RFQ mới: 1\n- Cuộc chat có tin mới: 1\n- Emai
 assert.match(admin.text, /- Nhà cung cấp mới đăng ký: 1/);
 const saleMail = sent.find((m) => m.to[0] === 'minh@vexim.vn');
 assert.match(saleMail.text, /- 1 việc hẹn với người mua đến hạn/);
-assert.match(saleMail.text, /- 1 người mua mới chưa xử lý/);
+assert.doesNotMatch(saleMail.text, /người mua mới chưa xử lý/, 'Bỏ pipeline: không còn đếm theo giai đoạn');
 assert.match(saleMail.text, /- 1 sản phẩm của bạn chờ kiểm nội dung/);
 assert.match(saleMail.text, /- 1 nhà cung cấp từ 7 ngày không vào cổng \(Một/);
 assert.doesNotMatch(saleMail.text, /Hai|email gửi lỗi|Hôm qua/, 'Không thấy nhà cung cấp của người khác hay số liệu toàn sàn');

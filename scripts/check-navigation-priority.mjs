@@ -25,12 +25,10 @@ assert.match(sidebar, /perm: "rfq\.view"/, 'RFQ remains permission-gated');
 assert.match(sidebar, /pendingSponsoredRequests === null \? \{ text: "!", title: "Chưa tải được yêu cầu đẩy sản phẩm" \}/, 'Unknown request count is a visible warning, not zero');
 assert.match(read('app/crm/layout.tsx'), /return null; \/\/ unknown is not zero/, 'Failed request count remains unknown');
 assert.match(sidebar, /hasPermission\(session\.role, item\.perm\)/, 'Implied view permissions remain visible');
-assert.match(sidebar, /pathname === "\/crm\/pipeline" \? "\/crm\/buyers"/, 'Pipeline highlights Buyer');
 assert.match(sidebar, /pathname === "\/crm\/templates" \? "\/crm\/settings"/, 'Templates highlights Settings');
 
 for (const [path, entry] of [
   ['app/crm/mail/compose/page.tsx', 'components/mail-threads.tsx'],
-  ['app/crm/pipeline/page.tsx', 'app/crm/buyers/page.tsx'],
   ['app/crm/templates/page.tsx', 'app/crm/settings/page.tsx'],
   ['app/crm/settings/users/page.tsx', 'app/crm/settings/page.tsx'],
 ]) {

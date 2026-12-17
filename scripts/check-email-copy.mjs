@@ -13,7 +13,6 @@ import { readFileSync } from 'node:fs';
 const FILES = [
   'lib/email/rfq.ts',
   'lib/email/service-inquiry.ts',
-  'lib/email/stage-content.ts',
   'lib/email/templates.ts',
   'lib/email/send.ts',
   'lib/rfq/outreach.ts',

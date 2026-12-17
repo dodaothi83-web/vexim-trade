@@ -16,7 +16,6 @@ function load(mode, configured) {
     '@/lib/email/sender': {},
     '@/lib/email/templates': {},
     '@/lib/pipeline': {},
-    '@/lib/email/stage-content': {},
     '@/lib/mail/attachments': {},
     '@/lib/email/threading': {},
   };

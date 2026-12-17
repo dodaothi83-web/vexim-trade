@@ -110,7 +110,6 @@ const routes = [
   // Dashboard & read-heavy — mọi role xem được
   { path: "/crm/dashboard",           all: true },
   { path: "/crm/buyers",              perms: { admin: true, sale: true, sourcing: true, viewer: true } },
-  { path: "/crm/pipeline",            perms: { admin: true, sale: true, sourcing: true, viewer: true } },
   { path: "/crm/suppliers",           all: true },
   { path: "/crm/products",            all: true },
   { path: "/crm/mail",                perms: { admin: true, sale: true, sourcing: true, viewer: true } },
