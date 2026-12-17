@@ -30,6 +30,7 @@
     "check:category-tree": "node scripts/check-category-tree.mjs && node --experimental-strip-types --no-warnings scripts/check-auto-category.mjs && node --experimental-strip-types --no-warnings scripts/check-grade-resolution.mjs && node --experimental-strip-types --no-warnings scripts/check-category-slug-rename.mjs",
     "check:product-static": "node scripts/check-page-pdf.mjs && node scripts/check-product-static.mjs && node scripts/check-category-static.mjs && node scripts/check-public-product-media.mjs && node scripts/check-loading-port.mjs && node scripts/check-supplier-static.mjs && node scripts/check-supplier-image-cdn.mjs && node scripts/check-blog-images.mjs && node --experimental-strip-types --no-warnings scripts/check-crm-product-list.mjs",
     "check:home-rotation": "node --experimental-strip-types --no-warnings scripts/check-home-rotation.mjs",
+    "check:home-for-you": "node --experimental-strip-types --no-warnings scripts/check-home-for-you.mjs",
     "check:public-sign-in": "node scripts/check-public-sign-in.mjs",
     "check:buyer-one-tap": "node scripts/check-buyer-google-one-tap.mjs",
     "check:buyer-google": "node --experimental-strip-types --no-warnings scripts/check-buyer-google-sign-in.mjs",
