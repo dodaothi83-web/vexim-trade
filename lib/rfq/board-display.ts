@@ -1,11 +1,9 @@
 import type { Rfq } from "@/lib/types";
 
 /**
- * Cách hiện người mua trên bảng yêu cầu mua hàng (16/12/2026). Người mua chọn:
- * - "anonymous" (mặc định): chỉ loại hình và quốc gia, như trước.
- * - "named": tên công ty, quốc gia, website và loại hình. Chỉ hiện cho nhà cung cấp đã đăng nhập
- *   (cổng NCC), và chỉ sau khi Vexim đánh dấu "Đã kiểm tra công ty". Trang công khai, trang chủ và email
- *   luôn ẩn danh. Email và điện thoại không bao giờ hiện.
+ * Cách hiện người mua trên bảng yêu cầu mua hàng. Từ 17/12/2026 chỉ còn một chế độ "ẩn danh":
+ * tên công ty, tên người, email, điện thoại hiện dạng che *** (maskedBuyerContact trong lib/rfq/board.ts).
+ * Giá trị "named" cũ trong rfq.specs.board_display không còn tác dụng; giữ kiểu để đọc dữ liệu cũ.
  * Lựa chọn lưu trong rfq.specs: board_display, board_display_at, board_display_source,
  * buyer_company_checked {by, at}, buyer_volume_note.
  */
@@ -46,29 +44,4 @@ export function buyerCompanyCheck(rfq: Pick<Rfq, "specs">): { by: string | null;
   const value = specsOf(rfq).buyer_company_checked as Record<string, unknown> | undefined;
   if (!value || typeof value !== "object" || !str(value.at)) return null;
   return { by: str(value.by) || null, at: str(value.at) };
-}
-
-function websiteHost(value: string): string | null {
-  const host = value.trim().toLowerCase().replace(/^https?:\/\//, "").split(/[/?#:\s]/)[0].replace(/^www\./, "");
-  return /^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(host) ? host : null;
-}
-
-export type NamedBuyerProfile = { company: string; country: string | null; website: string | null; businessType: string | null };
-
-/**
- * Thông tin người mua được hiện khi đăng công khai tên. Trả null (hiện ẩn danh) nếu người mua không chọn,
- * Vexim chưa kiểm tra công ty hoặc thiếu tên công ty. Không bao giờ có email, điện thoại hay người liên hệ.
- */
-export function namedBuyerProfile(rfq: Pick<Rfq, "specs" | "destination_country">): NamedBuyerProfile | null {
-  if (boardDisplayChoice(rfq) !== "named" || !buyerCompanyCheck(rfq)) return null;
-  const contact = (specsOf(rfq).buyer_contact ?? {}) as Specs;
-  const company = str(contact.company).slice(0, 120);
-  if (!company) return null;
-  return {
-    company,
-    // Nước của công ty người mua (không phải nơi giao hàng); thiếu thì không ghi nước.
-    country: str(contact.country).slice(0, 80) || null,
-    website: websiteHost(str(contact.website)),
-    businessType: str(contact.business_type).slice(0, 60) || null,
-  };
 }

@@ -1,18 +1,16 @@
 import type { DataStore } from "@/lib/db/types";
 import type { RfqBoardPost } from "@/lib/types";
-import { buyerCompanyCheck, buyerVolumeNote, namedBuyerProfile, type NamedBuyerProfile } from "@/lib/rfq/board-display";
+import { buyerCompanyCheck, buyerVolumeNote } from "@/lib/rfq/board-display";
 
 /**
  * Tín hiệu người mua trên thẻ bài, CHỈ cho cổng nhà cung cấp đã đăng nhập (16/12/2026).
- * Trang công khai /buying-requests, trang chủ và email không gọi hàm này nên luôn ẩn danh.
- * - named: tên công ty khi người mua chọn hiện tên và Vexim đã kiểm tra công ty (không có email/điện thoại).
+ * Liên hệ người mua chỉ hiện bản che *** từ board-feed (17/12/2026: bỏ chế độ "công khai").
  * - checked: Vexim đã kiểm tra người mua (áp dụng cả bài ẩn danh).
  * - history: số yêu cầu người mua đã đăng lên bảng và số lần đã chọn báo giá; tính từ dữ liệu thật.
  * - volume: khối lượng tham khảo người mua tự nhập.
  * Không ảnh hưởng thứ tự bài (vẫn theo ngày đăng).
  */
 export type BoardBuyerSignals = {
-  named: NamedBuyerProfile | null;
   checked: boolean;
   volume: string | null;
   history: { posted: number; selected: number } | null;
@@ -44,7 +42,6 @@ export async function boardBuyerSignals(store: DataStore, posts: Array<Pick<RfqB
     if (!rfq) continue;
     const history = histories.get(rfq.buyer_id) ?? null;
     result.set(post.id, {
-      named: namedBuyerProfile(rfq),
       checked: !!buyerCompanyCheck(rfq),
       volume: buyerVolumeNote(rfq),
       history: history && historyWorthShowing(history) ? history : null,

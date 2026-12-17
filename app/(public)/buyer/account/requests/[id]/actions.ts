@@ -8,8 +8,6 @@ import { openBuyerActions } from "@/lib/rfq/open-rules";
 import { requireOwnedBuyerEnquiry } from "@/lib/buyer/enquiry-access";
 import { getStore } from "@/lib/db";
 import { revalidatePublicBoard } from "@/lib/public/revalidate-board";
-import { rfqBoardEligible } from "@/lib/rfq/board";
-import { boardDisplaySpec, parseBoardDisplay } from "@/lib/rfq/board-display";
 import { BUYER_BUSINESS_TYPES, snapshotBuyerContact } from "@/lib/rfq/buyer-contact";
 import { RFQ_FIELD_LIMITS } from "@/lib/rfq/input-limits";
 import { normalizeCompanyWebsite } from "@/lib/rfq";
@@ -55,26 +53,6 @@ export async function buyerOpenRfqAction(fd: FormData): Promise<void> {
     console.error("[rfq-open] buyer action failed", op, error);
   }
   redirect(target);
-}
-
-/** Người mua đổi cách hiện bài trên bảng yêu cầu mua hàng: ẩn danh hoặc tên công ty. */
-export async function buyerBoardDisplayAction(fd: FormData): Promise<void> {
-  const rfqId = String(fd.get("rfq_id") ?? "");
-  const back = `/buyer/account/requests/${encodeURIComponent(rfqId)}`;
-  const { rfq, buyer } = await requireOwnedBuyerEnquiry({ id: rfqId, next: back });
-  if (!rfqBoardEligible(rfq)) redirect(back);
-  const store = getStore();
-  const choice = parseBoardDisplay(fd.get("board_display"));
-  const before = rfq.specs?.board_display ?? "anonymous";
-  if (choice !== before) {
-    await store.updateRfq(rfq.id, { specs: { ...(rfq.specs ?? {}), ...boardDisplaySpec(choice, "buyer_account") } });
-    await store.addAuditLog({ actor_id: null, actor_email: buyer.email ?? null, entity: "rfq", entity_id: rfq.id,
-      action: "board_display_changed", before: { board_display: before }, after: { board_display: choice } }).catch(() => undefined);
-    revalidatePath("/supplier/portal/board");
-    revalidatePath(`/crm/rfqs/${rfq.id}`);
-  }
-  revalidatePath(back);
-  redirect(`${back}?board=saved#board-display`);
 }
 
 /**

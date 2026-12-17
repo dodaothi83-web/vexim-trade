@@ -1,8 +1,8 @@
 import { CountryInput } from "@/components/country-input";
 
 import type { Category, Rfq, RfqBoardPost } from "@/lib/types";
-import { boardDaysLeft, boardPostOpen, draftBoardPost, rfqBoardEligible } from "@/lib/rfq/board";
-import { boardDisplayChoice, buyerCompanyCheck, buyerVolumeNote } from "@/lib/rfq/board-display";
+import { boardDaysLeft, boardPostOpen, draftBoardPost, maskedBuyerContact, rfqBoardEligible } from "@/lib/rfq/board";
+import { buyerCompanyCheck, buyerVolumeNote } from "@/lib/rfq/board-display";
 import { boardBuyerSettingsAction, saveBoardPostAction } from "./board-actions";
 
 const NOTICES: Record<string, { tone: "ok" | "warn"; text: string }> = {
@@ -32,11 +32,9 @@ export function RfqBoardPanel({ rfq, post, categories, canManage, notice }: {
   const eligible = rfqBoardEligible(rfq);
   const live = post ? boardPostOpen(post, rfq.status) : false;
   const message = notice ? NOTICES[notice] : null;
-  const display = boardDisplayChoice(rfq);
   const check = buyerCompanyCheck(rfq);
   const volume = buyerVolumeNote(rfq);
-  const contact = ((rfq.specs ?? {}) as Record<string, unknown>).buyer_contact as Record<string, unknown> | undefined;
-  const staffEntry = !!(rfq.specs as Record<string, unknown> | null)?.staff_intake;
+  const masked = maskedBuyerContact(((rfq.specs ?? {}) as Record<string, unknown>).buyer_contact as Record<string, unknown> | undefined);
   const input = "input mt-1 w-full text-[13px]";
   const label = "block text-[12px] font-semibold text-ink-600";
 
@@ -58,26 +56,14 @@ export function RfqBoardPanel({ rfq, post, categories, canManage, notice }: {
     <div className="mt-4 rounded-lg border border-ink-200 bg-ink-50/60 p-3 text-[12.5px] text-ink-700">
       <h3 className="text-[13px] font-semibold text-ink-900">Người mua trên bảng</h3>
       <p className="mt-1">
-        Người mua chọn: <strong className="font-semibold text-ink-900">{display === "named" ? "Công khai" : "Ẩn danh"}</strong>
-        {display === "named" && <> · {String(contact?.company ?? "") || "chưa có tên công ty"}{contact?.website ? ` · ${String(contact.website)}` : ""}</>}
+        Trên bảng, liên hệ người mua hiện dạng che ***: <strong data-testid="crm-buyer-masked" className="font-semibold text-ink-900">{masked
+          ? [masked.company, masked.contact, masked.email, masked.phone].filter(Boolean).join(" · ") : "chưa có liên hệ"}</strong>
       </p>
       {volume && <p className="mt-1">Khối lượng người mua nhập: {volume}</p>}
-      <p className="mt-1 text-ink-600">
-        {display === "named"
-          ? "Tên công ty chỉ hiện cho nhà cung cấp đã đăng nhập, sau khi đánh dấu đã kiểm tra. Trang /buying-requests, trang chủ và email vẫn ẩn danh."
-          : "Bài hiện ẩn danh. Dấu đã kiểm tra hiện cho nhà cung cấp là “Vexim đã kiểm tra người mua”."}
-      </p>
+      <p className="mt-1 text-ink-600">Chỉ còn chế độ ẩn danh. Dấu đã kiểm tra hiện cho nhà cung cấp là “Vexim đã kiểm tra người mua”.</p>
       {canManage ? (
         <form action={boardBuyerSettingsAction} className="mt-2 flex flex-wrap items-center gap-3">
           <input type="hidden" name="rfq_id" value={rfq.id} />
-          {staffEntry && (
-            <label className="flex items-center gap-2">Cách hiện
-              <select name="board_display" defaultValue={display} className="input min-h-9 py-1 text-[12.5px]">
-                <option value="anonymous">Ẩn danh</option>
-                <option value="named">Công khai (người mua đã đồng ý)</option>
-              </select>
-            </label>
-          )}
           <label className="flex items-center gap-2">
             <input type="checkbox" name="company_checked" defaultChecked={!!check} className="h-4 w-4 rounded border-ink-300 text-brand-600 focus:ring-brand-500" />
             Đã kiểm tra công ty

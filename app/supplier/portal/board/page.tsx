@@ -10,8 +10,9 @@ import { PageHeader } from "@/components/page-header";
 import { supplierPortalAccess } from "@/lib/supplier-portal/access";
 import { portalApproved, storefrontSuspended } from "@/lib/supplier-portal/onboarding";
 import { listOpenBoardPosts, followedCategories, type BoardFeedPost } from "@/lib/rfq/board-feed";
-import { boardBuyerLabel, boardDaysLeft } from "@/lib/rfq/board";
+import { boardDaysLeft } from "@/lib/rfq/board";
 import { boardBuyerSignals, type BoardBuyerSignals } from "@/lib/rfq/board-signals";
+import { MaskedBuyerLine } from "@/components/public/masked-buyer";
 import { getPortalMessages } from "@/lib/i18n/server";
 import { fill } from "@/lib/i18n/format";
 import type { BoardMessages } from "@/lib/i18n/portal/board";
@@ -64,7 +65,7 @@ export default async function SupplierBoardPage({ searchParams }: {
     failed = true;
   }
   const now = new Date();
-  // Tên công ty và tín hiệu người mua: chỉ ở cổng NCC đã đăng nhập, không bao giờ ở trang công khai.
+  // Tín hiệu người mua (đã kiểm tra, lịch sử, khối lượng): chỉ ở cổng NCC đã đăng nhập.
   const signals = failed ? new Map<string, BoardBuyerSignals>() : await boardBuyerSignals(store, posts).catch((error) => {
     console.error("[supplier-portal] board buyer signals unavailable", error);
     return new Map<string, BoardBuyerSignals>();
@@ -205,18 +206,11 @@ function PostCard({ post, buyer, copy, locale, categoryName, slot, quotaReached 
     [copy.specs.frequency, post.frequency],
   ];
   const days = boardDaysLeft(post.expires_at);
-  const named = buyer?.named ?? null;
 
   return <article id={`post-${post.id}`} className="scroll-mt-20 rounded-xl border border-ink-200 bg-white p-4 shadow-sm">
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-500">
-      {/* Công khai: cờ và nhãn theo nước của công ty người mua; ẩn danh giữ theo thị trường như bài đã duyệt. */}
-      <CountryFlag country={named ? named.country : post.destination_country} />
-      {named ? <>
-        <span data-testid="buyer-company" className="font-semibold text-ink-900">{named.company}</span>
-        <span aria-hidden>·</span><span data-testid="buyer-origin">{boardBuyerLabel(named.businessType, named.country)}</span>
-        {named.website && <><span aria-hidden>·</span><a href={`https://${named.website}`} target="_blank" rel="nofollow noopener noreferrer"
-          aria-label={`${copy.buyer.websiteAria}: ${named.website}`} className="font-medium text-brand-700 hover:underline">{named.website}</a></>}
-      </> : <span className="font-semibold text-ink-800">{post.buyer_label}</span>}
+      <CountryFlag country={post.destination_country} />
+      <span className="font-semibold text-ink-800">{post.buyer_label}</span>
       <span aria-hidden>·</span><span>{postedLabel(post.published_at, copy)}</span>
       <span aria-hidden>·</span><span className="inline-flex items-center gap-1 text-emerald-700"><CheckCircle2 aria-hidden className="h-3.5 w-3.5" />{copy.verifiedEmail}</span>
       {categoryName && <span className="ml-auto rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-800">{categoryName}</span>}
@@ -227,6 +221,7 @@ function PostCard({ post, buyer, copy, locale, categoryName, slot, quotaReached 
       {buyer.history && <span data-testid="buyer-history" className="rounded-full bg-ink-50 px-2 py-0.5 font-medium text-ink-700 ring-1 ring-ink-200">
         {fill(buyer.history.selected > 0 ? copy.buyer.history : copy.buyer.historyPosted, { posted: buyer.history.posted, selected: buyer.history.selected })}</span>}
     </div>}
+    <MaskedBuyerLine buyer={post.buyer_masked} label={copy.buyer.contact} />
     <h2 className="mt-2 text-[16px] font-semibold leading-6 text-ink-900">{post.title}</h2>
     {post.description && <p className="mt-1 whitespace-pre-line text-[13.5px] leading-6 text-ink-700">{post.description}</p>}
     <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">

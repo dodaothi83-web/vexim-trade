@@ -9,7 +9,7 @@ import { canonicalCountryName } from "@/lib/countries";
 import { revalidatePublicBoard } from "@/lib/public/revalidate-board";
 import { assertStaffMayProcessRfq } from "@/lib/rfq/staff-access";
 import { BOARD_POST_DAYS, boardTextLeaks, draftBoardPost, rfqBoardEligible, rfqBuyerIdentity } from "@/lib/rfq/board";
-import { boardDisplayChoice, boardDisplaySpec, buyerCompanyCheck, parseBoardDisplay } from "@/lib/rfq/board-display";
+import { buyerCompanyCheck } from "@/lib/rfq/board-display";
 import type { RfqBoardPost } from "@/lib/types";
 
 async function enforce() {
@@ -117,16 +117,13 @@ export async function boardBuyerSettingsAction(fd: FormData) {
   if (post && post.status !== "draft") redirect(`/crm/rfqs/${rfqId}?board=locked#board`);
   const session = await getSession();
   const specs = { ...((rfq.specs ?? {}) as Record<string, unknown>) };
-  const before = { checked: !!buyerCompanyCheck(rfq), board_display: boardDisplayChoice(rfq) };
+  const before = { checked: !!buyerCompanyCheck(rfq) };
   const checked = fd.get("company_checked") === "on";
   if (checked && !before.checked) specs.buyer_company_checked = { by: session?.email ?? null, at: new Date().toISOString() };
   if (!checked) delete specs.buyer_company_checked;
-  const staffEntry = !!specs.staff_intake;
-  const display = parseBoardDisplay(fd.get("board_display"));
-  if (staffEntry && fd.has("board_display") && display !== before.board_display) Object.assign(specs, boardDisplaySpec(display, "staff_entry"));
   await store.updateRfq(rfqId, { specs });
   await store.addAuditLog({ actor_id: session?.uid ?? null, actor_email: session?.email ?? null, entity: "rfq", entity_id: rfqId,
-    action: "board_buyer_settings", before, after: { checked, board_display: staffEntry ? display : before.board_display } });
+    action: "board_buyer_settings", before, after: { checked } });
   revalidatePath(`/crm/rfqs/${rfqId}`);
   revalidatePath("/supplier/portal/board");
   redirect(`/crm/rfqs/${rfqId}?board=buyer_saved#board`);

@@ -10,6 +10,7 @@ import { boardDaysLeft, redactBoardText } from "@/lib/rfq/board";
 import { countryShortEn } from "@/lib/public/country";
 import { CountryFlag } from "@/components/public/country-flag";
 import { SlotStatus } from "@/components/public/slot-status";
+import { MaskedBuyerLine } from "@/components/public/masked-buyer";
 import { isPrebuiltBoardRender } from "@/lib/public/board-render-mode";
 import type { Category } from "@/lib/types";
 
@@ -25,7 +26,7 @@ type Params = { lang?: string; cat?: string };
  * ngành hàng, khoảng số lượng, thị trường, điều kiện giao, ngày đăng, hạn và số lượt quan tâm.
  * Từ 17/12/2026 hiện cả mô tả, giá mục tiêu, chứng nhận, tần suất và phần Vexim làm rõ để nhà cung cấp
  * thấy đủ thông tin mà muốn báo giá. Email, số điện thoại, đường link vẫn được lọc lại khi hiển thị
- * (redactBoardText), phòng khi bản duyệt còn sót. Không bao giờ đọc liên hệ người mua; thứ tự chỉ theo ngày đăng.
+ * bằng *** (redactBoardText), phòng khi bản duyệt còn sót. Liên hệ người mua chỉ hiện bản đã che (buyer_masked). Không đọc liên hệ gốc của người mua; thứ tự chỉ theo ngày đăng.
  */
 // cache(): metadata và trang dùng chung một lần đọc CSDL trong cùng request.
 const loadBoard = cache(async () => {
@@ -52,7 +53,7 @@ export async function generateMetadata({ searchParams }: { searchParams?: Promis
   const { posts } = await loadBoard();
   const title = vi ? "Yêu cầu mua hàng từ nhà nhập khẩu | Vexim Trade" : "Buying requests from importers | Vexim Trade";
   const description = vi
-    ? "Yêu cầu mua nông sản và thực phẩm Việt Nam do Vexim duyệt. Người mua ẩn danh; nhà cung cấp đăng nhập để xem chi tiết và báo giá."
+    ? "Yêu cầu mua nông sản và thực phẩm Việt Nam do Vexim duyệt. Người mua ẩn danh; nhà cung cấp đăng nhập để báo giá."
     : "Live requests from importers for Vietnamese food and agricultural products, reviewed by Vexim. Buyers stay anonymous; suppliers sign in to quote.";
   const canonical = vi ? "/buying-requests?lang=vi" : "/buying-requests";
   return {
@@ -78,8 +79,8 @@ const COPY = {
     unavailable: "Buying requests cannot be loaded right now. Please try again later.",
     buyerIn: (c: string) => `Buyer in ${c}`, buyer: "Buyer",
     quantity: "Quantity", terms: "Delivery terms", market: "Market", neededBy: "Needed by",
-    targetPrice: "Target price", certificates: "Certificates", frequency: "Frequency", clarified: "Vexim clarified:", hidden: "[hidden]",
-    contactHidden: "Buyer contact details stay hidden. Vexim passes on your quote.",
+    targetPrice: "Target price", certificates: "Certificates", frequency: "Frequency", clarified: "Vexim clarified:", buyerContact: "Buyer contact (partly hidden)",
+    contactHidden: "Buyer contact details are partly hidden. Vexim passes on your quote.",
     quote: "Sign in to quote",
     slots: (left: number, total: number) => ({
       open: `${left} of ${total} quote slots left`,
@@ -104,8 +105,8 @@ const COPY = {
     unavailable: "Chưa tải được yêu cầu mua hàng. Vui lòng thử lại sau.",
     buyerIn: (c: string) => `Người mua tại ${c}`, buyer: "Người mua",
     quantity: "Số lượng", terms: "Điều kiện giao", market: "Thị trường", neededBy: "Cần hàng",
-    targetPrice: "Giá mục tiêu", certificates: "Chứng nhận", frequency: "Tần suất", clarified: "Vexim làm rõ:", hidden: "[đã ẩn]",
-    contactHidden: "Liên hệ của người mua được ẩn. Vexim chuyển báo giá của bạn tới người mua.",
+    targetPrice: "Giá mục tiêu", certificates: "Chứng nhận", frequency: "Tần suất", clarified: "Vexim làm rõ:", buyerContact: "Liên hệ người mua (đã che một phần)",
+    contactHidden: "Liên hệ của người mua đã được che một phần. Vexim chuyển báo giá của bạn tới người mua.",
     quote: "Đăng nhập để báo giá",
     slots: (left: number, total: number) => ({
       open: `Còn ${left}/${total} suất báo giá`,
@@ -186,8 +187,8 @@ function PublicPostCard({ post, lang, categoryName }: { post: BoardFeedPost; lan
   const t = COPY[lang];
   const country = post.destination_country ? countryShortEn(post.destination_country) : null;
   const month = /^(\d{4})-(\d{2})$/.exec(post.shipment_month ?? "");
-  // Lọc lại email, số điện thoại, đường link ngay lúc hiển thị; nhãn "[đã ẩn]" đổi theo ngôn ngữ trang.
-  const clean = (text: string | null) => text?.trim() ? redactBoardText(text).replaceAll("[đã ẩn]", t.hidden) : null;
+  // Che lại email, số điện thoại, đường link bằng *** ngay lúc hiển thị, phòng khi bản duyệt còn sót.
+  const clean = (text: string | null) => text?.trim() ? redactBoardText(text) : null;
   const posted = post.published_at ? Math.floor((Date.now() - Date.parse(post.published_at)) / 86_400_000) : 0;
   const facts: Array<[string, string | null]> = [
     [t.quantity, post.quantity_label],
@@ -209,6 +210,7 @@ function PublicPostCard({ post, lang, categoryName }: { post: BoardFeedPost; lan
         <span className="font-semibold text-ink-800">{lang === "vi" ? post.buyer_label : country ? t.buyerIn(country) : t.buyer}</span>
         <span aria-hidden>·</span><span>{t.posted(posted)}</span>
       </div>
+      <MaskedBuyerLine buyer={post.buyer_masked} label={t.buyerContact} />
       <h2 className="mt-2 text-[16px] font-semibold leading-6 text-ink-900">{headline}</h2>
       {lang === "en" && <p className="mt-0.5 text-[13px] text-ink-600"><span className="sr-only">{t.original}: </span><span lang="vi">{post.title}</span></p>}
       {lang === "vi" && headline !== post.title && <p className="mt-0.5 text-[13px] text-ink-600">{post.title}</p>}

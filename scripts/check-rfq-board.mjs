@@ -48,7 +48,18 @@ assert.equal(board.boardPostOpen({ ...live, status: "draft" }, "new", now), fals
 // Ẩn danh
 const identity = { company: "Hamburg Foods GmbH", contactName: "Anna Weber", email: "anna@hamburgfoods.de" };
 const redacted = board.redactBoardText("Hamburg Foods GmbH needs cashew. Call +49 40 1234 5678, anna@hamburgfoods.de, www.hamburgfoods.de. Anna Weber", { ...identity, website: "hamburgfoods.de" });
-for (const leak of ["Hamburg Foods", "Anna Weber", "@", "1234", "www."]) assert.ok(!redacted.includes(leak), `Còn lộ "${leak}"`);
+for (const leak of ["Hamburg Foods", "Anna Weber", "anna@", "hamburgfoods", "1234", "5678", "www.", "[đã ẩn]"]) assert.ok(!redacted.includes(leak), `Còn lộ "${leak}"`);
+// Che bằng ***, giữ lại một chút (17/12/2026): chữ đầu, loại hình công ty, đuôi tên miền, mã nước và 2 số cuối.
+assert.equal(redacted, "H*** F*** GmbH needs cashew. Call +49 *** 78, a***@h***.de, h***.de. A*** W***");
+assert.equal(board.maskCompany("Golden Nuts Trading GmbH"), "G*** N*** T*** GmbH");
+assert.equal(board.maskPersonName("John  Smith"), "J*** S***");
+assert.equal(board.maskEmail("john.smith@goldennuts.de"), "j***@g***.de");
+assert.equal(board.maskPhone("+49 30 1234 5678"), "+49 *** 78");
+assert.equal(board.maskPhone("0912 345 678"), "*** 78");
+assert.equal(board.maskPhone("12"), null, "Số quá ngắn thì không hiện");
+assert.deepEqual({ ...board.maskedBuyerContact({ company: "Golden Nuts Trading GmbH", contact_name: "John Smith", email: "john.smith@goldennuts.de", phone: "+49 30 1234 5678", website: "goldennuts.de" }) },
+  { company: "G*** N*** T*** GmbH", contact: "J*** S***", email: "j***@g***.de", phone: "+49 *** 78" }, "Chỉ trả bản che, không có website");
+assert.equal(board.maskedBuyerContact({}), null);
 assert.equal(board.boardTextLeaks(["Cashew W320, 20 MT"], identity), false);
 assert.equal(board.boardTextLeaks(["Contact anna@x.de"], identity), true);
 assert.equal(board.boardTextLeaks(["See example.com"], identity), true);
@@ -240,7 +251,7 @@ console.log("✅ RFQ board: mọi RFQ chung lên bảng sau khi duyệt, bản n
   assert.match(flagComponent, /aria-hidden="true"/, "Cờ chỉ để trang trí");
   assert.doesNotMatch(flagComponent, /use client/, "Bảng cờ không vào gói trình duyệt");
   for (const file of ["components/public/home-buying-requests.tsx", "app/(public)/buying-requests/page.tsx", "app/supplier/portal/board/page.tsx"])
-    assert.match(read(file), /<CountryFlag country=\{(?:named \? named\.country : )?post\.destination_country\}/, `${file} có cờ`);
+    assert.match(read(file), /<CountryFlag country=\{post\.destination_country\}/, `${file} có cờ`);
 }
 
 // Số chỗ báo giá đổi màu theo mức: còn nhiều (navy), 1 đến 2 chỗ (đỏ), hết (xám); chữ đổi theo
@@ -257,42 +268,42 @@ console.log("✅ RFQ board: mọi RFQ chung lên bảng sau khi duyệt, bản n
   assert.doesNotMatch(read("components/public/home-buying-requests.tsx"), /<SlotStatus[^>]*meter/, "Thẻ trang chủ không có thanh vạch");
 }
 
-// Cách hiện người mua (16/12/2026): ẩn danh mặc định; hiện tên chỉ khi người mua chọn VÀ Vexim đã kiểm tra công ty.
+// Cách hiện người mua (17/12/2026): chỉ còn "ẩn danh"; liên hệ hiện dạng che *** ở mọi nơi, không bao giờ giá trị gốc.
 {
   const display = load("lib/rfq/board-display.ts", {});
-  const contact = { company: "Acme Foods GmbH", contact_name: "Anna", email: "anna@acme.de", phone: "+49 30 1234567", country: "Germany", website: "https://www.acme.de/about", business_type: "Importer" };
-  const base = { destination_country: "Germany", specs: { ...OPEN, buyer_contact: contact } };
-  assert.equal(display.boardDisplayChoice(base), "anonymous", "Mặc định ẩn danh");
   assert.equal(display.parseBoardDisplay("public"), "anonymous", "Giá trị lạ coi như ẩn danh");
-  assert.equal(display.namedBuyerProfile({ ...base, specs: { ...base.specs, board_display: "named" } }), null, "Chưa kiểm tra công ty thì vẫn ẩn danh");
-  const checked = { by: "sale@vexim", at: "2026-12-16T00:00:00Z" };
-  assert.equal(display.namedBuyerProfile({ ...base, specs: { ...base.specs, buyer_company_checked: checked } }), null, "Người mua chọn ẩn danh thì không hiện tên dù đã kiểm tra");
-  const named = display.namedBuyerProfile({ ...base, specs: { ...base.specs, board_display: "named", buyer_company_checked: checked } });
-  assert.deepEqual({ ...named }, { company: "Acme Foods GmbH", country: "Germany", website: "acme.de", businessType: "Importer" });
-  assert.doesNotMatch(JSON.stringify(named), /anna|1234567|Anna/, "Không bao giờ có email, điện thoại hay người liên hệ");
-  const abroad = display.namedBuyerProfile({ destination_country: "Germany", specs: { ...base.specs, buyer_contact: { ...contact, country: "Netherlands" }, board_display: "named", buyer_company_checked: checked } });
-  assert.equal(abroad.country, "Netherlands", "Công khai: nước của công ty người mua, không phải nơi giao hàng");
-  assert.equal(display.namedBuyerProfile({ destination_country: "Germany", specs: { ...base.specs, buyer_contact: { ...contact, country: "" }, board_display: "named", buyer_company_checked: checked } }).country, null, "Thiếu nước người mua thì không mượn nơi giao hàng");
+  assert.equal("namedBuyerProfile" in display, false, "Đã bỏ chế độ công khai tên");
   assert.equal(board.boardBuyerLabel("Importer / Distributor", "Netherlands"), "Nhà nhập khẩu tại Netherlands", "Tên nước tiếng Anh cả trên thẻ tiếng Việt");
   assert.equal(board.boardBuyerLabel(null, "United Arab Emirates"), "Người mua tại UAE");
-  assert.match(read("app/supplier/portal/board/page.tsx"), /CountryFlag country=\{named \? named\.country : post\.destination_country\}/);
-  assert.match(read("app/supplier/portal/board/page.tsx"), /boardBuyerLabel\(named\.businessType, named\.country\)/);
-  assert.equal(display.namedBuyerProfile({ ...base, specs: { ...base.specs, buyer_contact: { ...contact, company: " " }, board_display: "named", buyer_company_checked: checked } }), null);
   assert.equal(display.cleanVolumeNote("  200 to 500 MT / year "), "200 to 500 MT / year");
   assert.equal(display.cleanVolumeNote("call +84 912 345 678"), null, "Ghi chú khối lượng không mang số điện thoại");
   assert.equal(display.cleanVolumeNote("see acme.com"), null);
   assert.equal(display.cleanVolumeNote("x".repeat(200)).length, display.BUYER_VOLUME_NOTE_MAX);
-  // Trang công khai, trang chủ và email không đọc tên người mua.
-  for (const file of ["app/(public)/buying-requests/page.tsx", "components/public/home-buying-requests.tsx", "lib/rfq/board-feed.ts"])
-    assert.doesNotMatch(read(file), /namedBuyerProfile|board-display/, `${file} luôn ẩn danh`);
-  // Chỉ RFQ chung mới lưu cách hiện; nhân viên chỉ đổi được ở RFQ nhân viên nhập.
-  assert.match(read("lib/rfq/submit.ts"), /\.\.\.\(!direct \? \{\s*\.\.\.boardDisplaySpec\(parseBoardDisplay\(raw\.board_display\), "buyer_form"\)/);
-  assert.match(read("app/crm/rfqs/[id]/board-actions.ts"), /if \(staffEntry && fd\.has\("board_display"\)/);
-  assert.match(read("app/(public)/buyer/account/requests/[id]/actions.ts"), /requireOwnedBuyerEnquiry[\s\S]*if \(!rfqBoardEligible\(rfq\)\) redirect/);
+  // Bảng công khai và cổng NCC dùng cùng dòng liên hệ đã che từ board-feed.
+  const feedSrc = read("lib/rfq/board-feed.ts");
+  assert.match(feedSrc, /buyer_masked: maskedBuyerContact\(/, "Feed chỉ trả liên hệ đã che");
+  for (const file of ["app/(public)/buying-requests/page.tsx", "app/supplier/portal/board/page.tsx"])
+    assert.match(read(file), /<MaskedBuyerLine buyer=\{post\.buyer_masked\}/, `${file} hiện liên hệ đã che`);
+  assert.doesNotMatch(read("components/public/masked-buyer.tsx"), /buyer_contact|maskedBuyerContact\(/, "Thành phần chỉ nhận bản đã che");
+  // Không còn chỗ chọn "Công khai": form người mua, trang yêu cầu, CRM.
+  assert.doesNotMatch(read("components/buyer-board-display.tsx"), /type="radio"|name="board_display"/);
+  assert.doesNotMatch(read("app/(public)/buyer/account/requests/[id]/actions.ts"), /buyerBoardDisplayAction/);
+  assert.doesNotMatch(read("app/crm/rfqs/[id]/board-panel.tsx"), /name="board_display"/);
+  assert.doesNotMatch(read("app/crm/sourcing/new/staff-rfq-form.tsx"), /name="board_display"/);
+  assert.doesNotMatch(read("app/crm/rfqs/[id]/board-actions.ts"), /board_display/);
+  // Feed: bản che lấy từ liên hệ của RFQ, không lộ giá trị gốc.
+  const contact = { company: "Acme Foods GmbH", contact_name: "Anna Weber", email: "anna@acme.de", phone: "+49 30 1234567", website: "acme.de" };
+  const posts = await feed.listOpenBoardPosts({
+    listRfqBoardPosts: async () => [{ id: "p1", rfq_id: "r1", status: "published", published_at: "2026-12-14", expires_at: "2026-12-30T00:00:00Z" }],
+    getRfq: async () => ({ id: "r1", status: "matching", specs: { ...OPEN, buyer_contact: contact } }),
+    listRfqMatches: async () => [],
+  }, now);
+  assert.deepEqual({ ...posts[0].buyer_masked }, { company: "A*** F*** GmbH", contact: "A*** W***", email: "a***@a***.de", phone: "+49 *** 67" });
+  assert.doesNotMatch(JSON.stringify(posts), /Acme|Anna|anna@|1234567|acme\.de/, "Feed không mang giá trị gốc");
 }
 console.log("RFQ board display checks passed.");
 
-// Tín hiệu người mua trên cổng NCC (PR2): tên chỉ khi đã kiểm tra; lịch sử tính từ dữ liệu thật; trang công khai không gọi.
+// Tín hiệu người mua trên cổng NCC: đã kiểm tra, lịch sử, khối lượng; không còn tên công ty.
 {
   const display = load("lib/rfq/board-display.ts", {});
   const signalsLib = load("lib/rfq/board-signals.ts", { "@/lib/rfq/board-display": display });
@@ -309,19 +320,17 @@ console.log("RFQ board display checks passed.");
     listRfqs: async ({ buyerId }) => Object.values(rfqs).filter((r) => r.buyer_id === buyerId),
   };
   const out = await signalsLib.boardBuyerSignals(store, [{ id: "p1", rfq_id: "r1" }, { id: "p2", rfq_id: "r2" }]);
-  assert.equal(out.get("p1").named.company, "Acme Foods GmbH");
+  assert.equal("named" in out.get("p1"), false, "Bài cũ chọn công khai cũng không hiện tên");
   assert.equal(out.get("p1").checked, true);
   assert.equal(out.get("p1").volume, "200 to 500 MT/year");
   assert.deepEqual({ ...out.get("p1").history }, { posted: 2, selected: 1 });
-  assert.equal(out.get("p2").named, null, "Chưa kiểm tra công ty: vẫn ẩn danh");
   assert.equal(out.get("p2").checked, false);
   assert.equal(out.get("p2").history, null, "Một bài, chưa chọn báo giá: không hiện lịch sử");
-  assert.doesNotMatch(JSON.stringify([...out.values()]), /anna@|1234567|Hidden SARL/);
+  assert.doesNotMatch(JSON.stringify([...out.values()]), /Acme|anna@|1234567|Hidden SARL/);
   const portal = read("app/supplier/portal/board/page.tsx");
   assert.match(portal, /boardBuyerSignals\(store, posts\)/, "Cổng NCC đọc tín hiệu người mua");
-  assert.match(portal, /named \? <>[\s\S]*named\.company/, "Thẻ hiện tên công ty khi được phép");
-  assert.match(portal, /rel="nofollow noopener noreferrer"/);
+  assert.doesNotMatch(portal, /named\.company|buyer-company/, "Cổng không hiện tên công ty gốc");
   for (const file of ["app/(public)/buying-requests/page.tsx", "components/public/home-buying-requests.tsx", "lib/email/board.ts"].filter((f) => fs.existsSync(new URL(`../${f}`, import.meta.url))))
-    assert.doesNotMatch(read(file), /board-signals|boardBuyerSignals/, `${file} không hiện tên người mua`);
+    assert.doesNotMatch(read(file), /board-signals|boardBuyerSignals/, `${file} không đọc tín hiệu người mua`);
 }
 console.log("RFQ board buyer signals checks passed.");

@@ -34,7 +34,7 @@ const en = {
     history: "Requests posted: {posted} · Quotes chosen: {selected}",
     historyPosted: "Requests posted: {posted}",
     volume: "Typical volume",
-    websiteAria: "Buyer website (opens in a new tab)",
+    contact: "Buyer contact (partly hidden)",
   },
   specs: {
     quantity: "Quantity",
@@ -134,7 +134,7 @@ const vi: BoardMessages = {
     history: "Đã đăng {posted} yêu cầu · đã chọn báo giá {selected} lần",
     historyPosted: "Đã đăng {posted} yêu cầu",
     volume: "Khối lượng tham khảo",
-    websiteAria: "Website người mua (mở tab mới)",
+    contact: "Liên hệ người mua (đã che một phần)",
   },
   specs: {
     quantity: "Số lượng",
