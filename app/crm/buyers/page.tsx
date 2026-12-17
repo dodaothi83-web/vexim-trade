@@ -42,6 +42,7 @@ export default async function BuyersPage({
         sub={`${buyers.length} khách hàng · RFQ và báo giá lấy từ dữ liệu thật, không cần cập nhật tay`}
         actions={
           <>
+            <Link href="/crm/buyers/accounts" className="btn btn-ghost">Người mua đã đăng ký</Link>
             <Link href="/crm/buyers/introductions" className="btn btn-ghost">Người mua nhận giới thiệu</Link>
             <Link href="/crm/buyers/digest" className="btn btn-ghost">Thư giới thiệu</Link>
             {canManage && (

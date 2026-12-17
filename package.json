@@ -6,7 +6,7 @@
   "scripts": {
     "brand:sync": "node scripts/sync-brand-colors.mjs",
     "check:buyer-enquiry": "node scripts/check-buyer-enquiry-auth.mjs",
-    "check:buyer-account": "node scripts/check-buyer-enquiry-access.mjs && node scripts/check-buyer-enquiry-auth.mjs && node scripts/check-buyer-account.mjs && node scripts/check-buyer-account-local.mjs",
+    "check:buyer-account": "node scripts/check-buyer-enquiry-access.mjs && node scripts/check-buyer-enquiry-auth.mjs && node scripts/check-buyer-account.mjs && node scripts/check-buyer-account-local.mjs && node --experimental-strip-types --no-warnings scripts/check-crm-registered-buyers.mjs",
     "check:buyer-rfq": "node scripts/check-buyer-rfq-outreach.mjs",
     "check:buyer-auth-i18n": "node scripts/check-buyer-auth-i18n.mjs",
     "check:brand": "node scripts/check-brand-colors.mjs && node scripts/check-brand-identity.mjs",
