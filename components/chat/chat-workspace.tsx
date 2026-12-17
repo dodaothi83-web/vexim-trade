@@ -8,7 +8,7 @@ import { cx } from "@/components/ui";
 import { DeliveryTicks, PRESENCE_LABELS, PresenceDot, PresenceLine, deliveryStatus } from "@/components/chat/presence";
 import { ComposerFiles, MessageFiles, chatFileLabels, useChatUploads, type ChatFileView } from "@/components/chat/chat-attachments";
 import { CHAT_FILE_ACCEPT } from "@/lib/chat/attachments-core";
-import { ChatQuotePanel, chatQuoteLabels, type ChatQuoteTargetView } from "@/components/chat/chat-quote";
+import { ChatFollowToggle, ChatQuotePanel, chatQuoteLabels, type ChatFollowView, type ChatQuoteTargetView } from "@/components/chat/chat-quote";
 import { SHOW_SUPPLIER_ACTIVITY_TO_BUYERS } from "@/lib/public/supplier-activity";
 
 export interface ChatLabels {
@@ -48,7 +48,7 @@ export interface ChatLabels {
 
 interface ConversationView { id: string; counterpart: string; counterpartHref: string | null; productName: string | null; preview: string | null; lastMessageAt: string | null; unread: boolean; counterpartReadAt?: string | null; counterpartLastSeen?: string | null; veximFollowingUp?: boolean;
   /** Chỉ phía nhà cung cấp, cuộc của một RFQ được báo giá: nút "Báo giá" trong ô chat. */
-  quote?: ChatQuoteTargetView | null }
+  quote?: ChatQuoteTargetView | null; follow?: ChatFollowView | null }
 /** Dòng danh sách không có tin mới trong lượt hỏi lại: chỉ phần đổi theo thời gian. */
 type ConversationStatus = Pick<ConversationView, "id" | "lastMessageAt" | "unread" | "counterpartReadAt" | "counterpartLastSeen" | "veximFollowingUp">;
 interface ProductCardView { id: string; name: string; imageUrl: string | null; href: string | null; price: string | null }
@@ -478,7 +478,12 @@ export function ChatWorkspace({ side, labels, locale, initialId = null, product 
               {headerProduct && <span className="flex min-w-0 items-center gap-1 truncate"><Package className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /><span className="truncate">{headerProduct}</span></span>}
             </p>
           </div>
-          {popup && onClose && <button type="button" onClick={onClose} aria-label={closeLabel} className="ml-auto rounded-md p-1.5 text-ink-500 hover:bg-ink-100 md:hidden"><X className="h-5 w-5" /></button>}
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            {side === "supplier" && thread.conversation.follow && thread.conversation.id === activeId && <ChatFollowToggle conversationId={thread.conversation.id}
+              follow={thread.conversation.follow} locale={locale}
+              onChange={(follow) => setThread((t) => t && t.conversation.id === activeId ? { ...t, conversation: { ...t.conversation, follow } } : t)} />}
+            {popup && onClose && <button type="button" onClick={onClose} aria-label={closeLabel} className="rounded-md p-1.5 text-ink-500 hover:bg-ink-100 md:hidden"><X className="h-5 w-5" /></button>}
+          </div>
         </header>
         <div className="relative flex min-h-0 flex-1 flex-col">
         <div ref={scrollRef} onScroll={onScroll} className="min-h-0 flex-1 space-y-2.5 overflow-y-auto bg-ink-50/60 px-4 py-4" role="log">

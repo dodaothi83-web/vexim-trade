@@ -45,9 +45,7 @@ function cleanTermText(value: FormDataEntryValue | null, max: number): { ok: tru
 }
 
 export type SupplierQuoteInput =
-  | { intent: "quote"; price: number; currency: string; unit: string; incoterm: string; leadTimeDays: number; validUntil: string; note: string; buyerNote: string; terms: QuoteTerms;
-      /** Nút gạt "Nhận tin từ người mua này". */
-      followBuyer: boolean }
+  | { intent: "quote"; price: number; currency: string; unit: string; incoterm: string; leadTimeDays: number; validUntil: string; note: string; buyerNote: string; terms: QuoteTerms }
   | { intent: "decline"; note: string };
 
 /** Đọc và kiểm tra form; trả mã lỗi để giao diện hiện đúng ngôn ngữ. */
@@ -105,7 +103,7 @@ export function parseSupplierQuote(fd: FormData, now = new Date()): { ok: true; 
   if (priceOptions.length) terms.price_options = priceOptions;
   if (moq.text) terms.moq = moq.text;
   return { ok: true, value: { intent: "quote", price, currency, unit, incoterm, leadTimeDays, validUntil: validRaw, note,
-    buyerNote: publicNote.note, terms, followBuyer: fd.get("follow_buyer") === "on" } };
+    buyerNote: publicNote.note, terms } };
 }
 
 /** Ghi báo giá / từ chối vào lời mời. Ném lỗi mã `notFound`, `closed` hoặc `expired` (chỗ báo giá RFQ chung đã mất) khi không được phép. */
@@ -146,7 +144,8 @@ export async function recordSupplierPortalQuote(input: {
           ? { ...quote.terms, quantity: { mode: "full", requested: `${rfq.quantity} ${rfq.unit}`.slice(0, QUANTITY_MAX) } }
           : quote.terms,
         supplier_replied_at: match.supplier_replied_at ?? now,
-        supplier_follows_buyer_at: quote.followBuyer ? match.supplier_follows_buyer_at ?? now : null,
+        // "Báo tin ngay" tự bật ở báo giá đầu; sau đó nhà cung cấp bật tắt ở đầu khung chat.
+        ...(match.quote_price == null && !match.supplier_follows_buyer_at ? { supplier_follows_buyer_at: now } : {}),
       }
     : { status: "declined", supplier_replied_at: match.supplier_replied_at ?? now };
   const saved = await store.updateRfqMatchIfState(match.id, supplier.id, match.status, match.updated_at, patch);

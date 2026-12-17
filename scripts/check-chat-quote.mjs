@@ -1,7 +1,7 @@
 // node --experimental-strip-types --no-warnings scripts/check-chat-quote.mjs
 // Báo giá ngay trong ô chat (17/12/2026): nhà cung cấp đã mở RFQ chung bấm "Báo giá" trong chat, báo giá
-// được lưu, công bố, báo người mua một email và hiện thành một tin trong chat. Nút "Nhận tin từ người mua
-// này" bật thì mỗi tin người mua gửi báo ngay qua email và chuông trong cổng.
+// được lưu, công bố, báo người mua một email và hiện thành một tin trong chat. Nút "Báo tin ngay" ở đầu
+// khung chat bật thì mỗi tin người mua gửi báo ngay qua email và chuông trong cổng; báo giá đầu tự bật.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -49,7 +49,7 @@ assert.equal(core.followedNotificationDue({ lastMessageAt: T, lastSender: 'buyer
 assert.equal(core.followedNotificationDue({ lastMessageAt: T, lastSender: 'supplier', notifiedAt: null }), false, 'Tin của chính nhà cung cấp');
 assert.equal(core.followedNotificationDue({ lastMessageAt: null, lastSender: null, notifiedAt: null }), false);
 
-/* ---------- 2. Đọc form: MOQ và nút theo dõi ---------- */
+/* ---------- 2. Đọc form: MOQ ---------- */
 const load = loader({});
 const quoteLib = load('lib/supplier-portal/quote.ts');
 const form = (extra = {}) => {
@@ -58,11 +58,10 @@ const form = (extra = {}) => {
   return fd;
 };
 const now = new Date('2026-12-17T08:00:00Z');
-const parsed = quoteLib.parseSupplierQuote(form({ moq: '1 x 20ft', follow_buyer: 'on' }), now);
+const parsed = quoteLib.parseSupplierQuote(form({ moq: '1 x 20ft' }), now);
 assert.equal(parsed.ok, true, JSON.stringify(parsed));
 assert.equal(parsed.value.terms.moq, '1 x 20ft', 'Đọc MOQ');
-assert.equal(parsed.value.followBuyer, true, 'Đọc nút theo dõi');
-assert.equal(quoteLib.parseSupplierQuote(form(), now).value.followBuyer, false, 'Không gạt thì không theo dõi');
+assert.equal('followBuyer' in parsed.value, false, 'Form báo giá không còn nút gạt nhận tin');
 assert.equal(quoteLib.parseSupplierQuote(form({ moq: 'x'.repeat(61) }), now).error, 'moq', 'MOQ quá dài');
 
 /* ---------- 3. Gửi báo giá trong chat ---------- */
@@ -93,14 +92,12 @@ const rfqQuote = loader({
 const target = await rfqQuote.chatQuoteTarget(makeStore(baseMatch), conversation, 's1');
 assert.equal(target.matchId, 'm1');
 assert.equal(target.revise, false);
-assert.equal(target.defaults.follow, true, 'Báo giá đầu: bật sẵn nhận tin');
 assert.equal(target.defaults.validUntil, '2027-01-16');
 assert.equal(await rfqQuote.chatQuoteTarget(makeStore(baseMatch), conversation, 's2'), null, 'Nhà cung cấp khác không thấy nút');
 assert.equal(await rfqQuote.chatQuoteTarget(makeStore({ ...baseMatch, slot_claimed_at: null }), conversation, 's1'), null, 'Chưa mở RFQ thì không báo giá');
 assert.equal(await rfqQuote.chatQuoteTarget(makeStore(baseMatch), { ...conversation, rfq_id: null }, 's1'), null, 'Chat không gắn RFQ');
 const revised = await rfqQuote.chatQuoteTarget(makeStore({ ...baseMatch, quote_price: 1200, supplier_follows_buyer_at: null, quote_terms: { moq: '2 MT' } }), conversation, 's1');
 assert.equal(revised.revise, true);
-assert.equal(revised.defaults.follow, false, 'Báo giá sau giữ lựa chọn đã tắt');
 assert.equal(revised.defaults.moq, '2 MT');
 
 const body = rfqQuote.chatQuoteBody({ code: 'RFQ-1', price: 1250, currency: 'USD', unit: 'MT', incoterm: 'FOB', moq: '1 x 20ft', leadTimeDays: 20,
@@ -110,12 +107,11 @@ for (const line of ['Quotation · RFQ-1', 'Price: 1250 USD / MT, FOB', 'MOQ: 1 x
 }
 assert.ok(!rfqQuote.chatQuoteBody({ code: 'R', price: 1, currency: 'USD', unit: 'MT', incoterm: 'FOB', leadTimeDays: 1, validUntil: 'd', offerUrl: 'u', revise: true }).includes('MOQ'), 'Không có MOQ thì bỏ dòng');
 
-const fields = { price: '1250', currency: 'USD', unit: 'MT', incoterm: 'FOB', lead_time_days: '20', valid_until: '2027-01-30', moq: '1 x 20ft', buyer_note: 'Grade A', follow_buyer: true };
+const fields = { price: '1250', currency: 'USD', unit: 'MT', incoterm: 'FOB', lead_time_days: '20', valid_until: '2027-01-30', moq: '1 x 20ft', buyer_note: 'Grade A' };
 const ok = await rfqQuote.submitChatQuote({ store: makeStore(baseMatch), conversation, supplierId: 's1', actorEmail: 'owner@mekong.vn', fields });
 assert.equal(ok.ok, true, JSON.stringify(ok));
 assert.equal(ok.message.id, 'msg1');
 assert.equal(recorded.matchId, 'm1');
-assert.equal(recorded.quote.followBuyer, true, 'Ghi lựa chọn nhận tin');
 assert.equal(recorded.quote.terms.moq, '1 x 20ft');
 assert.deepEqual(JSON.parse(JSON.stringify(log.map((l) => l[0]))), ['publish', 'alert', 'claim'], 'Công bố, báo người mua một email, rồi chặn email chat trùng');
 assert.deepEqual(JSON.parse(JSON.stringify(log[2].slice(1))), ['chat_conversations', 'c1', 'buyer_notified_at', null, '2026-12-17T08:01:00.000Z']);
@@ -129,6 +125,22 @@ assert.equal((await rfqQuote.submitChatQuote({ store: makeStore(baseMatch), conv
 assert.equal((await rfqQuote.submitChatQuote({ store: makeStore({ ...baseMatch, slot_claimed_at: null }), conversation, supplierId: 's1', actorEmail: 'x', fields })).error,
   'unavailable', 'Chưa mở RFQ');
 assert.equal(log.length + posted.length, 0, 'Lỗi thì không công bố, không gửi tin');
+
+/* ---------- 3b. Nút "Báo tin ngay" ở đầu khung chat ---------- */
+const updates = [];
+const followStore = (match) => ({ ...makeStore(match), updateRfqMatch: async (id, patch) => { updates.push([id, patch]); return { ...match, ...patch }; } });
+assert.equal((await rfqQuote.chatFollowState(followStore(baseMatch), conversation, 's1')).on, false, 'Đã mở RFQ, chưa bật');
+assert.equal((await rfqQuote.chatFollowState(followStore({ ...baseMatch, supplier_follows_buyer_at: T }), conversation, 's1')).on, true);
+assert.equal(await rfqQuote.chatFollowState(followStore({ ...baseMatch, slot_claimed_at: null }), conversation, 's1'), null, 'Chưa mở RFQ thì không có nút');
+assert.equal(await rfqQuote.chatFollowState(followStore(baseMatch), conversation, 's2'), null, 'Nhà cung cấp khác');
+assert.equal((await rfqQuote.setChatFollow(followStore(baseMatch), conversation, 's1', true, now)).on, true, 'Bật');
+assert.equal(updates[0][1].supplier_follows_buyer_at, now.toISOString());
+assert.equal((await rfqQuote.setChatFollow(followStore({ ...baseMatch, supplier_follows_buyer_at: T }), conversation, 's1', false, now)).on, false, 'Tắt');
+assert.equal(updates[1][1].supplier_follows_buyer_at, null);
+assert.equal((await rfqQuote.setChatFollow(followStore({ ...baseMatch, supplier_follows_buyer_at: T }), conversation, 's1', true, now)).on, true, 'Đã bật thì giữ nguyên');
+assert.equal(updates.length, 2, 'Không ghi lại khi không đổi');
+assert.equal(await rfqQuote.setChatFollow(followStore({ ...baseMatch, slot_claimed_at: null }), conversation, 's1', true, now), null);
+assert.match(read('lib/supplier-portal/quote.ts'), /match\.quote_price == null && !match\.supplier_follows_buyer_at \? \{ supplier_follows_buyer_at: now \}/, 'Báo giá đầu tự bật Báo tin ngay');
 
 /* ---------- 4. Báo ngay cho nhà cung cấp đang theo dõi ---------- */
 const sent = [];
@@ -181,7 +193,15 @@ assert.match(quoteRoute, /submitChatQuote\(/);
 const workspace = read('components/chat/chat-workspace.tsx');
 assert.match(workspace, /data-testid="chat-quote"/, 'Nút Báo giá trong ô chat');
 assert.match(workspace, /<ChatQuotePanel/);
-assert.match(read('components/chat/chat-quote.tsx'), /data-testid="chat-quote-follow"/, 'Nút gạt nhận tin');
+assert.match(read('components/chat/chat-quote.tsx'), /data-testid="chat-follow"/, 'Nút Báo tin ngay');
+assert.doesNotMatch(read('components/chat/chat-quote.tsx'), /chat-quote-follow|follow_buyer/, 'Form báo giá không còn nút gạt');
+assert.match(workspace, /<ChatFollowToggle/, 'Nút Báo tin ngay ở đầu khung chat');
+const followRoute = read('app/api/chat/[id]/follow/route.ts');
+assert.match(followRoute, /sameOrigin/);
+assert.match(followRoute, /setChatFollow\(/);
+assert.match(route, /chatFollowState\(/);
+assert.match(read('app/supplier/portal/rfqs/page.tsx'), /data-testid="rfq-following"/, 'Nhãn Đang nhận tin trên trang RFQ');
+assert.match(read('lib/chat/quote-labels.ts'), /follow: "Báo tin ngay"/);
 assert.match(read('app/(public)/buyer/account/requests/[id]/offers/[matchId]/page.tsx'), /data-testid="quote-chat"/, 'Người mua chat với nhà cung cấp từ báo giá');
 assert.match(read('supabase/migrations/20270112_rfq_follow_buyer.sql'), /add column if not exists supplier_follows_buyer_at timestamptz/);
 assert.match(read('lib/supplier-portal/dashboard.ts'), /chat:\$\{c\.id\}/, 'Chuông trong cổng có tin của người mua đang theo dõi');

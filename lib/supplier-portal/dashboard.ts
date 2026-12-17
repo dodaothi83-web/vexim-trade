@@ -41,6 +41,8 @@ export interface PortalInvite {
   destination: string;
   quotePrice: string | null;
   repliedAt: string | null;
+  /** "Báo tin ngay" đang bật cho người mua của RFQ này (bật tắt ở đầu khung chat). */
+  followingBuyer: boolean;
   productId: string | null;
   /** Current, sanitized catalog details for this supplier's verified source product only. */
   linkedProduct: { spec: string | null; packaging: string | null; moq: string | null } | null;
@@ -92,8 +94,6 @@ export type QuoteDefaults = {
   deliveryPlace?: string; quantityMode?: string; quantityValue?: string; specMatch?: string; specNote?: string;
   /** Lượng đặt tối thiểu (chữ tự do, ví dụ "1 x 20ft" hoặc "5 MT"). */
   moq?: string;
-  /** Nhận báo ngay mỗi tin người mua này gửi (email và chuông). */
-  followBuyer?: boolean;
   /** Mức giá khác đã gửi; giá để dạng chữ như ô nhập. */
   priceOptions?: Array<{ label: string; price: string }>;
   /** Hôm nay theo giờ Việt Nam (YYYY-MM-DD), để nút 7/15/30 ngày tính ngày hiệu lực. */
@@ -213,6 +213,7 @@ function projectInvites(relevant: SupplierRfqInvitation[], products: SupplierPro
       quantity: rfq.quantity && rfq.unit ? `${rfq.quantity} ${text(rfq.unit, 30) || ""}`.trim() : fallback.quantity,
       destination: destination || fallback.destination,
       repliedAt: m.supplier_replied_at ?? null,
+      followingBuyer: !!m.supplier_follows_buyer_at,
       quotePrice: m.quote_price != null ? `${m.quote_price} ${m.quote_currency || ""}/${text(m.quote_unit || rfq.unit, 20) || ""}` : null,
       productId: product?.id ?? null,
       linkedProduct: product ? {
@@ -264,8 +265,6 @@ function projectInvites(relevant: SupplierRfqInvitation[], products: SupplierPro
         validUntil: m.quote_valid_until ? m.quote_valid_until.slice(0, 10) : vnDatePlus(now, 30),
         today: vnDatePlus(now, 0),
         buyerNote: m.quote_buyer_note ?? "",
-        // Báo giá đầu: bật sẵn "Nhận tin từ người mua này"; sửa báo giá thì giữ lựa chọn cũ.
-        followBuyer: m.quote_price == null || !!m.supplier_follows_buyer_at,
         ...(() => {
           const terms = m.quote_terms ?? {};
           const incoterm = (m.quote_incoterm || rfq.incoterm || "FOB").toUpperCase();
@@ -384,7 +383,7 @@ export function buildSupplierNotices(input: NoticeInput): PortalNotice[] {
     add(`rfq:${m.id}`, fill(t.rfqSent.title, { code: m.rfq!.code }), t.rfqSent.detail, m.sent_to_supplier_at!, "rfq", "/supplier/portal/rfqs");
     if (m.status === "selected") add(`selected:${m.id}`, fill(t.rfqSelected.title, { code: m.rfq!.code }), t.rfqSelected.detail, m.updated_at, "rfq", "/supplier/portal/rfqs");
   }
-  // "Nhận tin từ người mua này": mỗi tin mới của người mua là một thông báo; mở cuộc chat là đã đọc.
+  // "Báo tin ngay": mỗi tin mới của người mua là một thông báo; mở cuộc chat là đã đọc.
   const followedRfqs = new Map(relevant.filter((m) => !!m.supplier_follows_buyer_at).map((m) => [m.rfq_id, m.rfq!.code]));
   for (const c of input.followedChats ?? []) {
     const code = c.rfq_id ? followedRfqs.get(c.rfq_id) : undefined;

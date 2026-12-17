@@ -22,7 +22,7 @@ export interface ChatQuoteTarget {
   matchId: string;
   code: string;
   revise: boolean;
-  defaults: { price: string; currency: string; unit: string; incoterm: string; leadTimeDays: string; validUntil: string; moq: string; note: string; follow: boolean };
+  defaults: { price: string; currency: string; unit: string; incoterm: string; leadTimeDays: string; validUntil: string; moq: string; note: string };
 }
 
 async function quotableMatch(store: DataStore, c: ChatConversation, supplierId: string): Promise<{ rfq: Rfq; match: RfqMatch } | null> {
@@ -50,10 +50,34 @@ export async function chatQuoteTarget(store: DataStore, c: ChatConversation, sup
       validUntil: match.quote_valid_until ? match.quote_valid_until.slice(0, 10) : vnDatePlus(now, 30),
       moq: match.quote_terms?.moq ?? "",
       note: match.quote_buyer_note ?? "",
-      // Báo giá đầu: bật sẵn "Nhận tin từ người mua này"; báo giá sau giữ lựa chọn cũ.
-      follow: match.quote_price == null || !!match.supplier_follows_buyer_at,
     },
   };
+}
+
+/** Cuộc chat RFQ mà nhà cung cấp đã mở: nút "Báo tin ngay" ở đầu khung chat. */
+async function followableMatch(store: DataStore, c: ChatConversation, supplierId: string): Promise<RfqMatch | null> {
+  if (!c.rfq_id || c.supplier_id !== supplierId) return null;
+  const [rfq, matches] = await Promise.all([store.getRfq(c.rfq_id).catch(() => null), store.listRfqMatches(c.rfq_id).catch(() => [] as RfqMatch[])]);
+  const match = matches.find((m) => m.supplier_id === supplierId);
+  if (!rfq || !match || rfq.status === "spam") return null;
+  return canDirectPublishRfqQuote(rfq, match) ? match : null;
+}
+
+/**
+ * "Báo tin ngay": bật thì mỗi tin người mua gửi trong cuộc chat này báo ngay cho nhà cung cấp qua email
+ * và chuông trong cổng. Báo giá đầu tự bật; nhà cung cấp bật tắt lúc nào cũng được ở đầu khung chat.
+ */
+export async function chatFollowState(store: DataStore, c: ChatConversation, supplierId: string): Promise<{ on: boolean } | null> {
+  const match = await followableMatch(store, c, supplierId).catch(() => null);
+  return match ? { on: !!match.supplier_follows_buyer_at } : null;
+}
+
+export async function setChatFollow(store: DataStore, c: ChatConversation, supplierId: string, on: boolean, now = new Date()): Promise<{ on: boolean } | null> {
+  const match = await followableMatch(store, c, supplierId);
+  if (!match) return null;
+  if (on === !!match.supplier_follows_buyer_at) return { on };
+  const saved = await store.updateRfqMatch(match.id, { supplier_follows_buyer_at: on ? now.toISOString() : null });
+  return { on: !!saved.supplier_follows_buyer_at };
 }
 
 /** Tin báo giá trong chat: đủ điều kiện chính và đường dẫn tới báo giá trong tài khoản người mua. */
@@ -89,7 +113,6 @@ export async function submitChatQuote(input: { store: DataStore; conversation: C
     const value = input.fields[key];
     if (typeof value === "string") fd.set(key, value.slice(0, 1200));
   }
-  if (input.fields.follow_buyer === true) fd.set("follow_buyer", "on");
   fd.set("intent", "quote");
   const parsed = parseSupplierQuote(fd);
   if (!parsed.ok) return { ok: false, error: parsed.error };

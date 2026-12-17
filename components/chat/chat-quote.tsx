@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, Send, X } from "lucide-react";
+import { Bell, BellOff, Loader2, Send, X } from "lucide-react";
 import { CHAT_QUOTE_LABELS, type ChatQuoteErrorKey } from "@/lib/chat/quote-labels";
 
 /** Nút "Báo giá" và form trong ô chat có giá trị điền sẵn này (từ GET /api/chat/[id]). */
@@ -9,8 +9,11 @@ export interface ChatQuoteTargetView {
   matchId: string;
   code: string;
   revise: boolean;
-  defaults: { price: string; currency: string; unit: string; incoterm: string; leadTimeDays: string; validUntil: string; moq: string; note: string; follow: boolean };
+  defaults: { price: string; currency: string; unit: string; incoterm: string; leadTimeDays: string; validUntil: string; moq: string; note: string };
 }
+
+/** Trạng thái "Báo tin ngay" của cuộc chat RFQ (từ GET /api/chat/[id]). */
+export interface ChatFollowView { on: boolean }
 
 const CURRENCIES = ["USD", "EUR", "VND"];
 const INCOTERMS = ["EXW", "FCA", "FOB", "CFR", "CIF", "CPT", "CIP", "DAP", "DDP"];
@@ -34,7 +37,6 @@ export function ChatQuotePanel({ conversationId, target, locale, onClose, onSent
   const d = target.defaults;
   const [values, setValues] = useState({ price: d.price, currency: CURRENCIES.includes(d.currency) ? d.currency : "USD", unit: d.unit,
     incoterm: INCOTERMS.includes(d.incoterm) ? d.incoterm : "FOB", lead_time_days: d.leadTimeDays, valid_until: d.validUntil, moq: d.moq, buyer_note: d.note });
-  const [follow, setFollow] = useState(d.follow);
   const [error, setError] = useState<ChatQuoteErrorKey | null>(null);
   const [sending, setSending] = useState(false);
   const set = (key: keyof typeof values) => (e: { target: { value: string } }) => setValues((v) => ({ ...v, [key]: e.target.value }));
@@ -48,7 +50,7 @@ export function ChatQuotePanel({ conversationId, target, locale, onClose, onSent
     setSending(true);
     setError(null);
     const res = await fetch(`/api/chat/${encodeURIComponent(conversationId)}/quote`, {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...values, follow_buyer: follow }),
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(values),
     }).catch(() => null);
     setSending(false);
     const data = res ? await res.json().catch(() => null) as { message?: unknown; error?: string } | null : null;
@@ -79,13 +81,6 @@ export function ChatQuotePanel({ conversationId, target, locale, onClose, onSent
     <label className={`${label} mt-2`}>{t.note}
       <textarea name="buyer_note" rows={2} maxLength={1000} value={values.buyer_note} onChange={set("buyer_note")} placeholder={t.notePlaceholder}
         className={`input mt-1 resize-none text-[13.5px] font-normal${invalid("buyer_note") ? " border-rose-400" : ""}`} aria-invalid={invalid("buyer_note") || undefined} /></label>
-    <label className="mt-2 flex cursor-pointer items-start justify-between gap-3 rounded-lg border border-ink-200 bg-white px-3 py-2">
-      <span className="min-w-0"><span className="block text-[13px] font-semibold text-ink-900">{t.follow}</span>
-        <span className="block text-[12px] leading-5 text-ink-600">{t.followHint}</span></span>
-      <input type="checkbox" role="switch" checked={follow} aria-checked={follow} onChange={(e) => setFollow(e.target.checked)} data-testid="chat-quote-follow" className="peer sr-only" />
-      <span aria-hidden="true" className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 rounded-full transition peer-focus-visible:outline-2 peer-focus-visible:outline-brand-600 ${follow ? "bg-brand-700" : "bg-ink-300"}`}>
-        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${follow ? "left-[22px]" : "left-0.5"}`} /></span>
-    </label>
     {error && <p role="alert" className="mt-2 rounded-md bg-rose-50 px-3 py-1.5 text-[12.5px] font-semibold text-rose-800">{t.errors[error]}</p>}
     <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
       <p className="text-[11.5px] text-ink-500">{t.files}</p>
@@ -93,4 +88,36 @@ export function ChatQuotePanel({ conversationId, target, locale, onClose, onSent
         {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{sending ? t.sending : t.submit}</button>
     </div>
   </form>;
+}
+
+/**
+ * Nút "Báo tin ngay" ở đầu khung chat RFQ: bật thì mỗi tin người mua gửi, nhà cung cấp nhận email và
+ * thông báo trong cổng ngay. Báo giá đầu tự bật; bấm lại để tắt, lúc nào cũng được.
+ */
+export function ChatFollowToggle({ conversationId, follow, locale, onChange }: {
+  conversationId: string; follow: ChatFollowView; locale: string; onChange: (follow: ChatFollowView) => void;
+}) {
+  const t = chatQuoteLabels(locale);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  async function toggle() {
+    if (saving) return;
+    const next = !follow.on;
+    setSaving(true);
+    setFailed(false);
+    onChange({ on: next });
+    const res = await fetch(`/api/chat/${encodeURIComponent(conversationId)}/follow`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ on: next }),
+    }).catch(() => null);
+    const data = res?.ok ? await res.json().catch(() => null) as { follow?: ChatFollowView } | null : null;
+    setSaving(false);
+    if (data?.follow) { onChange(data.follow); return; }
+    onChange({ on: !next });
+    setFailed(true);
+  }
+  const Icon = follow.on ? Bell : BellOff;
+  return <button type="button" onClick={toggle} disabled={saving} aria-pressed={follow.on} title={failed ? t.followFailed : t.followHint}
+    data-testid="chat-follow" className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-semibold transition disabled:opacity-70 ${follow.on
+      ? "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100" : failed ? "border-rose-200 bg-rose-50 text-rose-800" : "border-ink-200 bg-white text-ink-600 hover:bg-ink-50"}`}>
+    <Icon className="h-4 w-4" aria-hidden="true" /><span>{t.follow}</span></button>;
 }
