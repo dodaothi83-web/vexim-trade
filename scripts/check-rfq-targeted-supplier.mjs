@@ -73,7 +73,7 @@ assert.match(supplierPage, /Đã khớp, chờ gửi/, 'phải phân biệt RFQ 
 const form = fs.readFileSync(new URL('../app/(public)/rfq/rfq-form.tsx', import.meta.url), 'utf8');
 assert.match(form, /You are requesting a quote from/, 'form phải nói rõ nhà cung cấp mà người mua đang xin báo giá');
 assert.match(form, /This request goes straight to the selected supplier\(s\)\. Vexim does not review or manage your direct transaction\. If it does not work out, post a buying request instead\./, 'không tự chuyển RFQ cũ sang Vexim: buyer phải gửi RFQ chung mới');
-assert.match(form, /Vexim reviews it, then suppliers in your product category quote you directly\./, 'form chung nói rõ luồng: Vexim duyệt, nhà cung cấp cùng ngành hàng báo giá trực tiếp');
+assert.match(form, /After Vexim checks your request, suppliers in this product category send their quotes to your Vexim account\./, 'form chung nói rõ luồng: Vexim duyệt, nhà cung cấp cùng ngành hàng báo giá trực tiếp');
 // Thư hỏi hàng (12/2026): một ô đồng ý nêu rõ phạm vi chia sẻ và bật cả hai cờ server vẫn đòi riêng.
 assert.match(form, /Share my verified email and the company details I add with only the supplier\(s\) I selected\./, 'direct chỉ chia sẻ liên hệ cho NCC đã chọn, nói rõ trong ô đồng ý');
 assert.match(form, /see my contact details only if I share them\./, 'RFQ chung chỉ chia sẻ liên hệ khi người mua chọn');

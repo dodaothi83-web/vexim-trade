@@ -519,8 +519,8 @@ export function RfqForm({
             <h2 id="rfq-title" className="text-[16px] font-bold text-ink-900">Your inquiry</h2>
             <p className="mt-1 text-[13px] leading-relaxed text-ink-600">
               {directForm
-                ? "Write to the supplier as you would in an email. One message is enough to get a quote."
-                : "Write what you need as you would in an email. Vexim reviews it, then suppliers in your product category quote you directly."}
+                ? "Tell the supplier what you need in a few lines. Their quote arrives in your Vexim account."
+                : "Tell us what you are looking for in a few lines. After Vexim checks your request, suppliers in this product category send their quotes to your Vexim account."}
             </p>
           </div>
 
