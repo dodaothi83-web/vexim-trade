@@ -1,4 +1,4 @@
-import type { Certificate, Supplier, SupplierNoticeRead, SupplierProduct, SupplierRfqInvitation, SupplierSubmission, SupplierVerificationRequest, Verification } from "@/lib/types";
+import type { Certificate, ChatConversation, Supplier, SupplierNoticeRead, SupplierProduct, SupplierRfqInvitation, SupplierSubmission, SupplierVerificationRequest, Verification } from "@/lib/types";
 import { withoutDirectContacts } from "@/lib/public/product-selection";
 import { publicProductTitle } from "@/lib/public/display-name";
 import type { Locale } from "@/lib/i18n/config";
@@ -90,6 +90,10 @@ export interface PortalInvite {
 export type QuoteDefaults = {
   price: string; currency: string; unit: string; incoterm: string; leadTimeDays: string; validUntil: string; buyerNote?: string;
   deliveryPlace?: string; quantityMode?: string; quantityValue?: string; specMatch?: string; specNote?: string;
+  /** Lượng đặt tối thiểu (chữ tự do, ví dụ "1 x 20ft" hoặc "5 MT"). */
+  moq?: string;
+  /** Nhận báo ngay mỗi tin người mua này gửi (email và chuông). */
+  followBuyer?: boolean;
   /** Mức giá khác đã gửi; giá để dạng chữ như ô nhập. */
   priceOptions?: Array<{ label: string; price: string }>;
   /** Hôm nay theo giờ Việt Nam (YYYY-MM-DD), để nút 7/15/30 ngày tính ngày hiệu lực. */
@@ -132,6 +136,8 @@ type NoticeInput = {
   language?: Locale;
   /** Bảng gói từ CRM, để câu thông báo nói đúng giới hạn hiện hành. */
   planCatalog?: SupplierPlanCatalog | null;
+  /** Cuộc chat RFQ nhà cung cấp đã bật "Nhận tin từ người mua này" (xem followed-chats.ts). */
+  followedChats?: ChatConversation[];
 };
 
 /** RFQ thực sự đã chuyển cho NCC này: bỏ bản nháp, bản đề xuất và bản của NCC khác. */
@@ -258,6 +264,8 @@ function projectInvites(relevant: SupplierRfqInvitation[], products: SupplierPro
         validUntil: m.quote_valid_until ? m.quote_valid_until.slice(0, 10) : vnDatePlus(now, 30),
         today: vnDatePlus(now, 0),
         buyerNote: m.quote_buyer_note ?? "",
+        // Báo giá đầu: bật sẵn "Nhận tin từ người mua này"; sửa báo giá thì giữ lựa chọn cũ.
+        followBuyer: m.quote_price == null || !!m.supplier_follows_buyer_at,
         ...(() => {
           const terms = m.quote_terms ?? {};
           const incoterm = (m.quote_incoterm || rfq.incoterm || "FOB").toUpperCase();
@@ -268,6 +276,7 @@ function projectInvites(relevant: SupplierRfqInvitation[], products: SupplierPro
             quantityValue: terms.quantity?.value ?? "",
             specMatch: terms.spec_match?.level ?? "",
             specNote: terms.spec_match?.note ?? "",
+            moq: terms.moq ?? "",
             priceOptions: (terms.price_options ?? []).map((o) => ({ label: o.label, price: String(o.price) })),
           };
         })(),
@@ -374,6 +383,19 @@ export function buildSupplierNotices(input: NoticeInput): PortalNotice[] {
   for (const m of relevant) {
     add(`rfq:${m.id}`, fill(t.rfqSent.title, { code: m.rfq!.code }), t.rfqSent.detail, m.sent_to_supplier_at!, "rfq", "/supplier/portal/rfqs");
     if (m.status === "selected") add(`selected:${m.id}`, fill(t.rfqSelected.title, { code: m.rfq!.code }), t.rfqSelected.detail, m.updated_at, "rfq", "/supplier/portal/rfqs");
+  }
+  // "Nhận tin từ người mua này": mỗi tin mới của người mua là một thông báo; mở cuộc chat là đã đọc.
+  const followedRfqs = new Map(relevant.filter((m) => !!m.supplier_follows_buyer_at).map((m) => [m.rfq_id, m.rfq!.code]));
+  for (const c of input.followedChats ?? []) {
+    const code = c.rfq_id ? followedRfqs.get(c.rfq_id) : undefined;
+    if (!code || c.supplier_id !== supplierId || c.last_sender !== "buyer" || !c.last_message_at) continue;
+    const stamp = Date.parse(c.last_message_at);
+    if (!Number.isFinite(stamp)) continue;
+    const key = `chat:${c.id}-${stamp}`;
+    const before = notices.length;
+    add(key, fill(t.chatFollow.title, { code }), c.last_message_preview || t.chatFollow.detail, c.last_message_at, "rfq",
+      `/supplier/portal/messages?c=${encodeURIComponent(c.id)}`);
+    if (notices.length > before && c.supplier_last_read_at && c.supplier_last_read_at >= c.last_message_at) notices[notices.length - 1].read = true;
   }
   for (const v of reviews.filter((v) => v.supplier_id === supplierId)) {
     const label = levelLabel(v.target_level);

@@ -1167,6 +1167,11 @@ export interface RfqMatch {
   slot_release_reason?: "expired" | "rejected" | "rfq_closed" | null;
   /** Lượt báo giá của tháng được hoàn (không tính vào hạn mức). */
   slot_refunded_at?: string | null;
+  /**
+   * Nhà cung cấp bật "Nhận tin từ người mua này" khi gửi báo giá: mỗi tin người mua gửi trong cuộc
+   * chat của RFQ này được báo ngay qua email và chuông. null = tắt (tin chỉ báo theo đợt như thường).
+   */
+  supplier_follows_buyer_at?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -1182,6 +1187,8 @@ export interface QuoteTerms {
   spec_match?: { level: "full" | "partial" | "alternative"; note?: string };
   /** Mức giá khác (tối đa 5), cùng tiền tệ và đơn vị với giá chính, ví dụ "CIF Hamburg" hoặc "Từ 40 MT". */
   price_options?: Array<{ label: string; price: number }>;
+  /** Lượng đặt tối thiểu nhà cung cấp chào (chữ tự do, ví dụ "1 x 20ft" hoặc "5 MT"). */
+  moq?: string;
 }
 
 export interface RfqQuoteVersion {
@@ -1267,7 +1274,7 @@ export type SupplierRfqInvitation = Pick<RfqMatch,
   Partial<Pick<RfqMatch, "quote_incoterm" | "quote_lead_time_days" | "quote_valid_until" | "sent_to_buyer_at" |
     "quote_buyer_note" | "buyer_last_read_at" | "supplier_last_read_at" | "last_thread_message_at" | "last_thread_sender" |
     "last_buyer_message_at" | "last_supplier_message_at" | "slot_claimed_at" | "slot_released_at" | "slot_release_reason" |
-    "quote_terms">> & {
+    "quote_terms" | "supplier_follows_buyer_at">> & {
   rfq: Pick<Rfq, "code" | "product_text" | "quantity" | "unit" | "frequency" | "destination_country" |
     "incoterm" | "needed_by" | "wants_samples" | "wants_inspection" | "wants_video_call" |
     "source_product_id" | "source_page"> & Partial<Pick<Rfq, "status" | "preferred_supplier_ids" | "target_price" | "target_price_currency">> & {

@@ -198,6 +198,7 @@ const noticesAction = load('../app/supplier/portal/notice-actions.ts', {
     },
   } : null },
   '@/lib/supplier-portal/dashboard': dashboard,
+  '@/lib/supplier-portal/followed-chats': { followedRfqChats: async () => [] },
   '@/lib/supplier-portal/onboarding': { portalApproved: (supplier) => supplier.onboarding_status === 'approved' },
 });
 const noticeForm = (key) => { const fd = new FormData(); fd.set('notice_key', key); return fd; };

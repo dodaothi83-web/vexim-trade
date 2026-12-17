@@ -1,0 +1,189 @@
+// node --experimental-strip-types --no-warnings scripts/check-chat-quote.mjs
+// Báo giá ngay trong ô chat (17/12/2026): nhà cung cấp đã mở RFQ chung bấm "Báo giá" trong chat, báo giá
+// được lưu, công bố, báo người mua một email và hiện thành một tin trong chat. Nút "Nhận tin từ người mua
+// này" bật thì mỗi tin người mua gửi báo ngay qua email và chuông trong cổng.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
+import * as core from '../lib/chat/core.ts';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const nodeRequire = createRequire(import.meta.url);
+
+/** Nạp file TypeScript cùng các file '@/…' và './…' nó dùng; mocks thay module theo tên. */
+function loader(mocks) {
+  const cache = new Map();
+  const resolve = (from, id) => {
+    const base = id.startsWith('@/') ? path.join(ROOT, id.slice(2)) : path.resolve(path.dirname(from), id);
+    for (const c of [base, `${base}.ts`, `${base}.tsx`, path.join(base, 'index.ts')]) if (fs.existsSync(c) && fs.statSync(c).isFile()) return c;
+    throw new Error(`Cannot resolve ${id} from ${from}`);
+  };
+  const load = (file) => {
+    if (cache.has(file)) return cache.get(file).exports;
+    if (file.endsWith('.json')) return JSON.parse(fs.readFileSync(file, 'utf8'));
+    const out = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
+    const module = { exports: {} };
+    cache.set(file, module);
+    vm.runInNewContext(out, { module, exports: module.exports, console: process.env.DEBUG ? console : { ...console, error() {} }, Date, Promise, URL, FormData, process, encodeURIComponent, Intl,
+      require: (id) => {
+        if (id in mocks) return mocks[id];
+        if (id === 'server-only') return {};
+        if (id.startsWith('@/') || id.startsWith('.')) return load(resolve(file, id));
+        return nodeRequire(id);
+      } });
+    return module.exports;
+  };
+  return (rel) => load(path.join(ROOT, rel));
+}
+
+/* ---------- 1. Quy tắc báo ngay khi theo dõi người mua ---------- */
+const T = '2026-12-17T08:00:00.000Z';
+assert.equal(core.followedNotificationDue({ lastMessageAt: T, lastSender: 'buyer', notifiedAt: null }), true, 'Tin đầu của người mua');
+assert.equal(core.followedNotificationDue({ lastMessageAt: T, lastSender: 'buyer', notifiedAt: '2026-12-17T07:00:00.000Z' }), true, 'Tin mới sau lần báo trước');
+assert.equal(core.followedNotificationDue({ lastMessageAt: T, lastSender: 'buyer', notifiedAt: T }), false, 'Đã báo cho tin này');
+assert.equal(core.followedNotificationDue({ lastMessageAt: T, lastSender: 'supplier', notifiedAt: null }), false, 'Tin của chính nhà cung cấp');
+assert.equal(core.followedNotificationDue({ lastMessageAt: null, lastSender: null, notifiedAt: null }), false);
+
+/* ---------- 2. Đọc form: MOQ và nút theo dõi ---------- */
+const load = loader({});
+const quoteLib = load('lib/supplier-portal/quote.ts');
+const form = (extra = {}) => {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries({ intent: 'quote', price: '1250', currency: 'USD', unit: 'MT', incoterm: 'FOB', lead_time_days: '20', valid_until: '2027-01-30', ...extra })) fd.set(k, v);
+  return fd;
+};
+const now = new Date('2026-12-17T08:00:00Z');
+const parsed = quoteLib.parseSupplierQuote(form({ moq: '1 x 20ft', follow_buyer: 'on' }), now);
+assert.equal(parsed.ok, true, JSON.stringify(parsed));
+assert.equal(parsed.value.terms.moq, '1 x 20ft', 'Đọc MOQ');
+assert.equal(parsed.value.followBuyer, true, 'Đọc nút theo dõi');
+assert.equal(quoteLib.parseSupplierQuote(form(), now).value.followBuyer, false, 'Không gạt thì không theo dõi');
+assert.equal(quoteLib.parseSupplierQuote(form({ moq: 'x'.repeat(61) }), now).error, 'moq', 'MOQ quá dài');
+
+/* ---------- 3. Gửi báo giá trong chat ---------- */
+const rfq = { id: 'r1', code: 'RFQ-1', status: 'matching', specs: { buyer_contact_policy_version: 'rfq_open_v1' }, unit: 'MT', incoterm: 'FOB', buyer_email: 'buyer@acme.de', updated_at: T };
+const baseMatch = { id: 'm1', rfq_id: 'r1', supplier_id: 's1', status: 'sent_to_supplier', sent_to_supplier_at: T, slot_claimed_at: T, slot_released_at: null, response_due_at: null, quote_price: null,
+  supplier_follows_buyer_at: null, updated_at: T, quote_terms: null };
+const conversation = { id: 'c1', rfq_id: 'r1', supplier_id: 's1', buyer_email: 'buyer@acme.de', buyer_notified_at: null };
+const log = [];
+function makeStore(match) {
+  return {
+    getRfq: async () => rfq,
+    listRfqMatches: async () => [match],
+    getSupplier: async (id) => ({ id, email: 'owner@mekong.vn', name: 'Mekong' }),
+    publishRfqQuotes: async (rfqId, ids) => { log.push(['publish', rfqId, ids]); return ids; },
+    claimChatNotification: async (...args) => { log.push(['claim', ...args]); return true; },
+  };
+}
+let recorded = null;
+const posted = [];
+const rfqQuote = loader({
+  '@/lib/rfq/portal-alerts': { runRfqPortalAlerts: async (_s, o) => { log.push(['alert', o.matchIds]); } },
+  '@/lib/supplier-portal/quote': { ...quoteLib, recordSupplierPortalQuote: async (input) => { recorded = input; return { direct: true, rfqId: 'r1', matchId: 'm1', code: 'RFQ-1', updatedAt: T }; } },
+  '@/lib/supplier-portal/dashboard': { vnDatePlus: () => '2027-01-16' },
+  '@/lib/site': { SITE_URL: 'https://www.veximtrade.com' },
+  './service': { ChatError: class extends Error {}, postMessage: async (m) => { posted.push(m); return { id: 'msg1', created_at: '2026-12-17T08:01:00.000Z', body: m.body }; } },
+})('lib/chat/rfq-quote.ts');
+
+const target = await rfqQuote.chatQuoteTarget(makeStore(baseMatch), conversation, 's1');
+assert.equal(target.matchId, 'm1');
+assert.equal(target.revise, false);
+assert.equal(target.defaults.follow, true, 'Báo giá đầu: bật sẵn nhận tin');
+assert.equal(target.defaults.validUntil, '2027-01-16');
+assert.equal(await rfqQuote.chatQuoteTarget(makeStore(baseMatch), conversation, 's2'), null, 'Nhà cung cấp khác không thấy nút');
+assert.equal(await rfqQuote.chatQuoteTarget(makeStore({ ...baseMatch, slot_claimed_at: null }), conversation, 's1'), null, 'Chưa mở RFQ thì không báo giá');
+assert.equal(await rfqQuote.chatQuoteTarget(makeStore(baseMatch), { ...conversation, rfq_id: null }, 's1'), null, 'Chat không gắn RFQ');
+const revised = await rfqQuote.chatQuoteTarget(makeStore({ ...baseMatch, quote_price: 1200, supplier_follows_buyer_at: null, quote_terms: { moq: '2 MT' } }), conversation, 's1');
+assert.equal(revised.revise, true);
+assert.equal(revised.defaults.follow, false, 'Báo giá sau giữ lựa chọn đã tắt');
+assert.equal(revised.defaults.moq, '2 MT');
+
+const body = rfqQuote.chatQuoteBody({ code: 'RFQ-1', price: 1250, currency: 'USD', unit: 'MT', incoterm: 'FOB', moq: '1 x 20ft', leadTimeDays: 20,
+  validUntil: '2027-01-30', note: 'Grade A', offerUrl: 'https://x/o', revise: false });
+for (const line of ['Quotation · RFQ-1', 'Price: 1250 USD / MT, FOB', 'MOQ: 1 x 20ft', 'Ready to ship in: 20 days', 'Valid until: 2027-01-30', 'Grade A', 'View the full quote: https://x/o']) {
+  assert.ok(body.includes(line), `Tin báo giá có: ${line}`);
+}
+assert.ok(!rfqQuote.chatQuoteBody({ code: 'R', price: 1, currency: 'USD', unit: 'MT', incoterm: 'FOB', leadTimeDays: 1, validUntil: 'd', offerUrl: 'u', revise: true }).includes('MOQ'), 'Không có MOQ thì bỏ dòng');
+
+const fields = { price: '1250', currency: 'USD', unit: 'MT', incoterm: 'FOB', lead_time_days: '20', valid_until: '2027-01-30', moq: '1 x 20ft', buyer_note: 'Grade A', follow_buyer: true };
+const ok = await rfqQuote.submitChatQuote({ store: makeStore(baseMatch), conversation, supplierId: 's1', actorEmail: 'owner@mekong.vn', fields });
+assert.equal(ok.ok, true, JSON.stringify(ok));
+assert.equal(ok.message.id, 'msg1');
+assert.equal(recorded.matchId, 'm1');
+assert.equal(recorded.quote.followBuyer, true, 'Ghi lựa chọn nhận tin');
+assert.equal(recorded.quote.terms.moq, '1 x 20ft');
+assert.deepEqual(JSON.parse(JSON.stringify(log.map((l) => l[0]))), ['publish', 'alert', 'claim'], 'Công bố, báo người mua một email, rồi chặn email chat trùng');
+assert.deepEqual(JSON.parse(JSON.stringify(log[2].slice(1))), ['chat_conversations', 'c1', 'buyer_notified_at', null, '2026-12-17T08:01:00.000Z']);
+assert.equal(posted.length, 1);
+assert.equal(posted[0].sender, 'supplier');
+assert.match(posted[0].body, /View the full quote: https:\/\/www\.veximtrade\.com\/buyer\/account\/requests\/r1\/offers\/m1/);
+
+log.length = 0; posted.length = 0;
+assert.equal((await rfqQuote.submitChatQuote({ store: makeStore(baseMatch), conversation, supplierId: 's1', actorEmail: 'x', fields: { ...fields, price: 'abc' } })).error,
+  'price', 'Giá sai thì báo đúng ô');
+assert.equal((await rfqQuote.submitChatQuote({ store: makeStore({ ...baseMatch, slot_claimed_at: null }), conversation, supplierId: 's1', actorEmail: 'x', fields })).error,
+  'unavailable', 'Chưa mở RFQ');
+assert.equal(log.length + posted.length, 0, 'Lỗi thì không công bố, không gửi tin');
+
+/* ---------- 4. Báo ngay cho nhà cung cấp đang theo dõi ---------- */
+const sent = [];
+const chats = { c1: { id: 'c1', rfq_id: 'r1', supplier_id: 's1', buyer_email: 'buyer@acme.de', product_name: 'Cashew', last_message_preview: 'Can you do 2 MT?',
+  last_message_at: T, last_sender: 'buyer', supplier_notified_at: null } };
+let follow = T;
+const nstore = {
+  getChatConversation: async (id) => chats[id] ?? null,
+  listChatMessages: async () => [],
+  listRfqMatches: async () => [{ ...baseMatch, supplier_follows_buyer_at: follow }],
+  claimChatNotification: async (_t, id, column, expected, next) => {
+    if ((chats[id][column] ?? null) !== expected) return false; chats[id][column] = next; return true;
+  },
+  listUsers: async () => [{ id: 'u1', is_active: true, role: 'supplier', supplier_id: 's1', email: 'Owner@Mekong.vn' }],
+  getSupplier: async (id) => ({ id, email: 'contact@mekong.vn' }),
+};
+const notify = loader({
+  '@/lib/brand/colors.json': { default: { primary: '#123', surface: '#eee', muted: '#999' } },
+  'next/server': { after: () => { throw new Error('outside request'); } },
+  '@/lib/config': { FROM_ADDRESS: 'Vexim <hello@veximtrade.com>', SERVICE_FROM_ADDRESS: 'Vexim <service@veximtrade.com>' },
+  '@/lib/email/send': { transport: async (m) => { sent.push(m); return { ok: true, status: 'sent' }; } },
+  '@/lib/email/templates': { escapeHtml: (s) => String(s), wrapPlainEmail: ({ body }) => body },
+  '@/lib/supplier-portal/notify': { notificationOrigin: () => 'https://www.veximtrade.com' },
+  '@/lib/site': { SITE_URL: 'https://www.veximtrade.com' },
+  './translate': { translateChatMessage: async () => null },
+  './service': { buyerLabel: async () => 'Acme GmbH', supplierSideBuyerLabel: async () => 'Acme GmbH', supplierName: (s) => s.name },
+  './support': { deskInbox: () => 'hello@veximtrade.com' },
+})('lib/chat/notify.ts');
+const nowMs = Date.parse(T) + 1000;
+assert.equal(await notify.notifyFollowingSupplier(nstore, 'c1', nowMs), true, 'Gửi ngay');
+assert.equal(sent.length, 1);
+assert.deepEqual(JSON.parse(JSON.stringify([sent[0].to].flat())), ['owner@mekong.vn']);
+assert.equal(await notify.notifyFollowingSupplier(nstore, 'c1', nowMs), false, 'Không gửi trùng cho cùng tin');
+chats.c1.last_message_at = '2026-12-17T09:00:00.000Z';
+assert.equal(await notify.notifyFollowingSupplier(nstore, 'c1', nowMs + 3600_000), true, 'Tin mới thì báo tiếp');
+assert.equal(sent.length, 2);
+follow = null; chats.c1.last_message_at = '2026-12-17T10:00:00.000Z';
+assert.equal(await notify.notifyFollowingSupplier(nstore, 'c1', nowMs + 7200_000), false, 'Tắt theo dõi thì theo email gộp như thường');
+assert.equal(sent.length, 2);
+assert.doesNotThrow(() => notify.scheduleFollowedNotice(nstore, 'c1'), 'Ngoài request không lỗi');
+
+/* ---------- 5. Nối dây ---------- */
+const route = read('app/api/chat/[id]/route.ts');
+assert.match(route, /scheduleFollowedNotice\(/, 'Người mua nhắn thì báo nhà cung cấp đang theo dõi');
+assert.match(route, /chatQuoteTarget\(/, 'Khung chat nhà cung cấp nhận thông tin nút Báo giá');
+assert.match(read('lib/rfq/open-chat.ts'), /scheduleFollowedNotice\(/);
+const quoteRoute = read('app/api/chat/[id]/quote/route.ts');
+assert.match(quoteRoute, /sameOrigin/, 'Chặn gửi từ trang khác');
+assert.match(quoteRoute, /submitChatQuote\(/);
+const workspace = read('components/chat/chat-workspace.tsx');
+assert.match(workspace, /data-testid="chat-quote"/, 'Nút Báo giá trong ô chat');
+assert.match(workspace, /<ChatQuotePanel/);
+assert.match(read('components/chat/chat-quote.tsx'), /data-testid="chat-quote-follow"/, 'Nút gạt nhận tin');
+assert.match(read('app/(public)/buyer/account/requests/[id]/offers/[matchId]/page.tsx'), /data-testid="quote-chat"/, 'Người mua chat với nhà cung cấp từ báo giá');
+assert.match(read('supabase/migrations/20270112_rfq_follow_buyer.sql'), /add column if not exists supplier_follows_buyer_at timestamptz/);
+assert.match(read('lib/supplier-portal/dashboard.ts'), /chat:\$\{c\.id\}/, 'Chuông trong cổng có tin của người mua đang theo dõi');
+
+console.log('check-chat-quote: ok');

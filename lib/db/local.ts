@@ -2931,7 +2931,7 @@ export const localStore: DataStore = {
           last_buyer_message_at: m.last_buyer_message_at ?? null,
           last_supplier_message_at: m.last_supplier_message_at ?? null,
           slot_claimed_at: m.slot_claimed_at ?? null, slot_released_at: m.slot_released_at ?? null,
-          slot_release_reason: m.slot_release_reason ?? null,
+          slot_release_reason: m.slot_release_reason ?? null, supplier_follows_buyer_at: m.supplier_follows_buyer_at ?? null,
           created_at: m.created_at, updated_at: m.updated_at,
           rfq: {
           code: r.code, product_text: r.product_text, quantity: r.quantity, unit: r.unit,

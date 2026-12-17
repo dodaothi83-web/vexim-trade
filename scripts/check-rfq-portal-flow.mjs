@@ -96,8 +96,12 @@ const supplierActions = load('app/supplier/portal/rfqs/[matchId]/actions.ts', {
   '@/lib/db/migration-hints': { migrationHint: () => null },
   '@/lib/rfq/open-chat': { openRfqBuyerChat: async () => null },
 });
-assert.equal(existsSync(new URL('../app/(public)/buyer/account/requests/[id]/offers/actions.ts', import.meta.url)), false,
-  'Buyer quote actions are gone with the quote flow');
+const buyerActions = load('app/(public)/buyer/account/requests/[id]/offers/actions.ts', {
+  'next/cache': { revalidatePath: (p) => revalidated.push(p) },
+  '@/lib/rfq/portal-access': { buyerOfferAccess: buyerAccess.buyerOfferAccess },
+  '@/lib/rfq/portal-conversation': conversation,
+});
+assert.equal(typeof buyerActions.buyerRfqMessageAction, 'undefined', 'Buyers no longer post into a per-RFQ thread');
 assert.equal(typeof supplierActions.supplierRfqMessageAction, 'undefined', 'Suppliers no longer post into a per-RFQ thread');
 const fd = (match, body) => { const form = new FormData(); form.set('match_id', match); form.set('body', body);
   form.set('buyer_email', 'attacker@example.com'); form.set('supplier_id', 's9'); return form; };
@@ -140,6 +144,9 @@ assert.equal(chats.length, 1);
 // Read marker: only a published quote, clamped to what was actually shown.
 const lastSeen = '2026-11-07T00:00:00.123456Z';
 Object.assign(matches.m1, { status: 'presented_to_buyer', sent_to_buyer_at: lastSeen });
+await buyerActions.buyerRfqReadAction('r1', 'm1', '2999-01-01T00:00:00Z');
+assert.equal(reads.at(-1).side, 'buyer');
+assert.equal(reads.at(-1).at, lastSeen, 'Forged future timestamp cannot mark an unseen future event; PostgreSQL precision kept');
 Object.assign(matches.m1, { status: 'sent_to_supplier', sent_to_buyer_at: null });
 assert.equal(core.buyerMatchHasNewQuote({ sent_to_buyer_at: '2026-11-07T00:00:00.123Z',
   buyer_last_read_at: '2026-11-07T00:00:00.123456Z' }), false, 'A read quote is not badged as new');
@@ -241,6 +248,6 @@ const mailDown = { runRfqPortalAlerts: async () => { alertAttempts++; throw Erro
 for (const gone of ['app/crm/rfqs/[id]/actions.ts', 'app/crm/rfqs/[id]/outreach-actions.ts']) {
   assert.equal(existsSync(new URL(`../${gone}`, import.meta.url)), false, `${gone}: đã bỏ`);
 }
-assert.equal(existsSync(new URL('../app/supplier/portal/rfqs/quote-actions.ts', import.meta.url)), false,
-  'Supplier quote form actions are gone: suppliers open the RFQ and chat');
-console.log('✅ RFQ portal flow: IDOR/consent, supplier chat actions, rate checks, mail retry/claim isolation, quote flow removed.');
+// 17/12/2026: không còn form báo giá riêng; nhà cung cấp báo giá ngay trong ô chat (check-chat-quote.mjs).
+assert.equal(existsSync(new URL('../app/supplier/portal/rfqs/quote-actions.ts', import.meta.url)), false, 'Separate quote form actions are gone');
+console.log('✅ RFQ portal flow: IDOR/consent, buyer vs supplier actions, read scope, rate checks, mail retry/claim isolation; quotes are sent in chat.');

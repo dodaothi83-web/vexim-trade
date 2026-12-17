@@ -38,6 +38,16 @@ export function notificationDue(s: {
   return nowMs - Date.parse(s.notifiedAt) >= CHAT_REMIND_AFTER_MS ? "reminder" : null;
 }
 
+/**
+ * Nhà cung cấp bật "Nhận tin từ người mua này" (khi gửi báo giá): mỗi tin mới của người mua được báo
+ * ngay, không chờ 10 phút, kể cả khi nhà cung cấp đang online. Một tin chỉ báo một lần: mốc đã báo
+ * phải cũ hơn tin mới nhất.
+ */
+export function followedNotificationDue(s: { lastMessageAt: string | null; lastSender: ChatSender | null; notifiedAt: string | null }): boolean {
+  if (!s.lastMessageAt || s.lastSender !== "buyer") return false;
+  return !s.notifiedAt || s.notifiedAt < s.lastMessageAt;
+}
+
 /** Người mua nhắn mà nhà cung cấp chưa trả lời sau chừng này thời gian thì chuyển cho Vexim. */
 export const CHAT_UNANSWERED_AFTER_MS = 48 * 60 * 60_000;
 /** Chỉ chuyển tin còn mới: lúc bật tính năng không dội thư cho các cuộc bỏ lửng từ lâu. */

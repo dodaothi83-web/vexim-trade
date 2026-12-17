@@ -16,17 +16,18 @@ const CLOSED_RFQ = ["won", "lost", "spam"];
 
 export type QuoteErrorKey =
   | "notFound" | "closed" | "expired" | "price" | "currency" | "unit" | "incoterm" | "leadTime" | "validUntil" | "note" | "buyerNote"
-  | "deliveryPlace" | "quantity" | "specMatch" | "specNote" | "priceOptions";
+  | "deliveryPlace" | "quantity" | "specMatch" | "specNote" | "priceOptions" | "moq";
 
 /** Ô trên form ứng với từng lỗi, để giao diện hiện lỗi ngay dưới ô đó. */
 export const QUOTE_ERROR_FIELD: Partial<Record<QuoteErrorKey, string>> = {
   price: "price", currency: "currency", unit: "unit", incoterm: "incoterm", leadTime: "lead_time_days",
   validUntil: "valid_until", buyerNote: "buyer_note", deliveryPlace: "delivery_place", quantity: "quantity_value",
-  specMatch: "spec_match", specNote: "spec_note", priceOptions: "price_options",
+  specMatch: "spec_match", specNote: "spec_note", priceOptions: "price_options", moq: "moq",
 };
 export const QUOTE_SPEC_LEVELS = ["full", "partial", "alternative"] as const;
 const DELIVERY_PLACE_MAX = 120;
 const QUANTITY_MAX = 60;
+const MOQ_MAX = 60;
 const SPEC_NOTE_MAX = 500;
 /** Mức giá khác kèm báo giá (ví dụ "CIF Hamburg", "Từ 40 MT"): cùng tiền tệ và đơn vị với giá chính. */
 export const PRICE_OPTIONS_MAX = 5;
@@ -44,7 +45,9 @@ function cleanTermText(value: FormDataEntryValue | null, max: number): { ok: tru
 }
 
 export type SupplierQuoteInput =
-  | { intent: "quote"; price: number; currency: string; unit: string; incoterm: string; leadTimeDays: number; validUntil: string; note: string; buyerNote: string; terms: QuoteTerms }
+  | { intent: "quote"; price: number; currency: string; unit: string; incoterm: string; leadTimeDays: number; validUntil: string; note: string; buyerNote: string; terms: QuoteTerms;
+      /** Nút gạt "Nhận tin từ người mua này". */
+      followBuyer: boolean }
   | { intent: "decline"; note: string };
 
 /** Đọc và kiểm tra form; trả mã lỗi để giao diện hiện đúng ngôn ngữ. */
@@ -73,6 +76,8 @@ export function parseSupplierQuote(fd: FormData, now = new Date()): { ok: true; 
   if (mode && mode !== "full" && mode !== "partial") return { ok: false, error: "quantity" };
   const qty = cleanTermText(fd.get("quantity_value"), QUANTITY_MAX);
   if (mode === "partial" && (!qty.ok || !qty.text)) return { ok: false, error: "quantity" };
+  const moq = cleanTermText(fd.get("moq"), MOQ_MAX);
+  if (!moq.ok) return { ok: false, error: "moq" };
   // Người mua đã hỏi giá: hiệu lực bắt buộc để người mua biết giá giữ tới khi nào.
   const validRaw = String(fd.get("valid_until") ?? "").trim();
   const day = /^\d{4}-\d{2}-\d{2}$/.test(validRaw) ? Date.parse(`${validRaw}T23:59:59Z`) : NaN;
@@ -98,8 +103,9 @@ export function parseSupplierQuote(fd: FormData, now = new Date()): { ok: true; 
   if (level === "full") terms.spec_match = { level: "full" };
   else if (level) terms.spec_match = { level: level as "partial" | "alternative", note: specNote.text };
   if (priceOptions.length) terms.price_options = priceOptions;
+  if (moq.text) terms.moq = moq.text;
   return { ok: true, value: { intent: "quote", price, currency, unit, incoterm, leadTimeDays, validUntil: validRaw, note,
-    buyerNote: publicNote.note, terms } };
+    buyerNote: publicNote.note, terms, followBuyer: fd.get("follow_buyer") === "on" } };
 }
 
 /** Ghi báo giá / từ chối vào lời mời. Ném lỗi mã `notFound`, `closed` hoặc `expired` (chỗ báo giá RFQ chung đã mất) khi không được phép. */
@@ -140,6 +146,7 @@ export async function recordSupplierPortalQuote(input: {
           ? { ...quote.terms, quantity: { mode: "full", requested: `${rfq.quantity} ${rfq.unit}`.slice(0, QUANTITY_MAX) } }
           : quote.terms,
         supplier_replied_at: match.supplier_replied_at ?? now,
+        supplier_follows_buyer_at: quote.followBuyer ? match.supplier_follows_buyer_at ?? now : null,
       }
     : { status: "declined", supplier_replied_at: match.supplier_replied_at ?? now };
   const saved = await store.updateRfqMatchIfState(match.id, supplier.id, match.status, match.updated_at, patch);
@@ -151,6 +158,7 @@ export async function recordSupplierPortalQuote(input: {
         `Giá: ${quote.price} ${quote.currency} / ${quote.unit}`,
         `Incoterm: ${quote.incoterm}`,
         `Lead time: ${quote.leadTimeDays} ngày`,
+        quote.terms.moq ? `MOQ: ${quote.terms.moq}` : null,
         `Hiệu lực đến: ${quote.validUntil}`,
         quote.terms.delivery_place ? `Nơi giao: ${quote.terms.delivery_place}` : null,
         quote.terms.quantity ? `Số lượng: ${quote.terms.quantity.mode === "full" ? "đủ theo yêu cầu" : quote.terms.quantity.value}` : null,
