@@ -19,7 +19,7 @@ const COPY = {
   en: {
     eyebrow: "Buying requests",
     title: "Latest buying requests",
-    sub: "Importers looking for Vietnamese products. Open an RFQ to see the buyer's contact and send your quote in the chat.",
+    sub: "Review buyer requests, connect with potential buyers, and submit your quotation directly in the chat.",
     all: "View all requests",
     post: "Post a buying request",
     buyerIn: (c: string) => `Buyer in ${c}`,
@@ -39,7 +39,7 @@ const COPY = {
   vi: {
     eyebrow: "Yêu cầu mua hàng",
     title: "Yêu cầu mua hàng mới",
-    sub: "Nhà nhập khẩu đang tìm hàng Việt Nam. Mở RFQ để xem liên hệ người mua và gửi báo giá ngay trong chat.",
+    sub: "Xem yêu cầu của người mua, kết nối với người mua tiềm năng và gửi báo giá ngay trong chat.",
     all: "Xem tất cả yêu cầu",
     post: "Đăng yêu cầu mua hàng",
     buyerIn: (c: string) => `Người mua tại ${c}`,
