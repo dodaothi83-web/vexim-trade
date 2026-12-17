@@ -10,6 +10,7 @@ import { readFileSync, existsSync } from 'node:fs';
 const SCOPE = [
   'lib/i18n/for-suppliers.ts',
   'lib/i18n/about.ts',
+  'lib/i18n/rfq-form.ts',
   'lib/i18n/portal/showcase.ts',
   'app/supplier/portal/storefront/showcase-editor.tsx',
   'app/crm/suppliers/[slug]/plan-controls.tsx',

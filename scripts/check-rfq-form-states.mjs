@@ -32,7 +32,7 @@ const mocks = {
   '@/components/google-g-icon': { GoogleGIcon: () => null },
   '@/components/brand/vexim-icons': { VeximPaymentIcon: () => null },
   '@/app/(public)/buyer/sign-in/actions': { requestBuyerSignInAction: async () => ({ ok: true }), verifyBuyerCodeAction: async () => ({ ok: true }) },
-  '@/lib/i18n/buyer-auth': { buyerAuthMessages: { en: { errors: { generic: 'x' }, challenge: {} } } },
+  '@/lib/i18n/buyer-auth': { buyerAuthMessages: { en: { errors: { generic: 'x' }, challenge: {} }, vi: { errors: { generic: 'y' }, challenge: {} } } },
   '@/lib/countries': countriesModule,
   // Ô chọn nước thật có datalist 250 nước; ở đây chỉ cần ô nhập đúng id và giá trị.
   '@/components/country-input': { CountryInput: ({ id, value }) => React.createElement('input', { id, value, readOnly: true, 'data-country-input': '' }) },
@@ -41,6 +41,7 @@ const mocks = {
   '@/lib/rfq/input-limits': await import('../lib/rfq/input-limits.ts'),
   '@/lib/rfq/grade-tags': await import('../lib/rfq/grade-tags.ts'),
   '@/lib/rfq/category-detect': await import('../lib/rfq/category-detect.ts'),
+  '@/lib/i18n/rfq-form': await import('../lib/i18n/rfq-form.ts'),
   '@/lib/rfq/shipping': rfqShippingModule,
 };
 const mod = { exports: {} };
@@ -179,5 +180,17 @@ const route = readFileSync(new URL('../app/api/buyer/rfq/profile/route.ts', impo
 assert.match(route, /getBuyerSession\(\)/);
 assert.match(route, /status: 401/, 'Chưa đăng nhập thì không trả gì');
 assert.match(route, /"Cache-Control": "no-store"/);
+
+/* Tiếng Việt (?lang=vi): toàn bộ chữ trên form theo từ điển lib/i18n/rfq-form.ts, link giữ ?lang=vi */
+const viMenu = render({ ...baseProps, initialProductId: null, initialGrade: '', initialSupplierIds: [], initialSuppliers: [], lang: 'vi' });
+for (const text of ['Yêu cầu của bạn', 'Tên sản phẩm', 'Số lượng', 'Nước nhận hàng', 'Email công việc', 'Xác minh email và gửi', 'Dùng mẫu', 'Cách hoạt động']) {
+  assert.ok(viMenu.includes(text), `Form tiếng Việt có "${text}"`);
+}
+for (const text of ['Verify email and send', 'Use a template', 'Your inquiry', 'Destination country']) {
+  assert.ok(!viMenu.includes(text), `Form tiếng Việt không còn "${text}"`);
+}
+assert.ok(viMenu.includes('href="/how-it-works?lang=vi"'), 'Link trong form giữ tiếng Việt');
+const viDirect = render({ ...baseProps, lang: 'vi' });
+assert.ok(viDirect.includes('Bạn đang hỏi giá') && !viDirect.includes('RFQ'), 'Hỏi giá nhà cung cấp, không dùng chữ RFQ');
 
 console.log('✅ RFQ form states: thư hỏi hàng một màn hình; có thẻ sản phẩm thì không hỏi tên, yêu cầu tuỳ chọn; vào từ menu bắt buộc tên và yêu cầu; đã đăng nhập thì gửi ngay.');

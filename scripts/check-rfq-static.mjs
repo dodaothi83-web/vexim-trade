@@ -36,7 +36,9 @@ const rfqRoute = load("lib/public/rfq-route.ts");
 const langPageRoute = load("lib/public/lang-page-route.ts");
 const params = (q) => new URLSearchParams(q);
 assert.equal(rfqRoute.rfqRenderTarget("/rfq", params("")), "/rfq/render");
-assert.equal(rfqRoute.rfqRenderTarget("/rfq/", params("lang=vi&utm_source=ads&gclid=1")), "/rfq/render");
+assert.equal(rfqRoute.rfqRenderTarget("/rfq/", params("utm_source=ads&gclid=1")), "/rfq/render");
+assert.equal(rfqRoute.rfqRenderTarget("/rfq/", params("lang=vi&utm_source=ads&gclid=1")), "/rfq/render/vi", "?lang=vi gets the Vietnamese prebuilt form");
+assert.equal(rfqRoute.rfqRenderTarget("/rfq", params("lang=fr")), "/rfq/render", "Unknown lang falls back to English");
 for (const key of ["category", "product", "product_id", "grade", "suppliers", "sample", "intent"]) {
   assert.equal(rfqRoute.rfqRenderTarget("/rfq", params(`${key}=x`)), null, `?${key}= stays dynamic`);
 }
@@ -44,6 +46,9 @@ assert.equal(rfqRoute.rfqRenderTarget("/rfq", params("category=%20")), "/rfq/ren
 assert.equal(rfqRoute.rfqRenderTarget("/rfq/status/abc", params("")), null, "Status pages are untouched");
 assert.equal(rfqRoute.publicRfqPathFor("/rfq/render"), "/rfq");
 assert.equal(rfqRoute.publicRfqPathFor("/rfq/render/"), "/rfq");
+assert.equal(rfqRoute.publicRfqPathFor("/rfq/render/vi"), "/rfq", "Client components see the bare public path");
+assert.equal(rfqRoute.publicRfqUrlFor("/rfq/render/vi"), "/rfq?lang=vi", "Typed internal Vietnamese path redirects with lang");
+assert.equal(rfqRoute.publicRfqUrlFor("/rfq/render"), "/rfq");
 assert.equal(rfqRoute.publicRfqPathFor("/rfq"), null);
 assert.equal(rfqRoute.publicRfqPathFor("/rfq/status/abc"), null);
 
@@ -82,8 +87,10 @@ function request(url, { method = "GET", cookie } = {}) {
 }
 const pathOf = (res) => { const u = new URL(res.url); return u.pathname + u.search; };
 
-let res = await middleware(request("/rfq?utm_source=zalo&lang=vi"));
+let res = await middleware(request("/rfq?utm_source=zalo"));
 assert.equal(res.kind, "rewrite"); assert.equal(pathOf(res), "/rfq/render", "Plain form gets the prebuilt page, query dropped");
+res = await middleware(request("/rfq?utm_source=zalo&lang=vi"));
+assert.equal(res.kind, "rewrite"); assert.equal(pathOf(res), "/rfq/render/vi", "Vietnamese plain form gets its own prebuilt page");
 assert.equal(res.headers.get("X-Robots-Tag"), "noindex, nofollow", "The form stays noindex");
 res = await middleware(request("/rfq", { cookie: "signed-in" }));
 assert.equal(res.kind, "rewrite"); assert.equal(verified, 0, "No cookie check on the form");
@@ -92,6 +99,8 @@ assert.equal((await middleware(request("/rfq", { method: "POST" }))).kind, "next
 assert.equal((await middleware(request("/rfq/status/tok"))).kind, "next");
 res = await middleware(request("/rfq/render"));
 assert.equal(res.kind, "redirect"); assert.equal(res.status, 308); assert.equal(pathOf(res), "/rfq");
+res = await middleware(request("/rfq/render/vi"));
+assert.equal(res.kind, "redirect"); assert.equal(res.status, 308); assert.equal(pathOf(res), "/rfq?lang=vi");
 
 const page = read("app/(public)/rfq/page.tsx");
 assert.doesNotMatch(page, /export const dynamic\s*=/, "The form page is not force-dynamic");
@@ -101,6 +110,11 @@ const render = read("app/(public)/rfq/render/page.tsx");
 assert.match(render, /export const revalidate = 3600;/);
 assert.match(render, /enablePrebuiltRfqRender\(\)/);
 assert.match(render, /searchParams=\{Promise\.resolve\(\{\}\)\}/, "Prebuilt form has no content params");
+const renderVi = read("app/(public)/rfq/render/vi/page.tsx");
+assert.match(renderVi, /export const revalidate = 3600;/);
+assert.match(renderVi, /enablePrebuiltRfqRender\(\)/);
+assert.match(renderVi, /searchParams=\{Promise\.resolve\(\{ lang: "vi" \}\)\}/, "Vietnamese prebuilt form passes only the language");
+assert.match(read("lib/public/revalidate-rfq.ts"), /revalidatePath\(RFQ_RENDER_PATH_VI\)/, "Refreshing the form clears the Vietnamese copy too");
 const form = read("app/(public)/rfq/rfq-form.tsx");
 assert.doesNotMatch(form, /useSearchParams\(\)|import \{[^}]*useSearchParams/, "useSearchParams would force client rendering of the prebuilt form");
 assert.match(form, /usePublicSession\(\)/, "Signed-in email comes from the browser session");

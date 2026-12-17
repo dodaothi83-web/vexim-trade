@@ -31,7 +31,7 @@
  *  - Bảng /buying-requests (không ?cat=): viết lại sang bản dựng sẵn /buying-requests/render/<lang>.
  *    Xem lib/public/board-route.ts.
  *
- *  - Form /rfq không có tham số nội dung: viết lại sang bản dựng sẵn /rfq/render (không đọc phiên;
+ *  - Form /rfq không có tham số nội dung: viết lại sang bản dựng sẵn /rfq/render, ?lang=vi sang /rfq/render/vi (không đọc phiên;
  *    email lấy phía trình duyệt). Xem lib/public/rfq-route.ts.
  *
  *  - Tài khoản người mua và trang đăng nhập: `?lang=vi|en` ghi vào cookie ngôn ngữ; trang tài khoản
@@ -50,7 +50,7 @@ import { homeRenderPath, publicHomeUrlFor } from "@/lib/public/home-route";
 import { publicProductUrlFor, staffProductViewPath } from "@/lib/public/product-route";
 import { categoryRenderTarget, publicCategoryUrlFor } from "@/lib/public/category-route";
 import { boardRenderTarget, publicBoardUrlFor } from "@/lib/public/board-route";
-import { publicRfqPathFor, rfqRenderTarget } from "@/lib/public/rfq-route";
+import { publicRfqUrlFor, rfqRenderTarget } from "@/lib/public/rfq-route";
 import { langPageRenderTarget, publicLangPageUrlFor } from "@/lib/public/lang-page-route";
 import { BUYER_LANG_COOKIE, buyerLangStep } from "@/lib/buyer/account-lang";
 
@@ -192,7 +192,7 @@ export function middleware(req: NextRequest): NextResponse | Promise<NextRespons
   }
 
   // Route nội bộ của form /rfq dựng sẵn: không để lộ thành URL thứ hai.
-  const publicRfq = publicRfqPathFor(pathname);
+  const publicRfq = publicRfqUrlFor(pathname);
   if (publicRfq) return NextResponse.redirect(new URL(publicRfq, req.url), 308);
 
   // Form /rfq không có tham số nội dung: mọi người nhận bản dựng sẵn. Bỏ query ở đích viết lại để dùng

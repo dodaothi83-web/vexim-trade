@@ -152,7 +152,7 @@ export default async function BuyerAccountPage({ searchParams }: { searchParams:
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex min-w-0 items-center gap-3"><span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700"><VeximBuyerAccountIcon className="h-8 w-8" /></span><div className="min-w-0"><h1 className="text-xl font-bold text-ink-900">{titles[tab as keyof typeof titles]}</h1><p className="mt-1 break-all text-sm text-ink-500">{account.company_name || account.email}</p></div></div>
               <div className="flex flex-wrap items-center gap-2">
-                <Link href="/rfq" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800">{vi ? "Gửi yêu cầu mua hàng" : "Post a buying request"}<ArrowRight className="h-4 w-4" aria-hidden /></Link>
+                <Link href={accountLink("/rfq", vi ? "vi" : "en")} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800">{vi ? "Gửi yêu cầu mua hàng" : "Post a buying request"}<ArrowRight className="h-4 w-4" aria-hidden /></Link>
                 <Link href="/suppliers" className="inline-flex min-h-10 items-center rounded-lg border border-ink-200 bg-white px-4 text-sm font-semibold text-ink-800 hover:border-brand-300">{vi ? "Chọn nhà cung cấp" : "Choose a supplier"}</Link>
                 <a href={`mailto:${COMPANY.contactEmail}`} className="inline-flex min-h-10 items-center gap-2 px-2 text-sm font-semibold text-brand-700 hover:underline"><Headphones className="h-4 w-4" aria-hidden />{vi ? "Hỗ trợ" : "Support"}</a>
               </div>
