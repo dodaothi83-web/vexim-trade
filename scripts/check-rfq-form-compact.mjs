@@ -110,7 +110,9 @@ assert.match(review, /reviewSections\.map/, 'Bước 4 tóm tắt từng phần'
 assert.match(review, /onClick=\{\(\) => goTo\(section\.step\)\}/, 'Mỗi phần có nút Edit quay về đúng bước');
 assert.equal((review.match(/type="checkbox"/g) ?? []).length, 2, 'Bước 4: ô đồng ý bắt buộc và ô nhận tin tuỳ chọn; RFQ chung luôn lên bảng, không còn ô chọn');
 assert.doesNotMatch(form, /board_opt_in/, 'Không còn ô chọn đăng bảng');
-assert.match(review, /\{!directForm && \(\s*<fieldset[\s\S]*?Your request goes on Vexim&apos;s buying requests board\./, 'RFQ chung nói rõ sẽ lên bảng');
+assert.match(review, /\{!directForm && \(\s*<fieldset[\s\S]*?before it goes on the buying requests board\./, 'RFQ chung nói rõ sẽ lên bảng');
+assert.ok(review.indexOf('<fieldset') < review.indexOf('id="rfq-consent"'), 'Chọn cách hiện trước, ô đồng ý sau');
+assert.doesNotMatch(review, /rfq-buyer_volume_note|Typical volume|Up to 8 suppliers/, 'Không trùng ý, không còn ô sản lượng');
 assert.match(review, /Your email and phone are never shown/, 'Không lộ liên hệ trên bảng');
 assert.match(form, /board_display: !directForm && data\.board_display === "named" \? "named" : "anonymous"/, 'RFQ gửi thẳng NCC luôn ẩn danh trên dữ liệu bảng');
 assert.match(review, /consent: e\.target\.checked, share_contact_consent: e\.target\.checked/, 'Ô đồng ý duy nhất bật cả hai cờ server đòi');
