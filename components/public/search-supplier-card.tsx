@@ -37,7 +37,7 @@ const VI_ATTRIBUTE_LABELS: Record<VerificationAttributeKey, string> = {
   certificate: "Đã xác thực chứng nhận",
 };
 
-function supplierAvatar(path: string | null, id: string): string | null {
+export function supplierAvatar(path: string | null, id: string): string | null {
   const relative = path?.replace(/^\/+/, "") ?? "";
   // Profile photos uploaded through Vexim have this public route. Do not turn a
   // supplier-authored URL or an unrelated vault path into an image on search.

@@ -16,6 +16,7 @@ import { listPublishedNews } from "@/lib/blog/queries";
 import { listPublicCategoryFamilyProducts, loadPublicProductCatalogSnapshot, type PublicCategoryFamilyProduct } from "@/lib/public/product-catalog";
 import { balanceHomepageCategories, HOME_FEED_PER_SUPPLIER, homeRotationWindow, rotateForWindow } from "@/lib/public/supplier-product-order";
 import { HomeProductFeed } from "@/components/home-product-feed";
+import { HomeForYou } from "@/components/home-for-you";
 import { buildPopularSearches } from "@/lib/public/popular-searches";
 import { getCategoryTitle } from "@/lib/public/category-names";
 import { HOME_HERO_LINE } from "@/lib/public/meta-copy";
@@ -241,6 +242,10 @@ export default async function HomeContent({
           </nav>}
         </div>
       </section>
+
+      {/* Người mua đã đăng nhập và có ngành quan tâm: khối riêng hiện trước, phía trình duyệt tự tải
+          (trang vẫn là bản dựng sẵn chung). Khách không thấy gì. */}
+      <HomeForYou isVi={isVi} />
 
       {/* Sản phẩm luôn đứng trên danh mục khi có dữ liệu. */}
       {productFeedSection}
