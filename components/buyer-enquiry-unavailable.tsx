@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { accountLink } from "@/lib/buyer/account-lang";
 import { COMPANY } from "@/lib/config";
 import { getLocale } from "@/lib/i18n/server";
 
@@ -21,6 +22,6 @@ export async function BuyerEnquiryUnavailable() {
   return <div lang={locale} className="mx-auto max-w-xl px-5 py-16">
     <h1 className="text-xl font-bold">{t.title}</h1>
     <p className="mt-3 text-sm text-ink-600">{t.body}</p>
-    <div className="mt-5 flex flex-wrap gap-4"><Link href="/buyer/account?tab=requests" className="font-semibold text-brand-700 underline">{t.mine}</Link><a href={`mailto:${COMPANY.contactEmail}`} className="font-semibold text-brand-700 underline">{t.contact}</a></div>
+    <div className="mt-5 flex flex-wrap gap-4"><Link href={accountLink("/buyer/account?tab=requests", locale)} className="font-semibold text-brand-700 underline">{t.mine}</Link><a href={`mailto:${COMPANY.contactEmail}`} className="font-semibold text-brand-700 underline">{t.contact}</a></div>
   </div>;
 }

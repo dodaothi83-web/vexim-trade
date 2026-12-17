@@ -43,6 +43,7 @@ const detailComponent = load('components/buyer-enquiry-detail.tsx', {
   '@/lib/rfq/channel': channel,
   '@/lib/rfq/product-text': load('lib/rfq/product-text.ts', {}),
   '@/components/rfq-supplier-chat-button': { RfqSupplierChatButton: ({ children, href }) => React.createElement('a', { href }, children) },
+  '@/lib/buyer/account-lang': { accountLink: (href, locale) => locale === 'vi' ? `${href}${href.includes('?') ? '&' : '?'}lang=vi` : href },
 });
 const contact = load('lib/rfq/buyer-contact.ts', {});
 const core = load('lib/rfq/portal-core.ts', {

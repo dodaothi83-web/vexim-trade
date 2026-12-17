@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { accountLink } from "@/lib/buyer/account-lang";
 import { ClipboardList, Headphones, Heart, LayoutDashboard, MessageCircle, Search, UserRound } from "lucide-react";
 
 /**
@@ -12,8 +13,8 @@ const NAV = [
   { id: "vexim", icon: Headphones }, { id: "saved", icon: Heart }, { id: "profile", icon: UserRound },
 ] as const;
 
-export function buyerAccountHref(id: BuyerAccountTab): string {
-  return id === "overview" ? "/buyer/account" : id === "messages" ? "/buyer/account/messages" : `/buyer/account?tab=${id}`;
+export function buyerAccountHref(id: BuyerAccountTab, vi = false): string {
+  return accountLink(id === "overview" ? "/buyer/account" : id === "messages" ? "/buyer/account/messages" : `/buyer/account?tab=${id}`, vi ? "vi" : "en");
 }
 
 export function BuyerAccountNav({ active, vi, unread = {} }: { active: BuyerAccountTab; vi: boolean; unread?: Partial<Record<BuyerAccountTab, number>> }) {
@@ -26,7 +27,7 @@ export function BuyerAccountNav({ active, vi, unread = {} }: { active: BuyerAcco
     <nav aria-label={vi ? "Điều hướng tài khoản" : "Account navigation"} className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 lg:pb-0">
       {NAV.map(({ id, icon: Icon }) => {
         const count = unread[id] ?? 0;
-        return <Link key={id} href={buyerAccountHref(id)} aria-current={active === id ? "page" : undefined}
+        return <Link key={id} href={buyerAccountHref(id, vi)} aria-current={active === id ? "page" : undefined}
           className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-semibold lg:gap-3 ${active === id ? "bg-white text-brand-700 shadow-sm" : "text-ink-600 hover:bg-white"}`}>
           <Icon className="h-4 w-4 shrink-0" aria-hidden />{labels[id]}
           {count > 0 && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-900 lg:ml-auto"
@@ -34,6 +35,6 @@ export function BuyerAccountNav({ active, vi, unread = {} }: { active: BuyerAcco
         </Link>;
       })}
     </nav>
-    <Link href="/#categories" className="mt-5 hidden items-center gap-2 px-3 text-sm font-semibold text-brand-700 lg:flex"><Search className="h-4 w-4" />{vi ? "Khám phá sản phẩm" : "Explore products"}</Link>
+    <Link href={vi ? "/?lang=vi#categories" : "/#categories"} className="mt-5 hidden items-center gap-2 px-3 text-sm font-semibold text-brand-700 lg:flex"><Search className="h-4 w-4" />{vi ? "Khám phá sản phẩm" : "Explore products"}</Link>
   </aside>;
 }

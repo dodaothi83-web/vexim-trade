@@ -45,6 +45,8 @@ const actions = load('app/(public)/buyer/account/actions.ts', {
   '@/lib/buyer/introductions': { canPromptIntroductions: () => false, readIntroductions: () => ({}), showOnboarding: () => false, introFrequency: () => 'twice' },
   '@/lib/buyer/introductions-server': { topCategoryOf: async () => null, introCategories: async () => [] },
   '@/lib/i18n/buyer-introductions': { introCategoryName: (c, locale) => (locale === 'vi' && c.nameVi) || c.name },
+  '@/lib/buyer/account-lang': { accountLink: (href, locale) => locale === 'vi' ? `${href}${href.includes('?') ? '&' : '?'}lang=vi` : href },
+  '@/lib/public/category-products-cache': { cachedCategoryProducts: async () => [] },
   '@/components/buyer-introductions': { IntroAccountCard: () => null, IntroOnboardingCard: () => null, IntroPrompt: () => null },
 });
 assert.equal((await actions.getSavedProductsState()).authenticated, false);
@@ -86,6 +88,7 @@ const buyerNav = load('components/buyer-account-nav.tsx', {
   'react/jsx-runtime': jsx,
   'next/link': { default: ({ children, prefetch, ...props }) => React.createElement('a', props, children) },
   'lucide-react': new Proxy({}, { get: () => icon }),
+  '@/lib/buyer/account-lang': { accountLink: (href, locale) => locale === 'vi' ? `${href}${href.includes('?') ? '&' : '?'}lang=vi` : href },
 });
 const dashboard = load('app/(public)/buyer/account/page.tsx', {
   '@/components/buyer-account-nav': buyerNav,
@@ -120,6 +123,8 @@ const dashboard = load('app/(public)/buyer/account/page.tsx', {
   '@/lib/buyer/introductions': { canPromptIntroductions: () => false, readIntroductions: () => ({}), showOnboarding: () => false, introFrequency: () => 'twice' },
   '@/lib/buyer/introductions-server': { topCategoryOf: async () => null, introCategories: async () => [] },
   '@/lib/i18n/buyer-introductions': { introCategoryName: (c, locale) => (locale === 'vi' && c.nameVi) || c.name },
+  '@/lib/buyer/account-lang': { accountLink: (href, locale) => locale === 'vi' ? `${href}${href.includes('?') ? '&' : '?'}lang=vi` : href },
+  '@/lib/public/category-products-cache': { cachedCategoryProducts: async () => [] },
   '@/components/buyer-introductions': { IntroAccountCard: () => null, IntroOnboardingCard: () => null, IntroPrompt: () => null },
   '@/lib/public/buyer-recommendations': { buyerRecommendations },
   '@/components/home-product-feed': { HomeProductFeed: icon },

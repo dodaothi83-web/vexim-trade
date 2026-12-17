@@ -58,3 +58,11 @@ export function withBuyerLang(href: string, lang: string | null | undefined): st
   if (/[?&]lang=/.test(base)) return href;
   return `${base}${base.includes("?") ? "&" : "?"}lang=${locale}${tail}`;
 }
+
+/**
+ * Link giữa các trang tài khoản: tiếng Việt thì mang `?lang=vi` (không thì middleware phải chuyển
+ * hướng thêm một lượt mỗi lần đổi tab); tiếng Anh giữ link gốc vì cookie đã là `en`.
+ */
+export function accountLink(href: string, locale: string | null | undefined): string {
+  return locale === "vi" ? withBuyerLang(href, "vi") : href;
+}

@@ -99,6 +99,21 @@ assert.ok(prompt.includes(fill(vi.promptRfq, { category: "Hạt điều" })));
 const english = renderToStaticMarkup(React.createElement(components.IntroAccountCard, { categories, optIn: true, initial: ["a"] }));
 assert.ok(english.includes("Supplier introductions"), "Mặc định vẫn là tiếng Anh");
 
+// 6. Đổi tab bằng tiếng Việt không qua chuyển hướng: link trong tài khoản mang sẵn ?lang=vi.
+assert.equal(lang.accountLink("/buyer/account?tab=saved", "vi"), "/buyer/account?tab=saved&lang=vi");
+assert.equal(lang.accountLink("/buyer/account?tab=saved", "en"), "/buyer/account?tab=saved");
+assert.match(read("components/buyer-account-nav.tsx"), /href=\{buyerAccountHref\(id, vi\)\}/);
+for (const file of ["app/(public)/buyer/account/page.tsx", "components/buyer-enquiry-detail.tsx", "app/(public)/buyer/account/requests/[id]/offers/[matchId]/page.tsx"]) {
+  assert.match(read(file), /accountLink\(/, `${file}: link trong tài khoản giữ ngôn ngữ`);
+}
+
+// 7. Khối gợi ý: danh sách công khai theo danh mục cache dùng chung; chỉ khoá theo slug, không theo người mua.
+const cache = read("lib/public/category-products-cache.ts");
+assert.match(cache, /unstable_cache\(\s*async \(slug: string\)/);
+assert.match(cache, /tags: \["public-catalog"\]/);
+assert.doesNotMatch(cache, /getBuyerSession|cookies\(|\.email\b/, "Cache dùng chung không đọc dữ liệu người mua");
+assert.match(read("app/(public)/buyer/account/page.tsx"), /cachedCategoryProducts\(category\.slug\)/);
+
 const unavailable = read("components/buyer-enquiry-unavailable.tsx");
 assert.match(unavailable, /getLocale\(\)/);
 for (const page of ["app/(public)/buyer/account/page.tsx", "app/(public)/buyer/account/messages/page.tsx", "app/(public)/buyer/account/requests/[id]/page.tsx", "app/(public)/buyer/account/requests/[id]/offers/[matchId]/page.tsx", "app/(public)/buyer/introductions/page.tsx"]) {

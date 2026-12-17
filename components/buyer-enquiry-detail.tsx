@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { accountLink } from "@/lib/buyer/account-lang";
 import { ArrowRight, CheckCircle2, Clock, MessageCircle, ShieldCheck, Timer } from "lucide-react";
 import { Breadcrumbs } from "@/components/ui";
 import { RfqSupplierChatButton } from "@/components/rfq-supplier-chat-button";
@@ -136,7 +137,7 @@ export function BuyerEnquiryDetail({ rfq, buyer, quotes = [], preQuoteSuppliers 
   const channel = rfqChannel(rfq);
   const sourcing = channel === "sourcing";
   const productParts = rfqProductParts(rfq);
-  const accountHref = sourcing ? "/buyer/account?tab=vexim" : "/buyer/account?tab=requests";
+  const accountHref = accountLink(sourcing ? "/buyer/account?tab=vexim" : "/buyer/account?tab=requests", locale);
   const info = isQuestion ? questionStatusInfo(rfq.status, locale) : channel === "direct"
     ? directStatusInfo(rfq, locale, quotes.length > 0, directOutcome) : openStatusInfo(rfq, locale, quotes.length > 0);
   const Icon = info.icon;
@@ -185,7 +186,7 @@ export function BuyerEnquiryDetail({ rfq, buyer, quotes = [], preQuoteSuppliers 
             {locale === "vi" ? "Chưa tải được cập nhật báo giá. Vui lòng thử lại sau." : "Quote updates are temporarily unavailable. Please try again."}</p>}
           {!quotesUnavailable && !quotes.length && <p className="mt-4 rounded-lg bg-ink-50 p-4 text-[13px] leading-6 text-ink-600">{copy.noOffers}</p>}
           <ul className="mt-3 space-y-3">{quotes.map((q) => <li key={q.id}>
-            <Link href={q.href ?? `/buyer/account/requests/${encodeURIComponent(rfq.id)}/offers/${encodeURIComponent(q.id)}`}
+            <Link href={accountLink(q.href ?? `/buyer/account/requests/${encodeURIComponent(rfq.id)}/offers/${encodeURIComponent(q.id)}`, locale)}
               prefetch={false} className="group block rounded-xl border border-ink-200 bg-white p-4 transition hover:border-brand-300 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-brand-600">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0"><p className="break-words text-[14px] font-bold text-ink-900">{q.supplier}</p>
@@ -209,7 +210,7 @@ export function BuyerEnquiryDetail({ rfq, buyer, quotes = [], preQuoteSuppliers 
             <p className="text-[13px] text-ink-600">{copy.pendingDirect}</p>
             <ul className="mt-3 space-y-2">{preQuoteSuppliers.map((item) => <li key={item.id}>
               {/* Mở khung chat nhanh ngay trên trang này; trang Tin nhắn đầy đủ vẫn mở được từ khung. */}
-              <RfqSupplierChatButton supplierId={item.supplierId} supplierName={item.supplier} href={item.chatHref} locale={locale}
+              <RfqSupplierChatButton supplierId={item.supplierId} supplierName={item.supplier} href={accountLink(item.chatHref, locale)} locale={locale}
                 draft={copy.chat.buyerDraft.replace("{code}", rfq.code)} testId="rfq-supplier-chat"
                 className="flex min-h-12 items-center gap-2 rounded-lg border border-ink-200 px-4 py-2 text-[13px] font-semibold text-brand-700 hover:border-brand-300 hover:bg-brand-50">
                 <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1 break-words">{item.supplier} · {copy.discussBeforeQuote}</span>
@@ -245,7 +246,7 @@ export function BuyerEnquiryDetail({ rfq, buyer, quotes = [], preQuoteSuppliers 
         <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-ink-100 pt-5">
           <Link href={accountHref} className="btn btn-soft">{sourcing ? (locale === "vi" ? "Tất cả RFQ chung" : "All open RFQs")
             : (locale === "vi" ? "Tất cả RFQ trực tiếp" : "All direct RFQs")}</Link>
-          <Link href={isQuestion ? "/buyer/account/messages" : "/rfq"} className="inline-flex items-center gap-1.5 rounded-md bg-ink-900 px-4 py-2 text-[13.5px] font-semibold text-white hover:bg-ink-800">
+          <Link href={isQuestion ? accountLink("/buyer/account/messages", locale) : "/rfq"} className="inline-flex items-center gap-1.5 rounded-md bg-ink-900 px-4 py-2 text-[13.5px] font-semibold text-white hover:bg-ink-800">
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
             {isQuestion ? (locale === "vi" ? "Mở tin nhắn nhà cung cấp" : "Open supplier messages")
               : channel === "direct" ? (locale === "vi" ? "Tạo RFQ chung mới" : "Create a new open RFQ")
