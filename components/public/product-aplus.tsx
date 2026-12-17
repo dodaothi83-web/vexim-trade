@@ -3,6 +3,7 @@ import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { VeximIcon } from "@/components/brand/vexim-icons";
 import { AplusVideo } from "@/components/public/aplus-video";
 import { aplusThumbPath, parseAplusRich, type AplusModule, type AplusRichRun } from "@/lib/products/aplus";
+import { supplierProfileCopy, type SupplierLang } from "@/lib/i18n/supplier-profile";
 
 /**
  * `sizes` cho các ô nhỏ: trình duyệt chọn bản nhỏ 640px khi ô đủ nhỏ (khối bước, lưới ảnh, ảnh đóng
@@ -27,7 +28,9 @@ export const APLUS_IMAGE_SIZES = {
  * tải ảnh 1600px cho một ô 88px. Ảnh JPEG/PNG cũ không có bản nhỏ thì chỉ dùng ảnh chính. Mọi khung
  * ảnh đều giữ trước tỉ lệ (aspect-ratio) để trang không nhảy khi ảnh tải xong.
  */
-export function ProductAplus({ modules, productName, imageUrl = (path) => `/public-media/${path}`, decorate }: {
+export function ProductAplus({ modules, productName, imageUrl = (path) => `/public-media/${path}`, decorate, lang = "en" }: {
+  /** Chỉ đổi tiêu đề của Vexim ("Highlights", "Questions buyers ask"); nội dung A+ giữ nguyên. */
+  lang?: SupplierLang;
   modules: AplusModule[];
   productName: string;
   imageUrl?: (path: string) => string;
@@ -47,7 +50,7 @@ export function ProductAplus({ modules, productName, imageUrl = (path) => `/publ
   };
   return <div className="@container mt-6 space-y-10">
     {modules.map((module) => {
-      const node = renderModule(module, productName, img);
+      const node = renderModule(module, productName, img, lang);
       return <Fragment key={module.id}>{decorate ? decorate(module, node) : node}</Fragment>;
     })}
   </div>;
@@ -70,7 +73,8 @@ export function uniqueAltFallback(): (alt: string) => string {
 /** `sizes` chỉ truyền cho ô nhỏ; bỏ trống thì dùng ảnh chính (banner, ảnh đơn tràn ngang). */
 type Img = (item: { image_path: string; alt?: string; fx?: number; fy?: number }, fallbackAlt: string, className: string, sizes?: string) => ReactNode;
 
-function renderModule(module: AplusModule, productName: string, img: Img): ReactNode {
+function renderModule(module: AplusModule, productName: string, img: Img, lang: SupplierLang): ReactNode {
+  const t = supplierProfileCopy[lang].aplus;
   switch (module.type) {
     case "hero":
       // Điện thoại: banner thấp (cao tối thiểu 16rem, chỉ cao thêm khi chữ dài) thay vì khung đứng 4:5.
@@ -85,7 +89,7 @@ function renderModule(module: AplusModule, productName: string, img: Img): React
         </div>
       </section>;
     case "highlights":
-      return <section aria-label="Highlights" className="grid grid-cols-2 gap-3 @xl:grid-cols-4">
+      return <section aria-label={t.highlights} className="grid grid-cols-2 gap-3 @xl:grid-cols-4">
         {module.items.map((item, i) => <div key={i} className="rounded-2xl border border-ink-200 bg-white p-4">
           <span className="flex size-10 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><VeximIcon name={item.icon} size={24} /></span>
           <h3 className="mt-3 break-words text-[15px] font-bold leading-snug text-ink-900">{item.title}</h3>
@@ -122,7 +126,7 @@ function renderModule(module: AplusModule, productName: string, img: Img): React
       </section>;
     case "faq":
       return <section>
-        <h3 className="text-xl font-bold text-ink-900">Questions buyers ask</h3>
+        <h3 className="text-xl font-bold text-ink-900">{t.faq}</h3>
         <div className="mt-3 space-y-2">
           {module.items.map((item, i) => <details key={i} open={i === 0} className="group rounded-xl border border-ink-200 bg-white px-4 py-3">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[14.5px] font-semibold text-ink-900">

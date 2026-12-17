@@ -3,13 +3,15 @@
 import { useState } from "react";
 import { FileDown, Loader2 } from "lucide-react";
 import { useBuyerEnquiryAuth } from "@/components/buyer-enquiry-auth";
+import { supplierProfileCopy, type SupplierLang } from "@/lib/i18n/supplier-profile";
 
 /**
  * Tải PDF khổ A4 của trang đang xem (Product sheet / Company profile), do máy chủ in từ bản in
  * app/print. Chưa đăng nhập thì mở hộp đăng nhập nhanh tại chỗ (hoặc sang trang đăng nhập khi chưa
  * có JS), xong tải tiếp. Cùng cách làm với nút tải báo cáo nhà máy.
  */
-export function DownloadPagePdf({ href, nextPath, label = "Download PDF", className = "" }: {
+export function DownloadPagePdf({ href, nextPath, label = "Download PDF", className = "", lang = "en" }: {
+  lang?: SupplierLang;
   /** /api/public/pdf/... */
   href: string;
   /** Trang quay lại sau khi đăng nhập. */
@@ -17,6 +19,7 @@ export function DownloadPagePdf({ href, nextPath, label = "Download PDF", classN
   label?: string;
   className?: string;
 }) {
+  const t = supplierProfileCopy[lang].download;
   const { email, requireBuyer } = useBuyerEnquiryAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -31,7 +34,7 @@ export function DownloadPagePdf({ href, nextPath, label = "Download PDF", classN
       if (!response.ok) {
         const data = await response.json().catch(() => ({})) as { message?: string };
         if (response.status === 401) { requireBuyer(nextPath, () => void download()); return; }
-        throw new Error(data.message || "Could not create the PDF. Please try again.");
+        throw new Error(data.message || t.failed);
       }
       const blob = await response.blob();
       const name = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") ?? "")?.[1] ?? "vexim-trade.pdf";
@@ -40,7 +43,7 @@ export function DownloadPagePdf({ href, nextPath, label = "Download PDF", classN
       a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create the PDF. Please try again.");
+      setError(err instanceof Error ? err.message : t.failed);
     } finally { setBusy(false); }
   }
 
@@ -54,12 +57,12 @@ export function DownloadPagePdf({ href, nextPath, label = "Download PDF", classN
         // Nhân viên hoặc nhà cung cấp đang đăng nhập tài khoản riêng: thử tải luôn, máy chủ tự kiểm tra.
         void download();
       }}>
-      {icon}{busy ? "Preparing PDF…" : label}
+      {icon}{busy ? t.preparing : label}
     </a>{alert}</span>;
   }
   return <span className="inline-flex flex-col gap-1">
     <button type="button" onClick={() => void download()} disabled={busy} aria-busy={busy} className={classes} data-testid="download-page-pdf">
-      {icon}{busy ? "Preparing PDF…" : label}
+      {icon}{busy ? t.preparing : label}
     </button>
     {alert}
   </span>;

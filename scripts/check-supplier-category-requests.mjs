@@ -209,7 +209,7 @@ assert.match(requestsUi, /group\.suggestion/, "phải hiện gợi ý danh mục
 assert.match(requestsUi, /Chưa mở, gửi lý do/, "phải có đường từ chối kèm lý do");
 
 /* 12. Yêu cầu ngành không bao giờ hiện với buyer. */
-const publicFiles = ["app/(public)/suppliers/[slug]/page.tsx", "components/public/supplier-storefront.tsx"];
+const publicFiles = ["app/(public)/suppliers/[slug]/supplier-profile-view.tsx", "components/public/supplier-storefront.tsx"];
 for (const file of publicFiles) {
   if (!fs.existsSync(path.join(root, file))) continue;
   const source = read(file);

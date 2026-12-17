@@ -8,6 +8,7 @@ import { Check, X } from "lucide-react";
 import type { VerificationLevel } from "@/lib/types";
 import type { PublicL2Scope } from "@/lib/verification-status";
 import { isBusinessVerified, verifiedAttributes } from "@/lib/verification-attributes";
+import { attributeDetail, attributeLabel, supplierProfileCopy, type SupplierLang } from "@/lib/i18n/supplier-profile";
 
 /**
  * Nhãn "Verified ✓" trên thẻ sản phẩm và khối nhà cung cấp (xác thực theo thuộc tính, 12/2026;
@@ -20,7 +21,9 @@ import { isBusinessVerified, verifiedAttributes } from "@/lib/verification-attri
  * thẻ hay dải cuộn ngang (ví dụ dải sản phẩm trên trang nhà cung cấp). Bảng luôn nằm trọn
  * trong màn hình và đi theo nhãn khi cuộn.
  */
-export function VerifiedAttributeBadge({ levels, l2Scope, certificates, align = "right", size = "card" }: {
+export function VerifiedAttributeBadge({ levels, l2Scope, certificates, align = "right", size = "card", lang = "en" }: {
+  /** Ngôn ngữ nhãn (trang nhà cung cấp ?lang=vi); thẻ sản phẩm không truyền nên giữ tiếng Anh. */
+  lang?: SupplierLang;
   levels: readonly VerificationLevel[];
   l2Scope?: PublicL2Scope;
   /** Chứng nhận đã công khai của sản phẩm (tên ngắn). */
@@ -87,7 +90,8 @@ export function VerifiedAttributeBadge({ levels, l2Scope, certificates, align = 
 
   if (!isBusinessVerified(levels)) return null;
   const rows = verifiedAttributes({ levels, l2Scope, certificates });
-  const accessibleName = `Verified by Vexim: ${rows.map((row) => row.label).join(", ")}`;
+  const chipCopy = supplierProfileCopy[lang].chips;
+  const accessibleName = `${chipCopy.label}: ${rows.map((row) => attributeLabel(row.label, lang)).join(", ")}`;
   const header = size === "header";
   const leaveFocus = (event: React.FocusEvent) => {
     const next = event.relatedTarget as Node | null;
@@ -108,8 +112,8 @@ export function VerifiedAttributeBadge({ levels, l2Scope, certificates, align = 
     >
       <span className="block rounded-lg border border-ink-200 bg-white p-3 text-left font-normal shadow-xl">
         <span className="flex items-start justify-between gap-2">
-          <strong className="block text-[12.5px] font-semibold leading-5 text-ink-900">Verified by Vexim</strong>
-          {open && <button type="button" aria-label="Close" onClick={() => setOpen(false)} className="-m-1 rounded p-1 text-ink-400 hover:text-ink-700">
+          <strong className="block text-[12.5px] font-semibold leading-5 text-ink-900">{chipCopy.label}</strong>
+          {open && <button type="button" aria-label={lang === "vi" ? "Đóng" : "Close"} onClick={() => setOpen(false)} className="-m-1 rounded p-1 text-ink-400 hover:text-ink-700">
             <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>}
         </span>
@@ -120,8 +124,8 @@ export function VerifiedAttributeBadge({ levels, l2Scope, certificates, align = 
                 <Check className="h-2.5 w-2.5" strokeWidth={3.5} />
               </span>
               <span className="min-w-0">
-                <span className="block text-[12px] font-semibold leading-4 text-ink-900">{row.label}</span>
-                <span className="block text-[11px] leading-4 text-ink-500">{row.detail}</span>
+                <span className="block text-[12px] font-semibold leading-4 text-ink-900">{attributeLabel(row.label, lang)}</span>
+                <span className="block text-[11px] leading-4 text-ink-500">{attributeDetail(row.detail, lang)}</span>
               </span>
             </span>
           ))}
@@ -148,7 +152,7 @@ export function VerifiedAttributeBadge({ levels, l2Scope, certificates, align = 
           ? "gap-1.5 py-1 pl-3 pr-1.5 text-[13px] leading-5"
           : "gap-1 py-px pl-1.5 pr-[3px] text-[10.5px] leading-4 sm:pl-2 sm:text-[11px]"}`}
       >
-        <span>Verified</span>
+        <span>{lang === "vi" ? "Đã xác thực" : "Verified"}</span>
         <span className={`inline-flex shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white ${header ? "h-5 w-5" : "h-3.5 w-3.5 sm:h-4 sm:w-4"}`} aria-hidden="true">
           <Check className={header ? "h-3.5 w-3.5" : "h-2.5 w-2.5"} strokeWidth={3.5} />
         </span>

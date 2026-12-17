@@ -219,7 +219,7 @@ assert.match(profile, /href="\/supplier\/portal\/verification\/factory"/, 'Hồ 
 assert.match(profile, /href="\/supplier\/portal\/verification\/export"/, 'Hồ sơ doanh nghiệp dẫn tới trang L3');
 
 /* 6. Không rò nút nộp bằng chứng sang trang buyer. */
-const storefront = read('app/(public)/suppliers/[slug]/page.tsx');
+const storefront = read('app/(public)/suppliers/[slug]/supplier-profile-view.tsx');
 assert.doesNotMatch(storefront, /VerificationSubmissionPanel|verificationActions/, 'Trang công khai không có nút nộp bằng chứng');
 assert.doesNotMatch(read('components/public/supplier-storefront.tsx'), /verification\/factory|verification\/export/,
   'Khung buyer không dẫn vào cổng nội bộ');

@@ -63,7 +63,7 @@ assert.equal(categoryRoute.publicCategoryUrlFor("/products/cashew-kernels"), nul
 assert.equal(categoryRoute.publicCategoryPathFor("/products/category-render/vi/cashew-kernels"), "/products/cashew-kernels");
 
 const productRoute = load("lib/public/product-route.ts");
-const homeRoute = load("lib/public/home-route.ts", { mocks: { "@/lib/public/product-route": productRoute, "@/lib/public/category-route": categoryRoute, "@/lib/public/board-route": boardRoute, "@/lib/public/rfq-route": rfqRoute, "@/lib/public/lang-page-route": langPageRoute } });
+const homeRoute = load("lib/public/home-route.ts", { mocks: { "@/lib/public/product-route": productRoute, "@/lib/public/category-route": categoryRoute, "@/lib/public/board-route": boardRoute, "@/lib/public/rfq-route": rfqRoute, "@/lib/public/supplier-route": load("lib/public/supplier-route.ts"), "@/lib/public/lang-page-route": langPageRoute } });
 assert.equal(homeRoute.toPublicPathname("/products/category-render/vi/cashew-kernels"), "/products/cashew-kernels",
   "Client components see the public category URL in the prebuilt render (no hydration mismatch)");
 assert.equal(productRoute.staffProductViewPath("/products/category-render/en/cashew-kernels"), null,
@@ -88,7 +88,7 @@ const { middleware } = load("middleware.ts", {
     "@/lib/public/product-route": productRoute,
     "@/lib/public/category-route": categoryRoute,
     "@/lib/public/board-route": boardRoute,
-    "@/lib/public/rfq-route": rfqRoute, "@/lib/public/lang-page-route": langPageRoute, "@/lib/buyer/account-lang": { BUYER_LANG_COOKIE: { name: "vexim_locale" }, buyerLangStep: () => ({ kind: "none" }) },
+    "@/lib/public/rfq-route": rfqRoute, "@/lib/public/supplier-route": load("lib/public/supplier-route.ts"), "@/lib/public/lang-page-route": langPageRoute, "@/lib/buyer/account-lang": { BUYER_LANG_COOKIE: { name: "vexim_locale" }, buyerLangStep: () => ({ kind: "none" }) },
   },
 });
 function request(url, { method = "GET", cookie } = {}) {

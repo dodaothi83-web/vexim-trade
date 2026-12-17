@@ -142,7 +142,7 @@ assert.doesNotMatch(badgeSource, /L\{tier\}|verificationTier/, 'Không còn số
 assert.match(badgeSource, /aria-expanded=\{open\}/, 'Chạm để mở trên điện thoại');
 assert.match(badgeSource, /addEventListener\("pointerdown"/, 'Chạm ra ngoài để đóng');
 assert.match(badgeSource, /event\.key === "Escape"/, 'Esc để đóng');
-assert.match(badgeSource, /aria-label="Close"/, 'Có nút X để đóng');
+assert.match(badgeSource, /aria-label=\{lang === "vi" \? "Đóng" : "Close"\}/, 'Có nút X để đóng');
 assert.match(badgeSource, /href="\/how-we-verify"/);
 assert.match(badgeSource, /border-emerald-300 bg-emerald-50/, 'Một màu xanh thành công, không đổi theo số thuộc tính');
 assert.match(cardSource, /relative z-20 flex min-w-0 items-center gap-1\.5 hover:z-40 focus-within:z-40 has-\[\[aria-expanded=true\]\]:z-40/, 'Hàng nhà cung cấp nằm trên link phủ thẻ: chạm nhãn không mở sản phẩm');

@@ -154,13 +154,16 @@ assert.match(html, /Valid until <strong[^>]*>2027-10-02<\/strong>/, 'Ngày hết
 assert.match(html, /ISO 22000<\/h3>/, 'Giấy PDF vẫn có thẻ riêng');
 assert.match(html, /PDF on file/, 'Giấy PDF ghi rõ là tệp PDF, không giả làm ảnh');
 const rail = read('components/public/supplier-certificate-rail.tsx');
-assert.match(rail, /aria-label="Previous certificates"/, 'Có nút lùi cho người dùng chuột');
-assert.match(rail, /aria-label="Next certificates"/, 'Có nút tiến cho người dùng chuột');
+assert.match(rail, /aria-label=\{t\.previous\}/, 'Có nút lùi cho người dùng chuột');
+assert.match(read('lib/i18n/supplier-profile.ts'), /previous: "Previous certificates"/, 'Nút lùi có nhãn tiếng Anh rõ ràng');
+assert.match(rail, /aria-label=\{t\.next\}/, 'Có nút tiến cho người dùng chuột');
+assert.match(read('lib/i18n/supplier-profile.ts'), /next: "Next certificates"/, 'Nút tiến có nhãn tiếng Anh rõ ràng');
 assert.match(rail, /scrollBy\(/, 'Nút mũi tên trượt đúng một thẻ');
 assert.match(html, /aria-label="View HACCP certificate"/, 'Ảnh mở bằng nút xem tại trang');
 assert.match(rail, /<dialog\b/, 'Ảnh mở trong hộp thoại trên trang');
 assert.match(rail, /showModal\(\)/, 'Hộp thoại mở ở chế độ modal');
-assert.match(rail, /Close certificate preview/, 'Có nút đóng ảnh');
+assert.match(rail, /aria-label=\{t\.close\}/, 'Có nút đóng ảnh');
+assert.match(read('lib/i18n/supplier-profile.ts'), /Close certificate preview/, 'Nút đóng ảnh có nhãn rõ ràng');
 assert.doesNotMatch(rail, /target="_blank"/, 'Không mở ảnh sang tab mới');
 assert.match(html, /role="region"/, 'Danh sách là một vùng có tên cho trình đọc màn hình');
 assert.match(html, /tabindex="0"/, 'Vùng trượt nhận focus bàn phím');
@@ -174,7 +177,7 @@ assert.doesNotMatch(holderLine, /Registered to supplier/, 'Không gán nhầm gi
 
 /* 6. Trang hồ sơ dùng danh sách trưng bày thay cho lưới chữ cũ. */
 const storefront = read('components/public/supplier-storefront.tsx');
-assert.match(storefront, /<SupplierCertificateRail certificates=\{certificates\} \/>/, 'Hồ sơ công khai dùng danh sách trưng bày');
+assert.match(storefront, /<SupplierCertificateRail certificates=\{certificates\}(?: lang=\{lang\})? \/>/, 'Hồ sơ công khai dùng danh sách trưng bày');
 assert.doesNotMatch(storefront, /grid gap-3 sm:grid-cols-2">\s*\{certificates\.map/, 'Lưới hai cột cũ đã bỏ');
 
 console.log('✅ Certificate gallery: ảnh đã duyệt mới công khai, PDF ở lại kho nội bộ, thẻ có tiêu đề và ngày hết hạn.');

@@ -121,7 +121,9 @@ const store = {
 const Null = () => null;
 const Wrapper = ({ children }) => React.createElement('div', null, children);
 const Link = ({ href, children, prefetch: _prefetch, ...props }) => React.createElement('a', { href, ...props }, children);
+const supplierProfileCopy = compile('../lib/i18n/supplier-profile.ts', {});
 const { SupplierWebsiteLink } = compile('../components/public/supplier-website-link.tsx', {
+  '@/lib/i18n/supplier-profile': supplierProfileCopy,
   'react/jsx-runtime': require('react/jsx-runtime'),
   'lucide-react': require('lucide-react'),
   '@/lib/public/supplier-website': { publicSupplierWebsite },

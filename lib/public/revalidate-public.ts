@@ -4,6 +4,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 
 import { productPageTag } from "@/lib/public/product-page-tag";
 import { warmProductPageAfterResponse, warmProductPagesAfterResponse } from "@/lib/public/warm-product-page";
+import { revalidateSupplierProfile } from "@/lib/public/revalidate-supplier";
 
 /** Thẻ của bản cache dữ liệu catalog dùng chung (unstable_cache trong lib/public/product-catalog.ts). */
 export const PUBLIC_CATALOG_TAG = "public-catalog";
@@ -49,7 +50,7 @@ export const WARM_SUPPLIER_PRODUCT_PAGES = 20;
  * /suppliers/<slug>/products/<id> render động nên không có bản cache nào phải xoá.
  */
 export function revalidateSupplierPage(supplier: { id: string; slug?: string | null }): void {
-  revalidatePath(`/suppliers/${supplier.slug || supplier.id}`);
+  revalidateSupplierProfile(supplier.slug || supplier.id);
 }
 
 /**

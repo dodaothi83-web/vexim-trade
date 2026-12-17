@@ -13,14 +13,13 @@ import { SupplierCertificateRail } from "@/components/public/supplier-certificat
 import { VerifiedAttributeChips } from "@/components/verified-attribute-chips";
 import { supplierShortName } from "@/lib/public/supplier-name";
 import type { PublicSupplierCertificate } from "@/lib/public/certificates";
-import { supplierTypeLabel, type PublicSupplierCard } from "@/lib/public/catalog";
+import type { PublicSupplierCard } from "@/lib/public/catalog";
 import type { Category } from "@/lib/types";
 import { factoryReviewLabel, type PublicL2Scope } from "@/lib/verification-status";
 import { verificationAttributes } from "@/lib/verification-attributes";
 import { publicProductTitle } from "@/lib/public/display-name";
 import { formatMoney, priceRangeText } from "@/lib/products/price-display";
 import { productBelongsToCategory, publicProductPrice, withoutDirectContacts } from "@/lib/public/product-selection";
-import { supplierAddressDisplay, supplierCapacityDisplay, supplierAnnualFigureLabel, supplierAnnualOutputDisplay, supplierExportMarketsDisplay, supplierIncotermsDisplay, supplierLegalNameDisplay, supplierMarketsDisplay, supplierMoqDisplay, supplierPaymentTermsDisplay, supplierPortsDisplay, supplierProductsDisplay, supplierProvinceDisplay, supplierSummaryDisplay } from "@/lib/public/supplier-english";
 import { supplierPlanRules } from "@/lib/supplier-plans";
 import { publicShowcaseBlocks } from "@/lib/supplier-showcase";
 import { ProductAplus } from "@/components/public/product-aplus";
@@ -30,6 +29,8 @@ import { normalizeStorefrontTheme, STOREFRONT_MAX_FEATURED } from "@/lib/storefr
 import { PremiumStorefront } from "@/components/public/premium-storefront";
 import { publicMediaUrl, publicMediaUrlAt } from "@/lib/media/public-url";
 import { SupplierActivityBadge } from "@/components/public/supplier-activity";
+import { attributeDetail, attributeLabel, factoryReviewLabelVi, fill, monthYear, supplierHref, supplierProfileCopy, supplierTypeName, type SupplierLang } from "@/lib/i18n/supplier-profile";
+import { supplierText } from "@/lib/public/supplier-display";
 
 const mediaUrl = publicMediaUrl;
 const safe = (value: string | null | undefined) => withoutDirectContacts(value || "");
@@ -45,10 +46,10 @@ function storefrontStructuredMoq(source: { moq_qty?: unknown; moq_unit?: unknown
 }
 
 
-function Fact({ icon: Icon, label, value }: { icon: typeof Package; label: string; value: string }) {
+function Fact({ icon: Icon, label, value, empty = "On request" }: { icon: typeof Package; label: string; value: string; empty?: string }) {
   return <div className="flex gap-3 border-b border-ink-100 py-3 last:border-0">
     <Icon aria-hidden size={20} strokeWidth={2.6} className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" />
-    <div className="min-w-0"><dt className="text-xs text-ink-500">{label}</dt><dd className="mt-0.5 break-words text-sm font-semibold text-ink-800">{safe(value) || "On request"}</dd></div>
+    <div className="min-w-0"><dt className="text-xs text-ink-500">{label}</dt><dd className="mt-0.5 break-words text-sm font-semibold text-ink-800">{safe(value) || empty}</dd></div>
   </div>;
 }
 
@@ -65,8 +66,10 @@ function Fact({ icon: Icon, label, value }: { icon: typeof Package; label: strin
 export function SupplierStorefront({
   supplier: s, certificates, productCertificates = {}, categories, coverUrl, avatarUrl, synthetic,
   productLinks = true, rfqActions = true, chatAction, coverAction, avatarAction, verificationActions, nameTag = "h1", reportAction,
-  showcaseImageUrl, companyAplusImageUrl, nameAside, ownerActions, avatarHint, pdfAction,
+  showcaseImageUrl, companyAplusImageUrl, nameAside, ownerActions, avatarHint, pdfAction, lang = "en",
 }: {
+  /** Ngôn ngữ giao diện (?lang=vi). Cổng nhà cung cấp không truyền nên giữ tiếng Anh như người mua quốc tế thấy. */
+  lang?: SupplierLang;
   /** Nút tải hồ sơ dạng PDF (trang công khai truyền vào), đặt dưới các nút báo giá. */
   pdfAction?: ReactNode;
   /** Chỉ cổng nhà cung cấp: badge gói + nút xem trang, đặt cạnh tên công ty. */
@@ -107,11 +110,16 @@ export function SupplierStorefront({
 }) {
   const NameTag = nameTag;
   const name = safe(supplierShortName(s));
-  const summary = safe(supplierSummaryDisplay(s));
-  const statedProducts = safe(supplierProductsDisplay(s));
+  const t = supplierProfileCopy[lang];
+  const text = supplierText(s, lang);
+  const typeLabel = supplierTypeName(s.supplier_type, lang);
+  const place = safe(text.province) ? `${safe(text.province)}, ${t.vietnam}` : t.vietnam;
+  const quoteHref = (sample = false) => supplierHref(`/rfq?suppliers=${encodeURIComponent(s.id)}${sample ? "&sample=1" : ""}`, lang);
+  const summary = safe(text.summary);
+  const statedProducts = safe(text.products);
   const businessDetails = [
-    { label: "Main products", value: statedProducts, wide: false },
-    { label: "Markets served or targeted", value: safe(supplierMarketsDisplay(s)), wide: false },
+    { label: t.mainProducts, value: statedProducts, wide: false },
+    { label: t.marketsServed, value: safe(text.markets), wide: false },
   ].filter((item) => item.value);
   const steps = s.approved_verification_steps;
   // Nút ở đầu trang Premium: cao 44px; điện thoại xếp dọc, rộng cả hàng; desktop mỗi nút đúng nửa
@@ -121,7 +129,7 @@ export function SupplierStorefront({
   const SupplierTypeIcon = supplierTypeIcon(s.supplier_type);
   // Xác thực theo thuộc tính (12/2026): đầu trang chỉ chip đã xác thực, mục #verification liệt kê đủ.
   const certificateNames = certificates.map((certificate) => certificate.shortName);
-  const verifiedChips = <VerifiedAttributeChips detailsHref="#verification"
+  const verifiedChips = <VerifiedAttributeChips detailsHref="#verification" lang={lang}
     input={{ levels: steps, l2Scope, supplierType: s.supplier_type, factoryReviews: s.factory_reviews, certificates: certificateNames }} />;
   // Giao diện cao cấp và khối nội dung chỉ khi gói Premium/Pro còn hiệu lực; hết hạn thì
   // về bản thường, nội dung vẫn giữ trong hồ sơ.
@@ -299,14 +307,15 @@ export function SupplierStorefront({
       theme={theme}
       name={name}
       nameTag={nameTag}
-      typeBadge={<span className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 bg-white px-2.5 py-1 text-xs font-medium text-ink-700"><SupplierTypeIcon className="h-5 w-5 shrink-0" aria-hidden="true" />{supplierTypeLabel(s)}{s.private_label ? " · Private label stated" : ""}</span>}
-      location={safe(supplierProvinceDisplay(s)) ? `${safe(supplierProvinceDisplay(s))}, Vietnam` : "Vietnam"}
+      lang={lang}
+      typeBadge={<span className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 bg-white px-2.5 py-1 text-xs font-medium text-ink-700"><SupplierTypeIcon className="h-5 w-5 shrink-0" aria-hidden="true" />{typeLabel}{s.private_label ? ` · ${t.privateLabel}` : ""}</span>}
+      location={place}
       checks={verifiedChips}
       actions={!synthetic ? <>
         {/* Hai nút mỗi nút nửa hàng; không có nút Chat thì nút báo giá vẫn nửa hàng, không kéo hết khung. */}
         {rfqActions
-          ? <Link href={`/rfq?suppliers=${encodeURIComponent(s.id)}`} className={`inline-flex ${rfqWidth} items-center justify-center gap-2 rounded-lg bg-white px-5 text-sm font-semibold text-[var(--sf-dark)] shadow-sm transition hover:bg-white/90`}>Request a quote <ArrowRight className="h-4 w-4" /></Link>
-          : <span className={`inline-flex ${rfqWidth} items-center justify-center gap-2 rounded-lg bg-white px-5 text-sm font-semibold text-[var(--sf-dark)] shadow-sm`}>Request a quote <ArrowRight className="h-4 w-4" /></span>}
+          ? <Link href={quoteHref()} className={`inline-flex ${rfqWidth} items-center justify-center gap-2 rounded-lg bg-white px-5 text-sm font-semibold text-[var(--sf-dark)] shadow-sm transition hover:bg-white/90`}>{t.requestQuote} <ArrowRight className="h-4 w-4" /></Link>
+          : <span className={`inline-flex ${rfqWidth} items-center justify-center gap-2 rounded-lg bg-white px-5 text-sm font-semibold text-[var(--sf-dark)] shadow-sm`}>{t.requestQuote} <ArrowRight className="h-4 w-4" /></span>}
         {/* Nút phụ trên nền ảnh: viền trắng, chữ trắng, để không lẫn với nút báo giá (nền trắng). */}
         {chatAction && <div className={`${rfqWidth} [&>button]:h-full [&>button]:w-full [&>button]:border-white/70 [&>button]:bg-transparent [&>button]:text-white [&>button]:hover:border-white [&>button]:hover:bg-white/10 [&>button]:hover:text-white`}>{chatAction}</div>}
       </> : null}
@@ -323,7 +332,7 @@ export function SupplierStorefront({
     /> : <>
     <section className="mt-5 overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-card" aria-labelledby="supplier-name">
       {(coverUrl || coverAction) && <div className={`relative bg-ink-50 ${coverUrl ? "h-32 sm:h-44" : "h-16"}`}>
-        {coverUrl && <img src={coverUrl} alt={`${name}, company cover photo`} fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover" />}
+        {coverUrl && <img src={coverUrl} alt={fill(t.coverAlt, { name })} fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover" />}
         {coverAction}
       </div>}
       <div className="relative flex flex-col gap-5 p-5 sm:flex-row sm:items-start sm:gap-6 sm:p-8">
@@ -332,7 +341,7 @@ export function SupplierStorefront({
           <div className="flex items-center gap-3 sm:gap-4">
             <div className="relative w-fit shrink-0">
               <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-lg border border-ink-200 bg-ink-50 text-lg font-semibold text-ink-400 sm:h-14 sm:w-14 sm:rounded-xl sm:text-xl">
-                {avatarUrl ? <img src={avatarUrl} alt={`${name} logo`} className="h-full w-full object-cover" /> : name.slice(0, 1).toUpperCase()}
+                {avatarUrl ? <img src={avatarUrl} alt={fill(t.logoAlt, { name })} className="h-full w-full object-cover" /> : name.slice(0, 1).toUpperCase()}
               </div>
               {avatarAction}
             </div>
@@ -343,26 +352,26 @@ export function SupplierStorefront({
                   {nameAside}
                 </div>
                 : <NameTag id="supplier-name" className="break-words text-left text-[21px] font-semibold leading-7 tracking-tight text-ink-900 sm:text-[30px] sm:leading-[38px]">{name}</NameTag>}
-              {supplierProvinceDisplay(s) && <p className="mt-0.5 inline-flex items-center gap-1.5 text-sm text-ink-600"><MapPin className="h-4 w-4 text-brand-700" aria-hidden="true" />{safe(supplierProvinceDisplay(s))}, Vietnam</p>}
+              {text.province && <p className="mt-0.5 inline-flex items-center gap-1.5 text-sm text-ink-600"><MapPin className="h-4 w-4 text-brand-700" aria-hidden="true" />{place}</p>}
             </div>
           </div>
           {avatarHint}
           {(s.founded_year || (typeof s.employees === "number" && s.employees > 0) || !synthetic) && <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-600">
             {!synthetic && <SupplierActivityBadge supplierId={s.id} />}
-            {s.founded_year && <span className="inline-flex items-center gap-1.5"><Clock3 className="h-4 w-4 text-brand-700" />Founded {s.founded_year}</span>}
-            {typeof s.employees === "number" && s.employees > 0 && <span className="inline-flex items-center gap-1.5"><Users className="h-4 w-4 text-brand-700" />{s.employees} employees</span>}
+            {s.founded_year && <span className="inline-flex items-center gap-1.5"><Clock3 className="h-4 w-4 text-brand-700" />{fill(t.founded, { year: s.founded_year })}</span>}
+            {typeof s.employees === "number" && s.employees > 0 && <span className="inline-flex items-center gap-1.5"><Users className="h-4 w-4 text-brand-700" />{fill(t.employees, { n: s.employees })}</span>}
           </div>}
-          <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="Supplier type">
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 bg-ink-50 px-2.5 py-1 text-xs font-medium text-ink-700"><SupplierTypeIcon className="h-5 w-5 shrink-0" aria-hidden="true" />{supplierTypeLabel(s)}</span>
-            {s.private_label && <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-800">Private label stated</span>}
+          <div className="mt-4 flex flex-wrap items-center gap-2" aria-label={t.supplierType}>
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 bg-ink-50 px-2.5 py-1 text-xs font-medium text-ink-700"><SupplierTypeIcon className="h-5 w-5 shrink-0" aria-hidden="true" />{typeLabel}</span>
+            {s.private_label && <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-800">{t.privateLabel}</span>}
           </div>
           <div className="mt-3">{verifiedChips}</div>
         </div>
         <div className="flex shrink-0 flex-col gap-2 sm:w-56">
-          {rfqActions && !synthetic && <Link href={`/rfq?suppliers=${encodeURIComponent(s.id)}`} className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-brand-700 px-5 text-sm font-semibold text-white transition hover:bg-brand-800">Request a quote <ArrowRight className="h-4 w-4" /></Link>}
-          {!rfqActions && !synthetic && <span className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-brand-700 px-5 text-sm font-semibold text-white">Request a quote <ArrowRight className="h-4 w-4" /></span>}
+          {rfqActions && !synthetic && <Link href={quoteHref()} className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-brand-700 px-5 text-sm font-semibold text-white transition hover:bg-brand-800">{t.requestQuote} <ArrowRight className="h-4 w-4" /></Link>}
+          {!rfqActions && !synthetic && <span className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-brand-700 px-5 text-sm font-semibold text-white">{t.requestQuote} <ArrowRight className="h-4 w-4" /></span>}
           {!synthetic && chatAction && <div className="[&>button]:h-11 [&>button]:w-full">{chatAction}</div>}
-          {!synthetic && <SupplierWebsiteLink website={s.website} plain className="justify-center sm:max-w-64" />}
+          {!synthetic && <SupplierWebsiteLink website={s.website} plain lang={lang} className="justify-center sm:max-w-64" />}
           {ownerActions}
         </div>
       </div>
@@ -371,15 +380,15 @@ export function SupplierStorefront({
 
     {/* Thanh mục: điện thoại cuộn ngang sát mép màn hình (không cắt chữ ở lề), ẩn thanh cuộn để không
         lộ vệt lạ bên dưới, mờ dần ở mép phải cho biết còn mục để cuộn. */}
-    <nav aria-label="Supplier sections" className="-mx-4 mt-5 flex gap-1 overflow-x-auto border-b border-ink-200 px-4 pb-2 text-sm font-medium text-ink-600 [mask-image:linear-gradient(to_right,black_calc(100%-32px),transparent)] [scrollbar-width:none] sm:mx-0 sm:px-0 sm:[mask-image:none] [&::-webkit-scrollbar]:hidden">
+    <nav aria-label={t.sections} className="-mx-4 mt-5 flex gap-1 overflow-x-auto border-b border-ink-200 px-4 pb-2 text-sm font-medium text-ink-600 [mask-image:linear-gradient(to_right,black_calc(100%-32px),transparent)] [scrollbar-width:none] sm:mx-0 sm:px-0 sm:[mask-image:none] [&::-webkit-scrollbar]:hidden">
       {[
-        ["Products", "products"],
-        ...(showcase.length > 0 ? [["Showcase", "showcase"] as const] : []),
-        ["About", "about"],
-        ...(companyAplus.length > 0 ? [["Capabilities", "capabilities"] as const] : []),
-        ["Verification", "verification"],
-        ...(certificates.length > 0 ? [["Certificates", "certificates"] as const] : []),
-        ...(!synthetic ? [["Company details", "company-details"] as const] : []),
+        [t.nav.products, "products"],
+        ...(showcase.length > 0 ? [[t.nav.showcase, "showcase"] as const] : []),
+        [t.nav.about, "about"],
+        ...(companyAplus.length > 0 ? [[t.nav.capabilities, "capabilities"] as const] : []),
+        [t.nav.verification, "verification"],
+        ...(certificates.length > 0 ? [[t.nav.certificates, "certificates"] as const] : []),
+        ...(!synthetic ? [[t.nav.details, "company-details"] as const] : []),
       ].map(([label, id]) =>
         <a key={id} href={`#${id}`} className="shrink-0 whitespace-nowrap rounded-lg px-3 py-2 leading-5 hover:bg-white hover:text-brand-700">{label}</a>)}
       <span className="w-4 shrink-0 sm:hidden" aria-hidden="true" />
@@ -390,33 +399,33 @@ export function SupplierStorefront({
       <div className="min-w-0 space-y-6">
         <section id="products" className="min-w-0 scroll-mt-24 rounded-xl border border-ink-200 bg-white p-5 sm:p-6" aria-labelledby="products-title">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div><p className="text-xs font-bold uppercase tracking-widest text-brand-700">Supplier catalogue</p>
-          <h2 id="products-title" className="mt-1 text-xl font-bold tracking-tight text-ink-900">Products <span className="text-base font-medium text-ink-500">({s.main_products.length})</span></h2>
-          <p className="mt-1 text-sm text-ink-600">{synthetic ? "Test entries on this profile are not commercial offers." : "Listings ready to share with buyers. Prices, where shown, are references; request a quote for current terms."}</p></div>
+        <div><p className="text-xs font-bold uppercase tracking-widest text-brand-700">{t.catalogue}</p>
+          <h2 id="products-title" className="mt-1 text-xl font-bold tracking-tight text-ink-900">{t.productsTitle} <span className="text-base font-medium text-ink-500">({s.main_products.length})</span></h2>
+          <p className="mt-1 text-sm text-ink-600">{synthetic ? t.testEntries : t.listingsNote}</p></div>
       </div>
       {s.main_products.length ? (premium
         // Gói cao cấp: sản phẩm ghim, lọc theo danh mục khi nhiều sản phẩm, lưới tự cân đối.
-        ? <PremiumProductGrid featuredIds={theme.featured} items={s.main_products.map((p) => {
+        ? <PremiumProductGrid featuredIds={theme.featured} lang={lang} items={s.main_products.map((p) => {
             const category = productCategory(p);
-            return { id: p.id, category: category ? { key: category.slug, label: category.name_i18n?.en || category.name_i18n?.vi || category.slug } : null,
+            return { id: p.id, category: category ? { key: category.slug, label: (lang === "vi" ? category.name_i18n?.vi : null) || category.name_i18n?.en || category.name_i18n?.vi || category.slug } : null,
               node: productCard(p, `min-w-0 ${SUPPLIER_RAIL_ITEM}`), featuredNode: productCard(p, "", true) };
           })} />
-        : <SupplierProductRail productCount={s.main_products.length}>
+        : <SupplierProductRail productCount={s.main_products.length} lang={lang}>
           {s.main_products.map((p) => productCard(p, `min-w-0 ${SUPPLIER_RAIL_ITEM}`))}
         </SupplierProductRail>) : <div className="mt-5 flex items-center gap-4 rounded-xl border border-dashed border-ink-300 bg-white p-6 text-sm text-ink-600"><Package className="h-8 w-8 shrink-0 text-ink-400" /><p>{statedProducts && !synthetic
-        ? "No individual product listings are available yet. See the main products below or ask Vexim about specifications and availability."
-        : "No buyer-ready products are available on this profile yet. Products appear here only after the listing and shareable media meet publication requirements."}</p></div>}
+        ? t.noListings
+        : t.noProducts}</p></div>}
     </section>
 
         <section id="about" className="scroll-mt-24 rounded-xl border border-ink-200 bg-white p-5 sm:p-6" aria-labelledby="about-title">
-          <h2 id="about-title" className="text-lg font-bold text-ink-900">About this supplier</h2>
+          <h2 id="about-title" className="text-lg font-bold text-ink-900">{t.aboutTitle}</h2>
           <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-ink-700">{summary || (businessDetails.length
-            ? "This supplier has not added an introduction yet. See the business details below or ask Vexim for more information."
-            : "Supplier information has not been provided yet. Ask Vexim for details before making a sourcing decision.")}</p>
+            ? t.noIntro
+            : t.noInfo)}</p>
           {businessDetails.length > 0 && <div className="mt-5 rounded-xl border border-ink-200 bg-ink-50/70 p-4 sm:p-5">
             <div className="border-b border-ink-200 pb-3">
-              <h3 className="text-sm font-bold text-ink-900">Business details</h3>
-              <p className="mt-0.5 text-xs leading-5 text-ink-500">Provided by the supplier. Confirm details when requesting a quote.</p>
+              <h3 className="text-sm font-bold text-ink-900">{t.businessDetails}</h3>
+              <p className="mt-0.5 text-xs leading-5 text-ink-500">{t.providedConfirmDetails}</p>
             </div>
             <dl className="mt-4 grid gap-4 sm:grid-cols-2">
               {businessDetails.map((item) => <div key={item.label} className={item.wide ? "sm:col-span-2" : undefined}>
@@ -427,56 +436,56 @@ export function SupplierStorefront({
           </div>}
         </section>
         {companyAplus.length > 0 && <section id="capabilities" className="scroll-mt-24 rounded-xl border border-ink-200 bg-white p-5 sm:p-6" aria-labelledby="capabilities-title">
-          <h2 id="capabilities-title" className="text-lg font-bold text-ink-900">Inside the company</h2>
-          <ProductAplus modules={companyAplus} productName={name} imageUrl={companyAplusImageUrl ?? ((path) => `/public-media/${path}`)} />
-          <p className="mt-6 text-xs leading-5 text-ink-500">Content provided by the supplier. It is not evidence of a Vexim check; see Supplier checks for what has been reviewed.</p>
+          <h2 id="capabilities-title" className="text-lg font-bold text-ink-900">{t.insideCompany}</h2>
+          <ProductAplus lang={lang} modules={companyAplus} productName={name} imageUrl={companyAplusImageUrl ?? ((path) => `/public-media/${path}`)} />
+          <p className="mt-6 text-xs leading-5 text-ink-500">{t.aplusNote}</p>
         </section>}
-        <VerificationDetails supplier={s} l2Scope={l2Scope} certificates={certificates} reportAction={reportAction} />
+        <VerificationDetails supplier={s} l2Scope={l2Scope} certificates={certificates} reportAction={reportAction} lang={lang} />
         {verificationActions}
         {certificates.length > 0 && (
           <section id="certificates" className="scroll-mt-24 rounded-xl border border-ink-200 bg-white p-5 sm:p-6" aria-labelledby="certificates-title">
-            <h2 id="certificates-title" className="text-lg font-bold text-ink-900">Certificates on file</h2>
-            <p className="mt-1 text-xs leading-5 text-ink-600">Images are the document copies shared by the supplier. Holder names and expiry dates come from these copies. Issuer authentication is a separate check.</p>
-            <SupplierCertificateRail certificates={certificates} />
+            <h2 id="certificates-title" className="text-lg font-bold text-ink-900">{t.certificatesTitle}</h2>
+            <p className="mt-1 text-xs leading-5 text-ink-600">{t.certificatesNote}</p>
+            <SupplierCertificateRail certificates={certificates} lang={lang} />
           </section>
         )}
         {s.gallery_images.length > 0 && <section className="rounded-xl border border-ink-200 bg-white p-5 sm:p-6" aria-labelledby="gallery-title">
-          <h2 id="gallery-title" className="text-lg font-bold text-ink-900">Supplier gallery</h2>
-          <p className="mt-1 text-xs text-ink-500">Shared supplier images; not evidence of factory verification.</p>
+          <h2 id="gallery-title" className="text-lg font-bold text-ink-900">{t.galleryTitle}</h2>
+          <p className="mt-1 text-xs text-ink-500">{t.galleryNote}</p>
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">{s.gallery_images.map((path) => <a key={path} href={publicMediaUrlAt(path, 1600)} target="_blank" rel="noreferrer" className="overflow-hidden rounded-lg bg-ink-50 ring-1 ring-ink-200">
-            {/* eslint-disable-next-line @next/next/no-img-element */}<img src={publicMediaUrlAt(path, 400)} alt={`${name} gallery`} loading="lazy" className="h-32 w-full object-cover transition hover:scale-105 sm:h-40" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}<img src={publicMediaUrlAt(path, 400)} alt={fill(t.galleryAlt, { name })} loading="lazy" className="h-32 w-full object-cover transition hover:scale-105 sm:h-40" />
           </a>)}</div>
         </section>}
       </div>
-      <aside id="trade" className="scroll-mt-24 space-y-4 lg:sticky lg:top-24" aria-label="Trade details and enquiry">
+      <aside id="trade" className="scroll-mt-24 space-y-4 lg:sticky lg:top-24" aria-label={t.tradeAside}>
         <div className="rounded-xl border border-ink-200 bg-white p-5 shadow-card">
-          <h2 className="text-base font-bold text-ink-900">Trade overview</h2>
-          <p className="mt-2 text-xs leading-5 text-ink-500">Provided by the supplier. Confirm terms when requesting a quote.</p>
-          <dl className="mt-2"><Fact icon={VeximMinimumOrderIcon} label="Minimum order" value={supplierMoqDisplay(s)} />
-            <Fact icon={VeximExportPortIcon} label="Export ports / Incoterms" value={[...supplierPortsDisplay(s), ...supplierIncotermsDisplay(s)].join(" · ")} />
-            <Fact icon={VeximLeadTimeIcon} label="Lead time" value={s.lead_time_days ? `${s.lead_time_days} days` : ""} />
-            <Fact icon={VeximCapacityIcon} label={s.annual_output?.trim() ? supplierAnnualFigureLabel(supplierAnnualOutputDisplay(s)) : "Monthly capacity"} value={s.annual_output?.trim() ? supplierAnnualOutputDisplay(s) : supplierCapacityDisplay(s)} />
-            <Fact icon={VeximPaymentIcon} label="Payment terms" value={supplierPaymentTermsDisplay(s)} />
-            <Fact icon={VeximMarketsIcon} label="Export markets" value={supplierExportMarketsDisplay(s).join(", ")} /></dl>
-          {rfqActions && !synthetic && <div className="mt-4 space-y-2"><Link href={`/rfq?suppliers=${encodeURIComponent(s.id)}`} className="flex items-center justify-center gap-2 rounded-lg bg-brand-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-800">Request a quote <ArrowRight className="h-4 w-4" /></Link>
-            <Link href={`/rfq?suppliers=${encodeURIComponent(s.id)}&sample=1`} className="flex items-center justify-center rounded-lg border border-ink-200 px-4 py-2.5 text-sm font-semibold text-ink-800 hover:bg-ink-50">Ask about samples</Link></div>}
-          {!rfqActions && !synthetic && <div className="mt-4 space-y-2"><span className="flex items-center justify-center gap-2 rounded-lg bg-brand-700 px-4 py-2.5 text-sm font-bold text-white">Request a quote <ArrowRight className="h-4 w-4" /></span>
-            <span className="flex items-center justify-center rounded-lg border border-ink-200 px-4 py-2.5 text-sm font-semibold text-ink-800">Ask about samples</span></div>}
-          <p className="mt-3 text-xs leading-5 text-ink-500">Enquiries go through Vexim Trade. Supplier email and phone are not displayed publicly.</p>
+          <h2 className="text-base font-bold text-ink-900">{t.tradeTitle}</h2>
+          <p className="mt-2 text-xs leading-5 text-ink-500">{t.providedConfirmTerms}</p>
+          <dl className="mt-2"><Fact icon={VeximMinimumOrderIcon} label={t.minimumOrder} value={text.moq} empty={t.onRequest} />
+            <Fact icon={VeximExportPortIcon} label={t.portsIncoterms} value={[...text.ports, ...text.incoterms].join(" · ")} empty={t.onRequest} />
+            <Fact icon={VeximLeadTimeIcon} label={t.leadTime} value={s.lead_time_days ? fill(t.days, { n: s.lead_time_days }) : ""} empty={t.onRequest} />
+            <Fact icon={VeximCapacityIcon} label={text.annualKind ? (text.annualKind === "output" ? t.annualOutput : t.annualRevenue) : t.monthlyCapacity} value={text.annualKind ? text.annualOutput : text.capacity} empty={t.onRequest} />
+            <Fact icon={VeximPaymentIcon} label={t.paymentTerms} value={text.paymentTerms} empty={t.onRequest} />
+            <Fact icon={VeximMarketsIcon} label={t.exportMarkets} value={text.exportMarkets.join(", ")} empty={t.onRequest} /></dl>
+          {rfqActions && !synthetic && <div className="mt-4 space-y-2"><Link href={quoteHref()} className="flex items-center justify-center gap-2 rounded-lg bg-brand-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-800">{t.requestQuote} <ArrowRight className="h-4 w-4" /></Link>
+            <Link href={quoteHref(true)} className="flex items-center justify-center rounded-lg border border-ink-200 px-4 py-2.5 text-sm font-semibold text-ink-800 hover:bg-ink-50">{t.askSamples}</Link></div>}
+          {!rfqActions && !synthetic && <div className="mt-4 space-y-2"><span className="flex items-center justify-center gap-2 rounded-lg bg-brand-700 px-4 py-2.5 text-sm font-bold text-white">{t.requestQuote} <ArrowRight className="h-4 w-4" /></span>
+            <span className="flex items-center justify-center rounded-lg border border-ink-200 px-4 py-2.5 text-sm font-semibold text-ink-800">{t.askSamples}</span></div>}
+          <p className="mt-3 text-xs leading-5 text-ink-500">{t.enquiriesNote}</p>
           {!synthetic && pdfAction && <div className="mt-2 border-t border-ink-100 pt-2">{pdfAction}</div>}
         </div>
         {!synthetic && <div id="company-details" className="scroll-mt-24 rounded-xl border border-ink-200 bg-white p-5 shadow-card">
-          <h2 className="text-base font-bold text-ink-900">Company details</h2>
+          <h2 className="text-base font-bold text-ink-900">{t.detailsTitle}</h2>
           <dl className="mt-2">
-            <div className="border-b border-ink-100 py-3"><dt className="text-xs text-ink-500">Legal name</dt><dd className="mt-0.5 break-words text-sm font-semibold text-ink-800">{safe(supplierLegalNameDisplay(s))}</dd></div>
-            {s.trade_name && s.trade_name !== s.name && <div className="border-b border-ink-100 py-3"><dt className="text-xs text-ink-500">Trade name</dt><dd className="mt-0.5 break-words text-sm font-semibold text-ink-800">{safe(s.trade_name)}</dd></div>}
-            <div className="border-b border-ink-100 py-3"><dt className="text-xs text-ink-500">Registered address</dt><dd className="mt-0.5 break-words text-sm font-semibold text-ink-800">{safe(supplierAddressDisplay(s)) || (supplierProvinceDisplay(s) ? `${safe(supplierProvinceDisplay(s))}, Vietnam` : "Ask Vexim for the registered address before contracting.")}</dd></div>
-            <div className="py-3"><dt className="text-xs text-ink-500">Contact</dt><dd className="mt-0.5 text-sm font-semibold text-ink-800">Request an introduction through Vexim</dd></div>
+            <div className="border-b border-ink-100 py-3"><dt className="text-xs text-ink-500">{t.legalName}</dt><dd className="mt-0.5 break-words text-sm font-semibold text-ink-800">{safe(text.legalName)}</dd></div>
+            {s.trade_name && s.trade_name !== s.name && <div className="border-b border-ink-100 py-3"><dt className="text-xs text-ink-500">{t.tradeName}</dt><dd className="mt-0.5 break-words text-sm font-semibold text-ink-800">{safe(s.trade_name)}</dd></div>}
+            <div className="border-b border-ink-100 py-3"><dt className="text-xs text-ink-500">{t.registeredAddress}</dt><dd className="mt-0.5 break-words text-sm font-semibold text-ink-800">{safe(text.address) || (text.province ? place : t.askAddress)}</dd></div>
+            <div className="py-3"><dt className="text-xs text-ink-500">{t.contact}</dt><dd className="mt-0.5 text-sm font-semibold text-ink-800">{t.introduction}</dd></div>
           </dl>
-          <p className="text-xs leading-5 text-ink-500">Legal name and registered address come from the supplier record held by Vexim. The company website is supplier-provided, not verified by Vexim. Email, phone and internal verification documents are not published.</p>
+          <p className="text-xs leading-5 text-ink-500">{t.detailsNote}</p>
           {rfqActions
-            ? <Link href={`/khieu-nai?supplier=${encodeURIComponent(s.slug || s.id)}`} className="mt-3 inline-block text-sm font-semibold text-brand-700 underline">Report this supplier</Link>
-            : <span className="mt-3 inline-block text-sm font-semibold text-brand-700 underline">Report this supplier</span>}
+            ? <Link href={`/khieu-nai?supplier=${encodeURIComponent(s.slug || s.id)}`} className="mt-3 inline-block text-sm font-semibold text-brand-700 underline">{t.report}</Link>
+            : <span className="mt-3 inline-block text-sm font-semibold text-brand-700 underline">{t.report}</span>}
         </div>}
       </aside>
     </div>
@@ -485,17 +494,14 @@ export function SupplierStorefront({
   </>;
 }
 
-const monthYear = (iso: string) => {
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Ho_Chi_Minh", month: "2-digit", year: "numeric" }).format(date);
-};
 
 /**
  * "Verification details": mọi thuộc tính, kể cả chưa xác thực ("Not yet verified"), mỗi chứng nhận
  * một hàng. Giữ các neo #factory-visit, #partner-factory-contract, #delivery-history, và nút tải
  * báo cáo nhà máy. Xác thực không ảnh hưởng xếp hạng (12/2026).
  */
-function VerificationDetails({ supplier: s, l2Scope, certificates, reportAction }: {
+function VerificationDetails({ supplier: s, l2Scope, certificates, reportAction, lang }: {
+  lang: SupplierLang;
   supplier: PublicSupplierCard;
   l2Scope: PublicL2Scope;
   certificates: readonly PublicSupplierCertificate[];
@@ -508,11 +514,8 @@ function VerificationDetails({ supplier: s, l2Scope, certificates, reportAction 
   const summary = (key: string) => key === "export_history" ? safe(s.public_review_summaries[3])
     : key === "factory" ? safe(s.public_review_summaries[2])
     : key === "partner_factory" ? safe(s.partner_review_summary) : "";
-  const scopeNote: Record<string, string> = {
-    export_history: "Applies only to the evidence reviewed; it does not by itself prove an end buyer received the goods.",
-    factory: "Applies only to the reviewed facility.",
-    partner_factory: "The contract review does not establish ownership or a factory inspection.",
-  };
+  const t = supplierProfileCopy[lang].verification;
+  const scopeNote = t.scope;
   const Row = ({ id, title, verified, status, children }: { id?: string; title: string; verified: boolean; status: string; children: ReactNode }) =>
     <li id={id} className="flex scroll-mt-24 gap-3 border-t border-ink-100 py-3 first:border-t-0">
       {verified
@@ -528,32 +531,32 @@ function VerificationDetails({ supplier: s, l2Scope, certificates, reportAction 
     </li>;
 
   return <section id="verification" className="scroll-mt-24 rounded-xl border border-ink-200 bg-white p-5 sm:p-6" aria-labelledby="verification-title">
-    <h2 id="verification-title" className="text-lg font-bold text-ink-900">Verification details</h2>
-    <p className="mt-1 text-sm leading-6 text-ink-600">What Vexim has checked for this supplier, and what is not verified yet.</p>
+    <h2 id="verification-title" className="text-lg font-bold text-ink-900">{t.title}</h2>
+    <p className="mt-1 text-sm leading-6 text-ink-600">{t.intro}</p>
     <ul className="mt-3">
       {rows.map((row) => {
         const own = row.key === "factory" ? reviews.filter((review) => !review.partner) : row.key === "partner_factory" ? reviews.filter((review) => review.partner) : [];
         const checkedOn = own.map((review) => review.reviewedOn).filter(Boolean).sort().at(-1);
-        return <Row key={row.key} id={anchor[row.key]} title={row.label} verified={row.verified}
-          status={row.verified ? checkedOn ? `Checked ${monthYear(checkedOn)}` : "Verified" : "Not yet verified"}>
-          <p className="whitespace-pre-wrap break-words">{(row.verified && summary(row.key)) || row.detail}</p>
+        return <Row key={row.key} id={anchor[row.key]} title={attributeLabel(row.label, lang)} verified={row.verified}
+          status={row.verified ? checkedOn ? fill(t.checked, { date: monthYear(checkedOn) }) : t.verified : t.notYet}>
+          <p className="whitespace-pre-wrap break-words">{(row.verified && summary(row.key)) || attributeDetail(row.detail, lang)}</p>
           {row.verified && own.map((review) => <div key={review.code} className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-ink-50 px-3 py-2 ring-1 ring-ink-200">
-            <span className="text-xs font-semibold text-ink-800">{factoryReviewLabel(review)}</span>
-            <span className="text-xs text-ink-500">Reviewed by {safe(review.inspectorName)}</span>
+            <span className="text-xs font-semibold text-ink-800">{lang === "vi" ? factoryReviewLabelVi(review) : factoryReviewLabel(review)}</span>
+            <span className="text-xs text-ink-500">{fill(t.reviewedBy, { name: safe(review.inspectorName) })}</span>
             {reportAction?.(review.code)}
           </div>)}
           {row.verified && scopeNote[row.key] && <p className="mt-1 text-xs leading-5 text-ink-500">{scopeNote[row.key]}</p>}
         </Row>;
       })}
       {certificates.length > 0
-        ? certificates.map((certificate) => <Row key={certificate.id} title={`Certificate Verified · ${certificate.shortName}`} verified status={`Valid to ${monthYear(certificate.validUntil)}`}>
-          {certificate.holderMatch === "partner" ? "Issued to the supplier's partner factory." : "Issued to this company."} Holder, validity and scope checked by Vexim.
+        ? certificates.map((certificate) => <Row key={certificate.id} title={fill(t.certificateRow, { name: certificate.shortName })} verified status={fill(t.validTo, { date: monthYear(certificate.validUntil) })}>
+          {certificate.holderMatch === "partner" ? t.partnerHolder : t.ownHolder} {t.holderChecked}
         </Row>)
-        : <Row title="Certificate Verified" verified={false} status="Not yet verified">No certificate checked by Vexim is published yet.</Row>}
+        : <Row title={t.certificate} verified={false} status={t.notYet}>{t.noCertificate}</Row>}
     </ul>
     <p className="mt-3 flex items-start gap-1.5 text-xs leading-5 text-ink-500">
       <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-400" aria-hidden="true" />
-      <span>Verification shows what Vexim checked. It does not affect search ranking. Confirm product requirements before ordering. <Link href="/how-we-verify" className="font-semibold text-brand-700 hover:underline">How we verify</Link></span>
+      <span>{t.footer} <Link href="/how-we-verify" className="font-semibold text-brand-700 hover:underline">{t.howWeVerify}</Link></span>
     </p>
   </section>;
 }

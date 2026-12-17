@@ -158,6 +158,7 @@ const { ProductAplus, APLUS_IMAGE_SIZES } = compile("components/public/product-a
   "@/components/brand/vexim-icons": { VeximIcon: () => null },
   "@/components/public/aplus-video": { AplusVideo: () => null },
   "@/lib/products/aplus": a,
+  "@/lib/i18n/supplier-profile": compile("lib/i18n/supplier-profile.ts", {}),
 });
 const url = (path) => `/public-media/${path}`;
 const html = renderToStaticMarkup(React.createElement(ProductAplus, {

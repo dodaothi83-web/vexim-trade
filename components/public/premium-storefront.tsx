@@ -2,9 +2,8 @@ import type { CSSProperties, ReactNode } from "react";
 
 import type { PublicSupplierCard } from "@/lib/public/catalog";
 import { withoutDirectContacts } from "@/lib/public/product-selection";
-import {
-  supplierAnnualFigureLabel, supplierAnnualOutputDisplay, supplierCapacityDisplay, supplierExportMarketsDisplay, supplierIncotermsDisplay, supplierMoqDisplay,
-} from "@/lib/public/supplier-english";
+import { supplierText } from "@/lib/public/supplier-display";
+import { fill, supplierProfileCopy, type SupplierLang } from "@/lib/i18n/supplier-profile";
 import { STOREFRONT_TONE_COLORS, type StorefrontStat, type StorefrontTheme } from "@/lib/storefront-theme";
 import type { ShowcaseBlock } from "@/lib/supplier-showcase";
 import { looksVietnamese } from "@/lib/vietnamese-text";
@@ -18,30 +17,22 @@ import { HeroVideoButton } from "@/components/public/hero-video-button";
  */
 const safe = (value: string | null | undefined) => withoutDirectContacts(value || "");
 
-const STAT_LABELS: Record<StorefrontStat, string> = {
-  capacity: "Capacity",
-  founded: "Founded",
-  employees: "Employees",
-  markets: "Export markets",
-  lead_time: "Lead time",
-  moq: "Minimum order",
-  incoterms: "Incoterms",
-};
-
 /** Giá trị số liệu lấy từ hồ sơ; trống thì bỏ, không hiện "On request" ở vị trí nổi bật. */
-export function storefrontStatValue(s: PublicSupplierCard, stat: StorefrontStat): string {
+export function storefrontStatValue(s: PublicSupplierCard, stat: StorefrontStat, lang: SupplierLang = "en"): string {
+  const text = supplierText(s, lang);
+  const t = supplierProfileCopy[lang];
   switch (stat) {
-    case "capacity": return safe(s.annual_output?.trim() ? supplierAnnualOutputDisplay(s) : supplierCapacityDisplay(s));
+    case "capacity": return safe(text.annualKind ? text.annualOutput : text.capacity);
     case "founded": return s.founded_year ? String(s.founded_year) : "";
     case "employees": return typeof s.employees === "number" && s.employees > 0 ? String(s.employees) : "";
     case "markets": {
-      const markets = supplierExportMarketsDisplay(s);
+      const markets = text.exportMarkets;
       // Hồ sơ thường ghi vùng (Southeast Asia, Middle East…) chứ không phải quốc gia → "markets".
-      return markets.length > 2 ? `${markets.length} markets` : safe(markets.join(", "));
+      return markets.length > 2 ? fill(t.premium.markets, { n: markets.length }) : safe(markets.join(", "));
     }
-    case "lead_time": return s.lead_time_days ? `${s.lead_time_days} days` : "";
-    case "moq": return safe(supplierMoqDisplay(s));
-    case "incoterms": return safe(supplierIncotermsDisplay(s).join(", "));
+    case "lead_time": return s.lead_time_days ? fill(t.days, { n: s.lead_time_days }) : "";
+    case "moq": return safe(text.moq);
+    case "incoterms": return safe(text.incoterms.join(", "));
   }
 }
 
@@ -50,9 +41,13 @@ export function storefrontStatValue(s: PublicSupplierCard, stat: StorefrontStat)
  * ghi sản lượng có đơn vị khối lượng; khi đó ghi "Annual output" (supplierAnnualFigureLabel), không
  * để "Annual revenue" cạnh "tons". Không có trường này thì là công suất tháng.
  */
-export function storefrontStatLabel(s: PublicSupplierCard, stat: StorefrontStat): string {
-  if (stat === "capacity") return s.annual_output?.trim() ? supplierAnnualFigureLabel(supplierAnnualOutputDisplay(s)) : "Monthly capacity";
-  return STAT_LABELS[stat];
+export function storefrontStatLabel(s: PublicSupplierCard, stat: StorefrontStat, lang: SupplierLang = "en"): string {
+  const t = supplierProfileCopy[lang];
+  if (stat === "capacity") {
+    const kind = supplierText(s, lang).annualKind;
+    return kind ? (kind === "output" ? t.annualOutput : t.annualRevenue) : t.monthlyCapacity;
+  }
+  return t.premium.stats[stat];
 }
 
 /**
@@ -83,6 +78,8 @@ export interface PremiumStorefrontProps {
   nameAside?: ReactNode;
   ownerActions?: ReactNode;
   nameTag: "h1" | "h2";
+  /** Ngôn ngữ giao diện (?lang=vi); cổng nhà cung cấp không truyền. */
+  lang?: SupplierLang;
   showcase: ShowcaseBlock[];
   imageUrl: (path: string) => string;
   /**
@@ -96,10 +93,11 @@ export function PremiumStorefront(props: PremiumStorefrontProps) {
   const tone = STOREFRONT_TONE_COLORS[props.theme.tone];
   const style = { "--sf-accent": tone.accent, "--sf-dark": tone.dark, "--sf-tint": tone.tint } as CSSProperties;
   const stats = props.theme.stats
-    .map((stat) => ({ stat, label: storefrontStatLabel(props.supplier, stat), value: storefrontStatValue(props.supplier, stat) }))
+    .map((stat) => ({ stat, label: storefrontStatLabel(props.supplier, stat, props.lang), value: storefrontStatValue(props.supplier, stat, props.lang) }))
     .filter((item) => item.value);
   // Câu giới thiệu cũ viết bằng tiếng Việt (lưu trước khi có kiểm tra) không hiện cho người mua.
-  const tagline = looksVietnamese(props.theme.tagline) ? "" : safe(props.theme.tagline);
+  // Trang tiếng Việt hiện được câu tiếng Việt.
+  const tagline = props.lang !== "vi" && looksVietnamese(props.theme.tagline) ? "" : safe(props.theme.tagline);
   const shared = { ...props, stats, tagline };
   // Chỉ còn mẫu "Hiện đại" (chủ sàn chốt 2026-11-20).
   return <div style={style} data-storefront-template="modern" data-storefront-tone={props.theme.tone}>
@@ -109,18 +107,17 @@ export function PremiumStorefront(props: PremiumStorefrontProps) {
 
 type Shared = PremiumStorefrontProps & { stats: { stat: StorefrontStat; label: string; value: string }[]; tagline: string };
 
-const NOT_EVIDENCE = "Images and text shared by the supplier. They are not evidence of a Vexim check.";
-
-function Avatar({ avatarUrl, name, className }: { avatarUrl: string | null; name: string; className: string }) {
+function Avatar({ avatarUrl, name, className, alt }: { avatarUrl: string | null; name: string; className: string; alt: string }) {
   return <div className={className}>
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    {avatarUrl ? <img src={avatarUrl} alt={`${name} logo`} className="h-full w-full object-cover" /> : name.slice(0, 1).toUpperCase()}
+    {avatarUrl ? <img src={avatarUrl} alt={alt} className="h-full w-full object-cover" /> : name.slice(0, 1).toUpperCase()}
   </div>;
 }
 
 /* ---------- Mẫu 2: Hiện đại ---------- */
 function Modern(p: Shared) {
   const NameTag = p.nameTag;
+  const t = supplierProfileCopy[p.lang ?? "en"];
   const video = p.theme.hero_video;
   // Ảnh nền: ảnh bìa → ảnh đầu tiên của A+ doanh nghiệp → khối Showcase cũ → ảnh bìa video nhà máy
   // (có thể chưa có khi video đang xử lý nên để sau cùng). Không có ảnh nào thì nền tông màu đậm kèm
@@ -130,7 +127,7 @@ function Modern(p: Shared) {
   return <section className="mt-5" aria-labelledby="supplier-name">
     <div className="relative overflow-hidden rounded-2xl bg-[var(--sf-dark)] text-white">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {heroImage && <img src={heroImage} alt={`${p.name}, company cover photo`} fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover" />}
+      {heroImage && <img src={heroImage} alt={fill(t.coverAlt, { name: p.name })} fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover" />}
       {!heroImage && <span aria-hidden="true" className="pointer-events-none absolute -right-6 -top-16 select-none text-[16rem] font-black leading-none text-white/[0.06] sm:text-[22rem]">{p.name.slice(0, 1).toUpperCase()}</span>}
       {/* Lớp phủ tối dần xuống dưới (nơi có tên công ty và nút) để chữ trắng luôn nổi trên ảnh bìa. */}
       <div className={`absolute inset-0 ${heroImage ? "bg-gradient-to-b from-black/35 via-black/50 to-black/80" : "bg-gradient-to-br from-transparent to-black/30"}`} aria-hidden="true" />
@@ -145,7 +142,7 @@ function Modern(p: Shared) {
         {/* Logo gọn bên trái (44px điện thoại, 56px desktop), căn giữa theo cụm tên công ty + địa chỉ. */}
         <div className="flex items-center gap-3 sm:gap-4">
           <div className="relative shrink-0">
-            <Avatar avatarUrl={p.avatarUrl} name={p.name} className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-lg bg-white text-lg font-semibold text-[var(--sf-accent)] sm:h-14 sm:w-14 sm:rounded-xl sm:text-xl" />
+            <Avatar avatarUrl={p.avatarUrl} name={p.name} alt={fill(t.logoAlt, { name: p.name })} className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-lg bg-white text-lg font-semibold text-[var(--sf-accent)] sm:h-14 sm:w-14 sm:rounded-xl sm:text-xl" />
             {p.avatarAction}
           </div>
           <div className="min-w-0 flex-1">
@@ -156,7 +153,7 @@ function Modern(p: Shared) {
         {p.nameAside && <div className="flex flex-wrap items-center gap-2">{p.nameAside}</div>}
         {p.tagline && <p className="max-w-2xl text-[15px] leading-7 text-white/90 sm:text-[17px]">{p.tagline}</p>}
         <div className="flex max-w-xl flex-col gap-2 sm:flex-row [&>*]:sm:w-auto">{p.actions}
-          {video && <HeroVideoButton uid={video.video_uid} title={`${p.name} factory video`} />}</div>
+          {video && <HeroVideoButton uid={video.video_uid} title={fill(t.premium.video, { name: p.name })} />}</div>
       </div>
     </div>
     {p.stats.length > 0 && <dl className="relative z-10 mx-3 -mt-8 grid grid-cols-2 gap-3 sm:mx-8 sm:grid-cols-4">
@@ -174,8 +171,8 @@ function Modern(p: Shared) {
     </dl>}
     <div className="mt-6 flex flex-wrap items-center justify-between gap-3">{p.checks}{p.typeBadge}</div>
     {p.showcase.length > 0 && <div id="showcase" className="mt-10 scroll-mt-24">
-      <p className="text-xs font-bold uppercase tracking-widest text-[var(--sf-accent)]">Company showcase</p>
-      <h2 className="mt-1 text-2xl font-bold tracking-tight text-ink-900">Inside {p.name}</h2>
+      <p className="text-xs font-bold uppercase tracking-widest text-[var(--sf-accent)]">{t.premium.showcase}</p>
+      <h2 className="mt-1 text-2xl font-bold tracking-tight text-ink-900">{fill(t.premium.inside, { name: p.name })}</h2>
       <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {p.showcase.map((block) => <article key={block.id} className="overflow-hidden rounded-2xl bg-[var(--sf-tint)]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -186,7 +183,7 @@ function Modern(p: Shared) {
           </div>
         </article>)}
       </div>
-      <p className="mt-4 text-xs text-ink-500">{NOT_EVIDENCE}</p>
+      <p className="mt-4 text-xs text-ink-500">{t.premium.notEvidence}</p>
     </div>}
   </section>;
 }

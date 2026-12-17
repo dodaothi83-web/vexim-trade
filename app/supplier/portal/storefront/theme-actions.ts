@@ -15,6 +15,7 @@ import { supplierPortalAccess } from "@/lib/supplier-portal/access";
 import { portalApproved } from "@/lib/supplier-portal/onboarding";
 import { supplierPlanRules } from "@/lib/supplier-plans";
 import { revalidatePublicCatalog } from "@/lib/public/revalidate-public";
+import { revalidateSupplierProfile } from "@/lib/public/revalidate-supplier";
 
 type Result = { ok: boolean; message: string; tagline?: string };
 
@@ -68,7 +69,7 @@ export async function saveStorefrontThemeAction(input: { tone: unknown; tagline:
   }).catch((error) => console.error("[storefront-theme] audit", error));
   revalidatePath("/supplier/portal/storefront");
   revalidatePublicCatalog();
-  revalidatePath(`/suppliers/${access.supplier.slug || access.supplier.id}`);
+  revalidateSupplierProfile(access.supplier.slug || access.supplier.id);
   return { ok: true, message: copy.saved, tagline };
 }
 
@@ -110,6 +111,6 @@ export async function saveHeroVideoAction(videoUid: string | null): Promise<Resu
   }).catch((error) => console.error("[storefront-theme] audit", error));
   revalidatePath("/supplier/portal/storefront");
   revalidatePublicCatalog();
-  revalidatePath(`/suppliers/${access.supplier.slug || access.supplier.id}`);
+  revalidateSupplierProfile(access.supplier.slug || access.supplier.id);
   return { ok: true, message: next ? copy.video.saved : copy.video.removed };
 }

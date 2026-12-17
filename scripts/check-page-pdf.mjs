@@ -65,7 +65,7 @@ assert.doesNotMatch(pdfButton, /border border-ink-300/);
 const printProduct = read('app/print/products/[slug]/[productId]/page.tsx');
 assert.match(printProduct, /<ProductDescription value=\{d\.detail\} className="pr-rich" \/>/);
 assert.doesNotMatch(printProduct, /<p className="pr-text">\{d\.detail\}<\/p>/);
-assert.match(read('app/(public)/suppliers/[slug]/page.tsx'), /pdfAction=\{synthetic \? undefined : <DownloadPagePdf/);
+assert.match(read('app/(public)/suppliers/[slug]/supplier-profile-view.tsx'), /pdfAction=\{synthetic \? undefined : <DownloadPagePdf/);
 assert.match(read('components/public/supplier-storefront.tsx'), /\{!synthetic && pdfAction &&/);
 const button = read('components/download-page-pdf.tsx');
 assert.match(button, /response\.status === 401\) \{ requireBuyer\(nextPath/, 'Chưa đăng nhập thì mở hộp đăng nhập rồi tải tiếp');

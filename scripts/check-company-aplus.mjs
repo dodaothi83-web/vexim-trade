@@ -57,7 +57,7 @@ assert.match(storefront, /const companyAplus = premium \? readAplusModules\(s\.c
 assert.match(storefront, /const showcase = premium && !companyAplus\.length/, "Có A+ thì không hiện Showcase cũ");
 assert.ok(storefront.indexOf('id="about"') < storefront.indexOf('id="capabilities"') && storefront.indexOf('id="capabilities"') < storefront.indexOf('id="verification"'),
   "A+ doanh nghiệp nằm giữa About và Supplier checks");
-assert.match(storefront, /It is not evidence of a Vexim check/);
+assert.match(read('lib/i18n/supplier-profile.ts'), /It is not evidence of a Vexim check/);
 const media = read("app/public-media/[...path]/route.ts");
 assert.match(media, /rel\.split\("\/"\)\[2\] === COMPANY_APLUS_ID/);
 assert.match(media, /premiumStorefront \|\|\s*\n?\s*!aplusImagePaths\(readAplusModules\(supplier\.company_aplus/);

@@ -62,7 +62,7 @@ const categoryRoute = load("lib/public/category-route.ts");
 const boardRoute = load("lib/public/board-route.ts");
 const rfqRoute = load("lib/public/rfq-route.ts");
 const langPageRoute = load("lib/public/lang-page-route.ts");
-const homeRoute = load("lib/public/home-route.ts", { mocks: { "@/lib/public/product-route": productRoute, "@/lib/public/category-route": categoryRoute, "@/lib/public/board-route": boardRoute, "@/lib/public/rfq-route": rfqRoute, "@/lib/public/lang-page-route": langPageRoute } });
+const homeRoute = load("lib/public/home-route.ts", { mocks: { "@/lib/public/product-route": productRoute, "@/lib/public/category-route": categoryRoute, "@/lib/public/board-route": boardRoute, "@/lib/public/rfq-route": rfqRoute, "@/lib/public/supplier-route": load("lib/public/supplier-route.ts"), "@/lib/public/lang-page-route": langPageRoute } });
 assert.equal(homeRoute.toPublicPathname(`/staff-product-view/dried-fruits/${PID}`), `/products/dried-fruits/${PID}`,
   "Client components see the public product URL in the staff render too");
 assert.equal(homeRoute.toPublicPathname("/homepage/en"), "/");
@@ -86,7 +86,7 @@ const { middleware } = load("middleware.ts", {
     "@/lib/public/product-route": productRoute,
     "@/lib/public/category-route": categoryRoute,
     "@/lib/public/board-route": boardRoute,
-    "@/lib/public/rfq-route": rfqRoute, "@/lib/public/lang-page-route": langPageRoute, "@/lib/buyer/account-lang": { BUYER_LANG_COOKIE: { name: "vexim_locale" }, buyerLangStep: () => ({ kind: "none" }) },
+    "@/lib/public/rfq-route": rfqRoute, "@/lib/public/supplier-route": load("lib/public/supplier-route.ts"), "@/lib/public/lang-page-route": langPageRoute, "@/lib/buyer/account-lang": { BUYER_LANG_COOKIE: { name: "vexim_locale" }, buyerLangStep: () => ({ kind: "none" }) },
   },
 });
 function request(url, { method = "GET", cookie } = {}) {
@@ -150,6 +150,7 @@ assert.equal(JSON.stringify(tagCalls), JSON.stringify([{ keys: ["product-page-ta
 const revalidations = [];
 const revalidatePublic = load("lib/public/revalidate-public.ts", { mocks: {
   "next/cache": { revalidateTag: (tag, profile) => revalidations.push([tag, profile]), revalidatePath: () => {} },
+  "@/lib/public/revalidate-supplier": { revalidateSupplierProfile: () => {} },
   "@/lib/public/product-page-tag": pageTag,
   "@/lib/public/warm-product-page": { warmProductPageAfterResponse: (id) => revalidations.push(["warm", id]), warmProductPagesAfterResponse: () => {} },
 } });
@@ -230,8 +231,10 @@ assert.doesNotMatch(upload, /revalidatePath\("\/(?:products|suppliers)", "layout
   "CRM upload never clears every product/category/supplier page at once");
 {
   const calls = [];
+  const nextCache = { revalidateTag: (tag, profile) => calls.push(["tag", tag, profile]), revalidatePath: (p, type) => calls.push(["path", p, type]) };
   const supplierRevalidate = load("lib/public/revalidate-public.ts", { mocks: {
-    "next/cache": { revalidateTag: (tag, profile) => calls.push(["tag", tag, profile]), revalidatePath: (p, type) => calls.push(["path", p, type]) },
+    "next/cache": nextCache,
+    "@/lib/public/revalidate-supplier": load("lib/public/revalidate-supplier.ts", { mocks: { "next/cache": nextCache, "@/lib/public/supplier-route": load("lib/public/supplier-route.ts") } }),
     "@/lib/public/product-page-tag": pageTag,
     "@/lib/public/warm-product-page": { warmProductPageAfterResponse: () => {}, warmProductPagesAfterResponse: (ids) => calls.push(["warm", ids.length]) },
   } });
@@ -240,12 +243,12 @@ assert.doesNotMatch(upload, /revalidatePath\("\/(?:products|suppliers)", "layout
   assert.equal(calls.filter(([kind, , profile]) => kind === "tag" && JSON.stringify(profile) === JSON.stringify({ expire: 0 })).length, 25,
     "Every product page of that supplier is refreshed now");
   assert.ok(calls.some(([kind, tag, profile]) => kind === "tag" && tag === "public-catalog" && profile === "max"), "Catalogue and other pages: background refresh");
-  assert.equal(JSON.stringify(calls.filter(([kind]) => kind === "path")), JSON.stringify([["path", "/suppliers/acme-foods", undefined]]),
-    "Only that supplier's profile page, never a whole /products or /suppliers layout");
+  assert.equal(JSON.stringify(calls.filter(([kind]) => kind === "path")), JSON.stringify([["path", "/suppliers/acme-foods", undefined], ["path", "/suppliers/supplier-render/vi/acme-foods", undefined]]),
+    "Only that supplier's profile page (English and Vietnamese), never a whole /products or /suppliers layout");
   assert.equal(JSON.stringify(calls.at(-1)), JSON.stringify(["warm", 20]), "At most 20 product pages are warmed after one upload");
   calls.length = 0;
   supplierRevalidate.revalidateSupplierPage({ id: SUPPLIER, slug: null });
-  assert.equal(JSON.stringify(calls), JSON.stringify([["path", `/suppliers/${SUPPLIER}`, undefined]]), "Supplier without slug: id URL");
+  assert.equal(JSON.stringify(calls), JSON.stringify([["path", `/suppliers/${SUPPLIER}`, undefined], ["path", `/suppliers/supplier-render/vi/${SUPPLIER}`, undefined]]), "Supplier without slug: id URL");
 }
 assert.match(read("app/supplier/portal/product-actions.ts"), /revalidateProductEdit\(saved\.id\);\s*revalidateCategoryPaths\(saved\.category\);/,
   "Supplier save: the product page and its category page are refreshed now");

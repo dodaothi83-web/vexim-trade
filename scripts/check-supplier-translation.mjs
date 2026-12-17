@@ -279,8 +279,10 @@ assert.match(service, /patch\.summary_i18n/, 'giới thiệu AI chỉ ghi khi đ
 assert.match(service, /supplierProfileHasSource\(source\) && !state\.current/, 'mọi trường hồ sơ có nguồn đều phải kích hoạt dịch');
 assert.match(service, /fields: supplier\.profile_translation_meta\?\.fields/, 'lưu bản giới thiệu thủ công không được xóa cache các trường khác');
 
-const profilePage = fs.readFileSync(new URL('../app/(public)/suppliers/[slug]/page.tsx', import.meta.url), 'utf8') +
-  fs.readFileSync(new URL('../components/public/supplier-storefront.tsx', import.meta.url), 'utf8');
+const profilePage = fs.readFileSync(new URL('../app/(public)/suppliers/[slug]/supplier-profile-view.tsx', import.meta.url), 'utf8') +
+  fs.readFileSync(new URL('../components/public/supplier-storefront.tsx', import.meta.url), 'utf8') +
+  // Bản tiếng Anh của nội dung nhà cung cấp đi qua supplierText(s, "en") (lib/public/supplier-display.ts).
+  fs.readFileSync(new URL('../lib/public/supplier-display.ts', import.meta.url), 'utf8');
 assert.match(profilePage, /supplierSummaryDisplay\(s\)/, 'trang NCC phải hiển thị giới thiệu bản dịch hoặc nội dung gốc đã có');
 assert.match(profilePage, /supplierLegalNameDisplay\(s\)/, 'trang NCC phải hiển thị tên pháp lý bằng bản tiếng Anh đã lưu');
 assert.match(profilePage, /supplierMoqDisplay\(s\)/, 'trang NCC phải hiển thị MOQ bản tiếng Anh');

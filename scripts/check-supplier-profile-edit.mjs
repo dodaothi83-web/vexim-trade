@@ -29,6 +29,7 @@ vm.runInNewContext(js, {
   module, exports: module.exports, console, Date, FormData, Object, String, Number, Boolean, RegExp, Error, Promise,
   require: (id) => {
     if (id === 'next/cache') return { revalidatePath: (path) => revalidated.push(path) };
+    if (id === '@/lib/public/revalidate-supplier') return { revalidateSupplierProfile: (slug) => revalidated.push(`/suppliers/${slug}`, `/suppliers/supplier-render/vi/${slug}`) };
     if (id === '@/lib/i18n/server') return { getPortalMessages: async () => ({ locale: 'en', intl: 'en-GB', m: portal.en }) };
     if (id === '@/lib/supplier-portal/access') return { supplierPortalAccess: async () => access };
     if (id === '@/lib/supplier-portal/onboarding') return { portalApproved: (value) => value.onboarding_status === 'approved' };

@@ -17,6 +17,7 @@ import { revalidateHomePage } from "@/lib/public/revalidate-home";
 import { supplierGate } from "@/lib/auth/supplier-access";
 import { revalidatePublicCatalog } from "@/lib/public/revalidate-public";
 import { notifySupplierPublished } from "@/lib/supplier-portal/lifecycle-mail";
+import { revalidateSupplierProfile } from "@/lib/public/revalidate-supplier";
 
 function refreshAudit(v: Verification) {
   revalidatePath(auditHref(v.supplier_id, v.target_level));
@@ -358,7 +359,7 @@ async function approveReview(fd: FormData, markCommitted: () => void) {
   }
   if (supplier?.status === "published") await softEffect("làm mới trang nhà cung cấp công khai", () => {
     revalidatePublicCatalog();
-    revalidatePath(`/suppliers/${supplier.slug || supplier.id}`);
+    revalidateSupplierProfile(supplier.slug || supplier.id);
     revalidatePath("/suppliers");
     revalidateHomePage();
   });
@@ -417,7 +418,7 @@ async function savePublicSummary(fd: FormData) {
   const supplier = await softEffect("đọc hồ sơ nhà cung cấp",
     () => store.getSupplier(before.supplier_id));
   if (supplier?.status === "published") await softEffect("làm mới trang công khai",
-    () => { revalidatePublicCatalog(); revalidatePath(`/suppliers/${supplier.slug || supplier.id}`); });
+    () => { revalidatePublicCatalog(); revalidateSupplierProfile(supplier.slug || supplier.id); });
   return { ok: true, message: mode === "publish" ? "Đã duyệt và công khai tóm tắt." : mode === "hide" ? "Đã ẩn tóm tắt." : "Đã lưu nháp; chưa công khai." };
 }
 

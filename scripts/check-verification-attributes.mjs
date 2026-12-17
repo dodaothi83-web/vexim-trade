@@ -52,7 +52,7 @@ for (const file of [
   '../components/public/product-comparison-table.tsx',
   '../components/public/supplier-storefront.tsx',
   '../app/(public)/compare/page.tsx',
-  '../app/(public)/suppliers/[slug]/page.tsx',
+  '../app/(public)/suppliers/[slug]/supplier-profile-view.tsx',
   '../app/(public)/products/[slug]/[productId]/page.tsx',
   '../app/(public)/how-we-verify/page.tsx',
 ]) {
