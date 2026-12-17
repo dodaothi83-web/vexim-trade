@@ -423,7 +423,6 @@ export function RfqForm({
         inquiry_kind: "quote",
         share_contact_consent: data.share_contact_consent,
         board_display: !directForm && data.board_display === "named" ? "named" : "anonymous",
-        buyer_volume_note: !directForm ? data.buyer_volume_note.trim() || null : null,
         source_page: "/rfq",
         referrer: typeof document !== "undefined" ? document.referrer : null,
         // Đọc từ URL trên trình duyệt: bản dựng sẵn không có searchParams (useSearchParams buộc render phía client).
@@ -535,7 +534,6 @@ export function RfqForm({
         ...row("Business type", data.business_type),
         ...row("Notes for Vexim", !directForm && data.message.trim()),
         ...row("Board post", !directForm && (data.board_display === "named" ? "Public, after Vexim checks your company" : "Anonymous")),
-        ...row("Typical volume", !directForm && data.buyer_volume_note.trim()),
       ],
     },
   ];
@@ -1089,32 +1087,18 @@ export function RfqForm({
             )}
 
             <div className="space-y-3 border-t border-ink-100 pt-4">
-              {/* Một ô đồng ý: nêu rõ cả xử lý dữ liệu lẫn phạm vi chia sẻ liên hệ, bật cả hai cờ server đòi. */}
-              <label className="flex items-start gap-2 text-[12.5px] leading-relaxed text-ink-700">
-                <input id="rfq-consent" type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 rounded border-ink-300 text-brand-600 focus:ring-brand-500"
-                  checked={data.consent && data.share_contact_consent}
-                  onChange={(e) => setData((d) => ({ ...d, consent: e.target.checked, share_contact_consent: e.target.checked }))} />
-                <span>
-                  I agree to the{" "}
-                  <Link prefetch={false} href="/terms-of-service" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-700 underline">Terms of Service</Link> and{" "}
-                  <Link prefetch={false} href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-700 underline">Privacy Policy</Link>.{" "}
-                  {directForm
-                    ? "Share my company, name, verified email, phone, country, website and business type with only the supplier(s) I selected."
-                    : "Up to 8 suppliers can quote and message me in my Vexim account. They see my contact details only if I share them or choose their quote."}{" "}
-                  <span className="text-red-500">*</span>
-                </span>
-              </label>
-              {errors.consent && <p className="pl-6 text-[12px] text-red-600">{errors.consent}</p>}
               {/* RFQ chung luôn lên bảng sau khi Vexim duyệt; người mua chỉ chọn cách hiện. */}
               {!directForm && (
                 <fieldset className="space-y-2 rounded-lg border border-ink-200 bg-ink-50/60 p-3">
-                  <legend className="text-[12.5px] leading-relaxed text-ink-700">
-                    <strong className="font-semibold text-ink-900">Your request goes on Vexim&apos;s buying requests board.</strong>{" "}
-                    Vexim reviews the post first, then suppliers claim one of 8 quote slots. Your email and phone are never shown.
-                  </legend>
+                  {/* legend để trong khung (sr-only) cho trình đọc màn hình; tiêu đề hiển thị là đoạn văn thường để không đè viền. */}
+                  <legend className="sr-only">How suppliers see your request</legend>
+                  <div className="text-[12.5px] leading-relaxed text-ink-700">
+                    <p className="font-semibold text-ink-900">How suppliers see your request</p>
+                    <p>Vexim checks your post before it goes on the buying requests board. Your email and phone are never shown.</p>
+                  </div>
                   {([
-                    ["anonymous", "Anonymous (recommended)", "Suppliers see your business type and country only."],
-                    ["named", "Public", "Signed-in suppliers see your company name, country, website and business type once Vexim checks your company."],
+                    ["anonymous", "Anonymous (recommended)", "Business type and country only."],
+                    ["named", "Public", "Company name, country, website and business type, after Vexim checks your company."],
                   ] as const).map(([value, title, hint]) => (
                     <label key={value} className="flex items-start gap-2 text-[12.5px] leading-relaxed text-ink-700">
                       <input type="radio" name="rfq-board_display" value={value} className="mt-0.5 h-4 w-4 shrink-0 border-ink-300 text-brand-600 focus:ring-brand-500"
@@ -1127,13 +1111,24 @@ export function RfqForm({
                       Suppliers may find your website and contact you directly. You can switch back to anonymous in your account.
                     </p>
                   )}
-                  <label htmlFor="rfq-buyer_volume_note" className="block pt-1 text-[12.5px] font-semibold text-ink-900">
-                    Typical volume <span className="font-normal text-ink-500">(optional, shown to suppliers)</span>
-                  </label>
-                  <input id="rfq-buyer_volume_note" maxLength={80} className="input text-[13px]" value={data.buyer_volume_note}
-                    onChange={(e) => update("buyer_volume_note", e.target.value)} placeholder="e.g. 200 to 500 MT per year" />
                 </fieldset>
               )}
+              {/* Một ô đồng ý: nêu rõ cả xử lý dữ liệu lẫn phạm vi chia sẻ liên hệ, bật cả hai cờ server đòi. */}
+              <label className="flex items-start gap-2 text-[12.5px] leading-relaxed text-ink-700">
+                <input id="rfq-consent" type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 rounded border-ink-300 text-brand-600 focus:ring-brand-500"
+                  checked={data.consent && data.share_contact_consent}
+                  onChange={(e) => setData((d) => ({ ...d, consent: e.target.checked, share_contact_consent: e.target.checked }))} />
+                <span>
+                  I agree to the{" "}
+                  <Link prefetch={false} href="/terms-of-service" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-700 underline">Terms of Service</Link> and{" "}
+                  <Link prefetch={false} href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-700 underline">Privacy Policy</Link>.{" "}
+                  {directForm
+                    ? "Share my company, name, verified email, phone, country, website and business type with only the supplier(s) I selected."
+                    : "Suppliers can quote and message me in my Vexim account. They see my contact details only if I share them or choose their quote."}{" "}
+                  <span className="text-red-500">*</span>
+                </span>
+              </label>
+              {errors.consent && <p className="pl-6 text-[12px] text-red-600">{errors.consent}</p>}
               <label className="flex items-start gap-2 text-[12.5px] text-ink-700">
                 <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 rounded border-ink-300 text-brand-600 focus:ring-brand-500" checked={data.marketing_opt_in} onChange={(e) => update("marketing_opt_in", e.target.checked)} />
                 <span>Send me occasional sourcing updates from Vexim (optional)</span>
