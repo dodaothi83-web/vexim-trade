@@ -52,6 +52,7 @@ function UnifiedFooter({ lang }: { lang: Language }) {
   const vi = lang === "vi";
   const copy = COPY[lang];
   const explore = [
+    { href: vi ? "/about?lang=vi" : "/about", label: vi ? "Về chúng tôi" : "About us" },
     { href: vi ? "/how-it-works?lang=vi" : "/how-it-works", label: vi ? "Cách hoạt động" : "How it works" },
     { href: "/how-we-verify", label: vi ? "Quy trình xác thực" : "How we verify" },
     { href: vi ? "/buying-requests?lang=vi" : "/buying-requests", label: vi ? "Yêu cầu mua hàng" : "Buying requests" },

@@ -9,6 +9,7 @@ import { readFileSync, existsSync } from 'node:fs';
 /** Đợt 1: form 3 bước, bảng giá, xem trước, danh sách sản phẩm, duyệt giá CRM, media. */
 const SCOPE = [
   'lib/i18n/for-suppliers.ts',
+  'lib/i18n/about.ts',
   'lib/i18n/portal/showcase.ts',
   'app/supplier/portal/storefront/showcase-editor.tsx',
   'app/crm/suppliers/[slug]/plan-controls.tsx',
