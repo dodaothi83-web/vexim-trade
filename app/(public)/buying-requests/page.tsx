@@ -53,8 +53,8 @@ export async function generateMetadata({ searchParams }: { searchParams?: Promis
   const { posts } = await loadBoard();
   const title = vi ? "Yêu cầu mua hàng từ nhà nhập khẩu | Vexim Trade" : "Buying requests from importers | Vexim Trade";
   const description = vi
-    ? "Yêu cầu mua nông sản và thực phẩm Việt Nam do Vexim duyệt. Người mua ẩn danh; nhà cung cấp đăng nhập để báo giá."
-    : "Live requests from importers for Vietnamese food and agricultural products, reviewed by Vexim. Buyers stay anonymous; suppliers sign in to quote.";
+    ? "Yêu cầu mua nông sản và thực phẩm Việt Nam do Vexim duyệt. Người mua ẩn danh; nhà cung cấp đăng nhập để mở RFQ."
+    : "Live requests from importers for Vietnamese food and agricultural products, reviewed by Vexim. Buyers stay anonymous; suppliers sign in to open requests.";
   const canonical = vi ? "/buying-requests?lang=vi" : "/buying-requests";
   return {
     title: { absolute: title },
@@ -70,9 +70,9 @@ const COPY = {
   en: {
     home: "Home", crumb: "Buying requests",
     h1: "Buying requests from importers",
-    sub: "Real requests for Vietnamese products, reviewed by Vexim before they appear. Buyers stay anonymous. Suppliers sign in to claim one of 8 quote slots per request.",
+    sub: "Real requests for Vietnamese products, reviewed by Vexim before they appear. Buyers stay anonymous. Up to 8 suppliers can open each request to see the buyer's contact details and chat.",
     supplierCta: "Supplier sign in", registerCta: "Register as a supplier",
-    buyerTitle: "Buying from Vietnam?", buyerText: "Post your request. Vexim reviews it, then suppliers in your product category quote you directly without seeing your contact details.", buyerCta: "Post a buying request",
+    buyerTitle: "Buying from Vietnam?", buyerText: "Post your request. Vexim reviews it, then up to 8 suppliers in your product category can open it and contact you directly.", buyerCta: "Post a buying request",
     all: "All", filtersAria: "Filter by category",
     empty: "No open buying requests right now.", emptyText: "New requests appear here after Vexim reviews them. Suppliers get them by email in their categories.",
     noMatch: "No open request in this category.", showAll: "Show all requests",
@@ -80,12 +80,12 @@ const COPY = {
     buyerIn: (c: string) => `Buyer in ${c}`, buyer: "Buyer",
     quantity: "Quantity", terms: "Delivery terms", market: "Market", neededBy: "Needed by",
     targetPrice: "Target price", certificates: "Certificates", frequency: "Frequency", clarified: "Vexim clarified:", buyerContact: "Buyer contact (partly hidden)",
-    contactHidden: "Buyer contact details are partly hidden. Vexim passes on your quote.",
-    quote: "Sign in to quote",
+    contactHidden: "Buyer contact details are partly hidden until a supplier opens the request.",
+    quote: "Sign in to open RFQ",
     slots: (left: number, total: number) => ({
-      open: `${left} of ${total} quote slots left`,
-      few: left === 1 ? "Only 1 quote slot left" : `Only ${left} quote slots left`,
-      full: `All ${total} quote slots taken`,
+      open: `${left} of ${total} opens left`,
+      few: left === 1 ? "Only 1 open left" : `Only ${left} opens left`,
+      full: `Opened by ${total} suppliers`,
     }),
     daysLeft: (n: number) => n <= 1 ? "Last day" : `${n} days left`,
     posted: (d: number) => d <= 0 ? "Posted today" : d === 1 ? "Posted yesterday" : `Posted ${d} days ago`,
@@ -96,9 +96,9 @@ const COPY = {
   vi: {
     home: "Trang chủ", crumb: "Yêu cầu mua hàng",
     h1: "Yêu cầu mua hàng từ nhà nhập khẩu",
-    sub: "Yêu cầu có thật cho hàng Việt Nam, Vexim duyệt trước khi hiện. Người mua ẩn danh. Nhà cung cấp đăng nhập để nhận 1 trong 8 suất báo giá.",
+    sub: "Yêu cầu có thật cho hàng Việt Nam, Vexim duyệt trước khi hiện. Người mua ẩn danh. Tối đa 8 nhà cung cấp mở được mỗi yêu cầu để xem liên hệ và chat với người mua.",
     supplierCta: "Đăng nhập nhà cung cấp", registerCta: "Đăng ký nhà cung cấp",
-    buyerTitle: "Bạn cần mua hàng Việt Nam?", buyerText: "Đăng yêu cầu. Vexim duyệt, sau đó các nhà cung cấp cùng ngành hàng báo giá trực tiếp mà không thấy liên hệ của bạn.", buyerCta: "Đăng yêu cầu mua hàng",
+    buyerTitle: "Bạn cần mua hàng Việt Nam?", buyerText: "Đăng yêu cầu. Vexim duyệt, sau đó tối đa 8 nhà cung cấp cùng ngành hàng mở yêu cầu và liên hệ trực tiếp với bạn.", buyerCta: "Đăng yêu cầu mua hàng",
     all: "Tất cả", filtersAria: "Lọc theo ngành hàng",
     empty: "Hiện chưa có yêu cầu mua hàng đang mở.", emptyText: "Yêu cầu mới hiện ở đây sau khi Vexim duyệt. Nhà cung cấp nhận email theo ngành hàng của mình.",
     noMatch: "Không có yêu cầu đang mở trong ngành này.", showAll: "Xem tất cả yêu cầu",
@@ -106,12 +106,12 @@ const COPY = {
     buyerIn: (c: string) => `Người mua tại ${c}`, buyer: "Người mua",
     quantity: "Số lượng", terms: "Điều kiện giao", market: "Thị trường", neededBy: "Cần hàng",
     targetPrice: "Giá mục tiêu", certificates: "Chứng nhận", frequency: "Tần suất", clarified: "Vexim làm rõ:", buyerContact: "Liên hệ người mua (đã che một phần)",
-    contactHidden: "Liên hệ của người mua đã được che một phần. Vexim chuyển báo giá của bạn tới người mua.",
-    quote: "Đăng nhập để báo giá",
+    contactHidden: "Liên hệ của người mua được che một phần cho tới khi nhà cung cấp mở yêu cầu.",
+    quote: "Đăng nhập để mở RFQ",
     slots: (left: number, total: number) => ({
-      open: `Còn ${left}/${total} suất báo giá`,
-      few: `Chỉ còn ${left} suất báo giá`,
-      full: `Đã đủ ${total} suất báo giá`,
+      open: `Còn ${left}/${total} lượt mở`,
+      few: `Chỉ còn ${left} lượt mở`,
+      full: `Đã đủ ${total} nhà cung cấp mở`,
     }),
     daysLeft: (n: number) => n <= 1 ? "Ngày cuối" : `Còn ${n} ngày`,
     posted: (d: number) => d <= 0 ? "Đăng hôm nay" : d === 1 ? "Đăng hôm qua" : `Đăng ${d} ngày trước`,

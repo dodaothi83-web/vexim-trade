@@ -70,7 +70,7 @@ import { DEMO_SUPPLIERS } from "@/lib/db/demo-suppliers";
 import { isTestOnlyProduct, productBelongsToCategory, productReviewApproved, withoutDirectContacts } from "@/lib/public/product-selection";
 import { rfqChannel } from "@/lib/rfq/channel";
 import { isOpenPolicyRfq, rfqBuyerContact } from "@/lib/rfq/buyer-contact";
-import { slotClaimDecision, slotClaimsThisMonth, slotDueAt, slotExpired, slotReleasePatch } from "@/lib/rfq/slots";
+import { slotClaimDecision, slotClaimsThisMonth, slotExpired, slotReleasePatch } from "@/lib/rfq/slots";
 import { isExpired } from "@/lib/media/readiness";
 import {
   CASHEW_CATEGORY_CONFIG,
@@ -2984,7 +2984,7 @@ export const localStore: DataStore = {
       const stamp = now.toISOString();
       const row = {
         id: randomUUID(), rfq_id: rfqId, supplier_id: supplierId, status: "sent_to_supplier" as const,
-        sent_to_supplier_at: stamp, slot_claimed_at: stamp, response_due_at: slotDueAt(now), supplier_replied_at: null,
+        sent_to_supplier_at: stamp, slot_claimed_at: stamp, response_due_at: null, supplier_replied_at: null,
         quote_price: null, quote_currency: "USD", quote_unit: null, quote_incoterm: null, quote_lead_time_days: null,
         quote_valid_until: null, quote_file_id: null, quote_buyer_note: null, sent_to_buyer_at: null, internal_note: null,
         created_at: stamp, updated_at: stamp,

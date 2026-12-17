@@ -33,8 +33,11 @@ export function openSlotActive(rfq: Rfq, match: RfqMatch, now = new Date()): boo
   if (!isOpenRfq(rfq) || match.rfq_id !== rfq.id || !match.sent_to_supplier_at || !match.slot_claimed_at || match.slot_released_at) return false;
   // Cùng quy tắc với holdsSlot (lib/rfq/slots.ts); scripts/check-rfq-slots.mjs kiểm hai hàm cho cùng kết quả.
   if (["quoted", "presented_to_buyer", "selected"].includes(match.status)) return true;
-  const due = Date.parse(match.response_due_at ?? "");
-  return match.status === "sent_to_supplier" && Number.isFinite(due) && due > now.getTime();
+  if (match.status !== "sent_to_supplier") return false;
+  // Mở RFQ (17/12/2026) không có hạn; lượt cũ có hạn 48 giờ thì hết khi quá hạn.
+  if (!match.response_due_at) return true;
+  const due = Date.parse(match.response_due_at);
+  return Number.isFinite(due) && due > now.getTime();
 }
 
 /** Bằng RFQ_OPEN_POLICY_VERSION (lib/rfq/buyer-contact.ts); viết thẳng để file này không kéo thêm phụ thuộc. */

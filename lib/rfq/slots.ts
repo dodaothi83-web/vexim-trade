@@ -1,9 +1,10 @@
 import type { Rfq, RfqMatch } from "@/lib/types";
 
 /**
- * Chỗ báo giá cho RFQ chung (chủ sàn chốt 15/12/2026, kế hoạch "RFQ chung" giai đoạn 1):
- * - Tối đa 8 nhà cung cấp giữ chỗ hoặc đã báo giá trên một RFQ; ai giữ trước được trước.
- * - Giữ chỗ là được mời báo giá ngay; phải gửi báo giá trong 48 giờ, quá hạn thì mất chỗ.
+ * Lượt "Mở RFQ" cho RFQ chung (17/12/2026, chủ sàn chốt; thay cho "nhận suất báo giá" 15/12/2026):
+ * - Tối đa 8 nhà cung cấp mở một RFQ; ai mở trước được trước. Đủ 8 thì bài ẩn khỏi bảng.
+ * - Mở RFQ là thấy liên hệ người mua và chat được ngay. Không còn báo giá nên không còn hạn 48 giờ:
+ *   lượt mở giữ mãi, chỉ mất khi Vexim gỡ hoặc RFQ đóng. Lượt cũ còn hạn 48 giờ vẫn được tính như cũ.
  * - Mỗi nhà cung cấp một chỗ trên một RFQ (ràng buộc unique rfq_id + supplier_id); mất chỗ thì
  *   không giữ lại được trên RFQ đó, nhưng vẫn báo giá được RFQ khác của cùng người mua.
  * - Giữ chỗ trừ một lượt báo giá của tháng theo gói (null là không giới hạn). Lượt chỉ được trả lại
@@ -29,12 +30,16 @@ type SlotMatch = Pick<RfqMatch, "supplier_id" | "status" | "response_due_at"> &
 
 const CLOSED_RFQ: Rfq["status"][] = ["won", "lost", "spam"];
 
-/** Một lượt mời đang chiếm chỗ: đã giữ mà chưa hết hạn, hoặc đã báo giá và chưa bị trả chỗ. */
+/**
+ * Một lượt đang chiếm chỗ: đã mở và chưa bị trả. Lượt không có hạn (mở từ 17/12/2026) giữ mãi;
+ * lượt cũ có hạn 48 giờ mà chưa báo giá thì hết khi quá hạn.
+ */
 export function holdsSlot(match: SlotMatch, now: Date): boolean {
   if (match.slot_released_at) return false;
   if (match.status === "quoted" || match.status === "presented_to_buyer" || match.status === "selected") return true;
   if (match.status !== "sent_to_supplier" || !match.slot_claimed_at) return false;
-  const due = Date.parse(match.response_due_at ?? "");
+  if (!match.response_due_at) return true;
+  const due = Date.parse(match.response_due_at);
   return Number.isFinite(due) && due > now.getTime();
 }
 

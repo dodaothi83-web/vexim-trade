@@ -3,11 +3,29 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { supplierOfferAccess } from "@/lib/rfq/portal-access";
-import { canSupplierChatAboutRfq } from "@/lib/rfq/portal-core";
+import { canSupplierChatAboutRfq, openSlotActive } from "@/lib/rfq/portal-core";
+import { openRfqBuyerChat } from "@/lib/rfq/open-chat";
 import { isOpenPolicyRfq, rfqBuyerContact } from "@/lib/rfq/buyer-contact";
 import { ChatError, openBuyerRfqConversation, startSupplierRfqConversation } from "@/lib/chat/service";
 import { canRateRfqLead, cleanLeadRating, type LeadRatingError } from "@/lib/rfq/lead-rating";
 import { migrationHint } from "@/lib/db/migration-hints";
+
+/** RFQ chung đã mở: "Chat với người mua" từ trang RFQ, cùng cuộc chat với nút trên bảng. */
+export async function openRfqChatFromMatchAction(fd: FormData) {
+  const matchId = String(fd.get("match_id") ?? "");
+  const access = await supplierOfferAccess(matchId);
+  const back = `/supplier/portal/rfqs/${encodeURIComponent(matchId)}`;
+  if (!isOpenPolicyRfq(access.rfq) || !openSlotActive(access.rfq, access.match)) redirect(back);
+  const post = await access.store.getRfqBoardPostByRfq(access.rfq.id).catch(() => null);
+  let conversationId: string | null = null;
+  try {
+    conversationId = await openRfqBuyerChat(access.store, access.supplier.id, access.rfq, post?.title ?? access.rfq.product_text.split("\n")[0].slice(0, 120));
+  } catch (error) {
+    console.error("[rfq-chat] open rfq chat failed", error);
+  }
+  if (!conversationId) redirect(`${back}?chat=unavailable`);
+  redirect(`/supplier/portal/messages?c=${encodeURIComponent(conversationId)}`);
+}
 
 export type RfqChatState = { error: "unavailable" | "empty" | "too_long" | "rate_limited" | "contact" | "unknown" | null; body: string };
 
@@ -65,26 +83,4 @@ export async function supplierLeadRatingAction(previous: LeadRatingFormState, fd
   revalidatePath(`/crm/rfqs/${access.rfq.id}`);
   revalidatePath(`/crm/buyers/${access.rfq.buyer_id}`);
   return { error: null, saved: true, seq: previous.seq + 1 };
-}
-
-/**
- * Tệp kèm báo giá (RFQ chung đang giữ suất): tệp tải lên cuộc trò chuyện riêng của RFQ này, như tệp
- * trong Tin nhắn. Gửi báo giá xong, tệp đi thành một tin của nhà cung cấp và hiện kèm báo giá ở
- * tài khoản người mua. Chưa có cuộc thì tạo (không gửi tin nào).
- */
-export async function prepareQuoteFilesAction(matchId: string): Promise<{ conversationId: string | null }> {
-  const access = await supplierOfferAccess(String(matchId ?? ""));
-  if (!isOpenPolicyRfq(access.rfq) || !canSupplierChatAboutRfq(access.rfq, access.match)) return { conversationId: null };
-  try {
-    const buyer = await access.store.getBuyer(access.rfq.buyer_id).catch(() => null);
-    const snapshot = (access.rfq.specs as Record<string, unknown> | null)?.buyer_contact as { email?: unknown } | undefined;
-    const buyerEmail = buyer?.email?.trim() || (typeof snapshot?.email === "string" ? snapshot.email.trim() : "");
-    if (!buyerEmail) return { conversationId: null };
-    const conversation = await openBuyerRfqConversation({ store: access.store, buyerEmail, supplierId: access.supplier.id, rfqId: access.rfq.id,
-      label: [access.rfq.code, access.rfq.product_text?.trim()].filter(Boolean).join(" · ").slice(0, 120) });
-    return { conversationId: conversation.id };
-  } catch (error) {
-    console.error("[rfq-quote-files] conversation not ready", error);
-    return { conversationId: null };
-  }
 }

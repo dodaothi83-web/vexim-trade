@@ -274,8 +274,8 @@ assert.equal(core.buyerDirectOutcome([m('proposed', { sent_to_supplier_at: null 
 assert.equal(core.buyerDirectOutcome([]), null);
 
 // 9) Wiring: decline notifies inline, the SLA cron sweeps, and the buyer pages show it.
-const action = read('app/supplier/portal/rfqs/quote-actions.ts');
-assert.match(action, /result\.intent === "decline" && result\.direct[\s\S]*notifyBuyerDirectMatch\(access\.store, rfq, match, "declined"\)/);
+// 17/12/2026: form báo giá (gồm nút từ chối) đã bỏ; nhà cung cấp trả lời người mua qua Tin nhắn.
+assert.throws(() => read('app/supplier/portal/rfqs/quote-actions.ts'), 'Luồng báo giá đã bỏ');
 assert.match(read('app/api/cron/rfq-sla/route.ts'), /runDirectRfqFollowUps\(store\)/);
 const detail = read('app/(public)/buyer/account/requests/[id]/page.tsx');
 assert.match(detail, /buyerDirectOutcome\(matches\.filter\(\(m\) => named\.has\(m\.supplier_id\)\)\)/);

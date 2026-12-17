@@ -1,12 +1,13 @@
-import { BuyerEnquiryDetail, type BuyerPreQuoteSupplier, type BuyerQuote } from "@/components/buyer-enquiry-detail";
+import { BuyerEnquiryDetail, type BuyerOpenedSupplier, type BuyerPreQuoteSupplier } from "@/components/buyer-enquiry-detail";
 import { requireOwnedBuyerEnquiry } from "@/lib/buyer/enquiry-access";
 import { getStore } from "@/lib/db";
 import { getLocale } from "@/lib/i18n/server";
-import { canBuyerOpenRfqMatch, canSupplierChatAboutRfq, buyerDirectOutcome, buyerMatchHasNewQuote, lastPublishedQuote } from "@/lib/rfq/portal-core";
+import { canSupplierChatAboutRfq, buyerDirectOutcome } from "@/lib/rfq/portal-core";
+import { holdsSlot } from "@/lib/rfq/slots";
 import { buyerRfqChatHref } from "@/lib/rfq/chat-link";
 import { supplierChatAvailable } from "@/lib/chat/service";
 import { rfqChannel } from "@/lib/rfq/channel";
-import { buyerContactAction } from "./actions";
+import { buyerContactAction, buyerOpenedChatAction } from "./actions";
 import { BuyerContactPrompt } from "@/components/buyer-contact-prompt";
 import { BuyerBoardDisplay } from "@/components/buyer-board-display";
 import { maskedBuyerContact, rfqBoardEligible } from "@/lib/rfq/board";
@@ -14,7 +15,7 @@ import { IntroPrompt } from "@/components/buyer-introductions";
 import { getBuyerSession } from "@/lib/auth/buyer-session";
 import { canPromptIntroductions } from "@/lib/buyer/introductions";
 import { topCategoryOf } from "@/lib/buyer/introductions-server";
-import { contactSharedWith, isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
+import { isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
 import { openRfqSummary } from "@/lib/rfq/open-rules";
 
 export const dynamic = "force-dynamic";
@@ -31,23 +32,24 @@ export default async function BuyerEnquiryPage({ params, searchParams }: {
   const store = getStore();
   const locale = await getLocale();
   const sourcing = rfqChannel(rfq) === "sourcing";
-  // RFQ chung theo chính sách mở: không có bàn Vexim; người mua thao tác trên từng báo giá.
+  // RFQ chung theo chính sách mở (17/12/2026): không còn báo giá. Người mua thấy nhà cung cấp đã mở
+  // yêu cầu (tối đa 8) và chat với từng nhà cung cấp.
   const openRfq = isOpenPolicyRfq(rfq);
-  let open: { quoted: number; total: number } | null = null;
-  let quotesUnavailable = false;
-  let quotes: BuyerQuote[] = [];
-  // Nhà cung cấp trực tiếp chưa báo giá: người mua hỏi thêm qua Tin nhắn (không còn khung riêng theo RFQ).
+  let open: { opened: number; total: number } | null = null;
+  let suppliersUnavailable = false;
+  const openedSuppliers: BuyerOpenedSupplier[] = [];
+  // RFQ trực tiếp: nhà cung cấp người mua chọn đích danh, hỏi thêm qua Tin nhắn.
   const preQuoteSuppliers: BuyerPreQuoteSupplier[] = [];
-  // Direct only: named suppliers who declined, and whether nobody is left to quote.
+  // Direct only: named suppliers who declined, and whether nobody is left to answer.
   const declined: Array<{ id: string; supplier: string }> = [];
   let directOutcome: "declined" | "no_response" | null = null;
   try {
     const matches = await store.listRfqMatches(rfq.id);
-    if (openRfq) { const summary = openRfqSummary(matches, new Date()); open = { quoted: summary.quoted, total: summary.total }; }
+    const now = new Date();
+    if (openRfq) { const summary = openRfqSummary(matches, now); open = { opened: summary.held, total: summary.total }; }
     // Only the suppliers on this request, not the whole directory.
     const suppliers = (await Promise.all([...new Set(matches.map((m) => m.supplier_id))].map((sid) => store.getSupplier(sid))))
       .filter((s): s is NonNullable<typeof s> => !!s);
-    const versions = await store.listRfqQuoteVersions(matches.filter((m) => !!m.sent_to_buyer_at).map((m) => m.id));
     const supplierMap = new Map(suppliers.map((s) => [s.id, s]));
     const named = new Set(rfq.preferred_supplier_ids ?? []);
     const direct = rfqChannel(rfq) === "direct";
@@ -56,34 +58,22 @@ export default async function BuyerEnquiryPage({ params, searchParams }: {
     for (const match of matches) {
       const s = supplierMap.get(match.supplier_id);
       const supplierName = s?.display_name ?? s?.trade_name ?? s?.name ?? (locale === "vi" ? "Nhà cung cấp" : "Supplier");
-      if (direct && named.has(match.supplier_id) && match.status === "declined" && !!match.sent_to_supplier_at && !match.sent_to_buyer_at) {
+      if (openRfq) {
+        if (match.slot_claimed_at && holdsSlot(match, now)) openedSuppliers.push({ id: match.id, supplier: supplierName, location: s?.province ?? s?.country ?? null });
+        continue;
+      }
+      if (direct && named.has(match.supplier_id) && match.status === "declined" && !!match.sent_to_supplier_at) {
         declined.push({ id: match.id, supplier: supplierName });
         continue;
       }
-      if (direct && named.has(match.supplier_id) && !match.sent_to_buyer_at && canSupplierChatAboutRfq(rfq, match)) {
+      if (direct && named.has(match.supplier_id) && canSupplierChatAboutRfq(rfq, match)) {
         // Nhà cung cấp chưa có tài khoản cổng hoạt động thì không ai trả lời chat: không hiện nút.
         if (await supplierChatAvailable(store, match.supplier_id)) preQuoteSuppliers.push({ id: match.id, supplierId: match.supplier_id, supplier: supplierName, chatHref: buyerRfqChatHref(match.supplier_id, rfq.code), noReply: match.status === "no_response" });
-        continue;
       }
-      if (!canBuyerOpenRfqMatch(rfq, match)) continue;
-      const details = {
-        id: match.id, supplier: supplierName,
-        location: s?.province ?? s?.country ?? null,
-        href: `/buyer/account/requests/${encodeURIComponent(rfq.id)}/offers/${encodeURIComponent(match.id)}`,
-        unread: buyerMatchHasNewQuote(match),
-      };
-      const offer = lastPublishedQuote(versions, match);
-      if (!offer) continue;
-      quotes.push({ ...details, newQuote: buyerMatchHasNewQuote(match), version: offer.version, note: offer.buyer_note,
-        price: `${offer.quote_price} ${offer.quote_currency} / ${offer.quote_unit}`,
-        incoterm: offer.quote_incoterm, leadTimeDays: offer.quote_lead_time_days,
-        validUntil: offer.quote_valid_until ? offer.quote_valid_until.slice(0, 10) : null,
-        tag: !openRfq ? null : match.status === "selected" ? "selected" : match.slot_release_reason === "rejected" ? "rejected"
-          : contactSharedWith(rfq.specs, match.supplier_id) ? "shared" : null });
     }
   } catch (error) {
-    console.error("[buyer] quotes unavailable", error);
-    quotesUnavailable = true;
+    console.error("[buyer] suppliers unavailable", error);
+    suppliersUnavailable = true;
   }
   // Người mua chưa nhận giới thiệu: mời nhận nhà cung cấp cùng ngành với yêu cầu (một bấm).
   let introPrompt: React.ReactNode = null;
@@ -107,7 +97,8 @@ export default async function BuyerEnquiryPage({ params, searchParams }: {
       action={buyerContactAction} initial={{ company: str(contact.company), contact_name: str(contact.contact_name), country: str(contact.country),
         phone: str(contact.phone), website: str(contact.website), business_type: str(contact.business_type) }} />
     : null;
-  return <BuyerEnquiryDetail rfq={rfq} contactPrompt={contactPrompt} boardDisplay={boardDisplay} buyer={buyer} quotes={quotes} preQuoteSuppliers={preQuoteSuppliers}
+  return <BuyerEnquiryDetail rfq={rfq} contactPrompt={contactPrompt} boardDisplay={boardDisplay} buyer={buyer}
+    openedSuppliers={openedSuppliers} openChatAction={buyerOpenedChatAction} preQuoteSuppliers={preQuoteSuppliers}
     declined={declined} directOutcome={directOutcome} introPrompt={introPrompt}
-    quotesUnavailable={quotesUnavailable} locale={locale} open={openRfq ? open ?? { quoted: 0, total: openRfqSummary([], new Date()).total } : null} />;
+    suppliersUnavailable={suppliersUnavailable} locale={locale} open={openRfq ? open ?? { opened: 0, total: openRfqSummary([], new Date()).total } : null} />;
 }

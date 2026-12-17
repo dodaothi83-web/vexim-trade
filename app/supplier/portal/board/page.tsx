@@ -3,7 +3,7 @@ import { CountryFlag } from "@/components/public/country-flag";
 import { SlotStatus } from "@/components/public/slot-status";
 import { countryShortEn } from "@/lib/public/country";
 import { redirect } from "next/navigation";
-import { CheckCircle2, Clock, Search } from "lucide-react";
+import { CheckCircle2, Clock, Lock, MessageCircle, Search } from "lucide-react";
 
 import { GuideHint } from "@/components/guides/guide-hint";
 import { PageHeader } from "@/components/page-header";
@@ -22,7 +22,10 @@ import { monthlyQuoteSlotLimit } from "@/lib/supplier-plans";
 import { readPlanCatalog } from "@/lib/supplier-plan-catalog";
 import { MarkBoardSeen } from "./mark-seen";
 import { RequestTabs } from "../request-tabs";
-import { claimQuoteSlotAction, saveBoardFollowsAction } from "./actions";
+import { boardChatAction, claimQuoteSlotAction, saveBoardFollowsAction } from "./actions";
+import { BuyerContactCopy } from "@/components/buyer-contact-copy";
+import { openSlotActive } from "@/lib/rfq/portal-core";
+import { openedBuyerContact, type OpenedBuyerContact } from "@/lib/rfq/open-unlock";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -30,13 +33,13 @@ export async function generateMetadata() {
   return { title: m.board.metaTitle, robots: { index: false, follow: false } };
 }
 
-const NOTICES = ["closed", "followSaved", "slotsFull", "slotQuota", "slotUsed"] as const;
+const NOTICES = ["closed", "followSaved", "slotsFull", "slotQuota", "slotUsed", "chatUnavailable"] as const;
 const OK_NOTICES = new Set<string>(["followSaved"]);
 type Notice = (typeof NOTICES)[number];
 
 /**
  * Yêu cầu mua hàng do Vexim duyệt đăng. Nhà cung cấp đã được duyệt cổng mới xem được.
- * Thứ tự chỉ theo ngày đăng. Nhà cung cấp tự nhận suất và báo giá thẳng cho người mua.
+ * Thứ tự chỉ theo ngày đăng. Nhà cung cấp mở RFQ (tối đa 8) để xem liên hệ người mua và chat với người mua.
  */
 export default async function SupplierBoardPage({ searchParams }: {
   searchParams: Promise<{ cat?: string; q?: string; notice?: string }>;
@@ -60,7 +63,7 @@ export default async function SupplierBoardPage({ searchParams }: {
 
   let posts: BoardFeedPost[] = [];
   let failed = false;
-  try { posts = await listOpenBoardPosts(store); } catch (error) {
+  try { posts = await listOpenBoardPosts(store, Date.now(), { includeFull: true }); } catch (error) {
     console.error("[supplier-portal] board feed unavailable", error);
     failed = true;
   }
@@ -82,6 +85,15 @@ export default async function SupplierBoardPage({ searchParams }: {
   const limit = monthlyQuoteSlotLimit(supplier, catalog, now);
   const quotaReached = used !== null && limit !== null && used >= limit;
   const slotByRfq = new Map(myMatches.filter((m) => m.sent_to_supplier_at && m.status !== "proposed").map((m) => [m.rfq_id, m]));
+  // Bài đủ 8 lượt mở chỉ còn hiện cho nhà cung cấp đã mở.
+  posts = posts.filter((post) => post.slots.left > 0 || slotByRfq.has(post.rfq_id));
+  // Bài nhà cung cấp đã mở: đọc liên hệ người mua (chỉ ở máy chủ, chỉ cho bài đã mở).
+  const contacts = new Map<string, OpenedBuyerContact | null>(await Promise.all(posts
+    .filter((post) => slotByRfq.has(post.rfq_id)).map(async (post) => {
+      const rfq = await store.getRfq(post.rfq_id).catch(() => null);
+      const mine = slotByRfq.get(post.rfq_id)!;
+      return [post.id, rfq && openSlotActive(rfq, mine) ? await openedBuyerContact(store, rfq).catch(() => null) : null] as const;
+    })));
   const catName = (slug: string) => {
     const c = categories.find((item) => item.slug === slug);
     return (locale === "en" ? c?.name_i18n?.en || c?.name_i18n?.vi : c?.name_i18n?.vi || c?.name_i18n?.en) || slug;
@@ -144,7 +156,7 @@ export default async function SupplierBoardPage({ searchParams }: {
             <Link href="/supplier/portal/board" className="mt-2 inline-block font-semibold text-brand-700 hover:underline">{copy.clearFilter}</Link>
           </div>
           : shown.map((post) => <PostCard key={post.id} post={post} buyer={signals.get(post.id) ?? null} copy={copy} locale={locale} categoryName={post.category_slug ? catName(post.category_slug) : null}
-            slot={slotByRfq.get(post.rfq_id) ?? null} quotaReached={quotaReached} />)}
+            slot={slotByRfq.get(post.rfq_id) ?? null} contact={contacts.get(post.id) ?? null} quotaReached={quotaReached} />)}
       </div>
 
       <aside className="space-y-4">
@@ -189,10 +201,11 @@ function postedLabel(publishedAt: string | null, copy: BoardMessages) {
   return days <= 0 ? copy.posted.today : days === 1 ? copy.posted.yesterday : fill(copy.posted.daysAgo, { count: days });
 }
 
-function PostCard({ post, buyer, copy, locale, categoryName, slot, quotaReached }: {
+function PostCard({ post, buyer, copy, locale, categoryName, slot, contact, quotaReached }: {
   post: BoardFeedPost; buyer: BoardBuyerSignals | null; copy: BoardMessages; locale: string; categoryName: string | null;
-  slot: RfqMatch | null; quotaReached: boolean;
+  slot: RfqMatch | null; contact: OpenedBuyerContact | null; quotaReached: boolean;
 }) {
+  const opened = !!slot && !slot.slot_released_at && ["sent_to_supplier", "quoted", "presented_to_buyer", "selected"].includes(slot.status);
   const month = /^(\d{4})-(\d{2})$/.exec(post.shipment_month ?? "");
   const market = post.destination_country ? countryShortEn(post.destination_country) : null;
   const specs: Array<[string, string | null]> = [
@@ -221,7 +234,7 @@ function PostCard({ post, buyer, copy, locale, categoryName, slot, quotaReached 
       {buyer.history && <span data-testid="buyer-history" className="rounded-full bg-ink-50 px-2 py-0.5 font-medium text-ink-700 ring-1 ring-ink-200">
         {fill(buyer.history.selected > 0 ? copy.buyer.history : copy.buyer.historyPosted, { posted: buyer.history.posted, selected: buyer.history.selected })}</span>}
     </div>}
-    <MaskedBuyerLine buyer={post.buyer_masked} label={copy.buyer.contact} />
+    {opened ? <BuyerContactCopy contact={contact} labels={copy.slots} /> : <MaskedBuyerLine buyer={post.buyer_masked} label={copy.buyer.contact} />}
     <h2 className="mt-2 text-[16px] font-semibold leading-6 text-ink-900">{post.title}</h2>
     {post.description && <p className="mt-1 whitespace-pre-line text-[13.5px] leading-6 text-ink-700">{post.description}</p>}
     <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
@@ -241,31 +254,36 @@ function PostCard({ post, buyer, copy, locale, categoryName, slot, quotaReached 
           full: fill(copy.slots.full, { total: post.slots.total }),
         }} />
       <span className="inline-flex items-center gap-1 text-[12px] text-ink-600"><Clock aria-hidden className="h-3.5 w-3.5" />{days <= 1 ? copy.lastDay : fill(copy.daysLeft, { count: days })}</span></span>
-      <div className="ml-auto flex gap-2">
-        <SlotButton post={post} slot={slot} quotaReached={quotaReached} copy={copy} />
+      <div className="ml-auto flex flex-wrap gap-2">
+        <SlotButton post={post} slot={slot} opened={opened} quotaReached={quotaReached} copy={copy} />
+        <ChatButton post={post} opened={opened} copy={copy} />
       </div>
     </div>
-    {!slot && post.slots.left > 0 && !quotaReached && <p className="mt-2 text-right text-[12px] text-ink-500">{copy.slots.note}</p>}
 
   </article>;
 }
 
-/**
- * Nút trên bài RFQ chung. Có suất (đang giữ hoặc đã báo giá): mở trang báo giá.
- * Đã mất suất (quá hạn, người mua từ chối): chỉ báo đã dùng suất, không nhận lại được trên yêu cầu này.
- */
-function SlotButton({ post, slot, quotaReached, copy }: { post: BoardFeedPost; slot: RfqMatch | null; quotaReached: boolean; copy: BoardMessages }) {
+/** Nút "Mở RFQ". Đã mở thì chỉ báo đã mở; đủ 8 lượt hoặc hết lượt tháng thì khoá. */
+function SlotButton({ post, slot, opened, quotaReached, copy }: { post: BoardFeedPost; slot: RfqMatch | null; opened: boolean; quotaReached: boolean; copy: BoardMessages }) {
   const muted = "inline-flex items-center rounded-lg bg-ink-100 px-3 py-2 text-[13px] font-semibold text-ink-600";
-  if (slot) {
-    const active = !slot.slot_released_at && ["sent_to_supplier", "quoted", "presented_to_buyer", "selected"].includes(slot.status);
-    return <Link href={`/supplier/portal/rfqs/${encodeURIComponent(slot.id)}`}
-      className={active ? "rounded-lg bg-brand-700 px-3 py-2 text-[13px] font-semibold text-white hover:bg-brand-800" : "rounded-lg border border-ink-200 px-3 py-2 text-[13px] font-semibold text-ink-700 hover:border-brand-300"}>
-      {active ? copy.slots.open : copy.slots.used}</Link>;
-  }
+  if (slot) return <span data-testid="rfq-opened" className={opened ? "inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-3 py-2 text-[13px] font-semibold text-emerald-800" : muted}>
+    {opened && <CheckCircle2 aria-hidden className="h-4 w-4" />}{copy.slots.used}</span>;
   if (post.slots.left === 0) return <span className={muted}>{copy.slots.fullButton}</span>;
   if (quotaReached) return <span className={muted}>{copy.slots.quotaButton}</span>;
   return <form action={claimQuoteSlotAction}>
     <input type="hidden" name="post_id" value={post.id} />
     <button type="submit" className="rounded-lg bg-brand-700 px-3 py-2 text-[13px] font-semibold text-white hover:bg-brand-800">{copy.slots.claim}</button>
+  </form>;
+}
+
+/** "Chat với người mua": khoá cho tới khi nhà cung cấp mở RFQ. */
+function ChatButton({ post, opened, copy }: { post: BoardFeedPost; opened: boolean; copy: BoardMessages }) {
+  if (!opened) return <button type="button" disabled aria-disabled="true" data-testid="chat-locked"
+    className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-ink-200 bg-ink-50 px-3 py-2 text-[13px] font-semibold text-ink-400">
+    <Lock aria-hidden className="h-3.5 w-3.5" />{copy.slots.chat}</button>;
+  return <form action={boardChatAction}>
+    <input type="hidden" name="post_id" value={post.id} />
+    <button type="submit" data-testid="chat-open" className="inline-flex items-center gap-1.5 rounded-lg border border-brand-300 bg-white px-3 py-2 text-[13px] font-semibold text-brand-700 hover:bg-brand-50">
+      <MessageCircle aria-hidden className="h-4 w-4" />{copy.slots.chat}</button>
   </form>;
 }

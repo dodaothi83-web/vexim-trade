@@ -8,6 +8,11 @@ export const RFQ_CONTACT_POLICY_VERSION = "rfq_contact_v2";
  * (specs.buyer_contact_shares). Vexim không chia sẻ thay người mua.
  */
 export const RFQ_OPEN_POLICY_VERSION = "rfq_open_v1";
+/**
+ * Đồng ý mới trên form RFQ chung (17/12/2026): nhà cung cấp mở RFQ (tối đa 8) thấy công ty, tên,
+ * email, điện thoại của người mua. Dấu này ghi nhận người mua đã đọc câu đồng ý mới.
+ */
+export const RFQ_OPEN_REVEAL_VERSION = "rfq_open_reveal_v1";
 export type RfqContactShare = {
   supplier_id: string;
   at: string;
@@ -56,7 +61,17 @@ export function buyerContactConsentSpec(contact: RfqBuyerContact, consentAt: str
     buyer_contact_policy_version: open ? RFQ_OPEN_POLICY_VERSION : RFQ_CONTACT_POLICY_VERSION,
     buyer_contact_consent_at: consentAt,
     buyer_contact_consent_source: source,
+    ...(open && source === "rfq_form" ? { buyer_contact_reveal_on_open: RFQ_OPEN_REVEAL_VERSION } : {}),
   };
+}
+
+/**
+ * Nhà cung cấp đã mở RFQ chung có thấy liên hệ người mua không. Chủ sàn chốt 17/12/2026 áp dụng cho
+ * mọi RFQ chung, kể cả RFQ gửi trước khi đổi câu đồng ý (dấu buyer_contact_reveal_on_open chỉ để
+ * ghi nhận người mua nào đã đọc câu mới).
+ */
+export function openRevealConsented(rfq: Pick<Rfq, "specs">): boolean {
+  return isOpenPolicyRfq(rfq);
 }
 
 /**

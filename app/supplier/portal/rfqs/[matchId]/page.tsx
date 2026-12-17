@@ -4,39 +4,38 @@ import { RfqChatStart } from "@/components/rfq-chat-start";
 import { getPortalMessages } from "@/lib/i18n/server";
 import { buildSupplierRfqBoard } from "@/lib/supplier-portal/dashboard";
 import { supplierOfferAccess } from "@/lib/rfq/portal-access";
-import { canReadRfqThread, canSupplierChatAboutRfq, lastPublishedQuote } from "@/lib/rfq/portal-core";
+import { canReadRfqThread, canSupplierChatAboutRfq, openSlotActive } from "@/lib/rfq/portal-core";
+import { isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
+import { openedBuyerContact } from "@/lib/rfq/open-unlock";
+import { BuyerContactCopy } from "@/components/buyer-contact-copy";
 import { quotePortalCopy } from "@/lib/rfq/portal-copy";
 import { rfqChannel } from "@/lib/rfq/channel";
-import { QUOTE_CURRENCIES, QUOTE_INCOTERMS } from "@/lib/supplier-portal/quote";
 import { canRateRfqLead } from "@/lib/rfq/lead-rating";
 import { fill } from "@/lib/i18n/format";
 import { migrationHint } from "@/lib/db/migration-hints";
 import { RequestDetails } from "../request-details";
-import { quoteTermsText } from "@/lib/rfq/quote-terms";
 import { LeadRatingForm } from "../lead-rating-form";
-import { SupplierQuoteForm } from "../quote-form";
 import type { MediaAsset } from "@/lib/types";
 import { privateMediaUrl, supplierVisibleProductMedia } from "@/lib/supplier-portal/product-view";
 import { publicProductCategorySlug } from "@/lib/public/product-selection";
-import { supplierRfqChatAction } from "./actions";
+import { openRfqChatFromMatchAction, supplierRfqChatAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "RFQ & conversation | Vexim Trade", robots: { index: false, follow: false } };
 
 export default async function SupplierOfferPage({ params, searchParams }: {
-  params: Promise<{ matchId: string }>; searchParams: Promise<{ claimed?: string }>;
+  params: Promise<{ matchId: string }>; searchParams: Promise<{ chat?: string }>;
 }) {
   const { matchId } = await params;
-  const { claimed } = await searchParams;
+  const { chat } = await searchParams;
   const { supplier, user, store, rfq, match } = await supplierOfferAccess(matchId);
   const { locale, intl, m } = await getPortalMessages();
   const copy = quotePortalCopy[locale];
   const sourcing = rfqChannel(rfq) === "sourcing";
   // Reuse the supplier-safe projection used on the RFQ board: no access token, CRM notes,
   // foreign product media, unconsented contact or buyer's private target price.
-  const [invitations, products, versions] = await Promise.all([
+  const [invitations, products] = await Promise.all([
     store.listSupplierRfqInvitations(supplier.id), store.listProductsBySupplier(supplier.id),
-    store.listRfqQuoteVersions([match.id]),
   ]);
   const item = buildSupplierRfqBoard({ supplierId: supplier.id, invites: invitations.filter((r) => r.id === match.id),
     products, days: 30, language: locale }).invites[0];
@@ -62,7 +61,6 @@ export default async function SupplierOfferPage({ params, searchParams }: {
     ? productImages.find((asset) => asset.id === product.featured_media_id && privateMediaUrl(asset)) : null;
   const selectedProductImage = featuredImage ?? productImages.find((asset) => privateMediaUrl(asset));
   const productImage = selectedProductImage ? privateMediaUrl(selectedProductImage) : null;
-  const quote = lastPublishedQuote(versions, match);
   // RFQ trực tiếp có đồng ý chia sẻ liên hệ: hỏi đáp với người mua đi qua Tin nhắn. Có sẵn cuộc
   // trò chuyện với người mua này thì mở lại đúng cuộc đó.
   const readable = !sourcing && canReadRfqThread(rfq, match);
@@ -88,9 +86,8 @@ export default async function SupplierOfferPage({ params, searchParams }: {
     return undefined;
   }) : null;
   const showLeadRating = canRateLead && leadRating !== undefined;
-  // Nút "Hỏi người mua" trong form cuộn tới khối nhắn tin, chỉ khi RFQ này cho nhắn.
-  const askHref = (slot && (openChat || buyerChat)) || (!slot && !sourcing && readable) ? "#ask-buyer" : null;
-  const hoursLeft = slot?.quoteDue && slot.dueAt ? Math.floor((Date.parse(slot.dueAt) - Date.now()) / 3_600_000) : null;
+  // RFQ chung đã mở: liên hệ đầy đủ của người mua, kèm nút sao chép (chỉ đọc ở máy chủ).
+  const openedContact = slot && isOpenPolicyRfq(rfq) && openSlotActive(rfq, match) ? await openedBuyerContact(store, rfq).catch(() => null) : null;
   const slotNotice = !slot ? null
     : slot.released === "expired" ? fill(copy.slot.expired, { date: slot.dueAt ? date(slot.dueAt) : "" })
     : slot.released === "rejected" || match.status === "not_selected" ? copy.slot.rejected
@@ -104,12 +101,9 @@ export default async function SupplierOfferPage({ params, searchParams }: {
       </div>
       <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-1.5">
         <span className={`rounded-full px-3 py-1.5 text-[12px] font-bold ${item.blocked ? "bg-amber-50 text-amber-900" : "bg-brand-50 text-brand-800"}`}>{item.status}</span>
-        {slot?.quoteDue && slot.dueAt && !quote && <span className={`inline-flex items-center gap-1.5 text-[12.5px] font-semibold ${hoursLeft !== null && hoursLeft < 12 ? "text-amber-800" : "text-ink-700"}`}>
-          <Clock3 className="h-4 w-4" aria-hidden="true" />{fill(copy.slot.heldUntil, { date: date(slot.dueAt) })}</span>}
       </div>
     </div>
-    {claimed === "1" && slot?.quoteDue && slot.dueAt && <p role="status" className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-[13px] font-semibold text-emerald-900">
-      {fill(copy.slot.claimed, { date: date(slot.dueAt) })}</p>}
+    {chat === "unavailable" && <p role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[13px] text-amber-900">{m.board.notice.chatUnavailable}</p>}
     {slotNotice && <p role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[13px] text-amber-900">{slotNotice}</p>}
     <div className="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_290px]">
       <div className="min-w-0 space-y-5">
@@ -142,55 +136,13 @@ export default async function SupplierOfferPage({ params, searchParams }: {
           <RequestDetails item={item} copy={m.rfqs.request} className="" />
           {productPageHref && item.productId && !item.linkedProduct && <Link href={productPageHref} className="mt-4 inline-flex items-center gap-1 text-[13px] font-semibold text-brand-700 hover:underline">{m.rfqs.product.view}<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>}
         </section>
-        <section aria-label={copy.yourQuoteTitle} className="rounded-2xl border border-ink-200 bg-white px-5 py-5 shadow-sm sm:px-6">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div><h2 className="text-[15px] font-bold text-ink-900">{copy.yourQuoteTitle}</h2>
-              <p className="mt-1 text-[13px] text-ink-600">{quote ? `${copy.published} · ${copy.version} ${quote.version} · ${date(quote.published_at)}` : copy.yourNoQuote}</p></div>
-            {quote && <span className="rounded-full bg-emerald-50 px-3 py-1 text-[12px] font-bold text-emerald-800">{copy.published}</span>}
-          </div>
-          {quote && <div className="mt-4 rounded-xl bg-brand-50/70 px-4 py-3">
-            <p className="break-words text-xl font-extrabold text-brand-900">{quote.quote_price} {quote.quote_currency} / {quote.quote_unit}</p>
-            {(() => {
-              const terms = quoteTermsText(quote.quote_terms, m.rfqs.quote);
-              return <>
-                <p className="mt-1 break-words text-[12.5px] text-ink-700">
-                  {[`${quote.quote_incoterm || "—"}${terms.deliveryPlace ? ` ${terms.deliveryPlace}` : ""}`,
-                    quote.quote_lead_time_days ? `${quote.quote_lead_time_days} ${copy.days}` : null, terms.quantity, terms.spec]
-                    .filter(Boolean).join(" · ")}</p>
-                {terms.priceOptions.length > 0 && <ul className="mt-1.5 space-y-0.5 text-[12.5px] text-ink-700">
-                  {terms.priceOptions.map((o, i) => <li key={i} className="break-words">{o.label}: <b className="text-brand-900">{o.price} {quote.quote_currency} / {quote.quote_unit}</b></li>)}</ul>}
-              </>;
-            })()}
-            {quote.buyer_note && <p className="mt-2 whitespace-pre-wrap break-words border-t border-brand-100 pt-2 text-[13px] text-ink-800">{quote.buyer_note}</p>}
-          </div>}
-          {match.status === "quoted" && <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-[13px] text-amber-900">{quote ? copy.pendingRevision : copy.pendingInitialDirect}</p>}
-          {item.canQuote && <div className="mt-5 border-t border-ink-100 pt-5">
-            {quote && <p className="mb-3 text-[13px] text-ink-600">{item.directToBuyer ? copy.reviseHint : copy.pendingHint}</p>}
-            <SupplierQuoteForm matchId={match.id} code={rfq.code} defaults={item.quoteDefaults}
-              currencies={QUOTE_CURRENCIES} incoterms={QUOTE_INCOTERMS} editing={!!item.quotePrice} direct={item.directToBuyer} openSlot={!!slot} locale={locale}
-              buyerRefs={{ targetPrice: item.request.targetPrice, quantity: item.quantity || null, incoterm: item.request.incoterm,
-                destination: item.destination || null, delivery: item.request.delivery,
-                specs: ([[m.rfqs.request.grade, item.request.grade], [m.rfqs.request.packaging, item.request.packaging],
-                  [m.rfqs.request.certifications, item.request.certifications]] as Array<[string, string | null]>)
-                  .filter((row): row is [string, string] => !!row[1]) }}
-              productName={item.productId ? item.title : item.request.description.slice(0, 120)}
-              askHref={askHref} copy={m.rfqs.quote} />
-          </div>}
-          {versions.length > 1 && <details className="mt-4 rounded-lg border border-ink-200 px-4 py-3 text-[13px]">
-            <summary className="cursor-pointer font-semibold text-brand-700">{copy.pastVersions} ({versions.length - 1})</summary>
-            <ol className="mt-2 space-y-2 border-t border-ink-100 pt-2">{versions.filter((v) => v.id !== quote?.id).sort((a, b) => b.version - a.version).map((v) =>
-              <li key={v.id}>{copy.version} {v.version} · {v.quote_price} {v.quote_currency}/{v.quote_unit} · {date(v.published_at)}</li>)}</ol>
-          </details>}
-        </section>
         {showLeadRating && !leadRating && <a href="#lead-rating" className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-ink-200 bg-white px-4 py-2.5 text-[13px] font-semibold text-brand-700 hover:underline lg:hidden">
           {m.rfqs.leadRating.title}<ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" /></a>}
-        {slot ? <div className="flex items-start gap-3 rounded-2xl border border-ink-200 bg-white p-5 text-[13px] leading-6 text-ink-700 shadow-sm">
-          <MessageCircle className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" aria-hidden="true" />
-          <div><h2 className="font-bold text-ink-900">{copy.slot.howTitle}</h2><p className="mt-1">{copy.slot.how}</p></div>
-        </div> : null}
-        {slot && (openChat || buyerChat) && <div id="ask-buyer" className="scroll-mt-24"><RfqChatStart matchId={match.id} canStart={openChat} action={supplierRfqChatAction}
-          labels={{ ...copy.chat, title: copy.slot.chatTitle, body: copy.slot.chatBody }}
-          conversationHref={buyerChat ? `/supplier/portal/messages?c=${encodeURIComponent(buyerChat.id)}` : null} /></div>}
+        {slot && openChat && <form action={openRfqChatFromMatchAction} className="flex">
+          <input type="hidden" name="match_id" value={match.id} />
+          <button type="submit" data-testid="chat-open" className="inline-flex items-center gap-1.5 rounded-lg bg-brand-700 px-4 py-2.5 text-[13.5px] font-semibold text-white hover:bg-brand-800">
+            <MessageCircle className="h-4 w-4" aria-hidden="true" />{m.board.slots.chat}</button>
+        </form>}
         {slot ? null : sourcing ? <p className="rounded-xl border border-ink-200 bg-ink-50 p-4 text-[13px] text-ink-700">{copy.noConsent}</p>
           : readable ? <div id="ask-buyer" className="scroll-mt-24"><RfqChatStart matchId={match.id} canStart={canSupplierChatAboutRfq(rfq, match)} labels={copy.chat} action={supplierRfqChatAction}
           conversationHref={buyerChat ? `/supplier/portal/messages?c=${encodeURIComponent(buyerChat.id)}` : null} /></div>
@@ -200,22 +152,20 @@ export default async function SupplierOfferPage({ params, searchParams }: {
       <aside className="space-y-4 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
         <section className="rounded-2xl border border-ink-200 bg-white p-5 shadow-sm">
           <h2 className="text-[13px] font-bold uppercase tracking-wide text-ink-600">{m.rfqs.buyer.title}</h2>
-          {(!sourcing || slot) && item.buyerContact ? <dl className="mt-3 space-y-3 text-[13px]">
+          {slot ? (openedContact ? <BuyerContactCopy contact={openedContact} labels={m.board.slots} className="mt-3" />
+            : <p className="mt-3 text-[13px] leading-6 text-ink-600">—</p>)
+          : !sourcing && item.buyerContact ? <dl className="mt-3 space-y-3 text-[13px]">
             <div><dt className="text-ink-500">{m.rfqs.buyer.company}</dt><dd className="break-words font-semibold text-ink-900">{item.buyerContact.company || "—"}</dd></div>
             <div><dt className="text-ink-500">{m.rfqs.buyer.name}</dt><dd className="break-words font-semibold text-ink-900">{item.buyerContact.contact_name || "—"}</dd></div>
             <div><dt className="text-ink-500">{m.rfqs.buyer.email}</dt><dd className="break-all font-semibold text-ink-900">{item.buyerContact.email}</dd></div>
             <p className="border-t border-ink-100 pt-3 text-[12px] leading-5 text-ink-500">{m.rfqs.buyer.scope}</p>
-          </dl> : <p className="mt-3 text-[13px] leading-6 text-ink-600">{slot || sourcing ? copy.slot.contactHidden : m.rfqs.buyer.unavailableDirect}</p>}
+          </dl> : <p className="mt-3 text-[13px] leading-6 text-ink-600">{sourcing ? copy.slot.contactHidden : m.rfqs.buyer.unavailableDirect}</p>}
         </section>
         {showLeadRating ? <LeadRatingForm matchId={match.id} copy={m.rfqs.leadRating}
           current={leadRating ? { rating: leadRating.rating, reasons: leadRating.reasons, note: leadRating.note } : null} />
           : !sourcing && item.buyerContact && !canRateLead && <p className="rounded-xl bg-ink-50 p-4 text-[12px] leading-5 text-ink-600">
             <span className="block font-semibold text-ink-800">{m.rfqs.leadRating.title}</span>{m.rfqs.leadRating.notYet}</p>}
-        {slot ? slot.quoteDue && slot.dueAt && <div className={`flex items-start gap-2 rounded-xl p-4 text-[12.5px] ${hoursLeft !== null && hoursLeft < 12 ? "bg-amber-50 text-amber-900" : "bg-brand-50 text-brand-900"}`}>
-          <Clock3 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <div><p className="font-semibold">{fill(copy.slot.heldUntil, { date: date(slot.dueAt) })}</p>
-            <p className="mt-0.5">{hoursLeft !== null && hoursLeft >= 1 ? fill(copy.slot.hoursLeft, { hours: hoursLeft }) : copy.slot.lastHour}</p></div>
-        </div>
+        {slot ? null
           : item.dueAt && <p className="flex items-start gap-2 rounded-xl bg-ink-50 p-4 text-[12px] text-ink-700"><Clock3 className="h-4 w-4 shrink-0" aria-hidden="true" />{m.rfqs.tasks.due} {date(item.dueAt)}</p>}
         {!sourcing && <p className="flex items-start gap-2 rounded-xl bg-ink-50 p-4 text-[12px] leading-5 text-ink-600"><ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />{copy.emailFallback}</p>}
       </aside>

@@ -20,6 +20,11 @@ assert.equal(slots.holdsSlot(claim('a', { status: 'quoted', response_due_at: hou
 assert.equal(slots.holdsSlot(claim('a', { status: 'quoted', slot_released_at: hours(-1) }), now), false, 'Bị trả chỗ thì thôi');
 assert.equal(slots.holdsSlot({ supplier_id: 'v', status: 'sent_to_supplier', response_due_at: hours(10) }, now), false, 'Lượt Vexim mời (không giữ chỗ) không tính');
 assert.equal(slots.holdsSlot(claim('a', { status: 'no_response' }), now), false);
+// Mở RFQ (17/12/2026): lượt mở không có hạn, giữ mãi tới khi bị trả.
+assert.equal(slots.holdsSlot(claim('a', { response_due_at: null }), now), true, 'Mở RFQ không hết hạn');
+assert.equal(slots.holdsSlot(claim('a', { response_due_at: null, slot_released_at: hours(-1) }), now), false, 'Bị trả thì thôi');
+assert.equal(slots.slotExpired(claim('a', { response_due_at: null }), now), false, 'Cron không trả lượt mở không hạn');
+assert.equal(slots.slotReminderDue(claim('a', { response_due_at: null }), now), false, 'Không nhắc hạn báo giá');
 const seven = Array.from({ length: 7 }, (_, i) => claim(`s${i}`));
 assert.equal(slots.slotsLeft(seven, now), 1);
 
@@ -87,6 +92,17 @@ const direct = contact.buyerContactConsentSpec(buyer, '2026-12-20T09:00:00Z', 'r
 assert.deepEqual(contact.addContactShare(direct, { supplier_id: 'sup-1', at: 'x', by: 'buyer', actor_email: null }), { ok: false, error: 'not_open' },
   'RFQ trực tiếp không dùng danh sách chia sẻ');
 
+// Migration mở RFQ (17/12/2026): bỏ hạn 48 giờ, lượt cũ có hạn vẫn tính; chỉ thay hàm.
+{
+  const unlock = read('supabase/migrations/20270111_rfq_open_unlock.sql');
+  assert.match(unlock, /response_due_at is null or response_due_at > stamp/, 'Lượt mở không hạn chiếm chỗ');
+  assert.match(unlock, /values \(p_rfq_id, p_supplier_id, 'sent_to_supplier', stamp, stamp, null\)/, 'Mở RFQ không đặt hạn');
+  assert.match(unlock, /if taken >= 8 then/);
+  assert.doesNotMatch(unlock, /\b(drop table|delete from|update public\.)/i, 'Không xoá bảng, không sửa dữ liệu');
+  assert.match(unlock, /grant execute on function public\.claim_rfq_quote_slot\(uuid, uuid, integer\) to service_role/);
+  assert.match(read('lib/db/local.ts'), /slot_claimed_at: stamp, response_due_at: null,/, 'Bản cục bộ cũng không đặt hạn');
+}
+
 // SQL: khoá, 8 chỗ, 48 giờ, lượt tháng giờ VN, chỉ service_role
 const sql = read('supabase/migrations/20270107_rfq_quote_slots.sql');
 assert.match(sql, /from public\.rfqs where id = p_rfq_id for update/);
@@ -124,7 +140,23 @@ assert.match(quoteLib, /isOpenPolicyRfq\(rfq\) && !openSlotActive\(rfq, match\)\
 assert.ok(!fs.existsSync('lib/rfq/mediated.ts'), 'Không còn bàn trao đổi qua Vexim');
 const offer = read('app/supplier/portal/rfqs/[matchId]/page.tsx');
 assert.doesNotMatch(offer, /Mediated|deskReadable/, 'Trang báo giá không có bàn Vexim');
-assert.match(offer, /\(!sourcing \|\| slot\) && item\.buyerContact/, 'Liên hệ chỉ hiện khi đã được chia sẻ (buyerContact)');
+assert.match(offer, /openedContact = slot && isOpenPolicyRfq\(rfq\) && openSlotActive\(rfq, match\)/, 'RFQ chung: liên hệ chỉ hiện khi đã mở RFQ');
+assert.match(offer, /<BuyerContactCopy contact=\{openedContact\}/, 'Liên hệ có nút sao chép');
+assert.doesNotMatch(offer, /SupplierQuoteForm|yourQuoteTitle/, 'Không còn form báo giá');
+// Mở RFQ trên bảng: liên hệ có nút sao chép, không lời giải thích; chat khoá tới khi mở; đủ 8 thì ẩn bài.
+const boardPage = read('app/supplier/portal/board/page.tsx');
+assert.match(boardPage, /listOpenBoardPosts\(store, Date\.now\(\), \{ includeFull: true \}\)/);
+assert.match(boardPage, /posts\.filter\(\(post\) => post\.slots\.left > 0 \|\| slotByRfq\.has\(post\.rfq_id\)\)/, 'Đủ 8 lượt mở thì bài ẩn với nhà cung cấp chưa mở');
+assert.match(boardPage, /opened \? <BuyerContactCopy contact=\{contact\}[\s\S]{0,120}: <MaskedBuyerLine/, 'Chưa mở thì liên hệ vẫn che');
+assert.match(boardPage, /if \(!opened\) return <button type="button" disabled[\s\S]{0,300}<Lock/, 'Nút chat khoá trước khi mở RFQ');
+assert.match(boardPage, /<form action=\{boardChatAction\}>/);
+assert.match(boardActions, /export async function boardChatAction[\s\S]{0,600}!openSlotActive\(rfq, mine\)\) redirect[\s\S]{0,200}openRfqBuyerChat\(access\.store, access\.supplier\.id, rfq, post\.title\)/,
+  'Chat chỉ mở khi nhà cung cấp đang giữ lượt mở RFQ');
+const contactCopy = read('components/buyer-contact-copy.tsx');
+assert.match(contactCopy, /<span className="sr-only">\{label\}<\/span>/, 'Nhãn chỉ cho trình đọc màn hình');
+assert.doesNotMatch(contactCopy, /<p\b/, 'Không có đoạn giải thích cạnh liên hệ');
+const openChat = read('lib/rfq/open-chat.ts');
+assert.match(openChat, /rfqRequestChatBody\(/, 'Tin đầu của cuộc chat mang nội dung yêu cầu của người mua');
 const feedSrc = read('lib/rfq/board-feed.ts');
 assert.match(feedSrc, /isOpenPolicyRfq\(rfq\) && boardPostOpen\(post, rfq\.status, now\)[\s\S]{0,300}slotsLeft\(await store\.listRfqMatches\(post\.rfq_id\), at\)/, 'Bảng chỉ có RFQ chung, kèm số suất còn trống');
 assert.doesNotMatch(feedSrc, /supplier_id/, 'Bảng công khai chỉ có số chỗ, không có ai đang giữ chỗ');
@@ -139,4 +171,4 @@ for (const file of ['lib/i18n/portal/board.ts', 'lib/i18n/portal/rfqs.ts', 'lib/
   assert.doesNotMatch(read(file).match(/slot[\s\S]*/)?.[0] ?? '', /[—–]/, `${file}: không dùng gạch dài`);
 }
 
-console.log('✅ RFQ chung: 8 chỗ, giữ 48 giờ, một chỗ mỗi nhà cung cấp, lượt tháng theo gói, liên hệ chỉ khi được chia sẻ; cổng nhà cung cấp giữ chỗ, báo giá thẳng, nhắc trước 12 giờ.');
+console.log('✅ RFQ chung: tối đa 8 lượt mở, một lượt mỗi nhà cung cấp, lượt tháng theo gói; mở RFQ hiện liên hệ có nút sao chép, chat khoá tới khi mở, đủ 8 thì ẩn bài.');

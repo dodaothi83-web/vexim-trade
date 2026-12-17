@@ -519,8 +519,8 @@ export function RfqForm({
             <h2 id="rfq-title" className="text-[16px] font-bold text-ink-900">Your inquiry</h2>
             <p className="mt-1 text-[13px] leading-relaxed text-ink-600">
               {directForm
-                ? "Tell the supplier what you need in a few lines. Their quote arrives in your Vexim account."
-                : "Tell us what you are looking for in a few lines. After Vexim checks your request, suppliers in this product category send their quotes to your Vexim account."}
+                ? "Tell the supplier what you need in a few lines. Their reply arrives in your Vexim account."
+                : "Tell us what you are looking for in a few lines. After Vexim checks your request, suppliers in this product category contact you and chat with you in your Vexim account."}
             </p>
           </div>
 
@@ -697,7 +697,7 @@ export function RfqForm({
                 <Link prefetch={false} href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-700 underline">Privacy Policy</Link>.{" "}
                 {directForm
                   ? "Share my verified email and the company details I add with only the supplier(s) I selected."
-                  : "My request appears anonymously on the buying requests board after Vexim checks it. Suppliers quote and message me in my Vexim account and see my contact details only if I share them."}{" "}
+                  : "My request appears on the buying requests board after Vexim checks it, with my contact details partly hidden. Up to 8 suppliers can open it to see my company, name, email and phone, and message me in my Vexim account."}{" "}
                 <span className="text-red-500">*</span>
               </span>
             </label>

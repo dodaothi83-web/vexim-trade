@@ -251,8 +251,8 @@ export default async function HowItWorksPage({
                         : "Send an open quote request: "}
                     </span>
                     {isVi
-                      ? "Vexim duyệt rồi đăng lên bảng yêu cầu mua hàng. Tối đa 8 nhà cung cấp báo giá thẳng cho bạn; bạn tự chọn."
-                      : "Vexim reviews and posts it on the buying requests board. Up to 8 suppliers quote you directly, and you choose."}
+                      ? "Vexim duyệt rồi đăng lên bảng yêu cầu mua hàng. Tối đa 8 nhà cung cấp mở yêu cầu, liên hệ và chat thẳng với bạn."
+                      : "Vexim reviews and posts it on the buying requests board. Up to 8 suppliers open it, then contact and chat with you directly."}
                   </li>
                   <li className="rounded-lg bg-slate-50 px-3.5 py-2.5">
                     <span className="font-semibold text-ink-900">
@@ -294,8 +294,8 @@ export default async function HowItWorksPage({
                 </div>
                 <p className="mt-2 text-sm leading-relaxed text-ink-700">
                   {isVi
-                    ? "Bạn trao đổi trực tiếp với nhà cung cấp, tự chọn báo giá và tự quyết chia sẻ liên hệ. Hai bên tự ký và thanh toán."
-                    : "Talk to suppliers directly, choose a quote and decide when to share your contact. Contract and pay your supplier directly."}
+                    ? "Bạn trao đổi trực tiếp với nhà cung cấp qua email, điện thoại hoặc chat. Hai bên tự ký và thanh toán."
+                    : "Talk to suppliers directly by email, phone or chat. Contract and pay your supplier directly."}
                 </p>
               </div>
             </div>

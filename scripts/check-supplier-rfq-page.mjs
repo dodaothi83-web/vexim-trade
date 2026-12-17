@@ -4,10 +4,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
-import React, { act } from 'react';
+import React from 'react';
 import * as jsx from 'react/jsx-runtime';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { createRoot } from 'react-dom/client';
 import { JSDOM } from 'jsdom';
 import { loadPortalDictionary } from './lib/portal-dictionary.mjs';
 import { loadFormat } from './lib/i18n-format.mjs';
@@ -126,13 +125,8 @@ const dashboardSrc = read('lib/supplier-portal/dashboard.ts');
 assert.match(dashboardSrc, /const shareTarget = rfq\.share_target_price === true \|\| rfq\.share_target_price === "true";/, 'Target price is gated by share_target_price');
 assert.match(dashboardSrc, /targetPrice: shareTarget\s*\? targetPriceText\(/, 'Target price shown only when shared');
 assert.match(dashboardSrc, /currency: m\.quote_currency \|\| \(shareTarget &&/, 'Quote currency defaults to the shared target only');
-const quoteForm = read('app/supplier/portal/rfqs/quote-form.tsx');
-assert.match(quoteForm, /open=\{!!state\.error \|\| \(openSlot && !editing\)\}/, 'Open slot: quote form opens right away');
-assert.match(quoteForm, /\{!openSlot && <label className=\{label\}>\{copy\.note\}/, 'Open slot: no private note nobody reads');
-assert.match(quoteForm, /fieldError\("price"\) \?\? ref\(buyerRefs\.targetPrice\)/, 'Buyer target sits under the price field');
-assert.match(quoteForm, /fieldError\("incoterm"\) \?\? ref\(buyerRefs\.incoterm\)/, 'Buyer Incoterm sits under the Incoterm field');
-assert.match(quoteForm, /name="spec_note" required/, 'A deviation from the specification must be explained');
-assert.match(quoteForm, /<details className="group\/more[^"]*" open=\{moreOpen\}>/, 'Optional terms sit in a collapsed section');
+for (const gone of ['app/supplier/portal/rfqs/quote-form.tsx', 'app/supplier/portal/rfqs/quote-actions.ts', 'app/supplier/portal/rfqs/quote-files.tsx'])
+  assert.equal(fs.existsSync(new URL(`../${gone}`, import.meta.url)), false, `${gone}: quote form removed, suppliers open the RFQ and chat`);
 assert.doesNotMatch(read('app/supplier/portal/rfqs/request-details.tsx'), /buyerContact\.(email|company|contact_name)/,
   'Request details never print the buyer contact');
 
@@ -216,7 +210,6 @@ const page = loadTs(read('app/supplier/portal/rfqs/page.tsx'), {
   '../request-tabs': { RequestTabs: () => null },
   '@/components/supplier-rfq-reply': { SupplierRfqReply: ({ address }) => React.createElement('a', { href: `mailto:${address}` }, 'Vexim email route') },
   '@/lib/supplier-portal/quote': { QUOTE_CURRENCIES: ['USD'], QUOTE_INCOTERMS: ['FOB'] },
-  './quote-form': { SupplierQuoteForm: MockQuote },
   './request-details': loadTs(read('app/supplier/portal/rfqs/request-details.tsx'), { 'react/jsx-runtime': jsx,
     'lucide-react': new Proxy({}, { get: () => () => null }), '@/components/brand/vexim-icons': { VeximDocumentCheckedIcon: () => null } }, {}, true),
 }, { console: { error() {} } }, true);
@@ -254,7 +247,7 @@ assert.equal(doc.querySelector('input[name="q"]')?.getAttribute('placeholder'), 
 assert.equal(doc.querySelectorAll('nav[aria-label="Lọc yêu cầu theo trạng thái"] a').length, 4);
 assert.equal(doc.querySelector('button[type="submit"]')?.textContent, 'Tìm kiếm');
 assert.equal(doc.querySelector('h1')?.textContent, 'RFQ của tôi');
-assert.equal(pending.querySelector('#rfq-pending')?.textContent, 'Cần báo giá · 1');
+assert.equal(pending.querySelector('#rfq-pending')?.textContent, 'Cần phản hồi · 1');
 assert.doesNotMatch(doc.body.textContent, /PRIVATE-TOKEN|PRIVATE-INTERNAL-NOTE|PRIVATE-BUYER-ID|buyer@private\.io/);
 assert.equal(doc.querySelector('#rfq-report')?.open, false, 'Analytics does not distract from the main action');
 assert.equal(doc.querySelector('#rfq-report')?.querySelectorAll('a[href*="report=1"]').length, 3);
@@ -262,7 +255,7 @@ assert.equal(doc.querySelector('#rfq-report')?.querySelectorAll('a[href*="report
 const replyFilter = view(await page.default({ searchParams: Promise.resolve({ filter: 'reply' }) })).window.document;
 assert.equal(replyFilter.querySelector('#rfq-pending')?.closest('section')?.querySelectorAll('li').length, 1);
 assert.equal(replyFilter.querySelector('#rfq-history'), null, 'Irrelevant empty history section is hidden under the reply filter');
-assert.match(replyFilter.querySelector('nav[aria-label="Lọc yêu cầu theo trạng thái"]')?.textContent ?? '', /Cần báo giá/);
+assert.match(replyFilter.querySelector('nav[aria-label="Lọc yêu cầu theo trạng thái"]')?.textContent ?? '', /Cần phản hồi/);
 const quotedFilter = view(await page.default({ searchParams: Promise.resolve({ filter: 'quoted' }) })).window.document;
 assert.equal(quotedFilter.querySelector('#rfq-pending'), null, 'Irrelevant empty reply section is hidden under the quoted filter');
 assert.equal(quotedFilter.querySelector('#rfq-history')?.closest('section')?.querySelectorAll('li').length, 1);
@@ -275,8 +268,8 @@ assert.match(noMatches.body.textContent, /Không có RFQ phù hợp với bộ l
 const savedInvitesForEmptyState = access.store.listSupplierRfqInvitations;
 access.store.listSupplierRfqInvitations = async () => [];
 const emptyBoard = view(await page.default({ searchParams: Promise.resolve({}) })).window.document;
-assert.equal(emptyBoard.querySelector('#rfq-pending')?.textContent, 'Cần báo giá · 0');
-assert.match(emptyBoard.querySelector('#rfq-pending')?.closest('section')?.textContent ?? '', /Hiện chưa có yêu cầu nào cần báo giá/);
+assert.equal(emptyBoard.querySelector('#rfq-pending')?.textContent, 'Cần phản hồi · 0');
+assert.match(emptyBoard.querySelector('#rfq-pending')?.closest('section')?.textContent ?? '', /Hiện chưa có yêu cầu nào cần phản hồi/);
 assert.equal(emptyBoard.querySelectorAll('nav[aria-label="Lọc yêu cầu theo trạng thái"] a').length, 4,
   'Search and status filters remain available when the supplier has no requests');
 assert.match(emptyBoard.querySelector('#rfq-report')?.textContent ?? '', /Thống kê báo giá/);
@@ -315,7 +308,7 @@ locale = 'vi';
 const originalList = access.store.listSupplierRfqInvitations;
 access.store.listSupplierRfqInvitations = async () => [];
 const empty = view(await page.default({ searchParams: Promise.resolve({}) })).window.document;
-assert.match(empty.body.textContent, /Hiện chưa có yêu cầu nào cần báo giá/);
+assert.match(empty.body.textContent, /Hiện chưa có yêu cầu nào cần phản hồi/);
 assert.equal(empty.querySelector('#rfq-history'), null);
 assert.ok(empty.querySelector('#rfq-report'), 'Quote statistics remains available with zero requests');
 assert.equal(empty.querySelectorAll('nav[aria-label="Lọc yêu cầu theo trạng thái"] a').length, 4);
@@ -325,63 +318,6 @@ assert.match(degraded.body.textContent, /Một phần dữ liệu RFQ chưa tả
 assert.doesNotMatch(degraded.body.textContent, /Hiện không có yêu cầu nào cần báo giá/,
   'A load failure must not claim there are no RFQs');
 access.store.listSupplierRfqInvitations = originalList;
-
-// Render the real quote form: "Enter quote" opens a form, and only "Send quote" submits it.
-const formDom = new JSDOM('<div id="quote-root"></div>', { url: 'https://example.com/supplier/portal/rfqs' });
-for (const key of ['window', 'document', 'HTMLElement', 'Element', 'Event', 'MouseEvent', 'Node']) globalThis[key] = formDom.window[key];
-globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-const formModule = loadTs(read('app/supplier/portal/rfqs/quote-form.tsx'), {
-  react: React, 'react/jsx-runtime': jsx,
-  'lucide-react': new Proxy({}, { get: () => () => null }),
-  './quote-actions': { submitSupplierQuoteAction: async () => ({ error: null }) },
-  './quote-files': { QuoteFiles: () => React.createElement('div', { 'data-quote-files': '' }) },
-  '@/lib/rfq/offer-letter': loadTs(read('lib/rfq/offer-letter.ts'), {}, { Intl }),
-}, { window: formDom.window, document: formDom.window.document, FormData: formDom.window.FormData }, true);
-const formRoot = createRoot(document.getElementById('quote-root'));
-await act(async () => formRoot.render(React.createElement(formModule.SupplierQuoteForm, {
-  matchId: id, code: 'RFQ-20261110-00001', defaults: board.tasks[0].quoteDefaults,
-  currencies: ['USD', 'EUR'], incoterms: ['FOB', 'CIF'], editing: false,
-  buyerRefs: { targetPrice: null, quantity: '20 MT', incoterm: null, destination: null, delivery: null, specs: [] },
-  copy: dictionary.vi.rfqs.quote,
-})));
-const formDetails = document.querySelector('#quote-root details');
-assert.equal(formDetails.open, false);
-assert.match(formDetails.querySelector('summary').textContent, /Nhập báo giá/);
-assert.match(formDetails.querySelector('button[value="quote"]').textContent, /Gửi báo giá/);
-for (const name of ['price', 'unit', 'lead_time_days', 'valid_until'])
-  assert.equal(formDetails.querySelector(`[name="${name}"]`).required, true, `${name} must be filled in`);
-for (const name of ['delivery_place', 'quantity_mode', 'spec_match'])
-  assert.equal(formDetails.querySelector(`[name="${name}"]`).required, false, `${name} is optional`);
-assert.equal(formDetails.querySelector('details details').open, false, 'More terms start collapsed for a new quote');
-{
-  const { today, validUntil } = board.tasks[0].quoteDefaults;
-  assert.match(today, /^\d{4}-\d{2}-\d{2}$/);
-  assert.equal(validUntil, new Date(Date.parse(`${today}T00:00:00Z`) + 30 * 86400_000).toISOString().slice(0, 10), 'Validity defaults to 30 days');
-  assert.equal(formDetails.querySelector('input[name="valid_until"]').value, validUntil);
-  const chips = [...formDetails.querySelectorAll('button[aria-pressed]')];
-  assert.deepEqual(chips.map((b) => b.textContent), ['7 ngày', '15 ngày', '30 ngày']);
-  assert.equal(chips[2].getAttribute('aria-pressed'), 'true');
-  await act(async () => chips[0].dispatchEvent(new formDom.window.MouseEvent('click', { bubbles: true })));
-  assert.equal(formDetails.querySelector('input[name="valid_until"]').value,
-    new Date(Date.parse(`${today}T00:00:00Z`) + 7 * 86400_000).toISOString().slice(0, 10), '7-day chip sets the date');
-  const price = formDetails.querySelector('input[name="price"]');
-  price.value = '6.25';
-  formDetails.querySelector('textarea[name="buyer_note"]').focus = () => {}; // jsdom focus events trip React's IE polyfill
-  const insert = [...formDetails.querySelectorAll('button')].find((b) => b.textContent.includes('Chèn mẫu'));
-  await act(async () => insert.dispatchEvent(new formDom.window.MouseEvent('click', { bubbles: true })));
-  const letter = formDetails.querySelector('textarea[name="buyer_note"]').value;
-  assert.match(letter, /^Dear Sir or Madam,/);
-  assert.match(letter, /Price: 6\.25 USD \/ MT, FOB/, 'Template uses the entered price');
-  assert.doesNotMatch(letter, /\[|\]/, 'Template has no placeholders left to fill');
-  const add = [...formDetails.querySelectorAll('button')].find((b) => b.textContent.includes('Thêm mức giá'));
-  await act(async () => add.dispatchEvent(new formDom.window.MouseEvent('click', { bubbles: true })));
-  assert.ok(formDetails.querySelector('input[name="price_option_label_0"]'), 'Another price row can be added');
-}
-assert.match(formDetails.textContent, /Đủ số lượng \(20 MT\)/, 'Full quantity names what the buyer asked for');
-assert.match(formDetails.textContent, /Người mua: chưa nêu/, 'Empty buyer terms read as not specified');
-assert.equal(formDetails.querySelector('input[name="unit"]').value, 'MT', 'RFQ unit is pre-filled');
-assert.equal(formDetails.querySelector('button[value="decline"]').formNoValidate, true, 'Declining does not require a price');
-await act(async () => formRoot.unmount());
 
 assert.doesNotMatch(read('app/supplier/portal/rfqs/page.tsx'), /supplier-rfq-reply|mailto:|rfq\+/,
   'Supplier cannot use email as an RFQ quote or reply channel');
@@ -402,7 +338,7 @@ assert.doesNotMatch(read('app/supplier/portal/rfqs/page.tsx'), /supplier-rfq-rep
   // No contact consent on a direct RFQ: it is visible, but honestly marked as unanswerable.
   assert.equal(bare.blocked, true);
   assert.equal(bare.canQuote, false);
-  assert.equal(bare.status, 'Chưa thể báo giá', 'Never tell the supplier to reply to an RFQ they cannot answer');
+  assert.equal(bare.status, 'Chưa thể phản hồi', 'Never tell the supplier to reply to an RFQ they cannot answer');
   const consented = item({ ...consent, product_text: 'Wholesale mixed dried fruit chips' });
   assert.equal(consented.blocked, false);
   assert.equal(consented.status, 'Chờ bạn phản hồi');
@@ -414,7 +350,7 @@ assert.doesNotMatch(read('app/supplier/portal/rfqs/page.tsx'), /supplier-rfq-rep
   const row = blockedDoc.querySelector('#rfq-history')?.closest('section');
   assert.ok(row, 'An unanswerable RFQ is not listed as a task to quote');
   assert.equal(blockedDoc.querySelectorAll('[data-quote-for]').length, 0);
-  assert.match(row.textContent, /Chưa thể báo giá/);
+  assert.match(row.textContent, /Chưa thể phản hồi/);
   assert.equal(row.querySelector('a[href="/supplier/portal/rfqs/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"]') != null, true,
     'The unavailable direct RFQ still opens its detail page to explain the contact restriction');
   assert.doesNotMatch(row.textContent, /Ghi chú của người mua/);

@@ -27,10 +27,9 @@ const detail = load('components/buyer-enquiry-detail.tsx', {
     React.createElement('a', { href, 'data-testid': testId, 'data-supplier': supplierId, 'data-draft': draft }, children) },
 });
 const buyer = { email: 'buyer@example.com', company: 'Buyer Co' };
-const quote = { id: 'match-1', supplier: 'Chosen Supplier', price: '$6.25/kg' };
 const base = { id: 'rfq-1', code: 'RFQ-1', status: 'quoted', product_text: 'Cashew W320',
   source_page: '/rfq', preferred_supplier_ids: ['supplier-1'], source_product_id: null, specs: {} };
-const view = (rfq, locale, quotes = []) => renderToStaticMarkup(React.createElement(detail.BuyerEnquiryDetail, { rfq, buyer, locale, quotes }));
+const view = (rfq, locale) => renderToStaticMarkup(React.createElement(detail.BuyerEnquiryDetail, { rfq, buyer, locale }));
 // A product-page RFQ stores "<product>. <buyer requirements>": screens show them apart.
 {
   const name = 'IQF Frozen Passion Fruit - OEM Private Label';
@@ -48,27 +47,29 @@ const view = (rfq, locale, quotes = []) => renderToStaticMarkup(React.createElem
   assert.match(submit, /product: sourceProduct \? sourceProduct\.name : typedName \|\| buyerProductTitle\(productText\) \|\| productText,/, 'CRM Mặt hàng is the product only');
   assert.match(submit, /sourceProduct \? null : typedName \? extraText \|\| null : buyerRequestMessage\(productText\)/, 'A general RFQ letter goes to the CRM requirement line');
   assert.match(submit, /raw\.certifications, sourceProduct \? extraText : null\]/, 'Buyer requirements go to the CRM requirement line');
-  for (const path of ['app/crm/rfqs/[id]/page.tsx', 'app/(public)/buyer/account/requests/[id]/offers/[matchId]/page.tsx',
+  for (const path of ['app/crm/rfqs/[id]/page.tsx',
     'app/(public)/buyer/account/page.tsx', 'app/crm/rfqs/page.tsx']) assert.match(read(path), /rfqProductParts\(/, `${path} splits product/requirements`);
 }
 for (const locale of ['en', 'vi']) {
   const vi = locale === 'vi';
-  const direct = view(base, locale, [quote]);
-  assert.match(direct, vi ? /Có báo giá từ nhà cung cấp/ : /Supplier quote available/);
+  const direct = view(base, locale);
+  assert.match(direct, vi ? /Đã chuyển tới nhà cung cấp/ : /Sent directly to supplier/);
   assert.match(direct, vi ? /RFQ trực tiếp/ : /Direct RFQ/);
   assert.match(direct, /\/buyer\/account\?tab=requests/);
-  assert.match(direct, /\/buyer\/account\/requests\/rfq-1\/offers\/match-1/);
   assert.match(direct, vi ? /Tạo RFQ chung mới/ : /Create a new open RFQ/);
-  assert.match(direct, vi ? /Vexim không điều phối giao dịch này/ : /Vexim does not manage this transaction/);
-  assert.doesNotMatch(direct, /Sourcing quotes|Báo giá tìm nguồn|Đã chia sẻ liên hệ|Đã công bố|Published/);
+  assert.doesNotMatch(direct, /\/offers\/|Supplier quote available|Có báo giá|Sourcing quotes|Báo giá tìm nguồn|Đã công bố|Published/);
   const openSpecs = { buyer_contact_policy_version: 'rfq_open_v1' };
-  const open = view({ ...base, status: 'matching', preferred_supplier_ids: [], specs: openSpecs }, locale, [quote]);
-  assert.match(open, vi ? /RFQ chung · nhà cung cấp báo giá trực tiếp/ : /Open RFQ · suppliers quote directly/);
-  assert.match(open, vi ? /chia sẻ liên hệ hoặc chọn báo giá/ : /share your contact or choose it/, 'Người mua tự chọn và tự chia sẻ liên hệ');
-  assert.doesNotMatch(open, /vexim-conversation|Trao đổi với Vexim|Talk to Vexim|sourcing\//);
+  const opened = [{ id: 'match-1', supplier: 'Chosen Supplier', location: 'Dak Lak' }];
+  const open = renderToStaticMarkup(React.createElement(detail.BuyerEnquiryDetail, { rfq: { ...base, status: 'matching', preferred_supplier_ids: [], specs: openSpecs },
+    buyer, locale, openedSuppliers: opened, openChatAction: async () => {}, open: { opened: 1, total: 8 } }));
+  assert.match(open, vi ? /RFQ chung · nhà cung cấp liên hệ trực tiếp/ : /Open RFQ · suppliers contact you directly/);
+  assert.match(open, vi ? /Nhà cung cấp đã mở yêu cầu/ : /Suppliers who opened your request/);
+  assert.match(open, vi ? /1\/8 nhà cung cấp đã mở/ : /1 of 8 suppliers opened/);
+  assert.match(open, /Chosen Supplier[\s\S]*data-testid="opened-supplier-chat"/, 'Each supplier who opened has a chat button');
+  assert.doesNotMatch(open, /vexim-conversation|Trao đổi với Vexim|Talk to Vexim|sourcing\/|báo giá|quote/i);
   const awaiting = view({ ...base, status: 'new', preferred_supplier_ids: [], specs: openSpecs }, locale);
   assert.match(awaiting, vi ? /Chờ duyệt đăng/ : /Awaiting review/);
-  assert.match(awaiting, vi ? /Chưa có báo giá\./ : /No quotes yet\./);
+  assert.match(awaiting, vi ? /Chưa có nhà cung cấp nào mở yêu cầu\./ : /No supplier has opened your request yet\./);
   assert.doesNotMatch(awaiting, /Đang điều phối|Coordinating quotes|>Published<|>Đã công bố</);
   const question = view({ ...base, status: 'matching', specs: { inquiry_kind: 'supplier_question', notes: 'Older question' } }, locale);
   assert.match(question, vi ? /Câu hỏi cũ đã gửi/ : /Previous question sent/);
@@ -95,12 +96,12 @@ for (const locale of ['en', 'vi']) {
   assert.doesNotMatch(closed, /<form/);
   assert.match(closed, locale === 'vi' ? /RFQ này đã đóng/ : /This RFQ is closed/);
 }
-for (const path of ['app/(public)/buyer/account/requests/[id]/offers/[matchId]/page.tsx', 'app/supplier/portal/rfqs/[matchId]/page.tsx',
+for (const path of ['app/supplier/portal/rfqs/[matchId]/page.tsx',
   'components/buyer-enquiry-detail.tsx', 'app/crm/rfqs/[id]/page.tsx']) {
   assert.doesNotMatch(read(path), /\bRfqThread\b|listRfqThreadMessages|buyerSupplierThreadMessages|sourcingArchive/, `${path}: private RFQ thread removed`);
 }
 assert.ok(!existsSync(new URL('../components/rfq-thread.tsx', import.meta.url)), 'components/rfq-thread.tsx is deleted');
-assert.match(read('app/(public)/buyer/account/requests/[id]/offers/[matchId]/page.tsx'), /buyerRfqChatHref\(supplier\.id, rfq\.code\)/);
+assert.match(read('app/(public)/buyer/account/requests/[id]/offers/[matchId]/page.tsx'), /redirect\(`\/buyer\/account\/requests\/\$\{encodeURIComponent\(id\)\}`\)/, 'Old offer links land on the request page');
 assert.match(read('app/(public)/buyer/account/requests/[id]/page.tsx'), /chatHref: buyerRfqChatHref\(match\.supplier_id, rfq\.code\)/);
 assert.match(read('app/supplier/portal/rfqs/[matchId]/page.tsx'), /<RfqChatStart[\s\S]*action=\{supplierRfqChatAction\}/);
 // Người mua bấm chat trên trang RFQ: mở khung chat nhanh ngay tại trang (không chuyển trang),
@@ -109,7 +110,6 @@ const pre = renderToStaticMarkup(React.createElement(detail.BuyerEnquiryDetail, 
   preQuoteSuppliers: [{ id: 'match-9', supplierId: 'supplier-1', supplier: 'Chosen Supplier', chatHref: '/buyer/account/messages?supplier=supplier-1&rfq=RFQ-1' }] }));
 assert.match(pre, /data-testid="rfq-supplier-chat" data-supplier="supplier-1" data-draft="Về yêu cầu RFQ-1: "/);
 assert.match(pre, /Chosen Supplier · Chat với nhà cung cấp này/);
-assert.match(read('app/(public)/buyer/account/requests/[id]/offers/[matchId]/page.tsx'), /<RfqSupplierChatButton supplierId=\{supplier\.id\}[\s\S]*href=\{chatHref\}/);
 const quickChat = load('components/rfq-supplier-chat-button.tsx', {
   react: React, '@/components/chat/dock': { CHAT_DOCK_CLASS: 'dock', useChatDock: () => {} },
   '@/components/chat/chat-workspace': { ChatWorkspace: () => React.createElement('div', { 'data-workspace': true }) },
@@ -141,8 +141,8 @@ const guide = load('app/(public)/how-it-works/page.tsx', {
   '@/lib/site': site,
 });
 for (const [lang, directText, openText] of [
-  ['en', 'Only your chosen supplier receives this RFQ', 'Up to 8 suppliers quote you directly, and you choose'],
-  ['vi', 'Chỉ nhà cung cấp bạn chọn nhận RFQ', 'Tối đa 8 nhà cung cấp báo giá thẳng cho bạn; bạn tự chọn'],
+  ['en', 'Only your chosen supplier receives this RFQ', 'Up to 8 suppliers open it, then contact and chat with you directly'],
+  ['vi', 'Chỉ nhà cung cấp bạn chọn nhận RFQ', 'Tối đa 8 nhà cung cấp mở yêu cầu, liên hệ và chat thẳng với bạn'],
 ]) {
   const html = renderToStaticMarkup(await guide.default({ searchParams: Promise.resolve({ lang }) }));
   assert.match(html, new RegExp(directText));
@@ -150,7 +150,7 @@ for (const [lang, directText, openText] of [
   assert.doesNotMatch(html, /sourcing RFQ|tìm nguồn MỚI|Vexim keeps your contact private|Vexim giữ liên hệ/);
 }
 const supplierGuide = read('lib/i18n/for-suppliers.ts');
-assert.match(supplierGuide, /claim one of 8 quote slots and send your quote straight to t/);
+assert.match(supplierGuide, /open a request \(up to 8 suppliers each\) to see the buyer's contact details and chat with the buyer/);
 assert.doesNotMatch(supplierGuide, /Vexim presents your quote to the buyer/);
 const product = read('app/(public)/products/[slug]/[productId]/page.tsx');
 assert.match(product, /Ask this supplier directly through an RFQ/);
