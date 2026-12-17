@@ -37,7 +37,7 @@ assert.equal(nextPaths.safeNextPath(longContext), longContext);
 
 const { BuyerSignInForm } = load('components/buyer-sign-in-form.tsx', {
   'next/navigation': navigation,
-  'lucide-react': { ArrowLeft: icon, ArrowRight: icon, Loader2: icon, MailCheck: icon },
+  'lucide-react': { ArrowLeft: icon, ArrowRight: icon, Loader2: icon, MailCheck: icon, RotateCw: icon },
   '@/lib/i18n/format': { fill: (text, values) => text.replace(/\{(\w+)\}/g, (_, k) => values[k]) },
   '@/components/form-challenge': { FormChallenge: () => null },
   '@/components/google-g-icon': { GoogleGIcon: icon },
