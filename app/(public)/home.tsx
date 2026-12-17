@@ -21,7 +21,7 @@ import { buildPopularSearches } from "@/lib/public/popular-searches";
 import { getCategoryTitle } from "@/lib/public/category-names";
 import { HOME_HERO_LINE } from "@/lib/public/meta-copy";
 import { PlatformLegalStrip } from "@/components/platform-legal-strip";
-import { HomeBuyingRequests } from "@/components/public/home-buying-requests";
+import { HomeBoardHeroLink, HomeBuyingRequests } from "@/components/public/home-buying-requests";
 import type { Category } from "@/lib/types";
 
 type HomeLocale = "en" | "vi";
@@ -227,6 +227,8 @@ export default async function HomeContent({
               {isVi ? "Cho biết bạn cần gì" : "Tell us what you need"} <span aria-hidden="true">→</span>
             </Link>
           </p>
+          {/* Lối tắt cho nhà cung cấp xuống khu yêu cầu mua hàng; tự ẩn khi có dưới 3 bài đang mở. */}
+          <Suspense fallback={null}><HomeBoardHeroLink lang={lang} /></Suspense>
           {homeCategories.length > 0 && <nav aria-label={isVi ? "Tìm nhiều" : "Popular searches"} className="mt-5 text-sm sm:mt-6 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
             <span className="block text-xs font-medium text-white/75 sm:mr-1 sm:inline sm:text-sm">{isVi ? "Tìm nhiều:" : "Popular searches:"}</span>
             {/* Mobile: một hàng chip gọn (cao 32px, chữ 12.5px), trượt ngang: không bẻ dòng, không rớt lẻ
