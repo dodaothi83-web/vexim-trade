@@ -162,7 +162,7 @@ export function SupplierStorefront({
             if (featured) return <FeaturedProductTile key={p.id} href={href} name={productName} imagePath={approvedForm.cardImagePath ?? approvedForm.imagePaths[0]}
               moq={approvedForm.moq || "On request"} leadTime={approvedForm.leadTimeText || (approvedForm.leadTimeDays ? `${approvedForm.leadTimeDays} days` : "On request")} linkable={productLinks} rank={rank} />;
             return <li key={p.id} className={itemClass}>
-              <PublicProductCard href={href} imagePath={approvedForm.cardImagePath ?? approvedForm.imagePaths[0]}
+              <PublicProductCard lang={lang} href={href} imagePath={approvedForm.cardImagePath ?? approvedForm.imagePaths[0]}
                 name={productName} grades={cardTitleGrades(approvedForm)} gradeRows={approvedForm.gradeRows}
                 moq={approvedForm.moq} price={synthetic ? null : approvedForm.price} incoterm={approvedForm.incoterm}
                 fob={approvedForm.incoterm?.toUpperCase() === "FOB"} volumePricing={approvedForm.quantityOffer?.hasVolumePricing}
@@ -293,7 +293,7 @@ export function SupplierStorefront({
           if (featured) return <FeaturedProductTile key={p.id} href={href} name={productName} imagePath={s.product_card_image_paths?.[p.id] ?? s.product_image_paths[p.id]}
             moq={storefrontMoq} leadTime={storefrontLeadTime} linkable={productLinks} rank={rank} />;
           return <li key={p.id} className={itemClass}>
-            <PublicProductCard href={href} imagePath={s.product_card_image_paths?.[p.id] ?? s.product_image_paths[p.id]}
+            <PublicProductCard lang={lang} href={href} imagePath={s.product_card_image_paths?.[p.id] ?? s.product_image_paths[p.id]}
               name={productName} grades={[...storefrontGrades, ...(legacyGradeText ? [legacyGradeText] : [])]} gradeRows={storefrontGradeRows} moq={storefrontMoq}
               price={storefrontPrice} incoterm={storefrontIncoterm} fob={storefrontIncoterm?.toUpperCase() === "FOB"}
               leadTimeDays={p.lead_time_days ?? null} leadTimeText={storefrontLeadTime} supplierName={name}

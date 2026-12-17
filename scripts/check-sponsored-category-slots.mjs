@@ -1,4 +1,5 @@
 // Run with node --experimental-strip-types --no-warnings.
+import { productPageCopyModule } from './lib/product-page-copy.mjs';
 import { mediaMocks } from './lib/media-mocks.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -37,7 +38,7 @@ for (const env of [
 const page = readFileSync(new URL('../app/(public)/products/[slug]/page.tsx', import.meta.url), 'utf8');
 assert.match(page, /categorySponsoredSlots\(visibleProducts\.filter\(\(product\) => !product\.isDemo && !product\.isDemoSupplier\)\.length, categorySlotConfig\(\)\)/);
 const band = readFileSync(new URL('../components/sponsored-product-band.tsx', import.meta.url), 'utf8');
-assert.match(band, /<PublicProductCard\s+href=\{href\}\s+sponsored/);
+assert.match(band, /<PublicProductCard\s+href=\{href\}\s+(?:lang=\{lang\}\s+)?sponsored/);
 
 // Render the actual shared card and disclosure, without needing a running Next server.
 const req = createRequire(import.meta.url), jsx = req('react/jsx-runtime');
@@ -46,7 +47,7 @@ function load(file, mocks) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
   }).outputText;
   const module = { exports: {} };
-  vm.runInNewContext(source, { module, exports: module.exports, require(id) { assert.ok((id in mocks || id in mediaMocks), id); return id in mocks ? mocks[id] : mediaMocks[id]; } });
+  vm.runInNewContext(source, { module, exports: module.exports, require(id) { if (id === '@/lib/i18n/product-page') return productPageCopyModule; assert.ok((id in mocks || id in mediaMocks), id); return id in mocks ? mocks[id] : mediaMocks[id]; } });
   return module.exports;
 }
 const disclosure = load('../components/sponsored-disclosure.tsx', { 'react/jsx-runtime': jsx });

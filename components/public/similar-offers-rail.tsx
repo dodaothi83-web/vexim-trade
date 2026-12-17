@@ -8,7 +8,9 @@ import { cx } from "@/components/ui";
  * Hàng thẻ sản phẩm ("More from this supplier", "Similar offers"). Máy tính (lg trở lên): một hàng trượt ngang, 5 thẻ mỗi lượt,
  * hai nút mũi tên ở góc phải tiêu đề. Điện thoại và máy tính bảng: giữ lưới như cũ, tối đa 4 thẻ.
  */
-export function SimilarOffersRail({ title, titleId, children }: { title: string; titleId: string; children: ReactNode }) {
+export function SimilarOffersRail({ title, titleId, children, previousLabel = "Previous offers", nextLabel = "Next offers" }: {
+  title: string; titleId: string; children: ReactNode; previousLabel?: string; nextLabel?: string;
+}) {
   const track = useRef<HTMLUListElement>(null);
   const [edges, setEdges] = useState({ start: true, end: true });
   const items = Children.toArray(children);
@@ -36,8 +38,8 @@ export function SimilarOffersRail({ title, titleId, children }: { title: string;
     <div className="flex items-center justify-between gap-3">
       <h2 id={titleId} className="text-2xl font-black text-ink-900">{title}</h2>
       {!(edges.start && edges.end) && <div className="hidden gap-2 lg:flex">
-        <button type="button" onClick={() => slide(-1)} disabled={edges.start} aria-label="Previous offers" className={arrow}><ChevronLeft className="h-5 w-5" /></button>
-        <button type="button" onClick={() => slide(1)} disabled={edges.end} aria-label="Next offers" className={arrow}><ChevronRight className="h-5 w-5" /></button>
+        <button type="button" onClick={() => slide(-1)} disabled={edges.start} aria-label={previousLabel} className={arrow}><ChevronLeft className="h-5 w-5" /></button>
+        <button type="button" onClick={() => slide(1)} disabled={edges.end} aria-label={nextLabel} className={arrow}><ChevronRight className="h-5 w-5" /></button>
       </div>}
     </div>
     <ul ref={track} aria-labelledby={titleId}

@@ -276,7 +276,7 @@ assert.equal(legacyPepperInKg.summaryPrice, "$5,800/MT", "Legacy kg product in a
 const pdpSource = readFileSync(new URL("../app/(public)/products/[slug]/[productId]/page.tsx", import.meta.url), "utf8");
 assert.match(pdpSource, /<h1 className="mt-2 break-words text-xl font-semibold leading-snug tracking-tight text-ink-900 sm:text-2xl">/);
 assert.match(pdpSource, /gradeRows\.length > 0 \?/);
-assert.match(pdpSource, /gradeRows\.length === 0 && <Spec label="Incoterm"/);
+assert.match(pdpSource, /gradeRows\.length === 0 && <Spec label=(?:"Incoterm"|\{t\.incoterm\})/);
 
 // Public projection WITHOUT price consent (must redact every row price)
 const publicBlocked = gradePricing.projectPublicGradeData(productRecord, { slug: "cashew-kernels" }, {

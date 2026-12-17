@@ -470,7 +470,7 @@ function SearchResults({ results, state, params, categoryFacets, selected }: {
         const productHref = localHref(`/products/${slug}/${encodeURIComponent(product.id)}`, state.lang);
         return <li key={product.id} className="flex min-w-0 flex-col">
           <div className="min-w-0 flex-1">
-            <PublicProductCard href={productHref} imagePath={product.cardImagePath ?? product.imagePaths[0]}
+            <PublicProductCard lang={state.lang} href={productHref} imagePath={product.cardImagePath ?? product.imagePaths[0]}
               name={product.name} grades={cardTitleGrades(product)} gradeRows={product.gradeRows} moq={product.moq}
               highlightedGrades={filters.grades}
               volumePricing={product.quantityOffer?.hasVolumePricing}

@@ -10,7 +10,7 @@
  *
  * Gõ thẳng /<trang>/render/... sẽ được middleware chuyển về URL công khai tương ứng.
  */
-export const LANG_PAGES = ["/for-suppliers", "/about"] as const;
+export const LANG_PAGES = ["/for-suppliers", "/about", "/how-we-verify"] as const;
 export const LANG_PAGE_LANGS = ["en", "vi"] as const;
 export type LangPageLang = (typeof LANG_PAGE_LANGS)[number];
 

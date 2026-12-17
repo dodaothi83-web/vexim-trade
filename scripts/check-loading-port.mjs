@@ -1,5 +1,6 @@
 // node --experimental-strip-types --no-warnings scripts/check-loading-port.mjs
 // Exercise the real source hash, buyer resolver, product detail and comparison with mock records.
+import { productPageCopyModule } from './lib/product-page-copy.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -24,6 +25,7 @@ function compile(path, mocks) {
   vm.runInNewContext(code, {
     exports, process, console, Date,
     require: (key) => {
+      if (key === '@/lib/i18n/product-page') return productPageCopyModule;
       if (!(key in mocks)) throw new Error(`${path}: unexpected import ${key}`);
       return mocks[key];
     },
@@ -164,7 +166,7 @@ const detailPage = compile('../app/(public)/products/[slug]/[productId]/page.tsx
   '@/components/product-trade-labels': { ProductTradeLabels: Null },
   '@/components/share-product-button': { ShareProductButton: () => null },
   '@/lib/i18n/server': { getLocale: async () => 'en' },
-  '@/lib/public/product-staff-view': { isStaffProductView: () => false },
+  '@/lib/public/product-staff-view': { isStaffProductView: () => false, productViewLang: () => 'en' },
   '@/components/buyer-saved-products': { SaveProductButton: () => null },
   '@/components/public-product-card': { cardTitleGrades: (p) => [...(p?.cardGrades ?? []), ...(p?.grade ? [p.grade] : [])], PublicProductCard: Null },
   '@/components/public/product-description': { ProductDescription: Null },

@@ -40,6 +40,7 @@
  *  - Trang song ngữ tĩnh (/for-suppliers): viết lại sang /<trang>/render/en|vi theo ?lang=.
  *  - Hồ sơ nhà cung cấp /suppliers/<slug>?lang=vi: viết lại sang /suppliers/supplier-render/vi/<slug>.
  *    Xem lib/public/lang-page-route.ts.
+ *  - Trang sản phẩm /products/<slug>/<id>?lang=vi (khách): viết lại sang /products/product-render/vi/<slug>/<id>.
  *
  * Không can thiệp vào API hay static assets.
  */
@@ -48,7 +49,7 @@ import type { NextRequest } from "next/server";
 
 import { verifySessionTokenEdge } from "@/lib/auth/session-token-edge";
 import { homeRenderPath, publicHomeUrlFor } from "@/lib/public/home-route";
-import { publicProductUrlFor, staffProductViewPath } from "@/lib/public/product-route";
+import { productRenderTarget, publicProductRenderUrlFor, publicProductUrlFor, staffProductViewPath } from "@/lib/public/product-route";
 import { categoryRenderTarget, publicCategoryUrlFor } from "@/lib/public/category-route";
 import { boardRenderTarget, publicBoardUrlFor } from "@/lib/public/board-route";
 import { publicRfqUrlFor, rfqRenderTarget } from "@/lib/public/rfq-route";
@@ -160,7 +161,7 @@ export function middleware(req: NextRequest): NextResponse | Promise<NextRespons
   if (publicHome) return NextResponse.redirect(new URL(publicHome, req.url), 308);
 
   // Bản động của trang sản phẩm chỉ đến được qua viết lại bên dưới, không gõ thẳng URL.
-  const publicProduct = publicProductUrlFor(pathname);
+  const publicProduct = publicProductUrlFor(pathname) ?? publicProductRenderUrlFor(pathname);
   if (publicProduct) return NextResponse.redirect(new URL(publicProduct, req.url), 308);
 
   // Route nội bộ của trang danh mục dựng sẵn: không để lộ thành URL thứ hai (trùng nội dung).
@@ -245,6 +246,14 @@ export function middleware(req: NextRequest): NextResponse | Promise<NextRespons
       target.pathname = staffProduct;
       return finish(req, target);
     });
+  }
+  // Trang sản phẩm ?lang=vi cho khách: bản tiếng Việt dựng sẵn. Người có phiên đi bản động ở trên (đọc ?lang).
+  const productViTarget = staffProduct ? productRenderTarget(pathname, req.nextUrl.searchParams) : null;
+  if (productViTarget) {
+    const target = req.nextUrl.clone();
+    target.pathname = productViTarget;
+    target.search = "";
+    return finish(req, target);
   }
 
   return finish(req, null);

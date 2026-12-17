@@ -159,7 +159,8 @@ assert.match(read('app/(public)/products/[slug]/[productId]/page.tsx'), /\{canCh
 // Thẻ sản phẩm trong khung chat có ảnh, giá, đường dẫn; nút đổi tên thành Chat with supplier.
 assert.match(read('lib/chat/service.ts'), /cardImagePath/);
 assert.match(read('components/chat/chat-workspace.tsx'), /data-testid="chat-product-card"/);
-assert.match(read('components/products/ask-supplier-dialog.tsx'), /Chat with supplier/);
+assert.match(read('components/products/ask-supplier-dialog.tsx'), /t\.chatWithSupplier/);
+assert.match(read('lib/i18n/product-page.ts'), /chatWithSupplier: "Chat with supplier"/);
 assert.doesNotMatch(read('components/products/ask-supplier-dialog.tsx'), />Ask supplier</);
 // Email chỉ để báo tin mới; trả lời diễn ra trên Vexim, không qua hộp thư.
 assert.match(read('lib/chat/notify.ts'), /Vui lòng không trả lời email này/);

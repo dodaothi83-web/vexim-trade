@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, ChevronDown, Filter } from "lucide-react";
 
 import { PublicProductCard } from "@/components/public-product-card";
+import type { ProductLang } from "@/lib/i18n/product-page";
 import { SponsoredPilotSlot } from "@/components/sponsored-pilot-slot";
 import { SponsoredProductBand } from "@/components/sponsored-product-band";
 
@@ -57,7 +58,9 @@ function productMatchesMoqGroup(product: PublicCategoryProduct, targetGroup: str
 }
 
 export function CategoryProductGrid({ products, categorySlug, grades, sponsored, sponsoredBand = [], productFields = [],
-  comparisonEnabled = true, page: initialPage = 1, keepQuery = "", productCategorySlugs }: {
+  comparisonEnabled = true, page: initialPage = 1, keepQuery = "", productCategorySlugs, lang = "en" }: {
+  /** Ngôn ngữ chữ trên thẻ sản phẩm (trang danh mục ?lang=vi). */
+  lang?: ProductLang;
   products: PublicCategoryProduct[]; categorySlug: string; grades: string[]; productFields?: ProductAttributeField[];
   /** Danh mục lớn: slug nhóm nhỏ của từng sản phẩm, để thẻ trỏ thẳng tới trang sản phẩm. */
   productCategorySlugs?: Record<string, string>;
@@ -279,14 +282,14 @@ export function CategoryProductGrid({ products, categorySlug, grades, sponsored,
             khớp. Thà ẩn cả vùng còn hơn hiện một thẻ sai. Bản thử nghiệm cũ chỉ
             hiện khi chưa có gói bán thật nào. */}
         {!active && (sponsoredBand.length > 0
-          ? <SponsoredProductBand items={sponsoredBand} categorySlug={categorySlug} comparisonEnabled={comparisonEnabled} />
+          ? <SponsoredProductBand items={sponsoredBand} categorySlug={categorySlug} comparisonEnabled={comparisonEnabled} lang={lang} />
           : sponsored && <SponsoredPilotSlot product={sponsored.product} ticket={sponsored.ticket}
               campaignId={sponsored.campaignId} categorySlug={categorySlug} />)}
         {visible.length ? <div id="category-products" className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 scroll-mt-24">
           {paged.items.map((p) => {
             const productSlug = productCategorySlugs?.[p.id] ?? categorySlug;
             return <div key={p.id} className="min-w-0">
-              <PublicProductCard href={`/products/${encodeURIComponent(productSlug)}/${encodeURIComponent(p.id)}`}
+              <PublicProductCard lang={lang} href={`/products/${encodeURIComponent(productSlug)}/${encodeURIComponent(p.id)}`}
                 imagePath={p.cardImagePath ?? p.imagePaths[0]} name={p.name} grades={productGradesOf(p)} gradeRows={p.gradeRows}
               volumePricing={p.quantityOffer?.hasVolumePricing}
                 highlightedGrades={activeGrades} moq={p.moq} price={p.price} incoterm={p.incoterm} fob={p.incoterm?.toUpperCase() === "FOB"}

@@ -35,7 +35,8 @@ import { readPlanCatalog } from "@/lib/supplier-plan-catalog";
 import { QuantityPriceTable } from "@/components/public/quantity-price-table";
 import { productBelongsToCategory, withoutDirectContacts } from "@/lib/public/product-selection";
 import { movedProductDestination } from "@/lib/public/product-category-redirect";
-import { isStaffProductView } from "@/lib/public/product-staff-view";
+import { isStaffProductView, productViewLang } from "@/lib/public/product-staff-view";
+import { fillText, langHref, productPageCopy, specLabel, tradeValue, type ProductLang } from "@/lib/i18n/product-page";
 import { SupplierTrafficBeacon } from "@/components/supplier-traffic-beacon";
 import { pageTitle, SITE_NAME, SITE_URL } from "@/lib/site";
 import { safeJsonLd } from "@/lib/public/supplier-seo";
@@ -146,7 +147,8 @@ const getDetailOrRedirect = cache(async (slug: string, productId: string) => {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, productId } = await params;
   const detail = await getDetailOrRedirect(slug, productId);
-  if (!detail) return { title: "Product not found | Vexim Trade", robots: { index: false } };
+  const lang = productViewLang();
+  if (!detail) return { title: `${productPageCopy[lang].notFound} | Vexim Trade`, robots: { index: false } };
   // Tên nhà cung cấp nhập thường dài 60–110 ký tự và nhồi từ quảng cáo; Google chỉ hiện ~60 ký tự.
   // Tiêu đề/mô tả dùng bản rút gọn (bỏ "Premium", "Wholesale", tên công ty, xuất xứ lặp),
   // không sửa tên sản phẩm. Google tự hiện tên site phía trên nên tiêu đề không kèm thương hiệu.
@@ -160,10 +162,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title,
     description,
-    alternates: { canonical: `/products/${slug}/${productId}` },
+    // Bản tiếng Việt có canonical riêng (?lang=vi) và hreflang trỏ qua lại, như trang nhà cung cấp.
+    alternates: {
+      canonical: lang === "vi" ? `/products/${slug}/${productId}?lang=vi` : `/products/${slug}/${productId}`,
+      languages: { en: `/products/${slug}/${productId}`, vi: `/products/${slug}/${productId}?lang=vi`, "x-default": `/products/${slug}/${productId}` },
+    },
     robots: { index: !detail.preview && !detail.card.isDemo && !!detail.category.seo_indexable, follow: true },
     openGraph: {
-      title, description, url: `/products/${slug}/${productId}`, siteName: "Vexim Trade", type: "website",
+      title, description, url: lang === "vi" ? `/products/${slug}/${productId}?lang=vi` : `/products/${slug}/${productId}`, siteName: "Vexim Trade", type: "website",
+      locale: lang === "vi" ? "vi_VN" : "en_US",
       ...(ogImage ? { images: [{ url: ogImage, alt: detail.card.name }] } : {}),
     },
     twitter: {
@@ -181,9 +188,9 @@ function Spec({ label, value }: { label: string; value: string | number | null |
   </div>;
 }
 
-function renderGradeRowPrice(rawPriceText: string | null | undefined) {
+function renderGradeRowPrice(rawPriceText: string | null | undefined, lang: ProductLang = "en") {
   const safe = withoutDirectContacts(rawPriceText || "").trim();
-  if (!safe) return "On request";
+  if (!safe) return productPageCopy[lang].onRequest;
   const compact = safe
     .replace(/(\d)\s+to\s+(\d)/gi, "$1–$2")
     .replace(/(\d)\s*-\s*(\d)/g, "$1–$2");
@@ -202,6 +209,13 @@ export default async function PublicProductDetail({ params }: Props) {
   const detail = await getDetailOrRedirect(slug, productId);
   if (!detail) notFound();
   const { category, categories, card, categoryProducts, product: p, similar, preview, certificateData, reads } = detail;
+  // Ngôn ngữ do route quyết định (bản dựng sẵn tiếng Việt hoặc bản động đọc ?lang), không đọc searchParams ở đây.
+  const lang = productViewLang();
+  const isVi = lang === "vi";
+  const t = productPageCopy[lang];
+  const L = (href: string) => langHref(href, lang);
+  const categoryName = (isVi ? category.name_i18n.vi : "") || category.name_i18n.en || slug;
+  const supplierPath = `/suppliers/${encodeURIComponent(card.supplierSlug || card.supplierId)}`;
   // Product eligibility was checked above. Read the website only for this
   // supplier card; don't put raw supplier contact fields in the product catalogue.
   const store = getStore();
@@ -229,7 +243,7 @@ export default async function PublicProductDetail({ params }: Props) {
   const video = shareableProductVideo(media, p.id);
   // Grade đi kèm để form chọn sẵn đúng chip; tên sản phẩm thì server tự dựng từ product_id.
   const rfqGrade = (card.quantityOffer?.grade ?? card.grade ?? card.gradeRows[0]?.grade ?? "").trim();
-  const rfq = `/rfq?category=${encodeURIComponent(slug)}&suppliers=${encodeURIComponent(card.supplierId)}&product=${encodeURIComponent(card.name)}&product_id=${encodeURIComponent(card.id)}${rfqGrade ? `&grade=${encodeURIComponent(rfqGrade)}` : ""}`;
+  const rfq = L(`/rfq?category=${encodeURIComponent(slug)}&suppliers=${encodeURIComponent(card.supplierId)}&product=${encodeURIComponent(card.name)}&product_id=${encodeURIComponent(card.id)}${rfqGrade ? `&grade=${encodeURIComponent(rfqGrade)}` : ""}`);
 
   const approvedAttributes = card.attributes;
   const configuredKeys = new Set(fieldsFor(category).map((f) => f.key));
@@ -249,7 +263,7 @@ export default async function PublicProductDetail({ params }: Props) {
   // Đóng gói có cấu trúc (Phase 2) là tiếng Anh, dựng từ số liệu nhà cung cấp đã khai.
   const structuredPackaging = packagingSummaryEnglish(p);
   const samplePrice = samplePriceEnglish(p);
-  const samplePriceDisplay = p.sample_price_usd === 0 ? "Free sample" : samplePrice;
+  const samplePriceDisplay = p.sample_price_usd === 0 ? t.freeSample : samplePrice;
   const textDetail = p.description_detail_i18n?.en?.trim() || p.description_detail;
   // Nội dung A+ chỉ hiện khi gói nhà cung cấp còn quyền; gói hết hạn thì nội dung giữ nhưng ẩn.
   const planRules = supplier ? supplierPlanRules(supplier, new Date(), await readPlanCatalog()) : null;
@@ -261,6 +275,10 @@ export default async function PublicProductDetail({ params }: Props) {
   const galleryVideo = planRules?.video ? readGalleryVideo(p.gallery_video) : null;
   // Nội dung A+ thay cho mô tả bằng chữ; chưa có A+ hoặc gói hết hạn thì hiện mô tả chữ.
   const enDetail = aplus.length ? null : textDetail;
+  // Bản tiếng Việt: nội dung nhà cung cấp viết gốc (thường là tiếng Việt); chưa có thì dùng bản tiếng Anh.
+  const shownDescription = isVi ? (p.description?.trim() || enDescription) : enDescription;
+  const shownDetail = aplus.length ? null : isVi ? (p.description_detail?.trim() || textDetail) : textDetail;
+  const shownPackaging = isVi ? (p.packaging?.trim() || enPackaging) : enPackaging;
   const parsedSpecifications = parseProductSpecification(enSpec);
   const detailRows = parsedSpecifications.filter((row) => !["grade", "minimum order quantity (moq)", "packaging specification"].includes(row.key));
   const detailedPackaging = parsedSpecifications.find((row) => row.key === "packaging specification")?.value;
@@ -281,7 +299,7 @@ export default async function PublicProductDetail({ params }: Props) {
     }));
     return { moreFromSupplier, relatedComparisonOffers };
   });
-  const offerCard = (offer: typeof card, offerSlug: string, relatedComparisonOffers: ComparisonPeer[]) => <PublicProductCard key={offer.id} href={`/products/${encodeURIComponent(offerSlug)}/${encodeURIComponent(offer.id)}`}
+  const offerCard = (offer: typeof card, offerSlug: string, relatedComparisonOffers: ComparisonPeer[]) => <PublicProductCard key={offer.id} lang={lang} href={`/products/${encodeURIComponent(offerSlug)}/${encodeURIComponent(offer.id)}`}
     imagePath={offer.cardImagePath ?? offer.imagePaths[0]} name={offer.name} grades={cardTitleGrades(offer)} gradeRows={offer.gradeRows} moq={offer.moq}
     volumePricing={offer.quantityOffer?.hasVolumePricing}
     price={offer.price} incoterm={offer.incoterm} fob={offer.incoterm?.toUpperCase() === "FOB"} leadTimeDays={offer.leadTimeDays} leadTimeText={offer.leadTimeText}
@@ -375,80 +393,80 @@ export default async function PublicProductDetail({ params }: Props) {
     {indexable && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(productJsonLd) }} />}
     {indexable && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(productBreadcrumbJsonLd) }} />}
     {countView && <SupplierTrafficBeacon pageKey={`product:${p.id}`} product={{ slug, productId: p.id }} />}
-    {preview && <p className="mb-4 rounded-lg bg-amber-100 px-4 py-2 text-sm font-bold text-amber-900">Staff preview — this category is not public yet.</p>}
-    {card.isDemo && <p className="mb-4 rounded-lg bg-amber-100 px-4 py-2 text-sm font-bold text-amber-900">DEMO DATA · Sample product, not a real supplier offer.</p>}
-    <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: category.name_i18n.en || slug, href: `/products/${slug}` }, { label: card.name }]} />
-    <Link href={`/products/${slug}`} className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-brand-700"><ArrowLeft className="h-4 w-4" /> Back to products</Link>
+    {preview && <p className="mb-4 rounded-lg bg-amber-100 px-4 py-2 text-sm font-bold text-amber-900">{t.staffPreview}</p>}
+    {card.isDemo && <p className="mb-4 rounded-lg bg-amber-100 px-4 py-2 text-sm font-bold text-amber-900">{t.demo}</p>}
+    <Breadcrumbs items={[{ label: t.home, href: L("/") }, { label: categoryName, href: L(`/products/${slug}`) }, { label: card.name }]} />
+    <Link href={L(`/products/${slug}`)} className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-brand-700"><ArrowLeft className="h-4 w-4" /> {t.back}</Link>
     <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
       <StickyProductColumn>
         <ProductMediaGallery name={card.name} images={images} thumbnails={thumbnails} video={video}
-          streamVideo={galleryVideo ? { uid: galleryVideo.video_uid, title: `${card.name} video` } : null}
+          streamVideo={galleryVideo ? { uid: galleryVideo.video_uid, title: fillText(t.video, { name: card.name }) } : null} lang={lang}
           actions={!preview && !card.isDemo ? <>
             <SaveProductButton id={card.id} href={`/products/${encodeURIComponent(slug)}/${encodeURIComponent(card.id)}`} iconOnly />
-            <ShareProductButton title={card.name} href={`/products/${encodeURIComponent(slug)}/${encodeURIComponent(card.id)}`} />
+            <ShareProductButton title={card.name} href={L(`/products/${encodeURIComponent(slug)}/${encodeURIComponent(card.id)}`)} isVi={isVi} />
           </> : undefined} />
         <aside className="mt-6 overflow-hidden rounded-2xl border border-brand-200 bg-white shadow-card" aria-labelledby="supplier-card-title">
           <div className="border-b border-brand-100 bg-gradient-to-br from-brand-50 to-white p-5">
             <div className="flex items-start gap-3">
-              <Link prefetch={false} href={`/suppliers/${encodeURIComponent(card.supplierSlug || card.supplierId)}`} target="_blank" rel="noopener noreferrer" aria-label={`View ${card.supplierName} supplier profile (opens in a new tab)`}
+              <Link prefetch={false} href={L(supplierPath)} target="_blank" rel="noopener noreferrer" aria-label={fillText(t.viewSupplierAria, { name: card.supplierName })}
                 className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-brand-100 bg-white text-brand-700 shadow-sm">
                 {supplierImageUrl ? <>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={supplierImageUrl} alt={`${card.supplierName} logo`} className="h-full w-full object-cover" />
+                  <img src={supplierImageUrl} alt={fillText(t.logoAlt, { name: card.supplierName })} className="h-full w-full object-cover" />
                 </> : <VeximTradeIcon className="h-6 w-6" aria-hidden="true" />}
               </Link>
               <div className="min-w-0 flex-1">
                 {/* Nhãn hoạt động nằm cùng hàng "Supplied by" để không bị đẩy xuống dòng cùng địa chỉ (chủ dự án 28/11/2026). */}
                 <div className="flex items-center justify-between gap-2">
-                  <h2 id="supplier-card-title" className="text-[10px] font-bold uppercase tracking-[0.16em] text-brand-700">Supplied by</h2>
+                  <h2 id="supplier-card-title" className="text-[10px] font-bold uppercase tracking-[0.16em] text-brand-700">{t.suppliedBy}</h2>
                   {!card.isDemo && <SupplierActivityBadge supplierId={card.supplierId} className="shrink-0 whitespace-nowrap text-[11px] font-medium text-ink-600" />}
                 </div>
-                <Link prefetch={false} href={`/suppliers/${encodeURIComponent(card.supplierSlug || card.supplierId)}`} target="_blank" rel="noopener noreferrer" className="mt-1 block break-words text-base font-bold leading-6 text-ink-900 hover:text-brand-800">{card.supplierName}</Link>
+                <Link prefetch={false} href={L(supplierPath)} target="_blank" rel="noopener noreferrer" className="mt-1 block break-words text-base font-bold leading-6 text-ink-900 hover:text-brand-800">{card.supplierName}</Link>
                 {/* Website nằm cùng hàng với dấu xác minh; hết chỗ thì tự xuống dòng. */}
                 <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                   {/* Cùng nhãn "Verified ✓" như thẻ sản phẩm (xác thực theo thuộc tính, 12/2026). */}
-                  <VerifiedAttributeBadge levels={card.verificationSteps} l2Scope={card.l2Scope} certificates={productCertificates.map((certificate) => certificate.shortName)} align="left" />
-                  <SupplierWebsiteLink website={supplierWebsite} plain className="min-h-8" />
+                  <VerifiedAttributeBadge levels={card.verificationSteps} l2Scope={card.l2Scope} certificates={productCertificates.map((certificate) => certificate.shortName)} align="left" lang={lang} />
+                  <SupplierWebsiteLink website={supplierWebsite} plain className="min-h-8" lang={lang} />
                 </div>
               </div>
             </div>
             <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs font-medium text-ink-600">
-              <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-brand-700" />{publicProductLocationDisplay(card.province)}</span>
-              {card.supplierFoundedYear && <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 text-brand-700" />Founded {card.supplierFoundedYear}</span>}
+              <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-brand-700" />{isVi ? publicProductLocationDisplay(card.province).replace(/, Vietnam$/, ", Việt Nam") : publicProductLocationDisplay(card.province)}</span>
+              {card.supplierFoundedYear && <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 text-brand-700" />{fillText(t.founded, { year: card.supplierFoundedYear })}</span>}
             </div>
           </div>
           <div className="p-5">
             {/* Xác thực theo thuộc tính (12/2026): chỉ chip đã xác thực; danh sách đủ ở trang nhà cung cấp. */}
-            <p className="text-xs font-bold text-ink-800">Verified by Vexim</p>
+            <p className="text-xs font-bold text-ink-800">{t.verifiedBy}</p>
             {card.verificationSteps.length > 0 || productCertificates.length > 0
               ? <VerifiedAttributeChips className="mt-2"
                   input={{ levels: card.verificationSteps, l2Scope: card.l2Scope, certificates: productCertificates.map((certificate) => certificate.shortName) }}
-                  detailsHref={`/suppliers/${encodeURIComponent(card.supplierSlug || card.supplierId)}#verification`} detailsTarget="_blank" />
-              : <p className="mt-1 text-xs leading-5 text-ink-500">No Vexim check is published for this supplier yet. <Link prefetch={false} href="/how-we-verify" className="font-semibold text-brand-700 underline">How we verify</Link></p>}
-            <Link prefetch={false} href={`/suppliers/${encodeURIComponent(card.supplierSlug || card.supplierId)}`} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-brand-800 hover:underline">View supplier profile <ArrowRight className="h-4 w-4" /></Link>
-            <p className="mt-3 text-xs leading-5 text-ink-500">Ask this supplier for a quote from your account. The website is supplier-provided.</p>
-            <Link href={`/khieu-nai?product=${encodeURIComponent(card.id)}`} className="mt-3 inline-block text-xs font-semibold text-brand-700 underline">Report this listing</Link>
+                  detailsHref={L(`${supplierPath}#verification`)} detailsTarget="_blank" lang={lang} />
+              : <p className="mt-1 text-xs leading-5 text-ink-500">{t.noCheck} <Link prefetch={false} href={L("/how-we-verify")} className="font-semibold text-brand-700 underline">{t.howWeVerify}</Link></p>}
+            <Link prefetch={false} href={L(supplierPath)} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-brand-800 hover:underline">{t.viewSupplier} <ArrowRight className="h-4 w-4" /></Link>
+            <p className="mt-3 text-xs leading-5 text-ink-500">{t.supplierNote}</p>
+            <Link href={`/khieu-nai?product=${encodeURIComponent(card.id)}`} className="mt-3 inline-block text-xs font-semibold text-brand-700 underline">{t.report}</Link>
           </div>
         </aside>
       </StickyProductColumn>
       <div className="min-w-0">
-        <p className="text-xs font-bold uppercase tracking-widest text-brand-700">Vietnam · {category.name_i18n.en || slug}</p>
+        <p className="text-xs font-bold uppercase tracking-widest text-brand-700">{t.vietnam} · {categoryName}</p>
         <h1 className="mt-2 break-words text-xl font-semibold leading-snug tracking-tight text-ink-900 sm:text-2xl">{card.name}</h1>
-        {enDescription && <p className="mt-4 text-sm leading-relaxed text-ink-700">{withoutDirectContacts(enDescription)}</p>}
-        {card.quantityOffer ? <QuantityPriceTable offer={card.quantityOffer} /> : gradeRows.length > 0 ? (
+        {shownDescription && <p className="mt-4 text-sm leading-relaxed text-ink-700">{withoutDirectContacts(shownDescription)}</p>}
+        {card.quantityOffer ? <QuantityPriceTable offer={card.quantityOffer} lang={lang} /> : gradeRows.length > 0 ? (
           <div id="reference-price" className="mt-5 overflow-hidden rounded-xl border border-ink-200 bg-white shadow-sm">
             <div className="border-b border-ink-100 bg-ink-50/70 px-5 py-3">
-              <h2 className="text-sm font-bold text-ink-900">Grades &amp; reference pricing</h2>
-              <p className="mt-0.5 text-xs text-ink-500">Per-grade indicative pricing, Incoterm and minimum order quantity</p>
+              <h2 className="text-sm font-bold text-ink-900">{t.gradesTitle}</h2>
+              <p className="mt-0.5 text-xs text-ink-500">{t.gradesNote}</p>
             </div>
             <div className="overflow-x-auto">
               <table className="min-w-full border-collapse text-left text-sm">
                 <thead className="border-b border-ink-100 bg-ink-50/40 text-[11px] font-bold uppercase tracking-wider text-ink-500">
                   <tr>
-                    <th className="px-5 py-2.5">Grade</th>
-                    <th className="px-4 py-2.5">Reference price</th>
-                    <th className="px-4 py-2.5">Incoterm</th>
-                    <th className="px-5 py-2.5">MOQ</th>
+                    <th className="px-5 py-2.5">{t.grade}</th>
+                    <th className="px-4 py-2.5">{t.referencePrice}</th>
+                    <th className="px-4 py-2.5">{t.incoterm}</th>
+                    <th className="px-5 py-2.5">{t.moq}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-ink-100">
@@ -458,7 +476,7 @@ export default async function PublicProductDetail({ params }: Props) {
                         {withoutDirectContacts(row.grade)}
                         {row.isCustom && (
                           <span className="ml-2 rounded bg-ink-100 px-1.5 py-0.5 text-[10px] font-semibold text-ink-600">
-                            Supplier grade
+                            {t.supplierGrade}
                           </span>
                         )}
                       </td>
@@ -469,10 +487,10 @@ export default async function PublicProductDetail({ params }: Props) {
                             : "font-medium text-ink-500"
                         }`}
                       >
-                        {renderGradeRowPrice(row.priceText)}
+                        {renderGradeRowPrice(row.priceText, lang)}
                       </td>
                       <td className="px-4 py-3 text-ink-800">{withoutDirectContacts(row.incoterm || "FOB")}</td>
-                      <td className="px-5 py-3 text-ink-800">{withoutDirectContacts(row.moq || "On request")}</td>
+                      <td className="px-5 py-3 text-ink-800">{tradeValue(withoutDirectContacts(row.moq || "On request"), lang)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -481,83 +499,83 @@ export default async function PublicProductDetail({ params }: Props) {
           </div>
         ) : (
           <div id="reference-price" className="mt-5 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-brand-700">Reference price</p>
-            <p className={`mt-0.5 break-words text-lg font-bold leading-snug text-brand-800 sm:text-xl ${card.price ? "tabular-nums tracking-tight" : ""}`}>{withoutDirectContacts(card.price || "On request")}</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-brand-700">{t.referencePrice}</p>
+            <p className={`mt-0.5 break-words text-lg font-bold leading-snug text-brand-800 sm:text-xl ${card.price ? "tabular-nums tracking-tight" : ""}`}>{tradeValue(withoutDirectContacts(card.price || "On request"), lang)}</p>
           </div>
         )}
-        {(p.oem || p.odm || p.samples) && <div className="mt-4"><ProductTradeLabels oem={p.oem} odm={p.odm} samples={p.samples} />
-          <p className="mt-1.5 text-xs text-ink-500">Stated by the supplier. Confirm availability, scope and sample costs in your quote request.</p></div>}
+        {(p.oem || p.odm || p.samples) && <div className="mt-4"><ProductTradeLabels oem={p.oem} odm={p.odm} samples={p.samples} lang={lang} />
+          <p className="mt-1.5 text-xs text-ink-500">{t.tradeLabelsNote}</p></div>}
         <div className="mt-5 overflow-hidden rounded-xl border border-ink-200 bg-white shadow-sm">
           <div className="border-b border-ink-100 bg-ink-50/70 px-5 py-3">
-            <h2 className="text-sm font-bold text-ink-900">Key terms</h2>
-            <p className="mt-0.5 text-xs text-ink-500">Commercial details for your quote request</p>
+            <h2 className="text-sm font-bold text-ink-900">{t.keyTerms}</h2>
+            <p className="mt-0.5 text-xs text-ink-500">{t.keyTermsNote}</p>
           </div>
           <dl className="px-5">
             {!card.quantityOffer && gradeRows.length === 0 && (
               <>
-                <Spec label="Grade" value={approvedAttributes.grade ?? card.grade} />
-                <Spec label="MOQ" value={card.moq} />
+                <Spec label={t.grade} value={approvedAttributes.grade ?? card.grade} />
+                <Spec label={t.moq} value={card.moq ? tradeValue(card.moq, lang) : card.moq} />
               </>
             )}
-            <Spec label="Packaging" value={structuredPackaging || detailedPackaging || enPackaging} />
-            {samplePriceDisplay && <Spec label="Sample price" value={samplePriceDisplay} />}
-            <Spec label="Lead time" value={card.leadTimeText || (card.leadTimeDays !== null ? `${card.leadTimeDays} days` : "On request")} />
-            {!card.quantityOffer && gradeRows.length === 0 && <Spec label="Incoterm" value={card.incoterm} />}
-            <Spec label="Loading port" value={publicProductExportPortDisplay(p)} />
-            <Spec label="Raw material region" value={card.rawMaterialRegion} />
-            <Spec label="Input material origin" value={card.inputMaterialOrigin} />
+            <Spec label={t.packaging} value={structuredPackaging || detailedPackaging || shownPackaging} />
+            {samplePriceDisplay && <Spec label={t.samplePrice} value={samplePriceDisplay} />}
+            <Spec label={t.leadTime} value={tradeValue(card.leadTimeText || (card.leadTimeDays !== null ? `${card.leadTimeDays} days` : "On request"), lang)} />
+            {!card.quantityOffer && gradeRows.length === 0 && <Spec label={t.incoterm} value={card.incoterm} />}
+            <Spec label={t.loadingPort} value={publicProductExportPortDisplay(p)} />
+            <Spec label={t.rawRegion} value={card.rawMaterialRegion} />
+            <Spec label={t.inputOrigin} value={card.inputMaterialOrigin} />
           </dl>
         </div>
         {productCertificates.length > 0 && (
           <section aria-labelledby="product-certificates-heading" className="mt-5 rounded-xl border border-ink-200 bg-white p-5 shadow-sm">
-            <h2 id="product-certificates-heading" className="text-sm font-bold text-ink-900">Product certificates</h2>
-            <p className="mt-1 text-xs leading-5 text-ink-600">Shared by the supplier and linked to this product by Vexim. Holder names and expiry dates come from the document copies; issuer authentication is a separate check.</p>
+            <h2 id="product-certificates-heading" className="text-sm font-bold text-ink-900">{t.certificatesTitle}</h2>
+            <p className="mt-1 text-xs leading-5 text-ink-600">{t.certificatesNote}</p>
             <div className="mt-4">
-              <ProductCertificateCards certificates={productCertificates} />
+              <ProductCertificateCards certificates={productCertificates} lang={lang} />
             </div>
             <p className="mt-4 text-xs leading-5 text-ink-600">
-              <Link prefetch={false} href={`/suppliers/${encodeURIComponent(card.supplierSlug || card.supplierId)}#certificates`} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-700 underline">All certificates on the supplier profile</Link>
+              <Link prefetch={false} href={L(`${supplierPath}#certificates`)} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-700 underline">{t.allCertificates}</Link>
             </p>
           </section>
         )}
-        <p className="mt-2 text-xs leading-5 text-ink-500">Product details and reference prices are supplier-provided and reviewed for listing. Confirm current specifications, availability and final terms in your quote request.</p>
+        <p className="mt-2 text-xs leading-5 text-ink-500">{t.detailsNote}</p>
         <div className={canChat ? "mt-5 grid grid-cols-2 gap-3" : "mt-5 grid grid-cols-1 gap-3"}>
-          <Link href={rfq} className="btn btn-primary min-h-12 w-full justify-center px-2 text-sm font-bold shadow-lg shadow-brand-900/20 sm:px-4 sm:text-base">Request a quote <ArrowRight className="hidden h-5 w-5 sm:block" /></Link>
-          {canChat && <Suspense fallback={<button disabled className="btn btn-soft min-h-12 w-full justify-center">Chat with supplier</button>}>
+          <Link href={rfq} className="btn btn-primary min-h-12 w-full justify-center px-2 text-sm font-bold shadow-lg shadow-brand-900/20 sm:px-4 sm:text-base">{t.requestQuote} <ArrowRight className="hidden h-5 w-5 sm:block" /></Link>
+          {canChat && <Suspense fallback={<button disabled className="btn btn-soft min-h-12 w-full justify-center">{t.chatWithSupplier}</button>}>
             <AskSupplierDialog category={slug} productId={card.id} productName={card.name} supplierId={card.supplierId} supplierName={card.supplierName} grade={rfqGrade}
-              imageUrl={images[0] ? publicMediaUrlAt(images[0], 400) : null} quoteHref={rfq} />
+              imageUrl={images[0] ? publicMediaUrlAt(images[0], 400) : null} quoteHref={rfq} lang={lang} />
           </Suspense>}
         </div>
         {/* Điện thoại: hai nút bám đáy màn hình thay cho thanh menu, luôn trong tầm tay khi cuộn. */}
         <MobileActionBar
           chat={canChat ? <Suspense fallback={null}><AskSupplierDialog autoOpen={false} category={slug} productId={card.id} productName={card.name} supplierId={card.supplierId} supplierName={card.supplierName} grade={rfqGrade}
-            imageUrl={images[0] ? publicMediaUrlAt(images[0], 400) : null} quoteHref={rfq} /></Suspense> : undefined}
-          quote={<Link href={rfq} className="btn btn-primary h-12 w-full justify-center px-3 text-sm font-bold">Request a quote <ArrowRight className="h-4 w-4" /></Link>} />
-        <p className="mt-2 text-xs leading-5 text-ink-600">Your request goes to this supplier first. If they can’t meet it, we’ll ask you before suggesting anyone else.</p>
+            imageUrl={images[0] ? publicMediaUrlAt(images[0], 400) : null} quoteHref={rfq} lang={lang} /></Suspense> : undefined}
+          quote={<Link href={rfq} className="btn btn-primary h-12 w-full justify-center px-3 text-sm font-bold">{t.requestQuote} <ArrowRight className="h-4 w-4" /></Link>} />
+        <p className="mt-2 text-xs leading-5 text-ink-600">{t.routingNote}</p>
         {/* Bản A4 để người mua lưu, in hoặc gửi đồng nghiệp (cần đăng nhập). */}
         {!preview && !card.isDemo && <div className="mt-2"><DownloadPagePdf
           href={`/api/public/pdf/product/${encodeURIComponent(card.id)}?category=${encodeURIComponent(slug)}`}
-          nextPath={`/products/${encodeURIComponent(slug)}/${encodeURIComponent(card.id)}`} label="Product sheet (PDF)" /></div>}
+          nextPath={L(`/products/${encodeURIComponent(slug)}/${encodeURIComponent(card.id)}`)} label={t.pdf} lang={lang} /></div>}
       </div>
     </div>
     <Suspense fallback={null}>
-      <MoreFromSupplierSection related={relatedOffers} offerCard={offerCard} />
+      <MoreFromSupplierSection related={relatedOffers} offerCard={offerCard} lang={lang} />
     </Suspense>
     {(detailRows.length > 0 || additionalSpecs.length > 0) && <section aria-labelledby="full-specifications-heading" className="mt-12 border-t border-ink-200 pt-8">
-      <h2 id="full-specifications-heading" className="text-2xl font-black text-ink-900">Full specifications</h2>
-      <p className="mt-1 text-sm text-ink-500">Technical details from the listing</p>
+      <h2 id="full-specifications-heading" className="text-2xl font-black text-ink-900">{t.fullSpecs}</h2>
+      <p className="mt-1 text-sm text-ink-500">{t.fullSpecsNote}</p>
       <dl className="mt-5 grid gap-x-10 overflow-hidden rounded-xl border border-ink-200 bg-white px-5 shadow-sm md:grid-cols-2">
-        {detailRows.map((row, index) => <Spec key={`${row.key}-${index}`} label={row.label} value={row.value} />)}
-        {additionalSpecs.map(([key, value]) => <Spec key={key} label={key} value={String(value)} />)}
+        {detailRows.map((row, index) => <Spec key={`${row.key}-${index}`} label={specLabel(row.label, lang)} value={row.value} />)}
+        {additionalSpecs.map(([key, value]) => <Spec key={key} label={specLabel(key, lang)} value={String(value)} />)}
       </dl>
     </section>}
-    {(enDetail || aplus.length > 0) && <section aria-labelledby="product-description-heading" className="mt-10 border-t border-ink-200 pt-8">
-      <h2 id="product-description-heading" className="text-2xl font-black text-ink-900">Product description</h2>
-      {enDetail && <ProductDescription value={enDetail} className="mt-4 max-w-3xl" />}
-      <ProductAplus modules={aplus} productName={card.name} />
+    {(shownDetail || aplus.length > 0) && <section aria-labelledby="product-description-heading" className="mt-10 border-t border-ink-200 pt-8">
+      <h2 id="product-description-heading" className="text-2xl font-black text-ink-900">{t.description}</h2>
+      {shownDetail && <ProductDescription value={shownDetail} className="mt-4 max-w-3xl" />}
+      <ProductAplus modules={aplus} productName={card.name} lang={lang} />
     </section>}
     <Suspense fallback={null}>
-      <SimilarOffersSection related={relatedOffers} similar={similar} slug={slug} offerCard={offerCard} />
+      <SimilarOffersSection related={relatedOffers} similar={similar} slug={slug} offerCard={offerCard} lang={lang} />
     </Suspense>
   </div>;
 }
@@ -571,24 +589,26 @@ type OfferCardRenderer = (offer: PublicCategoryProduct, offerSlug: string, relat
  * phẩm ở danh mục khác. Trang đã dựng sẵn thì HTML có đủ cả hai khối như trước; chỉ lượt dựng
  * trang đầu tiên mới gửi phần chính trước rồi gửi tiếp hai khối này.
  */
-async function MoreFromSupplierSection({ related, offerCard }: { related: RelatedOffers; offerCard: OfferCardRenderer }) {
+async function MoreFromSupplierSection({ related, offerCard, lang = "en" }: { related: RelatedOffers; offerCard: OfferCardRenderer; lang?: ProductLang }) {
+  const t = productPageCopy[lang];
   const { moreFromSupplier, relatedComparisonOffers } = await related;
   return <>
     {moreFromSupplier.length > 0 && <section id="more-from-supplier" className="mt-12 scroll-mt-24 border-t border-ink-200 pt-8">
-      <SimilarOffersRail title="More from this supplier" titleId="more-from-supplier-heading">
+      <SimilarOffersRail title={t.moreFromSupplier} titleId="more-from-supplier-heading" previousLabel={t.previousOffers} nextLabel={t.nextOffers}>
         {moreFromSupplier.map(({ card: offer, categorySlug }) => offerCard(offer, categorySlug, relatedComparisonOffers))}
       </SimilarOffersRail>
     </section>}
   </>;
 }
 
-async function SimilarOffersSection({ related, similar, slug, offerCard }: {
-  related: RelatedOffers; similar: Array<{ offer: PublicCategoryProduct }>; slug: string; offerCard: OfferCardRenderer;
+async function SimilarOffersSection({ related, similar, slug, offerCard, lang = "en" }: {
+  related: RelatedOffers; similar: Array<{ offer: PublicCategoryProduct }>; slug: string; offerCard: OfferCardRenderer; lang?: ProductLang;
 }) {
+  const t = productPageCopy[lang];
   const { relatedComparisonOffers } = await related;
   return <>
     {similar.length > 0 && <section id="similar-offers" className="mt-12 scroll-mt-24 border-t border-ink-200 pt-8">
-      <SimilarOffersRail title="Similar offers from other suppliers" titleId="similar-offers-heading">
+      <SimilarOffersRail title={t.similarOffers} titleId="similar-offers-heading" previousLabel={t.previousOffers} nextLabel={t.nextOffers}>
         {similar.map(({ offer }) => offerCard(offer, slug, relatedComparisonOffers))}
       </SimilarOffersRail>
     </section>}

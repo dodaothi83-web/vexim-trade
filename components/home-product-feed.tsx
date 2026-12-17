@@ -97,6 +97,7 @@ export function HomeProductFeed({
         {shown.map((p) => (
           <li key={p.id} className="min-w-0">
             <PublicProductCard
+              lang={isVi ? "vi" : "en"}
               href={`/products/${encodeURIComponent(p.categorySlug)}/${encodeURIComponent(p.id)}`}
               imagePath={p.cardImagePath ?? p.imagePaths[0]}
               name={p.name}

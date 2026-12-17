@@ -764,7 +764,7 @@ function StateA({
             sponsoredBand={sponsoredBand} comparisonEnabled={comparisonEnabled}
             // Danh mục lớn đã có tab nhóm nhỏ ở trên: bỏ bộ lọc "Product type" chung chung trùng ý nghĩa.
             productFields={(cat.product_fields ?? []).filter((field) => !(childGroups.length > 0 && field.key === "product_type"))}
-            page={page} keepQuery={keepQuery} productCategorySlugs={productCategorySlugs} />
+            page={page} keepQuery={keepQuery} productCategorySlugs={productCategorySlugs} lang={lang} />
         )}
       </section>
 

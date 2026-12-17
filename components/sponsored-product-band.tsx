@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import { cardTitleGrades, PublicProductCard } from "@/components/public-product-card";
+import type { ProductLang } from "@/lib/i18n/product-page";
 import { useCookieConsent } from "@/components/cookie-consent";
 import { cookieConsentFromDocument } from "@/lib/cookie-consent";
 import type { SponsoredBandItem } from "@/lib/public/sponsored-band";
@@ -21,7 +22,8 @@ import { hasProductComparisonPeer } from "@/lib/public/product-comparison";
  * lường tiếp thị, mỗi gói mỗi loại sự kiện chỉ ghi một lần trong 30 phút trên mỗi
  * tab. Ghi lỗi không bao giờ chặn việc mở trang.
  */
-export function SponsoredProductBand({ items, categorySlug, comparisonEnabled = true }: {
+export function SponsoredProductBand({ items, categorySlug, comparisonEnabled = true, lang = "en" }: {
+  lang?: ProductLang;
   items: SponsoredBandItem[];
   categorySlug: string;
   comparisonEnabled?: boolean;
@@ -45,7 +47,7 @@ export function SponsoredProductBand({ items, categorySlug, comparisonEnabled = 
       </div>
       <div className="mt-3 grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-3">
         {items.map((item) => (
-          <SponsoredBandCard key={item.push.id} item={item} categorySlug={categorySlug}
+          <SponsoredBandCard key={item.push.id} item={item} categorySlug={categorySlug} lang={lang}
             comparisonEnabled={comparisonEnabled && comparableProductIds.has(item.product.id)} />
         ))}
       </div>
@@ -53,7 +55,7 @@ export function SponsoredProductBand({ items, categorySlug, comparisonEnabled = 
   );
 }
 
-function SponsoredBandCard({ item, categorySlug, comparisonEnabled }: { item: SponsoredBandItem; categorySlug: string; comparisonEnabled: boolean }) {
+function SponsoredBandCard({ item, categorySlug, comparisonEnabled, lang = "en" }: { item: SponsoredBandItem; categorySlug: string; comparisonEnabled: boolean; lang?: ProductLang }) {
   const root = useRef<HTMLDivElement>(null);
   const { marketingAllowed } = useCookieConsent();
   const { push, product } = item;
@@ -115,6 +117,7 @@ function SponsoredBandCard({ item, categorySlug, comparisonEnabled }: { item: Sp
     }}>
       <PublicProductCard
         href={href}
+        lang={lang}
         sponsored
         imagePath={product.cardImagePath ?? product.imagePaths[0]}
         name={product.name}

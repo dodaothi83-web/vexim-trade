@@ -3,7 +3,7 @@ import { publicRfqPathFor } from "@/lib/public/rfq-route";
 import { publicSupplierPathFor } from "@/lib/public/supplier-route";
 import { publicLangPagePathFor } from "@/lib/public/lang-page-route";
 import { publicCategoryPathFor } from "@/lib/public/category-route";
-import { publicProductUrlFor } from "@/lib/public/product-route";
+import { publicProductRenderPathFor, publicProductUrlFor } from "@/lib/public/product-route";
 
 /**
  * Trang chủ tĩnh (ISR) theo ngôn ngữ — hằng số dùng chung cho middleware.ts, route
@@ -42,5 +42,5 @@ export function toPublicPathname(pathname: string): string {
   if (publicHomeUrlFor(pathname) !== null) return "/";
   // Bản động của trang sản phẩm cho người có phiên (xem lib/public/product-route.ts) và bản
   // dựng sẵn của trang danh mục (lib/public/category-route.ts) và bảng yêu cầu mua hàng (board-route.ts), form /rfq (rfq-route.ts).
-  return publicProductUrlFor(pathname) ?? publicCategoryPathFor(pathname) ?? publicBoardPathFor(pathname) ?? publicRfqPathFor(pathname) ?? publicSupplierPathFor(pathname) ?? publicLangPagePathFor(pathname) ?? pathname;
+  return publicProductUrlFor(pathname) ?? publicProductRenderPathFor(pathname) ?? publicCategoryPathFor(pathname) ?? publicBoardPathFor(pathname) ?? publicRfqPathFor(pathname) ?? publicSupplierPathFor(pathname) ?? publicLangPagePathFor(pathname) ?? pathname;
 }

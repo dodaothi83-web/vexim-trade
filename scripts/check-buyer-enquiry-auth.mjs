@@ -1,4 +1,5 @@
 // Real React DOM interaction checks in a local DOM. No email, OAuth or production writes.
+import { productPageCopyModule } from './lib/product-page-copy.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -20,7 +21,7 @@ function load(file, mocks) {
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(file, 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
   }).outputText, { module: mod, exports: mod.exports, window, document, HTMLElement, Element, MutationObserver, URL, console,
-    require(id) { if (id === 'react') return React; if (id === 'react/jsx-runtime') return jsx; assert.ok(id in mocks, `Unexpected dependency ${id}`); return mocks[id]; } });
+    require(id) { if (id === 'react') return React; if (id === 'react/jsx-runtime') return jsx; if (id === '@/lib/i18n/product-page') return productPageCopyModule; assert.ok(id in mocks, `Unexpected dependency ${id}`); return mocks[id]; } });
   return mod.exports;
 }
 const paths = [], codeRequests = [], verifies = [];

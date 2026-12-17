@@ -57,6 +57,15 @@ assert.equal(productRoute.publicProductUrlFor("/staff-product-view"), "/products
 assert.equal(productRoute.publicProductUrlFor("/staff-product-view/odd"), "/products");
 assert.equal(productRoute.publicProductUrlFor("/staff-product-viewer"), null, "Only the exact internal prefix");
 assert.equal(productRoute.publicProductUrlFor(`/products/dried-fruits/${PID}`), null);
+// ?lang=vi: bản tiếng Việt dựng sẵn riêng, chỉ cho trang chi tiết.
+const viParams = new URLSearchParams("lang=vi");
+assert.equal(productRoute.productRenderTarget(`/products/dried-fruits/${PID}`, viParams), `/products/product-render/vi/dried-fruits/${PID}`);
+assert.equal(productRoute.productRenderTarget(`/products/dried-fruits/${PID}`, new URLSearchParams()), null, "English stays on the public route");
+assert.equal(productRoute.productRenderTarget("/products/dried-fruits", viParams), null, "Category pages keep their own route");
+assert.equal(productRoute.productRenderTarget("/products/category-render/vi", viParams), null);
+assert.equal(productRoute.publicProductRenderUrlFor(`/products/product-render/vi/dried-fruits/${PID}`), `/products/dried-fruits/${PID}?lang=vi`);
+assert.equal(productRoute.publicProductRenderUrlFor("/products/product-render"), "/products");
+assert.equal(productRoute.publicProductRenderUrlFor(`/products/dried-fruits/${PID}`), null);
 
 const categoryRoute = load("lib/public/category-route.ts");
 const boardRoute = load("lib/public/board-route.ts");
@@ -105,6 +114,12 @@ let res = await middleware(request(productUrl));
 assert.equal(res.kind, "next", "Visitors get the prebuilt page (no rewrite, no cookie check)");
 res = await middleware(request(productUrl, { cookie: staffToken }));
 assert.deepEqual([res.kind, pathOf(res)], ["rewrite", `/staff-product-view/dried-fruits/${PID}`], "Signed-in staff/suppliers get the dynamic render");
+res = await middleware(request(`${productUrl}?lang=vi&utm_source=zalo`));
+assert.deepEqual([res.kind, pathOf(res)], ["rewrite", `/products/product-render/vi/dried-fruits/${PID}`], "Visitors with ?lang=vi get the prebuilt Vietnamese page");
+res = await middleware(request(`${productUrl}?lang=vi`, { cookie: staffToken }));
+assert.deepEqual([res.kind, pathOf(res)], ["rewrite", `/staff-product-view/dried-fruits/${PID}?lang=vi`], "Staff keep the dynamic render, which reads ?lang");
+res = await middleware(request(`/products/product-render/vi/dried-fruits/${PID}`));
+assert.equal(res.kind, "redirect", "The internal Vietnamese route is never a second URL");
 res = await middleware(request(`${productUrl}?utm_source=zalo`, { cookie: staffToken }));
 assert.equal(pathOf(res), `/staff-product-view/dried-fruits/${PID}?utm_source=zalo`, "The query string is kept");
 res = await middleware(request(productUrl, { cookie: "forged.cookie" }));
@@ -371,7 +386,7 @@ assert.equal(res.headers.get("cache-control"), "public, max-age=604800, immutabl
 const gallery = read("components/product-media-gallery.tsx");
 assert.match(gallery, /<img \{\.\.\.productHeroImage\(shown\)\}/, "The hero uses srcset/sizes");
 assert.match(gallery, /loading="eager" fetchPriority=\{shown === images\[0\] \? "high" : undefined\}/, "The first photo (LCP) loads with high priority");
-assert.match(gallery, /\{\.\.\.productThumbImage\(thumbnails\?\.\[photoIndex\] \?\? path\)\} alt=\{`\$\{name\}, photo \$\{photoIndex \+ 1\} of \$\{images\.length\}`\} loading="lazy" width=\{64\} height=\{64\}/,
+assert.match(gallery, /\{\.\.\.productThumbImage\(thumbnails\?\.\[photoIndex\] \?\? path\)\} alt=\{fillText\(t\.photo, \{ name, n: photoIndex \+ 1, total: images\.length \}\)\} loading="lazy" width=\{64\} height=\{64\}/,
   "Thumbnails use 64/128px versions");
 assert.match(gallery, /<img src=\{publicPhotoUrl\(selected\)\}/, "The enlarged lightbox still shows the original");
 

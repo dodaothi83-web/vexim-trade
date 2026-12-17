@@ -42,6 +42,6 @@ assert.match(social, /linkedin\.com\/company\/vexim-global\//);
 assert.match(readFileSync(join(root, "lib/config.ts"), "utf8"), /linkedin\.com\/company\/vexim-global\//, "sameAs khớp link LinkedIn");
 const home = readFileSync(join(root, "app/(public)/home.tsx"), "utf8");
 assert.doesNotMatch(home, /<Image src="\/brand\/vexim-v-mark-white\.png"/, "Chữ V trang trí là ảnh nền CSS, không phải thẻ ảnh");
-assert.match(readFileSync(join(root, "components/product-media-gallery.tsx"), "utf8"), /alt=\{`\$\{name\}, photo \$\{photoIndex \+ 1\} of/);
+assert.match(readFileSync(join(root, "components/product-media-gallery.tsx"), "utf8"), /alt=\{fillText\(t\.photo, \{ name, n: photoIndex \+ 1, total: images\.length \}\)\}/);
 
 console.log(`✅ Image ALT: ${files.length} file công khai, ${images} thẻ ảnh, không có ALT trống ngoài ảnh trang trí đã ghi chú.`);

@@ -27,7 +27,7 @@ assert.match(page, /<StickyProductColumn>/, "Gallery and supplier content use th
 const stickyEnd = page.indexOf("</StickyProductColumn>");
 assert.ok(stickyEnd > page.indexOf("<ProductMediaGallery"), "The sticky panel contains the gallery");
 assert.ok(stickyEnd > page.indexOf('id="supplier-card-title"'), "The sticky panel contains Supplied by");
-assert.ok(stickyEnd < page.indexOf(">Key terms</h2>"), "The commercial right column remains outside the sticky panel");
+assert.ok(stickyEnd < page.indexOf(">{t.keyTerms}</h2>"), "The commercial right column remains outside the sticky panel");
 assert.ok(page.indexOf('id="full-specifications-heading"') > stickyEnd, "Full specifications stay in the accepted full-width row below both columns");
 
 console.log("✅ Product column sticky: desktop-only offset, tall-panel visibility, natural release and full-width specifications preserved.");

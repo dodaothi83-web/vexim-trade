@@ -1,3 +1,4 @@
+import { productPageCopyModule } from './lib/product-page-copy.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -86,6 +87,7 @@ vm.runInNewContext(ts.transpileModule(read('components/product-trade-labels.tsx'
 }).outputText, { module: tradeModule, exports: tradeModule.exports, require(id) {
   if (id === 'react/jsx-runtime') return jsx;
   if (id === '@/components/brand/vexim-icons') return brandIcons;
+  if (id === '@/lib/i18n/product-page') return productPageCopyModule;
   throw Error(id);
 } });
 for (const compact of [false, true]) for (let bits = 0; bits < 8; bits++) {

@@ -55,6 +55,7 @@ for (const file of [
   '../app/(public)/suppliers/[slug]/supplier-profile-view.tsx',
   '../app/(public)/products/[slug]/[productId]/page.tsx',
   '../app/(public)/how-we-verify/page.tsx',
+  '../app/(public)/how-we-verify/how-we-verify-content.tsx',
 ]) {
   const source = readFileSync(new URL(file, import.meta.url), 'utf8');
   assert.doesNotMatch(source, /VerificationTierBadge|VerificationPips|<VerifiedBadge|verified-badge"/, `${file}: không dùng nhãn cấp`);

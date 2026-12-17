@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
 import { VeximDocumentIcon } from "@/components/brand/vexim-icons";
 import { CertificatePreviewDialog } from "@/components/public/supplier-certificate-rail";
 import type { PublicSupplierCertificate } from "@/lib/public/certificates";
+import { fillText, productPageCopy, type ProductLang } from "@/lib/i18n/product-page";
 import { canPreloadInBackground, preloadImage, whenPageIdle } from "@/lib/public/preload-image";
 
 /**
@@ -31,7 +32,8 @@ const CARD_GAP_PX = 12;
 /** Số giấy đầu được tải sẵn khi trang rảnh; các giấy sau chờ người mua có ý định mở. */
 const IDLE_PRELOAD_COUNT = 3;
 
-export function ProductCertificateCards({ certificates }: { certificates: PublicSupplierCertificate[] }) {
+export function ProductCertificateCards({ certificates, lang = "en" }: { certificates: PublicSupplierCertificate[]; lang?: ProductLang }) {
+  const t = productPageCopy[lang].certCards;
   const [selected, setSelected] = useState<PublicSupplierCertificate | null>(null);
   const railRef = useRef<HTMLUListElement>(null);
   const [canBack, setCanBack] = useState(false);
@@ -85,16 +87,16 @@ export function ProductCertificateCards({ certificates }: { certificates: Public
             {certificates.length} certificates<span className="sm:hidden"> · swipe to see all</span>
           </p>
           <div className="flex shrink-0 items-center gap-1.5">
-            <button type="button" onClick={() => step(-1)} disabled={!canBack} aria-label="Previous certificates" className={arrow}>
+            <button type="button" onClick={() => step(-1)} disabled={!canBack} aria-label={t.previous} className={arrow}>
               <ChevronLeft aria-hidden="true" className="h-4 w-4" />
             </button>
-            <button type="button" onClick={() => step(1)} disabled={!canForward} aria-label="Next certificates" className={arrow}>
+            <button type="button" onClick={() => step(1)} disabled={!canForward} aria-label={t.next} className={arrow}>
               <ChevronRight aria-hidden="true" className="h-4 w-4" />
             </button>
           </div>
         </div>
       )}
-      <ul ref={railRef} tabIndex={sliding ? 0 : undefined} aria-label={sliding ? `Product certificates (${certificates.length})` : undefined}
+      <ul ref={railRef} tabIndex={sliding ? 0 : undefined} aria-label={sliding ? fillText(t.list, { n: certificates.length }) : undefined}
         className={sliding
           ? "-mx-5 flex snap-x snap-mandatory scroll-px-5 items-stretch gap-3 overflow-x-auto scroll-smooth px-5 pb-2 pt-1 outline-none focus-visible:ring-2 focus-visible:ring-brand-300 [scrollbar-width:thin]"
           : "grid grid-cols-1 gap-3 sm:grid-cols-2"}>
@@ -106,27 +108,28 @@ export function ProductCertificateCards({ certificates }: { certificates: Public
               <button type="button" onClick={() => setSelected(certificate)} aria-haspopup="dialog"
                 onPointerEnter={() => preloadImage(certificate.imageUrl)} onTouchStart={() => preloadImage(certificate.imageUrl)}
                 onFocus={() => preloadImage(certificate.imageUrl)}
-                aria-label={`View ${certificate.shortName} certificate`}
+                aria-label={fillText(t.view, { name: certificate.shortName })}
                 className="group flex w-full items-start gap-3 rounded-xl border border-ink-200 bg-white p-3.5 text-left transition hover:border-brand-300 hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300">
-                <CardBody certificate={certificate} />
+                <CardBody certificate={certificate} lang={lang} />
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-ink-500 ring-1 ring-ink-200 transition group-hover:text-brand-700 group-hover:ring-brand-300">
                   <Maximize2 aria-hidden="true" className="h-3.5 w-3.5" />
                 </span>
               </button>
             ) : (
               <div className="flex w-full items-start gap-3 rounded-xl border border-ink-200 bg-white p-3.5">
-                <CardBody certificate={certificate} />
+                <CardBody certificate={certificate} lang={lang} />
               </div>
             )}
           </li>
         ))}
       </ul>
-      <CertificatePreviewDialog certificate={selected} onClose={() => setSelected(null)} />
+      <CertificatePreviewDialog certificate={selected} onClose={() => setSelected(null)} lang={lang} />
     </>
   );
 }
 
-function CardBody({ certificate }: { certificate: PublicSupplierCertificate }) {
+function CardBody({ certificate, lang = "en" }: { certificate: PublicSupplierCertificate; lang?: ProductLang }) {
+  const t = productPageCopy[lang].certCards;
   return (
     <>
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
@@ -135,20 +138,20 @@ function CardBody({ certificate }: { certificate: PublicSupplierCertificate }) {
       <span className="min-w-0 flex-1">
         <strong title={certificate.name} className="block break-words text-sm font-bold leading-5 text-ink-900">{certificate.shortName}</strong>
         <span className="mt-0.5 block text-xs leading-5 text-ink-600">
-          Valid until <strong className="font-bold tabular-nums text-ink-900">{certificate.validUntil}</strong>
+          {t.validUntil} <strong className="font-bold tabular-nums text-ink-900">{certificate.validUntil}</strong>
         </span>
         {certificate.issuer && (
-          <span title={certificate.issuer} className="block truncate text-[11px] leading-4 text-ink-500">Issuer: {certificate.issuer}</span>
+          <span title={certificate.issuer} className="block truncate text-[11px] leading-4 text-ink-500">{fillText(t.issuer, { name: certificate.issuer })}</span>
         )}
         {certificate.holderMatch === "owner" ? (
-          <span className="mt-1.5 block text-[11px] font-semibold leading-4 text-emerald-800">Registered to supplier</span>
+          <span className="mt-1.5 block text-[11px] font-semibold leading-4 text-emerald-800">{t.owner}</span>
         ) : (
           <span title={certificate.holderName ?? undefined} className="mt-1.5 block truncate text-[11px] font-semibold leading-4 text-amber-900">
-            Third-party holder · {certificate.holderName}
+            {fillText(t.thirdParty, { name: certificate.holderName ?? "" })}
           </span>
         )}
         <span className="mt-1.5 block text-[11px] font-semibold leading-4 text-brand-700">
-          {certificate.imageUrl ? "View certificate" : "PDF on file · ask Vexim for a copy"}
+          {certificate.imageUrl ? t.viewShort : t.pdfOnFile}
         </span>
       </span>
     </>

@@ -1,4 +1,5 @@
 // node scripts/check-product-card-grade.mjs — giữ grade trong tên và tooltip, không tự thêm chip.
+import { productPageCopyModule } from './lib/product-page-copy.mjs';
 import { mediaMocks } from './lib/media-mocks.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -18,7 +19,7 @@ function load(file, mocks) {
   const module = { exports: {} };
   vm.runInNewContext(source, {
     module, exports: module.exports, console, Date, Number, RegExp, Set, Map, Array, Object, String, Math,
-    require(id) { assert.ok((id in mocks || id in mediaMocks), `unexpected import ${id}`); return id in mocks ? mocks[id] : mediaMocks[id]; },
+    require(id) { if (id === '@/lib/i18n/product-page') return productPageCopyModule; assert.ok((id in mocks || id in mediaMocks), `unexpected import ${id}`); return id in mocks ? mocks[id] : mediaMocks[id]; },
   });
   return module.exports;
 }
@@ -146,7 +147,7 @@ assert.match(badgeSource, /aria-label=\{lang === "vi" \? "Đóng" : "Close"\}/, 
 assert.match(badgeSource, /href="\/how-we-verify"/);
 assert.match(badgeSource, /border-emerald-300 bg-emerald-50/, 'Một màu xanh thành công, không đổi theo số thuộc tính');
 assert.match(cardSource, /relative z-20 flex min-w-0 items-center gap-1\.5 hover:z-40 focus-within:z-40 has-\[\[aria-expanded=true\]\]:z-40/, 'Hàng nhà cung cấp nằm trên link phủ thẻ: chạm nhãn không mở sản phẩm');
-assert.match(cardSource, /<VerifiedAttributeBadge levels=\{test \? \[\] : verificationSteps\} l2Scope=\{l2Scope\} certificates=\{certificates\} \/>/, 'Thẻ truyền chứng nhận vào bảng nổi');
+assert.match(cardSource, /<VerifiedAttributeBadge levels=\{test \? \[\] : verificationSteps\} l2Scope=\{l2Scope\} certificates=\{certificates\}(?: lang=\{lang\})? \/>/, 'Thẻ truyền chứng nhận vào bảng nổi');
 console.log('✓ Verified badge: only when business is verified, verified attributes only, tap/escape/close, link to How we verify.');
 
 assert.doesNotMatch(readFileSync(new URL('../components/public-product-card.tsx', import.meta.url), 'utf8'), /SaveProductButton|saveProduct/, 'Listing cards do not expose save controls');
