@@ -203,8 +203,13 @@ console.log("✅ RFQ board: mọi RFQ chung lên bảng sau khi duyệt, bản n
 // Khu "Yêu cầu mua hàng mới" trên trang chủ: cùng nguồn và cùng giới hạn trường như trang công khai
 {
   const home = read("components/public/home-buying-requests.tsx").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
-  for (const field of ["description", "target_price_label", "certifications", "clarification", "frequency", "rfq_id", "incoterm"])
+  for (const field of ["certifications", "clarification", "frequency", "rfq_id", "buyer_masked"])
     assert.ok(!home.includes(`post.${field}`), `Trang chủ không hiện ${field}`);
+  // Từ 17/12/2026 thẻ trang chủ có thêm điều kiện giao, giá mục tiêu và 2 dòng mô tả, luôn lọc liên hệ.
+  for (const field of ["description", "target_price_label"])
+    assert.ok(home.includes(`clean(post.${field})`), `Trang chủ lọc liên hệ trong ${field}`);
+  assert.ok(!/\{post\.(description|target_price_label)\}/.test(home), "Không in thẳng trường chưa lọc");
+  assert.match(home, /q\.set\("cat", post\.category_slug\)/, "Bấm thẻ mở bảng đã lọc đúng ngành");
   assert.ok(!/buyer_contact|getRfq\(|rfqBuyerIdentity|staff_intake|staff_entry/.test(home), "Trang chủ không đọc RFQ hay liên hệ người mua");
   assert.match(home, /listOpenBoardPosts\(getStore\(\)\)/, "Dùng cùng nguồn bài đang mở");
   assert.match(home, /HOME_BOARD_MIN_POSTS = 3/, "Dưới 3 bài thì ẩn khu");

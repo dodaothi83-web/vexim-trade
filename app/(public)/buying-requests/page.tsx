@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cache } from "react";
-import { ArrowRight, Clock } from "lucide-react";
+import { ArrowRight, ChevronDown, Clock } from "lucide-react";
 
 import { Breadcrumbs } from "@/components/ui";
 import { getStore } from "@/lib/db";
@@ -83,6 +83,7 @@ const COPY = {
     targetPrice: "Target price", certificates: "Certificates", frequency: "Frequency", clarified: "Vexim note:", buyerContact: "Buyer contact, partly hidden",
     contactHidden: "Open the RFQ to see the full contact and chat with the buyer.",
     quote: "Sign in to open RFQ",
+    notStated: "Not stated", more: "More details", less: "Hide details",
     slots: (left: number, total: number) => ({
       open: `${left} of ${total} opens left`,
       few: left === 1 ? "Only 1 open left" : `Only ${left} opens left`,
@@ -108,6 +109,7 @@ const COPY = {
     targetPrice: "Giá mục tiêu", certificates: "Chứng nhận", frequency: "Tần suất", clarified: "Ghi chú của Vexim:", buyerContact: "Liên hệ người mua, đã che một phần",
     contactHidden: "Mở RFQ để xem đầy đủ liên hệ và chat với người mua.",
     quote: "Đăng nhập để mở RFQ",
+    notStated: "Chưa ghi", more: "Xem thêm chi tiết", less: "Thu gọn",
     slots: (left: number, total: number) => ({
       open: `Còn ${left}/${total} lượt mở`,
       few: `Chỉ còn ${left} lượt mở`,
@@ -175,7 +177,7 @@ export default async function BuyingRequestsPage({ searchParams }: { searchParam
           : shown.length === 0 ? <div className="rounded-xl border border-ink-200 bg-white p-6 text-center text-sm text-ink-600">
             <p>{t.noMatch}</p><Link href={href(null)} className="mt-2 inline-block font-semibold text-brand-700 hover:underline">{t.showAll}</Link>
           </div>
-          : <ul className="grid gap-4 md:grid-cols-2">{shown.map((post) => <li key={post.id}><PublicPostCard post={post} lang={lang} categoryName={post.category_slug ? catName(post.category_slug) : null} /></li>)}</ul>}
+          : <ul className="grid gap-3">{shown.map((post) => <li key={post.id}><PublicPostCard post={post} lang={lang} categoryName={post.category_slug ? catName(post.category_slug) : null} /></li>)}</ul>}
       </div>
       <p className="mt-6 text-[12.5px] text-ink-500">{t.order}</p>
     </div>
@@ -207,13 +209,17 @@ function PublicPostCard({ post, lang, categoryName }: { post: BoardFeedPost; lan
   // Che lại email, số điện thoại, đường link bằng *** ngay lúc hiển thị, phòng khi bản duyệt còn sót.
   const clean = (text: string | null) => text?.trim() ? redactBoardText(text) : null;
   const posted = post.published_at ? Math.floor((Date.now() - Date.parse(post.published_at)) / 86_400_000) : 0;
-  const facts: Array<[string, string | null]> = [
-    [t.quantity, post.quantity_label],
-    [t.terms, post.incoterm],
-    [t.market, country],
-    [t.neededBy, month ? t.month(Number(month[2]), month[1]) : null],
+  // 4 thông số chính luôn đủ 4 ô (thiếu thì ghi "chưa ghi") để các thẻ thẳng cột, dễ so sánh khi lướt.
+  const keyFacts: Array<[string, string | null]> = [
     [t.targetPrice, clean(post.target_price_label)],
+    [t.terms, post.incoterm],
+    [t.neededBy, month ? t.month(Number(month[2]), month[1]) : null],
     [t.certificates, clean(post.certifications)],
+  ];
+  // Phần ít dùng khi lướt, chỉ hiện khi mở "Xem thêm".
+  const moreFacts: Array<[string, string | null]> = [
+    [t.quantity, post.quantity_label],
+    [t.market, country],
     [t.frequency, lang === "en" ? frequencyEn(clean(post.frequency)) : clean(post.frequency)],
   ];
   const description = boardDescription(clean(post.description), post.title, lang);
@@ -221,29 +227,46 @@ function PublicPostCard({ post, lang, categoryName }: { post: BoardFeedPost; lan
   // Tiêu đề chính dựng từ dữ liệu có cấu trúc để đọc được ở cả hai ngôn ngữ; tiêu đề Vexim viết (tiếng Việt) để bên dưới.
   const headline = [categoryName, post.quantity_label, country].filter(Boolean).join(" · ") || post.title;
   return (
-    <article className="flex h-full flex-col rounded-xl border border-ink-200 bg-white p-4 shadow-sm sm:p-5">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-500">
-        <CountryFlag country={post.destination_country} />
-        <span className="font-semibold text-ink-800">{lang === "vi" ? post.buyer_label : country ? t.buyerIn(country) : t.buyer}</span>
-        <span aria-hidden>·</span><span>{t.posted(posted)}</span>
-      </div>
-      <MaskedBuyerLine buyer={post.buyer_masked} label={t.buyerContact} />
-      <h2 className="mt-2 text-[16px] font-semibold leading-6 text-ink-900">{headline}</h2>
-      {headline !== post.title && <p className="mt-0.5 text-[13px] text-ink-600">{post.title}</p>}
-      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
-        {facts.filter(([, v]) => v).map(([label, value]) => <div key={label} className="min-w-0">
-          <dt className="text-[11px] text-ink-500">{label}</dt><dd className="break-words text-[13px] font-semibold text-ink-900">{value}</dd>
-        </div>)}
-      </dl>
-      {description && <p className="mt-3 whitespace-pre-line text-[13.5px] leading-6 text-ink-700">{description}</p>}
-      {clarification && <p className="mt-3 rounded-lg border border-brand-100 bg-brand-50 p-3 text-[13px] leading-5 text-ink-800">
-        <b className="font-semibold text-brand-800">{t.clarified}</b> {clarification}</p>}
-      <p className="mt-3 text-[12px] leading-5 text-ink-500">{t.contactHidden}</p>
-      <div className="mt-auto flex flex-wrap items-center gap-3 border-t border-ink-100 pt-3">
-        <span className="flex flex-wrap items-start gap-x-3 gap-y-1">
-        <SlotStatus left={post.slots.left} total={post.slots.total} labels={t.slots(post.slots.left, post.slots.total)} meter />
-        <span className="inline-flex items-center gap-1 text-[12px] text-ink-600"><Clock className="h-3.5 w-3.5" aria-hidden />{t.daysLeft(boardDaysLeft(post.expires_at))}</span></span>
-        <Link href="/login" className="ml-auto rounded-lg bg-brand-700 px-3 py-2 text-[13px] font-semibold text-white hover:bg-brand-800">{t.quote}</Link>
+    <article data-testid="board-row" className="group/row rounded-xl border border-ink-200 bg-white p-4 shadow-sm transition-colors hover:border-brand-200 sm:p-5">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_400px_200px] lg:gap-6">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-500">
+            <CountryFlag country={post.destination_country} />
+            <span className="font-semibold text-ink-800">{lang === "vi" ? post.buyer_label : country ? t.buyerIn(country) : t.buyer}</span>
+            <span aria-hidden>·</span><span>{t.posted(posted)}</span>
+          </div>
+          <h2 className="mt-1.5 text-[16px] font-semibold leading-6 text-ink-900">{headline}</h2>
+          {headline !== post.title && <p className="mt-0.5 text-[13px] text-ink-600">{post.title}</p>}
+          {description && <p className="mt-2 line-clamp-2 whitespace-pre-line text-[13.5px] leading-6 text-ink-700 group-has-[details[open]]/row:line-clamp-none">{description}</p>}
+          <details className="group mt-2">
+            <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded text-[12.5px] font-semibold text-brand-700 hover:underline [&::-webkit-details-marker]:hidden">
+              <span className="group-open:hidden">{t.more}</span><span className="hidden group-open:inline">{t.less}</span>
+              <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" aria-hidden />
+            </summary>
+            <div className="mt-2 grid gap-3">
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
+                {moreFacts.filter(([, v]) => v).map(([label, value]) => <div key={label} className="min-w-0">
+                  <dt className="text-[11px] text-ink-500">{label}</dt><dd className="break-words text-[13px] font-semibold text-ink-900">{value}</dd>
+                </div>)}
+              </dl>
+              <MaskedBuyerLine buyer={post.buyer_masked} label={t.buyerContact} />
+              {clarification && <p className="rounded-lg border border-brand-100 bg-brand-50 p-3 text-[13px] leading-5 text-ink-800">
+                <b className="font-semibold text-brand-800">{t.clarified}</b> {clarification}</p>}
+              <p className="text-[12px] leading-5 text-ink-500">{t.contactHidden}</p>
+            </div>
+          </details>
+        </div>
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 self-start sm:grid-cols-4 lg:pt-6">
+          {keyFacts.map(([label, value]) => <div key={label} className="min-w-0">
+            <dt className="text-[11px] text-ink-500">{label}</dt>
+            <dd className={`break-words text-[13px] ${value ? "font-semibold text-ink-900" : "text-ink-400"}`}>{value ?? t.notStated}</dd>
+          </div>)}
+        </dl>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-ink-100 pt-3 lg:flex-col lg:items-stretch lg:border-t-0 lg:border-l lg:pl-5 lg:pt-0">
+          <Link href="/login" className="order-last ml-auto whitespace-nowrap rounded-lg bg-brand-700 px-3 py-2 text-center text-[13px] font-semibold text-white hover:bg-brand-800 lg:order-none lg:ml-0">{t.quote}</Link>
+          <SlotStatus left={post.slots.left} total={post.slots.total} labels={t.slots(post.slots.left, post.slots.total)} meter />
+          <span className="inline-flex items-center gap-1 text-[12px] text-ink-600"><Clock className="h-3.5 w-3.5" aria-hidden />{t.daysLeft(boardDaysLeft(post.expires_at))}</span>
+        </div>
       </div>
     </article>
   );
