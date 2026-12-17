@@ -21,7 +21,9 @@ import { formatChatFileSize } from "@/lib/chat/attachments-core";
 import { quoteTermsText } from "@/lib/rfq/quote-terms";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Supplier quote | Vexim Trade", robots: { index: false, follow: false } };
+export async function generateMetadata() {
+  return { title: (await getLocale()) === "vi" ? "Báo giá của nhà cung cấp | Vexim Trade" : "Supplier quote | Vexim Trade", robots: { index: false, follow: false } };
+}
 
 export default async function BuyerOfferPage({ params, searchParams }: {
   params: Promise<{ id: string; matchId: string }>;
@@ -55,7 +57,7 @@ export default async function BuyerOfferPage({ params, searchParams }: {
   const amount = (offer: RfqQuoteVersion) => priceText(offer, offer.quote_price);
   const older = versions.filter((v) => v.match_id === match.id && v.id !== quote?.id).sort((a, b) => b.version - a.version);
   return <div lang={locale} className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-10">
-    <Breadcrumbs items={[{ label: sourcing ? (locale === "vi" ? "RFQ chung" : "Open RFQs") : (locale === "vi" ? "Yêu cầu trực tiếp" : "Direct enquiries"), href: sourcing ? "/buyer/account?tab=vexim" : "/buyer/account?tab=requests" },
+    <Breadcrumbs items={[{ label: sourcing ? (locale === "vi" ? "RFQ chung" : "Open RFQs") : (locale === "vi" ? "RFQ trực tiếp" : "Direct RFQs"), href: sourcing ? "/buyer/account?tab=vexim" : "/buyer/account?tab=requests" },
       { label: rfq.code, href: requestUrl }, { label: supplierName }]} />
     <Link href={requestUrl} className="mt-5 inline-flex items-center gap-1.5 text-[13px] font-semibold text-brand-700 hover:underline"><ArrowLeft className="h-4 w-4" aria-hidden="true" />{copy.backToRequest}</Link>
     <div className="mt-4 flex flex-wrap items-start justify-between gap-3">

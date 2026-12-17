@@ -19,7 +19,7 @@ import { emailCategories, readIntroductions } from "./introductions";
  * Phần máy chủ của "người mua nhận giới thiệu" (đợt 1): ngành hàng đang đăng (đọc từ bảng
  * categories), link ký cho thư mời (không cần đăng nhập), và thư mời / thư nhắc / thư chào mừng.
  */
-export type IntroCategory = { id: string; slug: string; name: string; products: number };
+export type IntroCategory = { id: string; slug: string; name: string; nameVi?: string; products: number };
 
 /**
  * Ngành lớn đang đăng, kèm số sản phẩm đang hiện; ngành mới đăng tự xuất hiện. Cache 5 phút (dùng ở
@@ -29,7 +29,7 @@ export const introCategories = unstable_cache(async (): Promise<IntroCategory[]>
   const snapshot = await loadPublicProductCatalogSnapshot();
   const categories = snapshot.categories.filter((c) => !c.parent_id && c.status === "published" && c.is_published);
   const counts = await Promise.all(categories.map((c: Category) => listPublicCategoryProducts(c, { snapshot }).then((list) => list.length).catch(() => 0)));
-  return categories.map((c, i) => ({ id: c.id, slug: c.slug, name: c.name_i18n?.en || c.name_i18n?.vi || c.slug, products: counts[i] }))
+  return categories.map((c, i) => ({ id: c.id, slug: c.slug, name: c.name_i18n?.en || c.name_i18n?.vi || c.slug, nameVi: c.name_i18n?.vi || undefined, products: counts[i] }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }, ["buyer-intro-categories"], { revalidate: 300, tags: ["public-catalog"] });
 
@@ -39,7 +39,7 @@ export async function topCategoryOf(categoryId: string | null | undefined): Prom
   const all = (await loadPublicProductCatalogSnapshot().catch(() => null))?.categories ?? [];
   const own = all.find((c) => c.id === categoryId);
   const top = own?.parent_id ? all.find((c) => c.id === own.parent_id) : own;
-  return top && top.status === "published" && top.is_published ? { id: top.id, slug: top.slug, name: top.name_i18n?.en || top.slug, products: 0 } : null;
+  return top && top.status === "published" && top.is_published ? { id: top.id, slug: top.slug, name: top.name_i18n?.en || top.slug, nameVi: top.name_i18n?.vi || undefined, products: 0 } : null;
 }
 
 // ----- Link ký trong thư (30 ngày, chỉ cho trang chọn ngành / ngừng mời) -----

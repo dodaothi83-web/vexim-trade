@@ -9,7 +9,9 @@ import { supplierName } from "@/lib/chat/service";
 import { RFQ_CODE } from "@/lib/rfq/chat-link";
 import { quotePortalCopy } from "@/lib/rfq/portal-copy";
 
-export const metadata: Metadata = { title: "Messages | Vexim Trade", robots: { index: false, follow: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getLocale()) === "vi" ? "Tin nhắn | Vexim Trade" : "Messages | Vexim Trade", robots: { index: false, follow: false } };
+}
 export const dynamic = "force-dynamic";
 
 /** Mã nhà cung cấp chỉ dùng để tra cứu; giới hạn ký tự để không đưa chuỗi lạ vào đường dẫn đăng nhập. */

@@ -74,6 +74,7 @@ const detail = load('app/(public)/buyer/account/requests/[id]/page.tsx', {
   '@/lib/rfq/board': { rfqBoardEligible: () => true, maskedBuyerContact: () => ({ company: 'G*** GmbH', contact: null, email: 'j***@g***.de', phone: null }) },
   '@/lib/buyer/introductions': { canPromptIntroductions: () => false, readIntroductions: () => ({}), showOnboarding: () => false, introFrequency: () => 'twice' },
   '@/lib/buyer/introductions-server': { topCategoryOf: async () => null, introCategories: async () => [] },
+  '@/lib/i18n/buyer-introductions': { introCategoryName: (c, locale) => (locale === 'vi' && c.nameVi) || c.name },
   '@/components/buyer-introductions': { IntroAccountCard: () => null, IntroOnboardingCard: () => null, IntroPrompt: () => null },
   '@/lib/auth/buyer-session': { getBuyerSession: async () => null },
   '@/lib/rfq/buyer-contact': contact,
@@ -126,7 +127,7 @@ for (const file of ['lib/email/rfq.ts', 'lib/rfq/submit.ts', 'lib/rfq/buyer-noti
   assert.doesNotMatch(source, /without logging in|private and unique/);
 }
 assert.equal(legacy.metadata.robots.index, false);
-assert.equal(detail.metadata.robots.index, false);
+assert.equal((await detail.generateMetadata()).robots.index, false);
 console.log('✅ Enquiry access: authenticate before lookup, verified exact-email ownership, legacy redirect, IDOR denial, orphan recovery boundary, safe detail and dashboard links.');
 
 // Render the actual acknowledgement template with a fake transport: no live mail.

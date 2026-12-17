@@ -17,13 +17,16 @@ import { BuyerAccountNav, type BuyerAccountTab } from "@/components/buyer-accoun
 import { IntroAccountCard, IntroOnboardingCard } from "@/components/buyer-introductions";
 import { introFrequency, readIntroductions, showOnboarding } from "@/lib/buyer/introductions";
 import { introCategories } from "@/lib/buyer/introductions-server";
+import { introCategoryName } from "@/lib/i18n/buyer-introductions";
 import { COMPANY } from "@/lib/config";
 import type { Rfq } from "@/lib/types";
 import { buyerDirectOutcome, buyerMatchHasNewQuote } from "@/lib/rfq/portal-core";
 import { rfqChannel } from "@/lib/rfq/channel";
 import { rfqProductParts } from "@/lib/rfq/product-text";
 
-export const metadata: Metadata = { title: "Buyer account | Vexim Trade", robots: { index: false, follow: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getLocale()) === "vi" ? "Tài khoản người mua | Vexim Trade" : "Buyer account | Vexim Trade", robots: { index: false, follow: false } };
+}
 const panel = "rounded-2xl border border-ink-200 bg-white p-5 shadow-sm sm:p-6";
 
 function requestStatus(rfq: Rfq, vi: boolean, published: boolean, outcome: "declined" | "no_response" | null = null) {
@@ -65,7 +68,8 @@ export default async function BuyerAccountPage({ searchParams }: { searchParams:
   if (!account?.verified_at) throw new Error("Buyer account unavailable");
   // Ngành hàng nhận giới thiệu: đọc từ bảng categories (ngành đang đăng), chỉ khi cần hiện.
   const introOptions = (tab === "profile" || (tab === "overview" && showOnboarding(account)))
-    ? (await introCategories().catch(() => [])).map(({ id, slug, name }) => ({ id, slug, name })) : [];
+    ? (await introCategories().catch(() => [])).map((c) => ({ id: c.id, slug: c.slug, name: introCategoryName(c, vi ? "vi" : "en") }))
+      .sort((a, b) => a.name.localeCompare(b.name, vi ? "vi" : "en")) : [];
   const [requests, savedGroups] = await Promise.all([
     store.listBuyerRfqsByEmail(session.email),
     Promise.all(Array.from({ length: Math.ceil(account.saved.products.length / 20) }, (_, i) =>
@@ -154,7 +158,7 @@ export default async function BuyerAccountPage({ searchParams }: { searchParams:
             <div className="mt-5 grid grid-cols-3 divide-x divide-ink-200 border-t border-ink-100 pt-4">{[{ value: countedRfqs.length, label: vi ? "RFQ đã gửi" : "RFQs sent" }, { value: activeRequests, label: vi ? "Đang mở" : "Open requests" }, { value: account.saved.products.length, label: titles.saved }].map((stat, i) => <p key={i} className="px-2 text-center"><strong className="block text-2xl text-ink-900">{stat.value}</strong><span className="mt-1 block text-xs text-ink-500 sm:text-sm">{stat.label}</span></p>)}</div>
           </section>
           {/* Ngay sau khi đăng ký: bước chọn ngành hàng nhận giới thiệu (một lần; Skip là thôi). */}
-          {tab === "overview" && showOnboarding(account) && <IntroOnboardingCard categories={introOptions}
+          {tab === "overview" && showOnboarding(account) && <IntroOnboardingCard categories={introOptions} locale={vi ? "vi" : "en"}
             initial={(account.saved.products ?? []).map((p) => introOptions.find((c) => c.slug === p.categorySlug)?.id).filter((id): id is string => !!id)} />}
           {(tab === "overview" || tab === "requests") && <section className={panel} aria-label={titles.requests}>
             <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-bold">{titles.requests}</h2>{tab === "overview" && directRequests.length > 5 && viewAll("/buyer/account?tab=requests", directRequests.length)}</div>
@@ -181,7 +185,7 @@ export default async function BuyerAccountPage({ searchParams }: { searchParams:
           </section>}
           {tab === "saved" && savedSection(false)}
           {tab === "profile" && <section className={panel}><h2 className="font-bold">{titles.profile}</h2><BuyerAccountProfile email={account.email} company={account.company_name ?? ""} isVi={vi} /></section>}
-          {tab === "profile" && <IntroAccountCard categories={introOptions} optIn={account.marketing_opt_in}
+          {tab === "profile" && <IntroAccountCard categories={introOptions} locale={vi ? "vi" : "en"} optIn={account.marketing_opt_in}
             initial={readIntroductions(account.introductions).categories ?? []} frequency={introFrequency(readIntroductions(account.introductions))} />}
         </div>
         <aside className="min-w-0 space-y-5 lg:col-start-2 xl:col-start-auto">{tab !== "saved" && savedSection(true)}</aside>

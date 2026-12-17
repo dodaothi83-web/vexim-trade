@@ -87,7 +87,7 @@ export function SaveProductButton({ id, href, compact = false, iconOnly = false,
     {/* Sau khi lưu: mời nhận nhà cung cấp cùng ngành (thẻ nổi góc màn hình, đóng được). */}
     {invite && <div className="fixed inset-x-4 bottom-4 z-50 sm:inset-x-auto sm:right-4 sm:w-[380px]">
       <button type="button" aria-label={isVi ? "Đóng" : "Close"} onClick={() => setInvite(null)} className="absolute -right-2 -top-2 z-10 flex size-7 items-center justify-center rounded-full border border-ink-200 bg-white text-ink-500 shadow-sm"><X className="size-3.5" aria-hidden="true" /></button>
-      <IntroPrompt category={invite} source="saved" compact />
+      <IntroPrompt category={{ ...invite, name: isVi && invite.nameVi ? invite.nameVi : invite.name }} source="saved" compact locale={isVi ? "vi" : "en"} />
     </div>}
     {error && <span role="alert" className={iconOnly ? "absolute right-14 top-0 w-60 rounded-lg border border-ink-200 bg-white p-3 text-xs text-red-700 shadow-sm" : compact ? "absolute bottom-2 left-2 right-2 z-20 rounded bg-white p-2 text-xs text-red-700" : "block text-xs text-red-700"}>{removeOnly ? (isVi ? "Chưa bỏ lưu được. Vui lòng thử lại." : "Could not remove. Please try again.") : isVi ? "Chưa lưu được thay đổi. Tối đa 100 sản phẩm. Vui lòng thử lại." : "Could not update. Save up to 100 products. Please try again."}</span>}
   </>;

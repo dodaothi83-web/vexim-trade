@@ -86,7 +86,7 @@ const { middleware } = load("middleware.ts", {
     "@/lib/public/product-route": productRoute,
     "@/lib/public/category-route": categoryRoute,
     "@/lib/public/board-route": boardRoute,
-    "@/lib/public/rfq-route": rfqRoute, "@/lib/public/lang-page-route": langPageRoute,
+    "@/lib/public/rfq-route": rfqRoute, "@/lib/public/lang-page-route": langPageRoute, "@/lib/buyer/account-lang": { BUYER_LANG_COOKIE: { name: "vexim_locale" }, buyerLangStep: () => ({ kind: "none" }) },
   },
 });
 function request(url, { method = "GET", cookie } = {}) {

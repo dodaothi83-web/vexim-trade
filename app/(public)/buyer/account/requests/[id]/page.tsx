@@ -14,11 +14,14 @@ import { IntroPrompt } from "@/components/buyer-introductions";
 import { getBuyerSession } from "@/lib/auth/buyer-session";
 import { canPromptIntroductions } from "@/lib/buyer/introductions";
 import { topCategoryOf } from "@/lib/buyer/introductions-server";
+import { introCategoryName } from "@/lib/i18n/buyer-introductions";
 import { isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
 import { openRfqSummary } from "@/lib/rfq/open-rules";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "My enquiry | Vexim Trade", robots: { index: false, follow: false } };
+export async function generateMetadata() {
+  return { title: (await getLocale()) === "vi" ? "Yêu cầu của tôi | Vexim Trade" : "My enquiry | Vexim Trade", robots: { index: false, follow: false } };
+}
 
 export default async function BuyerEnquiryPage({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ board?: string; sent?: string; contact?: string }>;
@@ -91,7 +94,7 @@ export default async function BuyerEnquiryPage({ params, searchParams }: {
     const session = await getBuyerSession();
     const account = session ? await store.getBuyerUserByEmail(session.email) : null;
     const category = account && canPromptIntroductions(account, new Date()) ? await topCategoryOf(rfq.category_id) : null;
-    if (category) introPrompt = <IntroPrompt category={{ id: category.id, slug: category.slug, name: category.name }} source="rfq" />;
+    if (category) introPrompt = <IntroPrompt category={{ id: category.id, slug: category.slug, name: introCategoryName(category, locale) }} source="rfq" locale={locale} />;
   } catch (error) { console.error("[buyer-intro] rfq prompt", error); }
   const boardDisplay = rfqBoardEligible(rfq) && !["won", "lost", "spam"].includes(rfq.status)
     ? <BuyerBoardDisplay masked={maskedBuyerContact(rfq.specs?.buyer_contact as Record<string, unknown> | undefined)} locale={locale} />
