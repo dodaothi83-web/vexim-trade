@@ -544,7 +544,7 @@ async function HomeFeedSection({ productGroups: productGroupsPromise, isVi }: {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-brand-700">
-              {isVi ? "Sản phẩm nổi bật trên sàn" : "Featured Marketplace Offers"}
+              {isVi ? "Sản phẩm nổi bật" : "Featured Marketplace Offers"}
             </p>
             <h2 id="home-products-title" className="mt-1.5 text-2xl font-black text-ink-900 sm:text-3xl">
               {isVi
