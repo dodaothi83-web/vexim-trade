@@ -334,3 +334,16 @@ console.log("RFQ board display checks passed.");
     assert.doesNotMatch(read(file), /board-signals|boardBuyerSignals/, `${file} không đọc tín hiệu người mua`);
 }
 console.log("RFQ board buyer signals checks passed.");
+
+// Menu dưới trên điện thoại (17/12/2026): nút RFQ thay nút Sản phẩm, mở bảng yêu cầu mua hàng;
+// nút giữa "Báo giá" vẫn mở form RFQ nên hai nút không trùng việc.
+{
+  const tab = read("components/public/mobile-tab-bar.tsx");
+  assert.match(tab, /href=\{`\/buying-requests\$\{lang\}`\}[^>]*data-testid="mobile-tab-rfqs"/, "Nút RFQ mở bảng yêu cầu mua hàng");
+  assert.doesNotMatch(tab, /products: "Sản phẩm"|#categories/, "Bỏ nút Sản phẩm");
+  assert.match(tab, /href=\{SOURCING_FORM_HREF\}/, "Nút giữa vẫn mở form RFQ");
+  const board = read("app/(public)/buying-requests/page.tsx");
+  const buyerText = board.match(/buyerText: "([^"]+)"/g) ?? [];
+  assert.equal(buyerText.length, 2);
+  for (const text of buyerText) assert.doesNotMatch(text, /8/, "Khung người mua không lặp lại câu 8 nhà cung cấp ở trên");
+}

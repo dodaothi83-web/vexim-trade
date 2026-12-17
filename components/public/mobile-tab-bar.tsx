@@ -2,14 +2,14 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Home, LayoutGrid } from "lucide-react";
-import { VeximAccountIcon, VeximMessagesIcon, VeximPlatformSupportIcon, VeximSourcingRequestIcon } from "@/components/brand/vexim-icons";
+import { Home } from "lucide-react";
+import { VeximAccountIcon, VeximDocumentIcon, VeximMessagesIcon, VeximPlatformSupportIcon, VeximSourcingRequestIcon } from "@/components/brand/vexim-icons";
 import { SOURCING_FORM_HREF } from "@/components/sourcing-link";
 import { cx } from "@/components/ui";
 
 /**
- * Thanh menu dưới đáy trên điện thoại (chủ dự án duyệt 04/12/2026), như app: Home, Products,
- * Sourcing (giữa, nổi bật), Messages, Account. Thay cho nút chat tròn và thanh "Request a quote"
+ * Thanh menu dưới đáy trên điện thoại (chủ dự án duyệt 04/12/2026), như app: Home, RFQ (bảng yêu cầu
+ * mua hàng, thay nút Products từ 17/12/2026), Sourcing (giữa, nổi bật, mở form RFQ), Messages, Account. Thay cho nút chat tròn và thanh "Request a quote"
  * kéo ngang ở trang danh mục. Máy tính và tablet giữ thanh lối tắt bên phải như cũ.
  *
  * Trang chi tiết sản phẩm và trang nhà cung cấp không hiện thanh này: ở đó có thanh hai nút
@@ -18,9 +18,9 @@ import { cx } from "@/components/ui";
 export const MOBILE_TAB_BAR_HEIGHT = "3.75rem";
 
 const COPY = {
-  en: { nav: "Main menu", home: "Home", products: "Products", sourcing: "Get quotes", messages: "Messages", account: "Account",
+  en: { nav: "Main menu", home: "Home", rfqs: "RFQ", sourcing: "Get quotes", messages: "Messages", account: "Account",
     supplierMessages: "Supplier messages", support: "Chat with Vexim", unread: "unread" },
-  vi: { nav: "Menu chính", home: "Trang chủ", products: "Sản phẩm", sourcing: "Báo giá", messages: "Tin nhắn", account: "Tài khoản",
+  vi: { nav: "Menu chính", home: "Trang chủ", rfqs: "RFQ", sourcing: "Báo giá", messages: "Tin nhắn", account: "Tài khoản",
     supplierMessages: "Tin nhắn nhà cung cấp", support: "Chat với Vexim", unread: "chưa đọc" },
 };
 
@@ -66,7 +66,8 @@ export function MobileTabBar({ pathname, isVi, signedIn, unread, supportUnread, 
 
   const total = unread + supportUnread;
   const homeActive = pathname === "/";
-  const productsActive = pathname.startsWith("/products") || pathname.startsWith("/search") || pathname.startsWith("/compare");
+  // Nút RFQ (17/12/2026, thay nút Sản phẩm): mở bảng yêu cầu mua hàng. Nút giữa "Báo giá" vẫn mở form RFQ.
+  const rfqsActive = pathname.startsWith("/buying-requests");
   const accountActive = pathname.startsWith("/buyer") || pathname.startsWith("/sign-in");
 
   return <div ref={sheetRef} className="md:hidden" data-testid="mobile-tab-bar">
@@ -88,8 +89,8 @@ export function MobileTabBar({ pathname, isVi, signedIn, unread, supportUnread, 
       <ul className="flex items-stretch" style={{ height: MOBILE_TAB_BAR_HEIGHT }}>
         <li className="flex flex-1"><Link href={`/${lang}`} aria-current={homeActive ? "page" : undefined} className={cx(itemClass, tone(homeActive))}>
           <Icon><Home strokeWidth={2} /></Icon>{t.home}</Link></li>
-        <li className="flex flex-1"><Link href={`/${lang}#categories`} aria-current={productsActive ? "page" : undefined} className={cx(itemClass, tone(productsActive))}>
-          <Icon><LayoutGrid strokeWidth={2} /></Icon>{t.products}</Link></li>
+        <li className="flex flex-1"><Link href={`/buying-requests${lang}`} aria-current={rfqsActive ? "page" : undefined} data-testid="mobile-tab-rfqs" className={cx(itemClass, tone(rfqsActive))}>
+          <Icon><VeximDocumentIcon size={24} strokeWidth={2.2} /></Icon>{t.rfqs}</Link></li>
         <li className="flex flex-1">
           <Link href={SOURCING_FORM_HREF} className={cx(itemClass, "text-brand-800")}>
               {/* Nút giữa nổi bật: nền navy, nhô nhẹ lên trên thanh. */}
