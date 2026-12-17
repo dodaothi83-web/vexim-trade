@@ -53,6 +53,7 @@ const escapeHtml = (v) => String(v).replaceAll('&', '&amp;').replaceAll('<', '&l
 let presence = {};
 const mod = load('../lib/supplier-portal/inactivity.ts', {
   'server-only': {},
+  '@/lib/supplier-portal/mail-policy': { SUPPLIER_INACTIVITY_ONLY_WHEN_BUYER_WAITING: true },
   '@/lib/chat/presence': { presenceKey: { supplier: (id) => `supplier:${id}` }, readPresence: async (_s, keys) => Object.fromEntries(keys.filter((k) => presence[k]).map((k) => [k, presence[k]])) },
   '@/lib/chat/core': { hasUnread: (c, side) => c.last_sender !== side && (!c.supplier_last_read_at || c.supplier_last_read_at < c.last_message_at) },
   '@/lib/config': { SERVICE_FROM_ADDRESS: 'Vexim Trade <hello@veximtrade.com>' },
@@ -137,6 +138,17 @@ assert.equal(sent.length, 3);
 const failing = await mod.sendSupplierInactivityReminders({ store: { ...store, listMessagesOfKind: async () => { throw new Error('db down'); } }, send, now: new Date(NOW) });
 assert.equal(failing.sent, 0, 'Không đọc được nhật ký thư thì bỏ cả lượt, không gửi trùng');
 assert.ok(failing.error);
+
+// Chính sách 17/12/2026: không có người mua chờ trả lời thì không gửi thư vắng mặt.
+{
+  const quiet = { ...store, listChatConversations: async () => [] };
+  const before = sent.length;
+  const off = await mod.sendSupplierInactivityReminders({ store: quiet, send, now: new Date(NOW + 60 * DAY), readViews: async () => 3 });
+  assert.equal(off.sent, 0, 'Không có người mua chờ: không gửi');
+  assert.ok(off.details.some((d) => d.status === 'no_buyer_waiting'));
+  assert.equal(sent.length, before);
+  assert.match(read('../lib/supplier-portal/mail-policy.ts'), /SUPPLIER_INACTIVITY_ONLY_WHEN_BUYER_WAITING = true;/);
+}
 
 /* ---------- 4. Nối vào hệ thống ---------- */
 assert.match(read('../lib/supplier-portal/reminders.ts'), /thread_id && !message\.thread_id\.startsWith\("supplier-reminder-"\)\) continue/, 'Thư nhắc hồ sơ không tính thư vắng mặt vào thời gian chờ của nó');

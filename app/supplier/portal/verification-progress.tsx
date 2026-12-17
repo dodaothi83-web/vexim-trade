@@ -5,12 +5,10 @@ import type { VerificationCertificateRow, VerificationProgress, VerificationProg
 import { fill } from "@/lib/i18n/format";
 import type { Locale } from "@/lib/i18n/config";
 import { OverviewMessages } from "@/lib/i18n/portal/overview";
-import { Panel } from "./portal-ui";
 
 /**
  * Hai cách nhìn cùng một tiến độ xác thực:
- *  - `VerificationProgressPanel`: khối đầy đủ trên trang tổng quan, mỗi mục một dòng
- *    "Đã xác thực / Chưa xác thực" kèm việc cần làm;
+ *  - `VerificationSummaryLine`: một dòng trên trang tổng quan, chỉ nêu mục đã xác thực;
  *  - `StorefrontVerificationActions`: bản gọn đặt ngay dưới phần “What we checked”
  *    ở “Hồ sơ doanh nghiệp”, chỉ nhà cung cấp thấy, để họ bấm thẳng tới nơi nộp bằng chứng.
  *
@@ -22,13 +20,6 @@ const CIRCLE: Record<VerificationProgressStep["tone"], string> = {
   emerald: "bg-emerald-600 text-white",
   amber: "bg-amber-100 text-amber-900 ring-1 ring-amber-300",
   rose: "bg-rose-100 text-rose-900 ring-1 ring-rose-300",
-  ink: "bg-ink-100 text-ink-600",
-};
-
-const CHIP: Record<VerificationProgressStep["tone"], string> = {
-  emerald: "bg-emerald-50 text-emerald-800",
-  amber: "bg-amber-50 text-amber-900",
-  rose: "bg-rose-50 text-rose-800",
   ink: "bg-ink-100 text-ink-600",
 };
 
@@ -46,60 +37,26 @@ function StepDot({ step, size = "h-9 w-9", icon = "h-4 w-4" }: {
   </span>;
 }
 
-function ProgressRow({ step, current }: { step: Row; current: boolean }) {
-  return <li aria-current={current ? "step" : undefined}
-    className={`grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 px-5 sm:flex sm:items-center ${current ? "bg-brand-50/40 py-4" : "py-3"}`}>
-    <StepDot step={step} size={current ? "h-9 w-9" : "h-7 w-7"} icon={current ? "h-4 w-4" : "h-3.5 w-3.5"} />
-    <div className="min-w-0 flex-1">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <h3 className="text-[13.5px] font-bold text-ink-900">{step.title}</h3>
-        <span className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold ${CHIP[step.tone]}`}>{step.status}</span>
-        {step.metric && <span className="text-[11px] text-ink-500">{step.metric}</span>}
-      </div>
-      {current && <>
-        <p className="mt-1 text-[12px] leading-5 text-ink-600">{step.description}</p>
-        {step.note && <p className={`mt-0.5 text-[12px] leading-5 ${step.tone === "rose" ? "font-semibold text-rose-700" : "text-ink-700"}`}>{step.note}</p>}
-      </>}
-      {!current && step.tone === "rose" && step.note && <p className="mt-0.5 text-[12px] font-semibold leading-5 text-rose-700">{step.note}</p>}
-    </div>
-    <Link href={step.href} className={`${current ? "btn btn-primary" : "btn btn-ghost"} btn-sm col-start-2 justify-self-start sm:shrink-0`}>
-      {step.action}<ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-    </Link>
-  </li>;
-}
-
 /**
- * Khối xác thực trên trang tổng quan: mục nào đã có, mục nào còn thiếu, và nút làm tiếp.
- *
- * Câu của từng mục do mô hình `buildVerificationProgress` sinh theo `locale`; khung của
- * khối (tiêu đề, ghi chú) đọc từ từ điển cổng.
+ * Bản một dòng cho trang Tổng quan (17/12/2026): xác thực là tuỳ chọn nên không chiếm một khối
+ * việc cần làm. Chỉ liệt kê mục đã được duyệt và một liên kết tới Trung tâm xác thực.
  */
-export function VerificationProgressPanel({ progress, messages, lang }: {
+export function VerificationSummaryLine({ progress, messages, lang }: {
   progress: VerificationProgress;
-  messages: OverviewMessages["verificationPanel"];
+  messages: OverviewMessages["verificationLine"];
   lang: Locale;
 }) {
-  return <div lang={lang}><Panel
-    id="xac-minh"
-    icon={<ShieldCheck className="h-4 w-4 text-brand-700" />}
-    title={messages.title}
-    sub={messages.sub}
-    action={<span className="rounded-full bg-brand-50 px-3 py-1 text-[11px] font-bold text-brand-800">
-      {fill(messages.counter, { have: progress.haveCount, total: progress.total })}
-    </span>}
-    flush
-  >
-    {/* Gọn: mục đã có một dòng; chỉ mục cần làm tiếp mở mô tả, ghi chú và nút chính. */}
-    <ol className="divide-y divide-ink-100">
-      {progress.steps.map((step) => <ProgressRow key={step.level} step={step} current={progress.currentLevel === step.level} />)}
-      {progress.certificate && <ProgressRow step={progress.certificate} current={false} />}
-    </ol>
-
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-ink-100 bg-ink-50/60 px-5 py-3 text-[11px] leading-5 text-ink-500">
-      <p>{messages.footnote}</p>
-      <Link href="/supplier/portal/services" className="font-semibold text-brand-700 hover:underline">{messages.servicesLink}</Link>
-    </div>
-  </Panel></div>;
+  const rows = [...progress.steps, ...(progress.certificate ? [progress.certificate] : [])];
+  const have = rows.filter((row) => row.state === "approved").map((row) => lang === "en" ? row.titleEn : row.title);
+  return <section lang={lang} aria-label={messages.title}
+    className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-ink-200 bg-white px-5 py-3 text-[13px] text-ink-600">
+    <ShieldCheck className="h-4 w-4 shrink-0 text-brand-700" aria-hidden="true" />
+    <span className="font-semibold text-ink-800">{messages.title}</span>
+    <span className="min-w-0 flex-1">{have.length ? fill(messages.have, { list: have.join(", ") }) : messages.none}</span>
+    <Link href="/supplier/portal/verification" className="inline-flex items-center gap-1 font-semibold text-brand-700 hover:underline">
+      {messages.link}<ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+    </Link>
+  </section>;
 }
 
 /** Khối nút ngay dưới phần kiểm toán ở “Hồ sơ doanh nghiệp”. Chỉ NCC thấy, buyer không thấy. */

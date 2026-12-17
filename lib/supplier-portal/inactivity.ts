@@ -1,5 +1,7 @@
 import "server-only";
 
+import { SUPPLIER_INACTIVITY_ONLY_WHEN_BUYER_WAITING } from "@/lib/supplier-portal/mail-policy";
+
 import { presenceKey, readPresence } from "@/lib/chat/presence";
 import { hasUnread } from "@/lib/chat/core";
 import { SERVICE_FROM_ADDRESS } from "@/lib/config";
@@ -97,7 +99,7 @@ export interface InactivityReport {
   checked: number;
   sent: number;
   failed: number;
-  details: { supplierId: string; step: number; days: number; status: "sent" | "simulated" | "failed" | "no_recipient" }[];
+  details: { supplierId: string; step: number; days: number; status: "sent" | "simulated" | "failed" | "no_recipient" | "no_buyer_waiting" }[];
   error: string | null;
 }
 
@@ -116,7 +118,10 @@ export async function sendSupplierInactivityReminders(opts: {
   origin?: string;
   /** Lượt xem 7 ngày; mặc định đọc bảng lượt xem của Supabase, lỗi thì bỏ câu lượt xem. */
   readViews?: (supplierId: string) => Promise<number | null>;
+  /** Mặc định theo mail-policy.ts: chỉ gửi khi có người mua đang chờ trả lời. */
+  onlyWhenBuyerWaiting?: boolean;
 } = {}): Promise<InactivityReport> {
+  const onlyWhenBuyerWaiting = opts.onlyWhenBuyerWaiting ?? SUPPLIER_INACTIVITY_ONLY_WHEN_BUYER_WAITING;
   const store = opts.store ?? getStore();
   const send = opts.send ?? transport;
   const now = opts.now ?? new Date();
@@ -183,6 +188,10 @@ export async function sendSupplierInactivityReminders(opts: {
         .then((rows) => rows.filter((c) => hasUnread(c, "supplier")).length).catch(() => 0),
       readViews(supplier.id).catch(() => null),
     ]);
+    if (onlyWhenBuyerWaiting && unreadChats === 0) {
+      report.details.push({ supplierId: supplier.id, step, days, status: "no_buyer_waiting" });
+      continue;
+    }
     // Nhãn hoạt động đang tạm ẩn với người mua thì thư không nhắc tới nhãn.
     const published = supplier.status === "published" && SHOW_SUPPLIER_ACTIVITY_TO_BUYERS;
     const activity = published ? supplierActivity(lastSeenAt, now.getTime()) : null;

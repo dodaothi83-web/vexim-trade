@@ -6,10 +6,10 @@
  * `language` với mặc định `vi`, nên API và CRM không đổi hành vi.
  */
 const en = {
-  metaTitle: "RFQ quote requests",
+  metaTitle: "My RFQs",
   eyebrow: "Supplier portal",
-  title: "Quote requests",
-  sub: "Review purchase requests, send quotes and track their status.",
+  title: "My RFQs",
+  sub: "RFQs buyers sent to you and board requests you claimed. Send quotes and track their status.",
   filters: {
     title: "Search and filter requests", searchLabel: "Search requests", searchPlaceholder: "Search by product or RFQ code",
     searchButton: "Search", statusLabel: "Filter quote requests by status", all: "All",
@@ -205,10 +205,10 @@ type DeepStrings<T> = {
 export type RfqsMessages = DeepStrings<typeof en>;
 
 const vi: RfqsMessages = {
-  metaTitle: "Yêu cầu báo giá",
+  metaTitle: "RFQ của tôi",
   eyebrow: "Hồ sơ nhà cung cấp",
-  title: "Yêu cầu báo giá",
-  sub: "Xem yêu cầu mua hàng, gửi báo giá và theo dõi trạng thái.",
+  title: "RFQ của tôi",
+  sub: "RFQ gửi thẳng cho bạn và yêu cầu bạn đã nhận chỗ trên bảng. Gửi báo giá và theo dõi trạng thái.",
   filters: {
     title: "Tìm và lọc yêu cầu", searchLabel: "Tìm yêu cầu báo giá", searchPlaceholder: "Tìm theo sản phẩm hoặc mã RFQ",
     searchButton: "Tìm kiếm", statusLabel: "Lọc yêu cầu theo trạng thái", all: "Tất cả",

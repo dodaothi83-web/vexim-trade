@@ -1,5 +1,7 @@
 import "server-only";
 
+import { SUPPLIER_VERIFICATION_REMINDERS_ENABLED } from "@/lib/supplier-portal/mail-policy";
+
 import { SERVICE_FROM_ADDRESS } from "@/lib/config";
 import { getStore } from "@/lib/db";
 import type { DataStore } from "@/lib/db/types";
@@ -57,6 +59,8 @@ export interface ReminderReport {
   details: { supplierId: string; status: ReminderStatus; items: string[] }[];
   /** Bảng nguồn không đọc được (ví dụ thiếu migration) → bỏ cả lượt thay vì nhắc sai. */
   error: string | null;
+  /** Thư nhắc đang tắt theo lib/supplier-portal/mail-policy.ts: không đọc dữ liệu, không gửi. */
+  disabled?: true;
 }
 
 type ReviewRow = Pick<Verification, "target_level" | "status" | "l2_scope">;
@@ -203,7 +207,12 @@ export async function sendSupplierProgressReminders(opts: {
   send?: typeof transport;
   now?: Date;
   origin?: string;
+  /** Mặc định theo mail-policy.ts (đang tắt). Kiểm tra truyền true để chạy logic cũ. */
+  enabled?: boolean;
 } = {}): Promise<ReminderReport> {
+  if (!(opts.enabled ?? SUPPLIER_VERIFICATION_REMINDERS_ENABLED)) {
+    return { checked: 0, sent: 0, skipped: 0, failed: 0, details: [], error: null, disabled: true };
+  }
   const store = opts.store ?? getStore();
   const send = opts.send ?? transport;
   const now = opts.now ?? new Date();

@@ -12,6 +12,7 @@ import { migrationHint } from "@/lib/db/migration-hints";
 import { getPortalMessages } from "@/lib/i18n/server";
 import { fill } from "@/lib/i18n/format";
 import { EmptyRow, date } from "../portal-ui";
+import { RequestTabs } from "../request-tabs";
 import type { RfqsMessages } from "@/lib/i18n/portal/rfqs";
 import type { MediaAsset } from "@/lib/types";
 import { privateMediaUrl, supplierVisibleProductMedia } from "@/lib/supplier-portal/product-view";
@@ -143,6 +144,7 @@ export default async function SupplierRfqPage({ searchParams }: {
   };
 
   return <div className="mx-auto max-w-5xl">
+    <RequestTabs active="mine" messages={m.shell.requestTabs} />
     <PageHeader help={<GuideHint topic="bao-gia" />} eyebrow={copy.eyebrow} title={copy.title} sub={copy.sub} />
 
     {degraded.length > 0 && <div role="status" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">

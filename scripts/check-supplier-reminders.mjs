@@ -22,6 +22,7 @@ const mocks = {
   },
   './notify': { notificationOrigin: () => 'https://portal.example' },
   './onboarding': { portalApproved: (supplier) => supplier.onboarding_status === 'approved' },
+  '@/lib/supplier-portal/mail-policy': { SUPPLIER_VERIFICATION_REMINDERS_ENABLED: false },
 };
 vm.runInNewContext(source, {
   exports, console, Date, Set, Map, Promise, process,
@@ -62,7 +63,7 @@ const NOW = new Date('2026-11-01T02:00:00.000Z');
 {
   const state = base({ suppliers: [makeSupplier()], users: [makeUser()] });
   const sent = [];
-  const report = await exports.sendSupplierProgressReminders({
+  const report = await exports.sendSupplierProgressReminders({ enabled: true,
     store: makeStore(state), now: NOW,
     send: async (mail) => { sent.push(mail); return { ok: true, status: 'sent', provider: 'resend', error: null }; },
   });
@@ -96,13 +97,13 @@ const NOW = new Date('2026-11-01T02:00:00.000Z');
   const store = makeStore(state);
   let sends = 0;
   const send = async () => { sends += 1; return { ok: true, status: 'sent', provider: 'resend', error: null }; };
-  await exports.sendSupplierProgressReminders({ store, now: NOW, send });
-  const second = await exports.sendSupplierProgressReminders({ store, now: new Date('2026-11-10T02:00:00.000Z'), send });
+  await exports.sendSupplierProgressReminders({ enabled: true, store, now: NOW, send });
+  const second = await exports.sendSupplierProgressReminders({ enabled: true, store, now: new Date('2026-11-10T02:00:00.000Z'), send });
   assert.equal(sends, 1, 'Chưa hết 14 ngày thì không nhắc lại');
   assert.equal(second.sent, 0);
   assert.equal(second.skipped, 1);
   assert.equal(second.details[0].status, 'cooldown');
-  const third = await exports.sendSupplierProgressReminders({ store, now: new Date('2026-11-20T02:00:00.000Z'), send });
+  const third = await exports.sendSupplierProgressReminders({ enabled: true, store, now: new Date('2026-11-20T02:00:00.000Z'), send });
   assert.equal(sends, 2, 'Qua 14 ngày mới nhắc lại');
   assert.equal(third.sent, 1);
 }
@@ -115,7 +116,7 @@ const NOW = new Date('2026-11-01T02:00:00.000Z');
   }));
   const state = base({ suppliers: [makeSupplier()], users: [makeUser()], messages: delivered });
   let sends = 0;
-  const report = await exports.sendSupplierProgressReminders({
+  const report = await exports.sendSupplierProgressReminders({ enabled: true,
     store: makeStore(state), now: NOW,
     send: async () => { sends += 1; return { ok: true, status: 'sent', provider: 'resend', error: null }; },
   });
@@ -133,7 +134,7 @@ const NOW = new Date('2026-11-01T02:00:00.000Z');
     submissions: [{ supplier_id: 'sup-1', target_level: 2, status: 'pending_review', l2_scope: 'factory' }],
   });
   let sends = 0;
-  const report = await exports.sendSupplierProgressReminders({
+  const report = await exports.sendSupplierProgressReminders({ enabled: true,
     store: makeStore(state), now: NOW,
     send: async () => { sends += 1; return { ok: true, status: 'sent', provider: 'resend', error: null }; },
   });
@@ -184,7 +185,7 @@ const NOW = new Date('2026-11-01T02:00:00.000Z');
     users: [makeUser({ is_active: false }), makeUser({ id: 'u-admin', email: 'admin@example.com', role: 'admin', supplier_id: null })],
   });
   let sends = 0;
-  const report = await exports.sendSupplierProgressReminders({
+  const report = await exports.sendSupplierProgressReminders({ enabled: true,
     store: makeStore(state), now: NOW,
     send: async () => { sends += 1; return { ok: true, status: 'sent', provider: 'resend', error: null }; },
   });
@@ -196,14 +197,14 @@ const NOW = new Date('2026-11-01T02:00:00.000Z');
 {
   const state = base({ suppliers: [makeSupplier()], users: [makeUser()] });
   const store = makeStore(state);
-  const failed = await exports.sendSupplierProgressReminders({
+  const failed = await exports.sendSupplierProgressReminders({ enabled: true,
     store, now: NOW,
     send: async () => ({ ok: false, status: 'failed', provider: 'resend', error: 'resend down' }),
   });
   assert.equal(failed.sent, 0);
   assert.equal(failed.failed, 1);
   assert.equal(state.messages[0].status, 'failed');
-  const retry = await exports.sendSupplierProgressReminders({
+  const retry = await exports.sendSupplierProgressReminders({ enabled: true,
     store, now: NOW,
     send: async () => ({ ok: true, status: 'sent', provider: 'resend', error: null }),
   });
@@ -215,7 +216,7 @@ const NOW = new Date('2026-11-01T02:00:00.000Z');
   const store = makeStore(base({ suppliers: [makeSupplier()], users: [makeUser()] }));
   store.listSubmissions = async () => { throw new Error('relation supplier_submissions does not exist'); };
   let sends = 0;
-  const report = await exports.sendSupplierProgressReminders({
+  const report = await exports.sendSupplierProgressReminders({ enabled: true,
     store, now: NOW,
     send: async () => { sends += 1; return { ok: true, status: 'sent', provider: 'resend', error: null }; },
   });
@@ -255,3 +256,16 @@ const NOW = new Date('2026-11-01T02:00:00.000Z');
 }
 
 console.log('✅ Supplier reminders: chỉ nhắc việc NCC tự bắt đầu/yêu cầu, đúng người, 14 ngày/thư, tối đa 6 thư.');
+
+/* Chính sách 17/12/2026: thư nhắc xác thực đang tắt; mặc định không đọc dữ liệu, không gửi. */
+{
+  const policy = readFileSync(new URL('../lib/supplier-portal/mail-policy.ts', import.meta.url), 'utf8');
+  assert.match(policy, /SUPPLIER_VERIFICATION_REMINDERS_ENABLED = false;/);
+  let sends = 0;
+  const off = await exports.sendSupplierProgressReminders({
+    store: { listSuppliers: async () => { throw new Error('không được đọc khi đang tắt'); } }, now: NOW,
+    send: async () => { sends += 1; return { ok: true, status: 'sent', provider: 'resend', error: null }; },
+  });
+  assert.equal(off.disabled, true); assert.equal(off.sent, 0); assert.equal(sends, 0);
+  console.log('Thư nhắc xác thực đang tắt theo mail-policy.');
+}

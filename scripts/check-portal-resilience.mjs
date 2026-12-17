@@ -128,7 +128,7 @@ const sharedMocks = {
   '@/lib/supplier-portal/verification-progress': { buildVerificationProgress: () => ({
     steps: [], approvedCount: 0, currentLevel: null, percent: 0, headline: 'Chưa có dữ liệu xác minh',
   }) },
-  './verification-progress': { VerificationProgressPanel: ({ progress }) => React.createElement('section', { 'data-progress': String(progress.approvedCount) }) },
+  './verification-progress': { VerificationSummaryLine: ({ progress }) => React.createElement('section', { 'data-progress': String(progress.approvedCount) }) },
   './portal-ui': ui,
   '../portal-ui': ui,
   './supplier-profile-form': { SupplierProfileForm: () => null },

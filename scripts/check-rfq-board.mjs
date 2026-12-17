@@ -155,12 +155,14 @@ assert.match(read("app/sitemap.ts"), /\/buying-requests`/);
 
 console.log("✅ RFQ board: mọi RFQ chung lên bảng sau khi duyệt, bản nháp ẩn danh, chặn lộ liên hệ, số lượng theo khoảng, thứ tự theo ngày đăng, 8 suất mỗi bài, email 1 thư/ngày.");
 
-/* Tổng quan cổng NCC: yêu cầu mua hàng là thẻ số thứ 5, bấm mở bảng; không còn danh sách bên dưới */
+/* Tổng quan cổng NCC (17/12/2026): yêu cầu mua hàng là thẻ số đầu tiên và có danh sách 5 bài mới nhất lên đầu trang */
 {
   const overview = read("app/supplier/portal/page.tsx");
   assert.match(overview, /<Kpi href="\/supplier\/portal\/board"[\s\S]{0,160}label=\{boardCopy\.label\} value=\{boardPosts\.length\}/, "Thẻ số yêu cầu mua hàng mở trang bảng");
   assert.match(overview, /xl:grid-cols-5/, "Hàng thẻ số có 5 cột trên màn hình rộng");
-  assert.doesNotMatch(overview, /boardPosts\.slice\(|boardCopy\.more|post-\$\{post\.id\}/, "Đã bỏ danh sách yêu cầu dưới hàng thẻ");
+  assert.match(overview, /boardPosts\.slice\(0, 5\)/, "Tổng quan liệt kê tối đa 5 yêu cầu mới");
+  assert.match(overview, /\/supplier\/portal\/board#post-\$\{encodeURIComponent\(post\.id\)\}/, "Mỗi yêu cầu mở đúng bài trên bảng");
+  assert.match(overview, /boardAccess\(supplier\) && <div className="mt-5"><Panel/, "Chỉ hiện danh sách khi được xem bảng");
 }
 
 /* Gian hàng tạm ngưng / tạm ẩn / lưu trữ: không xem bảng, không gửi quan tâm, không nhận email */

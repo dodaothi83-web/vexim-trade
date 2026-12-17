@@ -78,11 +78,22 @@ const en = {
     empty: "Nothing needs your attention.",
     rows: {
       changes: "Products needing changes from feedback",
-      pending: "Products awaiting content review",
       rfqs: "RFQs waiting for your reply",
       expiring: "Certificates expiring within 60 days",
-      submissions: "Verification profiles awaiting review",
     },
+  },
+  boardFeed: {
+    title: "New buying requests in your categories",
+    sub: "Requests Vexim has reviewed in the last 7 days. Claim a place to quote the buyer directly.",
+    empty: "No new requests in your categories this week. Turn on category emails to hear first.",
+    viewAll: "Open buying requests",
+    posted: "Posted {date}",
+  },
+  verificationLine: {
+    title: "Verification is optional",
+    have: "Verified: {list}.",
+    none: "You do not need it to list products or quote.",
+    link: "Verification centre",
   },
   activity: {
     title: "Your activity label",
@@ -94,13 +105,6 @@ const en = {
   footer: "Direct RFQs show buyer contact to the supplier the buyer chose. Open RFQs show it only when the buyer shares it with you.",
   levelChip: { approved: "Verified", pending: "In review", off: "Not verified" },
   pendingRefresh: "The status refreshes on its own while this page stays open.",
-  verificationPanel: {
-    title: "Verifications",
-    sub: "Each verification shows on your profile and lets buyers find you with the matching filter.",
-    counter: "{have}/{total} verified",
-    footnote: "A verification shows only after we approve it. It does not change where you rank.",
-    servicesLink: "Need help? See services",
-  },
 };
 
 type DeepStrings<T> = {
@@ -187,11 +191,22 @@ const vi: OverviewMessages = {
     empty: "Không có việc cần xử lý.",
     rows: {
       changes: "Sản phẩm cần chỉnh sửa theo góp ý",
-      pending: "Sản phẩm đang chờ duyệt nội dung",
       rfqs: "RFQ đang chờ bạn phản hồi",
       expiring: "Chứng nhận sắp hết hạn trong 60 ngày",
-      submissions: "Hồ sơ xác thực đang chờ xét",
     },
+  },
+  boardFeed: {
+    title: "Yêu cầu mua hàng mới trong ngành của bạn",
+    sub: "Yêu cầu Vexim đã duyệt trong 7 ngày qua. Nhận chỗ để báo giá thẳng cho người mua.",
+    empty: "Tuần này chưa có yêu cầu mới trong ngành của bạn. Bật email theo ngành để biết sớm nhất.",
+    viewAll: "Mở bảng yêu cầu",
+    posted: "Đăng {date}",
+  },
+  verificationLine: {
+    title: "Xác thực là tuỳ chọn",
+    have: "Đã xác thực: {list}.",
+    none: "Không cần xác thực để đăng sản phẩm hay báo giá.",
+    link: "Trung tâm xác thực",
   },
   activity: {
     title: "Nhãn hoạt động của bạn",
@@ -203,13 +218,6 @@ const vi: OverviewMessages = {
   footer: "RFQ đích danh hiện liên hệ người mua cho nhà cung cấp được chọn. RFQ chung chỉ hiện liên hệ khi người mua chia sẻ.",
   levelChip: { approved: "Đã xác thực", pending: "Đang kiểm tra", off: "Chưa xác thực" },
   pendingRefresh: "Trạng thái tự cập nhật khi trang đang mở.",
-  verificationPanel: {
-    title: "Xác thực",
-    sub: "Mỗi mục xác thực hiện trên hồ sơ và giúp người mua tìm thấy bạn khi lọc.",
-    counter: "Đã xác thực {have}/{total}",
-    footnote: "Mục xác thực chỉ hiện sau khi được duyệt. Xác thực không thay đổi thứ hạng hiển thị.",
-    servicesLink: "Cần hỗ trợ? Xem dịch vụ",
-  },
 };
 
 export const overviewMessages = { en, vi } as const;

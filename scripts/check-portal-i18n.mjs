@@ -263,7 +263,7 @@ assert.match(
   /buildVerificationProgress\(\{[\s\S]{0,400}?\n\s+locale,/,
   "Trang tổng quan truyền locale vào buildVerificationProgress (nếu quên, các bước vẫn tiếng Việt)",
 );
-assert.match(overviewPage, /<VerificationProgressPanel progress=\{verification\} messages=\{copy\.verificationPanel\} lang=\{locale\} \/>/);
+assert.match(overviewPage, /<VerificationSummaryLine progress=\{verification\} messages=\{copy\.verificationLine\} lang=\{locale\} \/>/);
 
 /* 6. Khung và menu dùng chung một nguồn chữ. */
 const portalLayout = read("app/supplier/portal/layout.tsx");
