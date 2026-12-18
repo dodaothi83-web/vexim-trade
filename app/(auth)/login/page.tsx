@@ -41,6 +41,7 @@ export default async function LoginPage({
   return (
     <AuthSplitShell
       caption={m.login.shellCaption}
+      lede={m.login.shellLede}
       points={m.login.shellPoints}
     >
       <AuthRoleTabs active="supplier" messages={m.shell.roleTabs} next={next} />
