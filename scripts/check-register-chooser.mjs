@@ -144,7 +144,9 @@ assert.match(shell, /src="\/images\/existing|[a-z]/.source ? /\/images\/[a-z-]+\
 assert.match(shell, /hero-scene\.jpg/, 'Dùng ảnh hero có sẵn của site');
 assert.ok(existsSync(new URL('public/images/hero-scene.jpg', root)), 'Ảnh phải tồn tại trong repo');
 assert.doesNotMatch(shell, /https?:\/\//, 'Không tải ảnh từ nguồn ngoài');
-assert.match(loginPage, /href="\/rfq"/, 'Trang đăng nhập phải nói người mua gửi yêu cầu báo giá không cần đăng nhập');
+assert.match(loginPage, /<AuthRoleTabs active="supplier"/, 'Trang đăng nhập NCC mở sẵn tab nhà cung cấp, có tab người mua bên cạnh');
+const roleTabs = readFileSync(new URL('components/auth-role-tabs.tsx', root), 'utf8');
+assert.match(roleTabs, /"\/buyer\/sign-in"/, 'Tab người mua dẫn sang đăng nhập bằng mã email');
 
 /* 8. Trang công khai khác vẫn giữ lối đăng ký nhà cung cấp */
 const forSuppliers = readFileSync(new URL('app/(public)/for-suppliers/for-suppliers-content.tsx', root), 'utf8');

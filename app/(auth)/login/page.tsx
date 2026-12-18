@@ -6,6 +6,7 @@ import { getSession } from "@/lib/auth/session";
 import { LoginForm } from "@/components/login-form";
 import { supplierNextPath } from "@/lib/auth/supplier-next";
 import { AuthSplitShell } from "@/components/auth-split-shell";
+import { AuthRoleTabs } from "@/components/auth-role-tabs";
 import { getAuthMessages } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
@@ -42,6 +43,7 @@ export default async function LoginPage({
       caption={m.login.shellCaption}
       points={m.login.shellPoints}
     >
+      <AuthRoleTabs active="supplier" messages={m.shell.roleTabs} next={next} />
       <h1 className="text-[18px] font-black text-ink-900">{m.login.title}</h1>
       <p className="mt-1 mb-5 text-[12.5px] leading-relaxed text-ink-500">{m.login.subtitle}</p>
 
@@ -72,17 +74,6 @@ export default async function LoginPage({
         <Link href="/register" className="font-semibold text-brand-700 underline">
           {m.login.registerFree}
         </Link>
-      </p>
-      <p className="mt-2 text-center text-xs text-ink-500">
-        {m.login.buyerQuestion}{" "}
-        <Link href="/rfq" className="font-semibold text-brand-700 underline">
-          {m.login.sendQuoteRequest}
-        </Link>{" "}
-        {m.login.buyerSignInHint}, {m.login.orSeeTypes}{" "}
-        <Link href="/register" className="font-semibold text-brand-700 underline">
-          {m.login.seeAccountTypes}
-        </Link>
-        .
       </p>
     </AuthSplitShell>
   );
