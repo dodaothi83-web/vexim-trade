@@ -9,6 +9,7 @@ import { PublicHeaderShell } from "@/components/public-header-shell";
 import { SimpleFooter } from "./simple-footer";
 import { MarketplaceRail } from "@/components/marketplace-rail";
 import { SiteTrafficBeacon } from "@/components/site-traffic-beacon";
+import { BuyerInterestRecorder } from "@/components/buyer-interest-recorder";
 import { ProductComparisonProvider } from "@/components/product-comparison-provider";
 import { ProductComparisonTray } from "@/components/product-comparison-tray";
 
@@ -44,6 +45,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
     {/* Điện thoại: chừa chỗ cho thanh menu (hoặc thanh hai nút) cố định dưới đáy. */}
     <div lang="en" className="min-h-screen bg-white pb-[calc(4.25rem+env(safe-area-inset-bottom,0px))] text-ink-900 md:pb-0">
       <SiteTrafficBeacon />
+      <Suspense fallback={null}><BuyerInterestRecorder /></Suspense>
       <BuyerGoogleOneTapGate />
       <PublicHeaderShell>
           <PublicHeaderControls />
