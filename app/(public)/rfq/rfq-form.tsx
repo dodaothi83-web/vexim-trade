@@ -147,10 +147,6 @@ export function RfqForm({
   // URL quay lại sau Google; đọc sau khi mount để HTML server và client khớp nhau.
   const [googleNext, setGoogleNext] = useState("/rfq");
   useEffect(() => setGoogleNext(window.location.pathname + window.location.search), []);
-  // Chứng nhận từ "Đăng yêu cầu tương tự" hiện riêng phía trên ô yêu cầu (bỏ được), không chen vào ô:
-  // ô yêu cầu chỉ chứa chữ của người mua nên dấu tick khớp đúng những gì họ tự viết. Khi gửi mới nối vào cuối.
-  const [keepSimilarCerts, setKeepSimilarCerts] = useState(Boolean(similar?.certifications));
-  const similarCertsLine = keepSimilarCerts && similar?.certifications ? `${t.template.certificates}: ${similar.certifications}` : "";
   const [data, setData] = useState(() => ({
     category_slug: initialCategory ?? "",
     // Không điền sẵn tiêu đề sản phẩm: người mua tự gõ tên và yêu cầu bằng lời của họ. Ngoại lệ là
@@ -353,7 +349,7 @@ export function RfqForm({
     startSubmit(async () => {
       const res = await submitRfqAction({
         product_name: contextProduct ? null : data.product_name.trim() || null,
-        product_text: similarCertsLine ? `${data.product_text.trimEnd()}\n\n${similarCertsLine}`.slice(0, 4000) : data.product_text,
+        product_text: data.product_text,
         source_product_id: data.source_product_id,
         category_slug: data.category_slug || null,
         grade: data.grade || null,
@@ -582,14 +578,6 @@ export function RfqForm({
                 {t.form.useTemplate}
               </button>
             </div>
-            {similarCertsLine && (
-              <p className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-brand-100 bg-brand-50 px-3 py-2 text-[12.5px] text-ink-700">
-                <span>{fill(t.form.similarCerts, { list: similar?.certifications ?? "" })}</span>
-                <button type="button" onClick={() => setKeepSimilarCerts(false)} className="inline-flex items-center gap-1 font-semibold text-brand-700 underline">
-                  <X className="h-3.5 w-3.5" aria-hidden />{t.form.similarCertsRemove}
-                </button>
-              </p>
-            )}
             <textarea
               id="rfq-product_text"
               rows={7}
