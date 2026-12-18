@@ -152,7 +152,7 @@ export default async function BuyingRequestsPage({ searchParams }: { searchParam
           <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-ink-900 sm:text-[38px]">{t.h1}</h1>
           <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-700">{t.sub}</p>
           <div className="mt-5 flex flex-wrap gap-2">
-            <SupplierAwareLink guestHref="/login" guestLabel={t.supplierCta} supplierHref="/supplier/portal/board" supplierLabel={t.supplierBoard}
+            <SupplierAwareLink guestHref={`/login?next=${encodeURIComponent("/supplier/portal/board")}`} guestLabel={t.supplierCta} supplierHref="/supplier/portal/board" supplierLabel={t.supplierBoard}
               className="inline-flex h-11 items-center gap-2 rounded-lg bg-brand-700 px-5 text-sm font-semibold text-white hover:bg-brand-800"><ArrowRight className="h-4 w-4" aria-hidden /></SupplierAwareLink>
             <Link href="/supplier/register" className="inline-flex h-11 items-center rounded-lg border border-ink-200 bg-white px-5 text-sm font-semibold text-ink-800 hover:border-brand-300">{t.registerCta}</Link>
           </div>
@@ -265,7 +265,7 @@ function PublicPostCard({ post, lang, categoryName }: { post: BoardFeedPost; lan
           </div>)}
         </dl>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-ink-100 pt-3 lg:flex-col lg:items-stretch lg:border-t-0 lg:border-l lg:pl-5 lg:pt-0">
-          <SupplierAwareLink guestHref="/login" guestLabel={t.quote} supplierHref={`/supplier/portal/board#post-${post.id}`} supplierLabel={t.openRfq}
+          <SupplierAwareLink guestHref={`/login?next=${encodeURIComponent(`/supplier/portal/board#post-${post.id}`)}`} guestLabel={t.quote} supplierHref={`/supplier/portal/board#post-${post.id}`} supplierLabel={t.openRfq}
             className="order-last ml-auto whitespace-nowrap rounded-lg bg-brand-700 px-3 py-2 text-center text-[13px] font-semibold text-white hover:bg-brand-800 lg:order-none lg:ml-0" />
           <SlotStatus left={post.slots.left} total={post.slots.total} labels={t.slots(post.slots.left, post.slots.total)} meter />
           <span className="inline-flex items-center gap-1 text-[12px] text-ink-600"><Clock className="h-3.5 w-3.5" aria-hidden />{t.daysLeft(boardDaysLeft(post.expires_at))}</span>

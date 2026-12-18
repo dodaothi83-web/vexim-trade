@@ -4,6 +4,7 @@ import { getStore } from "@/lib/db";
 import { notifyStaffSupplierAccount, notifySupplierAccountWelcome } from "@/lib/supplier-portal/notify";
 import { createSessionToken, SESSION_COOKIE } from "@/lib/auth/session";
 import { staffHomePath } from "@/lib/auth/permissions";
+import { supplierLoginTarget } from "@/lib/auth/supplier-next";
 import { GOOGLE_FLOW_COOKIE, GOOGLE_SIGNUP_COOKIE, googleClient, googleCookieOptions, isVerifiedGoogleUser, parseGoogleFlow, googleRequestOrigin, googleOriginAllowed } from "@/lib/auth/google-oauth";
 
 export const runtime = "nodejs";
@@ -57,7 +58,9 @@ export async function GET(request: Request) {
       ]);
     }
     if (!user || !user.is_active || user.role === "sourcing") return clear(target("/login?oauth=not_allowed"));
-    const res = clear(target(staffHomePath(user.role)));
+    // Đăng nhập (không phải đăng ký) của NCC: về đúng trang trong cổng đã chọn trước khi đăng nhập.
+    const home = staffHomePath(user.role);
+    const res = clear(target(flow.intent === "login" ? supplierLoginTarget(home, flow.next) : home));
     res.cookies.set(GOOGLE_SIGNUP_COOKIE, "", googleCookieOptions(origin.startsWith("https:"), 0));
     res.cookies.set(SESSION_COOKIE, createSessionToken({ uid: user.id, email: user.email,
       name: user.name ?? user.email, role: user.role, via: "supabase" }),
