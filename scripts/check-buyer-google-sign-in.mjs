@@ -146,7 +146,7 @@ html = renderToStaticMarkup(React.createElement(BuyerSignInForm, { initialOauthE
 assert.match(html, /role="alert"[\s\S]*Google sign-in was cancelled\./, "Lỗi Google phải hiện trong form");
 
 /* 4. Trang đăng nhập: bảng lỗi ?oauth=... có thật. */
-const page = read("app/(public)/buyer/sign-in/page.tsx");
+const page = read("app/(auth)/buyer/sign-in/page.tsx");
 assert.match(page, /m.oauthErrors/, "Trang đăng nhập người mua phải dịch mã lỗi ?oauth=");
 for (const reason of ["cancelled", "unverified", "unavailable", "rate_limited", "failed", "origin"]) {
   assert.match(read("lib/i18n/buyer-auth.ts"), new RegExp(`${reason}:`), `Thiếu câu cho lỗi oauth=${reason}`);

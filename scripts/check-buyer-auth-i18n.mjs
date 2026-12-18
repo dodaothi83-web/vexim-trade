@@ -29,7 +29,7 @@ const common = {
   '@/app/(public)/buyer/sign-in/actions': {},
 };
 let locale = 'en', session = null;
-const page = load('app/(public)/buyer/sign-in/page.tsx', {
+const page = load('app/(auth)/buyer/sign-in/page.tsx', {
   ...common,
   '@/lib/i18n/server': { getLocale: async () => locale, getAuthMessages: async () => ({ locale, m: { shell: { roleTabs: { label: 'Role', supplier: 'S', buyer: 'B' } } } }) },
   '@/components/auth-role-tabs': { AuthRoleTabs: ({ active, next }) => React.createElement('nav', { 'data-role-tabs': active, 'data-tabs-next': next }) },
