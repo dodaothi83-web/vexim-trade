@@ -1875,6 +1875,15 @@ export interface Post {
   published_at: string | null;
   created_at: string;
   updated_at: string;
+  /**
+   * Cột bổ sung từ supabase/migrations/20270115_ai_seo_foundation.sql. Có thể vắng khi migration
+   * chưa chạy; vắng nghĩa là bài do người viết.
+   */
+  origin?: "human" | "ai";
+  created_by?: string | null;
+  updated_by?: string | null;
+  published_by?: string | null;
+  ai_review?: Record<string, unknown> | null;
 }
 
 /**

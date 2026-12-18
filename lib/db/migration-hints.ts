@@ -6,6 +6,7 @@
  * Chỉ dùng để ghi log. Không đưa nội dung này ra giao diện cho buyer hoặc nhà cung cấp.
  */
 const HINTS: Array<{ match: RegExp; migration: string }> = [
+  { match: /ai_usage_log|seo_agent_settings|post_revisions|ai_seo_reserve|ai_usage_settle|add_post_revision|published_by/i, migration: "supabase/migrations/20270115_ai_seo_foundation.sql" },
   { match: /rfq_lead_ratings/i, migration: "supabase/migrations/20261118_rfq_lead_ratings.sql" },
   { match: /annual_output/i, migration: "supabase/migrations/20261108_supplier_annual_output.sql" },
   { match: /supplier_portal_notice_reads/i, migration: "supabase/migrations/20261017_supplier_dashboard.sql" },

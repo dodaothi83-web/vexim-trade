@@ -31,6 +31,11 @@ export type Permission =
   | "users.manage"
   | "kpi.view"
   | "blog.manage"
+  /**
+   * AI SEO Manager: cấu hình agent, ngân sách, nút dừng khẩn cấp, xem chi phí AI.
+   * Chỉ admin. Không cấp cho biên tập viên; xuất bản bài vẫn theo blog.manage.
+   */
+  | "seo.manage"
   /** Xem báo cáo lượt xem toàn website (chỉ admin). */
   | "traffic.view"
   /** Quản lý categories công khai */
@@ -148,6 +153,7 @@ const MATRIX: Record<UserRole, Permission[]> = {
     "users.manage",
     "kpi.view",
     "blog.manage",
+    "seo.manage",
     "traffic.view",
     "categories.manage",
     "categories.publish",
