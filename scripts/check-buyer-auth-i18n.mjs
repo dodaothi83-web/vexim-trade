@@ -31,7 +31,8 @@ const common = {
 let locale = 'en', session = null;
 const page = load('app/(public)/buyer/sign-in/page.tsx', {
   ...common,
-  '@/lib/i18n/server': { getLocale: async () => locale },
+  '@/lib/i18n/server': { getLocale: async () => locale, getAuthMessages: async () => ({ locale, m: { shell: { roleTabs: { label: 'Role', supplier: 'S', buyer: 'B' } } } }) },
+  '@/components/auth-role-tabs': { AuthRoleTabs: ({ active, next }) => React.createElement('nav', { 'data-role-tabs': active, 'data-tabs-next': next }) },
   '@/lib/i18n/buyer-auth': { buyerAuthMessages },
   '@/lib/buyer/next-path': { safeNextPath },
   '@/lib/auth/buyer-session': { getBuyerSession: async () => session },
@@ -44,6 +45,7 @@ for (locale of ['en','vi']) {
   const html = renderToStaticMarkup(tree);
   for (const text of [m.title, m.intro, m.caption, m.linkErrors.used, m.oauthErrors.cancelled]) assert.ok(html.includes(text), text);
   assert.ok(html.includes('data-next="/rfq?category=cashew"'));
+  assert.ok(html.includes('data-role-tabs="buyer"'), 'Buyer sign-in opens on the buyer tab');
   assert.match((await page.generateMetadata()).title, new RegExp(m.signIn));
   const renderForm = (step = 'email', error = null) => {
     let index = 0;

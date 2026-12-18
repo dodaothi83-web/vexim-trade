@@ -154,11 +154,14 @@ const LoginPage = load('../app/(auth)/login/page.tsx', {
   '@/components/login-form': { LoginForm: () => React.createElement('form', { 'data-login-form': true }) },
   '@/lib/auth/supplier-next': load('../lib/auth/supplier-next.ts', { '@/lib/buyer/next-path': load('../lib/buyer/next-path.ts', {}) }),
   '@/components/auth-split-shell': { AuthSplitShell: ({ children }) => React.createElement('div', null, children) },
+  '@/components/auth-role-tabs': { AuthRoleTabs: ({ active }) => React.createElement('nav', { 'data-role-tabs': active }) },
   '@/lib/i18n/server': { getAuthMessages: async () => ({ locale: 'en', m: authMessages.en }) },
 }).default;
 const props = { searchParams: Promise.resolve({}) };
 html = renderToStaticMarkup(await LoginPage(props));
 assert.match(html, /data-login-form="true"/);
+assert.match(html, /data-role-tabs="supplier"/, 'Supplier login opens on the supplier tab');
+assert.doesNotMatch(html, /email code/, 'The buyer footnote is gone; the buyer tab replaces it');
 session = { role: 'supplier' };
 await assert.rejects(() => LoginPage(props), (error) => error.href === '/supplier/portal');
 session = { role: 'admin' };

@@ -15,6 +15,7 @@ const en = {
     portalName: "Supplier portal",
     privacy: "Privacy Policy",
     terms: "Terms of Service",
+    roleTabs: { label: "Who is signing in?", supplier: "Supplier", buyer: "Buyer" },
   },
   login: {
     title: "Sign in",
@@ -36,11 +37,6 @@ const en = {
     registerHere: "Register here.",
     noAccount: "No company account yet?",
     registerFree: "Register free",
-    buyerQuestion: "Buying?",
-    sendQuoteRequest: "Send a quote request",
-    buyerSignInHint: "after signing in with an email code",
-    orSeeTypes: "or",
-    seeAccountTypes: "see the account types",
     reasonTitles: {
       not_found: "Signed in, but the account is missing from app_users",
       locked: "Account temporarily locked",
@@ -66,7 +62,6 @@ const en = {
     shellCaption: "Sign in to manage your company profile and buyer requests.",
     shellPoints: [
       "For suppliers and the Vexim team.",
-      "Buyers sign in with an email code before sending a request.",
       "Only selected direct suppliers see consented contact; Vexim keeps sourcing contact private.",
     ],
   },
@@ -171,7 +166,13 @@ const en = {
 } as const;
 
 type AuthMessages = {
-  shell: { languageLabel: string; portalName: string; privacy: string; terms: string };
+  shell: {
+    languageLabel: string;
+    portalName: string;
+    privacy: string;
+    terms: string;
+    roleTabs: { label: string; supplier: string; buyer: string };
+  };
   login: {
     title: string;
     subtitle: string;
@@ -192,11 +193,6 @@ type AuthMessages = {
     registerHere: string;
     noAccount: string;
     registerFree: string;
-    buyerQuestion: string;
-    sendQuoteRequest: string;
-    buyerSignInHint: string;
-    orSeeTypes: string;
-    seeAccountTypes: string;
     reasonTitles: { not_found: string; locked: string; unreadable: string };
     reasonBodies: { not_found: string; locked: string; unreadable: string };
     oauth: {
@@ -307,6 +303,7 @@ const vi: AuthMessages = {
     portalName: "Cổng nhà cung cấp",
     privacy: "Chính sách bảo mật",
     terms: "Điều khoản sử dụng",
+    roleTabs: { label: "Bạn đăng nhập với tư cách", supplier: "Nhà cung cấp", buyer: "Người mua" },
   },
   login: {
     title: "Đăng nhập",
@@ -328,11 +325,6 @@ const vi: AuthMessages = {
     registerHere: "Đăng ký tại đây.",
     noAccount: "Doanh nghiệp chưa có tài khoản?",
     registerFree: "Đăng ký miễn phí",
-    buyerQuestion: "Bạn là người mua?",
-    sendQuoteRequest: "Gửi yêu cầu báo giá",
-    buyerSignInHint: "sau khi đăng nhập bằng mã email",
-    orSeeTypes: "hoặc",
-    seeAccountTypes: "xem hai loại tài khoản",
     reasonTitles: {
       not_found: "Phiên đăng nhập hợp lệ nhưng không tìm thấy tài khoản trong bảng app_users",
       locked: "Tài khoản đã bị tạm khoá",
@@ -358,7 +350,6 @@ const vi: AuthMessages = {
     shellCaption: "Đăng nhập để quản lý hồ sơ doanh nghiệp và yêu cầu báo giá.",
     shellPoints: [
       "Dành cho nhà cung cấp và đội ngũ Vexim.",
-      "Người mua đăng nhập bằng mã email trước khi gửi yêu cầu.",
       "Hỏi giá nhà cung cấp: chỉ nhà cung cấp được chọn thấy liên hệ. Yêu cầu mua hàng: chỉ khi người mua chia sẻ.",
     ],
   },
