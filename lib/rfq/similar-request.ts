@@ -19,7 +19,8 @@ export function similarRequestPrefill(post: Pick<RfqBoardPost, "category_slug" |
   const range = /^(\d+(?:[.,]\d+)?)\s*[–-]\s*\d/.exec(label) ?? /^Trên\s+(\d+)/.exec(label);
   return {
     category: post.category_slug,
-    product: (post.title ?? "").trim().slice(0, 150),
+    // Bỏ nhãn trong ngoặc vuông ở đầu tiêu đề (vd "[DEMO]") để người mua không gửi kèm nhãn nội bộ.
+    product: (post.title ?? "").replace(/^\s*(?:\[[^\]]*\]\s*)+/, "").trim().slice(0, 150),
     quantity: range ? range[1].replace(",", ".") : "",
     incoterm: (post.incoterm ?? "").trim().toUpperCase(),
     certifications: (post.certifications ?? "").trim().slice(0, 300),

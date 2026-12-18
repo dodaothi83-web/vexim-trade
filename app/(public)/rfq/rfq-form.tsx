@@ -147,16 +147,16 @@ export function RfqForm({
   // URL quay lại sau Google; đọc sau khi mount để HTML server và client khớp nhau.
   const [googleNext, setGoogleNext] = useState("/rfq");
   useEffect(() => setGoogleNext(window.location.pathname + window.location.search), []);
-  // Dòng chứng nhận điền sẵn không tính vào phần yêu cầu: người mua vẫn phải tự viết nhu cầu của mình.
-  const similarCerts = similar?.certifications ? `${t.template.certificates}: ${similar.certifications}\n` : "";
-  const ownDetailsLength = (text: string) =>
-    (similarCerts && text.startsWith(similarCerts.trimEnd()) ? text.slice(similarCerts.trimEnd().length) : text).trim().length;
+  // Chứng nhận từ "Đăng yêu cầu tương tự" hiện riêng phía trên ô yêu cầu (bỏ được), không chen vào ô:
+  // ô yêu cầu chỉ chứa chữ của người mua nên dấu tick khớp đúng những gì họ tự viết. Khi gửi mới nối vào cuối.
+  const [keepSimilarCerts, setKeepSimilarCerts] = useState(Boolean(similar?.certifications));
+  const similarCertsLine = keepSimilarCerts && similar?.certifications ? `${t.template.certificates}: ${similar.certifications}` : "";
   const [data, setData] = useState(() => ({
     category_slug: initialCategory ?? "",
     // Không điền sẵn tiêu đề sản phẩm: người mua tự gõ tên và yêu cầu bằng lời của họ. Ngoại lệ là
     // "Đăng yêu cầu tương tự": điền sản phẩm và chứng nhận từ thẻ, phần mô tả còn lại người mua tự viết.
     product_name: similar?.product ?? "",
-    product_text: similarCerts,
+    product_text: "",
     source_product_id: initialProductId,
     // Grade của sản phẩm đã mở (từ link) vẫn được gửi; form không hỏi lại.
     grade: initialGrade,
@@ -241,7 +241,7 @@ export function RfqForm({
     const e: Record<string, string> = {};
     // Có thẻ sản phẩm thì server tự dựng tên sản phẩm; ô yêu cầu chỉ là phần thêm.
     if (!contextProduct && !data.product_name.trim()) e.product_name = t.errors.productName;
-    if (!contextProduct && ownDetailsLength(data.product_text) < MIN_DETAILS) e.product_text = t.errors.productText;
+    if (!contextProduct && data.product_text.trim().length < MIN_DETAILS) e.product_text = t.errors.productText;
     if (!data.quantity || Number(data.quantity) <= 0) e.quantity = t.errors.quantity;
     if (!data.destination_country.trim()) e.destination_country = t.errors.destination;
     else if (!canonicalCountryName(data.destination_country)) e.destination_country = t.errors.destinationList;
@@ -353,7 +353,7 @@ export function RfqForm({
     startSubmit(async () => {
       const res = await submitRfqAction({
         product_name: contextProduct ? null : data.product_name.trim() || null,
-        product_text: data.product_text,
+        product_text: similarCertsLine ? `${data.product_text.trimEnd()}\n\n${similarCertsLine}`.slice(0, 4000) : data.product_text,
         source_product_id: data.source_product_id,
         category_slug: data.category_slug || null,
         grade: data.grade || null,
@@ -433,7 +433,7 @@ export function RfqForm({
       ? [{ key: "product", label: t.checks.product, done: true }]
       : [
         { key: "product_name", label: t.checks.productName, done: Boolean(data.product_name.trim()) },
-        { key: "product_text", label: t.checks.requirements, done: ownDetailsLength(data.product_text) >= MIN_DETAILS },
+        { key: "product_text", label: t.checks.requirements, done: data.product_text.trim().length >= MIN_DETAILS },
       ]),
     { key: "quantity", label: t.checks.quantity, done: Boolean(data.quantity) && Number(data.quantity) > 0 },
     { key: "destination_country", label: t.checks.destination, done: Boolean(canonicalCountryName(data.destination_country)) },
@@ -582,6 +582,14 @@ export function RfqForm({
                 {t.form.useTemplate}
               </button>
             </div>
+            {similarCertsLine && (
+              <p className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-brand-100 bg-brand-50 px-3 py-2 text-[12.5px] text-ink-700">
+                <span>{fill(t.form.similarCerts, { list: similar?.certifications ?? "" })}</span>
+                <button type="button" onClick={() => setKeepSimilarCerts(false)} className="inline-flex items-center gap-1 font-semibold text-brand-700 underline">
+                  <X className="h-3.5 w-3.5" aria-hidden />{t.form.similarCertsRemove}
+                </button>
+              </p>
+            )}
             <textarea
               id="rfq-product_text"
               rows={7}
