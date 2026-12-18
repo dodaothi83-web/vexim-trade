@@ -52,7 +52,11 @@ const store = {
   listUsers: async () => [{ is_active: true, role: 'supplier', supplier_id: 's1', email: 'Owner@Mekong.vn' }, { is_active: true, role: 'supplier', supplier_id: 's2', email: 'other@x.vn' }],
   getBuyerUserByEmail: async () => ({ company_name: 'Acme GmbH' }),
   getBuyerByEmail: async () => null,
+  listSupplierRfqInvitations: async (sid) => invitations.filter((m) => m.supplier_id === sid),
+  getBuyer: async (id) => buyers[id] ?? null,
+  updateRfqMatch: async (id, patch) => Object.assign(invitations.find((m) => m.id === id), patch),
 };
+const invitations = [], buyers = {};
 const records = { p1: { card: { id: 'p1', name: 'Cashew W320', cardImagePath: 'p1/cover.jpg', imagePaths: [], price: '6.20 USD/kg' }, product: { id: 'p1', name: 'Cashew W320' }, supplier: { id: 's1' }, category: { slug: 'cashew' } } };
 const chat = load('../lib/chat/service.ts', {
   './attachments': { attachmentsByMessage: async () => new Map(), readyAttachmentsFor: async () => [] }, './attachments-core': fileCore,
@@ -189,5 +193,27 @@ assert.equal(fromSupplier.id, openChat.id, 'NCC hỏi từ trang RFQ vào đúng
 await chat.postMessage({ store, conversation: openChat, sender: 'buyer', senderEmail: 'buyer@acme.de', body: 'Mail me at buyer@acme.de' });
 assert.equal(await chat.rfqChatPrivacy(store, { rfq_id: 'missing', supplier_id: 's1' }).then((p) => p?.label), 'Người mua ẩn danh', 'Không đọc được RFQ: vẫn ẩn danh');
 assert.equal(await chat.rfqChatPrivacy(store, { rfq_id: null, supplier_id: 's1' }), null);
+
+// RFQ trực tiếp (từ trang sản phẩm) không có cuộc riêng: NCC nhắn người mua trong cuộc chung thì RFQ
+// của chính người mua đó rời "RFQ cần bạn phản hồi"; RFQ của người mua khác, RFQ chung và RFQ gửi sau tin thì không.
+const past = new Date(Date.now() - 3600_000).toISOString(), future = new Date(Date.now() + 3600_000).toISOString();
+Object.assign(rfqs, {
+  'r-direct': { id: 'r-direct', buyer_id: 'b1', source_product_id: 'p1', preferred_supplier_ids: ['s1'], specs: {} },
+  'r-other': { id: 'r-other', buyer_id: 'b2', source_product_id: 'p1', preferred_supplier_ids: ['s1'], specs: {} },
+  'r-later': { id: 'r-later', buyer_id: 'b1', source_product_id: 'p1', preferred_supplier_ids: ['s1'], specs: {} },
+});
+Object.assign(buyers, { b1: { id: 'b1', email: 'Buyer@Acme.de' }, b2: { id: 'b2', email: 'someone@else.de' } });
+const invite = (id, rfq_id, sent_to_supplier_at, extra = {}) => ({ id, rfq_id, supplier_id: 's1', status: 'sent_to_supplier', sent_to_supplier_at, supplier_replied_at: null, ...extra });
+invitations.push(invite('m-direct', 'r-direct', past), invite('m-other', 'r-other', past), invite('m-later', 'r-later', future),
+  invite('m-open', 'r-open', past), invite('m-done', 'r-direct', past, { supplier_replied_at: '2026-01-01T00:00:00Z' }));
+await chat.postMessage({ store, conversation: conversations[0], sender: 'supplier', senderEmail: 'owner@mekong.vn', body: 'We can ship W320 in January.' });
+const repliedOf = (id) => invitations.find((m) => m.id === id).supplier_replied_at;
+assert.ok(repliedOf('m-direct'), 'Direct RFQ of this buyer counts as replied when the supplier messages them');
+assert.equal(repliedOf('m-other'), null, 'Another buyer\'s RFQ stays in Needs reply');
+assert.equal(repliedOf('m-later'), null, 'An RFQ sent after the message stays in Needs reply');
+assert.equal(repliedOf('m-open'), null, 'Open RFQs use their own RFQ chat, not the shared conversation');
+assert.equal(repliedOf('m-done'), '2026-01-01T00:00:00Z', 'First reply time is never overwritten');
+await chat.postMessage({ store, conversation: conversations[0], sender: 'buyer', senderEmail: 'buyer@acme.de', body: 'Thanks' });
+assert.equal(repliedOf('m-other'), null, 'A buyer message never marks a supplier reply');
 
 console.log('✅ Chat: body/limits/unread/notify rules, one thread per buyer-supplier, scoped access, no buyer email to supplier, API guards, migration.');

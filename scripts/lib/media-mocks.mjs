@@ -34,6 +34,7 @@ export const revalidatePublic = { PUBLIC_CATALOG_TAG: 'public-catalog', revalida
 
 // Chat gắn RFQ chung (lib/chat/service.ts): quy tắc liên hệ thật, nhãn ẩn danh và bộ lọc liên hệ.
 export const buyerContact = load('../../lib/rfq/buyer-contact.ts');
+export const rfqChannel = load('../../lib/rfq/channel.ts');
 export const rfqBoard = { boardBuyerLabel: (type, country) => country ? `Người mua tại ${country}` : 'Người mua' };
 export const productSelection = { withoutDirectContacts: (v) => String(v)
   .replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi, '[contact via Vexim]')
@@ -47,6 +48,7 @@ export const mediaMocks = {
   '@/lib/media/cdn': mediaCdn,
   '@/lib/public/revalidate-public': revalidatePublic,
   '@/lib/rfq/buyer-contact': buyerContact,
+  '@/lib/rfq/channel': rfqChannel,
   '@/lib/rfq/board': rfqBoard,
   '@/lib/public/product-selection': productSelection,
 };

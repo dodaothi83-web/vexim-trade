@@ -210,6 +210,7 @@ assert.equal(state.accountNotices.length, noticedBefore, 'A duplicate never send
 assert.ok(!state.welcomes.includes('owner@example.com'), 'When Supabase sends its confirmation mail, no second welcome mail is sent');
 
 const access = load('../lib/supplier-portal/access.ts', {
+  react: { cache: (fn) => fn },
   '@/lib/db': { getStore: () => store },
   '@/lib/auth/session': { getSession: async () => ({ uid: 'u1', email: 'owner@example.com', role: 'supplier' }) },
   './policy': { ownsDocumentReview: () => false },

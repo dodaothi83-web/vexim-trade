@@ -178,7 +178,7 @@ assert.equal((await db.query('select count(*)::int as n from public.rfq_lead_rat
 
 /* 6. Pages: optional + collapsed for the supplier, staff-only list in the CRM. */
 const page = read('app/supplier/portal/rfqs/[matchId]/page.tsx');
-assert.match(page, /canRateLead \? await store\.getRfqLeadRating\(match\.id\)/, 'read only after the eligibility check');
+assert.match(page, /canRateLead \? (?:await )?store\.getRfqLeadRating\(match\.id\)/, 'read only after the eligibility check');
 assert.match(page, /<LeadRatingForm matchId=\{match\.id\}/);
 const form = read('app/supplier/portal/rfqs/lead-rating-form.tsx');
 assert.match(form, /<details id="lead-rating"/, 'collapsed by default');

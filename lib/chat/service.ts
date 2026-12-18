@@ -15,7 +15,8 @@ import { attachmentsByMessage, readyAttachmentsFor, type ChatAttachmentView } fr
 import { attachmentsPreview, chatFileExpiresAt } from "./attachments-core";
 import { SHOW_SUPPLIER_ACTIVITY_TO_BUYERS } from "@/lib/public/supplier-activity";
 import { withoutDirectContacts } from "@/lib/public/product-selection";
-import { contactSharedWith, isOpenPolicyRfq, openRevealConsented } from "@/lib/rfq/buyer-contact";
+import { contactSharedWith, isOpenPolicyRfq, openRevealConsented, rfqBuyerContact } from "@/lib/rfq/buyer-contact";
+import { rfqChannel } from "@/lib/rfq/channel";
 import { boardBuyerLabel } from "@/lib/rfq/board";
 
 /**
@@ -401,6 +402,11 @@ export async function postMessage(input: {
   if (sender === "supplier" && conversation.rfq_id) await markRfqMatchReplied(store, conversation).catch((error) => {
     console.error("[chat] could not mark rfq match replied", error);
   });
+  // RFQ trực tiếp (gửi từ trang sản phẩm / trang NCC) không có cuộc riêng: hỏi đáp đi qua cuộc chung
+  // giữa người mua và NCC, nên cuộc không mang rfq_id. Tin của NCC trong cuộc đó cũng là phản hồi.
+  if (sender === "supplier" && !conversation.rfq_id) await markDirectRfqMatchesReplied(store, conversation, message.created_at).catch((error) => {
+    console.error("[chat] could not mark direct rfq replied", error);
+  });
   return message;
 }
 
@@ -413,4 +419,26 @@ async function markRfqMatchReplied(store: DataStore, conversation: ChatConversat
   const match = matches.find((m) => m.supplier_id === conversation.supplier_id);
   if (!match || match.supplier_replied_at) return;
   await store.updateRfqMatch(match.id, { supplier_replied_at: new Date().toISOString() });
+}
+
+/**
+ * Nhà cung cấp nhắn người mua trong cuộc chung: mọi RFQ trực tiếp của chính người mua đó gửi tới NCC
+ * này, còn đang chờ phản hồi và gửi trước tin nhắn, coi như đã phản hồi (rời "RFQ cần bạn phản hồi").
+ * Người mua khớp theo email của cuộc chat, cùng nguồn email mà trang RFQ dùng để mở cuộc đó.
+ * Chỉ ghi lần đầu; RFQ chung (có cuộc riêng) và RFQ của người mua khác không bị đụng tới.
+ */
+async function markDirectRfqMatchesReplied(store: DataStore, conversation: ChatConversation, at: string): Promise<void> {
+  const sentAt = Date.parse(at);
+  const pending = (await store.listSupplierRfqInvitations(conversation.supplier_id)).filter((m) =>
+    !m.supplier_replied_at && (m.status === "sent_to_supplier" || m.status === "no_response") &&
+    !!m.sent_to_supplier_at && Date.parse(m.sent_to_supplier_at) <= sentAt);
+  if (!pending.length) return;
+  const buyerEmail = conversation.buyer_email.trim().toLowerCase();
+  for (const invite of pending) {
+    const rfq = await store.getRfq(invite.rfq_id);
+    if (!rfq || rfqChannel(rfq) !== "direct") continue;
+    const buyer = rfq.buyer_id ? await store.getBuyer(rfq.buyer_id).catch(() => null) : null;
+    const email = (buyer?.email || rfqBuyerContact(rfq, conversation.supplier_id)?.email || "").trim().toLowerCase();
+    if (email && email === buyerEmail) await store.updateRfqMatch(invite.id, { supplier_replied_at: at });
+  }
 }

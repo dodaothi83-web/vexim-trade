@@ -16,7 +16,10 @@ export function SupplierAwareLink({ guestHref, guestLabel, supplierHref, supplie
 }) {
   const { portalHref } = usePublicSession();
   const supplier = portalHref?.startsWith("/supplier/portal") ?? false;
-  return <Link href={supplier ? supplierHref : guestHref} className={className} data-supplier-session={supplier ? "" : undefined}>
+  // Nhấn lún nhẹ ngay khi chạm: trên điện thoại trang đích (cổng NCC hoặc đăng nhập) cần một nhịp
+  // để tải, cú chạm phải có phản hồi ngay.
+  return <Link href={supplier ? supplierHref : guestHref} data-supplier-session={supplier ? "" : undefined}
+    className={`${className ?? ""} transition active:scale-[0.97] active:opacity-90 motion-reduce:active:scale-100`}>
     {supplier ? supplierLabel : guestLabel}{children}
   </Link>;
 }
