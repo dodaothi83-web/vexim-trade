@@ -68,7 +68,7 @@ export default async function SupplierBoardPage({ searchParams }: {
 
   let posts: BoardFeedPost[] = [];
   let failed = false;
-  try { posts = await listOpenBoardPosts(store, Date.now(), { includeFull: true }); } catch (error) {
+  try { posts = await listOpenBoardPosts(store, Date.now(), { includeFull: true, includeDemo: !!supplier.is_demo }); } catch (error) {
     console.error("[supplier-portal] board feed unavailable", error);
     failed = true;
   }

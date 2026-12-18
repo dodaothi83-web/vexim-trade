@@ -69,6 +69,7 @@ mocks['@/lib/i18n/rfq-form'] = await import('../lib/i18n/rfq-form.ts');
 mocks['./rfq-metadata'] = { rfqMetadataFor: () => ({}) };
 // "Đăng yêu cầu tương tự" (?similar=): kiểm này không truyền tham số đó, chỉ cần module có mặt.
 mocks['@/lib/rfq/similar-request'] = { similarRequestPrefill: () => null };
+mocks['@/lib/rfq/demo'] = { demoRfqIds: async () => new Set(), showDemoEverywhere: () => false };
 const exports = {};
 const js = ts.transpileModule(readFileSync(new URL('../app/(public)/rfq/page.tsx', import.meta.url), 'utf8'), {
   compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },

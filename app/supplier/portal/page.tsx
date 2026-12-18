@@ -79,7 +79,7 @@ export default async function SupplierPortal() {
    * công ty ẩn, không tín hiệu người mua, không liên hệ). Nhận chỗ báo giá vẫn chỉ sau khi duyệt.
    */
   const previewPosts: BoardFeedPost[] = !portalApproved(supplier) && supplier.onboarding_status === "pending" && !storefrontSuspended(supplier)
-    ? await listOpenBoardPosts(store).catch((error) => {
+    ? await listOpenBoardPosts(store, Date.now(), { includeDemo: !!supplier.is_demo }).catch((error) => {
         console.error("[supplier-portal] board preview unavailable", error);
         return [];
       })

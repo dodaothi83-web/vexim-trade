@@ -145,7 +145,7 @@ assert.match(offer, /<BuyerContactCopy contact=\{openedContact\}/, 'Liên hệ c
 assert.doesNotMatch(offer, /SupplierQuoteForm|yourQuoteTitle/, 'Không còn form báo giá');
 // Mở RFQ trên bảng: liên hệ có nút sao chép, không lời giải thích; chat khoá tới khi mở; đủ 8 thì ẩn bài.
 const boardPage = read('app/supplier/portal/board/page.tsx');
-assert.match(boardPage, /listOpenBoardPosts\(store, Date\.now\(\), \{ includeFull: true \}\)/);
+assert.match(boardPage, /listOpenBoardPosts\(store, Date\.now\(\), \{ includeFull: true, includeDemo: !!supplier\.is_demo \}\)/);
 assert.match(boardPage, /posts\.filter\(\(post\) => post\.slots\.left > 0 \|\| slotByRfq\.has\(post\.rfq_id\)\)/, 'Đủ 8 lượt mở thì bài ẩn với nhà cung cấp chưa mở');
 assert.match(boardPage, /opened \? <BuyerContactCopy contact=\{contact\}[\s\S]{0,120}: <MaskedBuyerLine/, 'Chưa mở thì liên hệ vẫn che');
 assert.match(boardPage, /if \(!opened\) return <button type="button" disabled[\s\S]{0,300}<Lock/, 'Nút chat khoá trước khi mở RFQ');
@@ -169,7 +169,7 @@ assert.match(read('app/supplier/portal/rfqs/request-details.tsx'), /!item\.buyer
 const openChat = read('lib/rfq/open-chat.ts');
 assert.match(openChat, /rfqRequestChatBody\(/, 'Tin đầu của cuộc chat mang nội dung yêu cầu của người mua');
 const feedSrc = read('lib/rfq/board-feed.ts');
-assert.match(feedSrc, /isOpenPolicyRfq\(rfq\) && boardPostOpen\(post, rfq\.status, now\)[\s\S]{0,300}slotsLeft\(await store\.listRfqMatches\(post\.rfq_id\), at\)/, 'Bảng chỉ có RFQ chung, kèm số suất còn trống');
+assert.match(feedSrc, /isOpenPolicyRfq\(rfq\) && boardPostOpen\(post, rfq\.status, now\)[\s\S]{0,600}slotsLeft\(await store\.listRfqMatches\(post\.rfq_id\), at\)/, 'Bảng chỉ có RFQ chung, kèm số suất còn trống');
 assert.doesNotMatch(feedSrc, /supplier_id/, 'Bảng công khai chỉ có số chỗ, không có ai đang giữ chỗ');
 const reminders = read('lib/rfq/slot-reminders.ts');
 assert.match(reminders, /slotReminderDue\(match, now\)/);

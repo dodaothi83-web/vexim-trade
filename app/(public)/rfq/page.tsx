@@ -17,6 +17,7 @@ import { publicMediaUrlAt } from "@/lib/media/public-url";
 import { isPrebuiltRfqRender } from "@/lib/public/rfq-render-mode";
 import { fill, rfqFormCopy, rfqHref, rfqLang } from "@/lib/i18n/rfq-form";
 import { rfqMetadataFor } from "./rfq-metadata";
+import { demoRfqIds, showDemoEverywhere } from "@/lib/rfq/demo";
 import { similarRequestPrefill } from "@/lib/rfq/similar-request";
 
 export async function generateMetadata({ searchParams }: { searchParams?: Promise<{ lang?: string }> }) {
@@ -55,7 +56,12 @@ export default async function RfqPage({
   // Chỉ bài đang đăng trên bảng công khai, và chỉ những ô thẻ đã hiện; không đọc RFQ gốc của người mua khác.
   const similarId = (sp?.similar ?? "").trim().slice(0, 80);
   const similarPost = similarId ? await store.getRfqBoardPost(similarId).catch(() => null) : null;
-  const similar = similarPost?.status === "published" ? similarRequestPrefill(similarPost) : null;
+  // Bài demo không làm nguồn điền sẵn: người mua không chép lại một nhu cầu không có thật. RFQ gốc
+  // chỉ đọc ở máy chủ để nhận ra bài demo; không ô nào của nó vào form.
+  const similarRfq = similarPost?.status === "published" ? await store.getRfq(similarPost.rfq_id).catch(() => null) : null;
+  const similarDemo = !!similarPost && !showDemoEverywhere() &&
+    (await demoRfqIds(store, [{ post: similarPost, rfq: similarRfq }]).catch(() => new Set([similarPost.rfq_id]))).size > 0;
+  const similar = similarPost?.status === "published" && !similarDemo ? similarRequestPrefill(similarPost) : null;
   const supplierIds = (sp?.suppliers ?? "")
     .split(",")
     .map((s) => s.trim())
