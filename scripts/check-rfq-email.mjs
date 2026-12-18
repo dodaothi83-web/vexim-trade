@@ -51,7 +51,9 @@ const common = {
   '@/lib/site': { SITE_URL: 'https://www.veximtrade.com' },
 };
 const channel = load('../lib/rfq/channel.ts');
-const rfqMail = load('../lib/email/rfq.ts', { ...common, './send': { transport: mail }, '@/lib/rfq/channel': channel });
+const rfqMail = load('../lib/email/rfq.ts', { ...common, './send': { transport: mail }, '@/lib/rfq/channel': channel,
+  '@/lib/auth/permissions': { hasPermission: (role, p) => p === 'rfq.manage' && role === 'admin' },
+  './sender': { isOwnMailAddress: (a) => /@veximtrade\.com>?$/i.test(String(a ?? '').trim()) } });
 const sourcing = { id: 'rfq-sourcing', code: 'RFQ-20261109-00001', buyer_id: buyer.id, status: 'new',
   source_page: '/rfq', source_product_id: null, preferred_supplier_ids: [], specs: { notes: 'SECRET PRICE 6.25 USD' }, access_token: 'SECRET-TOKEN' };
 const direct = { ...sourcing, id: 'rfq-direct', status: 'matching', source_product_id: 'p1', preferred_supplier_ids: [supplier.id] };
