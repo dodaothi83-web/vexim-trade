@@ -28,7 +28,7 @@ const common = {
   'next/navigation': { useRouter: () => ({ replace() {}, refresh() {} }), redirect: (href) => { throw Object.assign(new Error('redirect'), { href }); } },
   '@/app/(public)/buyer/sign-in/actions': {},
 };
-let locale = 'en', session = null;
+let locale = 'en', session = null, prebuilt = false;
 const page = load('app/(auth)/buyer/sign-in/page.tsx', {
   ...common,
   '@/lib/i18n/server': { getLocale: async () => locale, getAuthMessages: async () => ({ locale, m: { shell: { roleTabs: { label: 'Role', supplier: 'S', buyer: 'B' } } } }) },
@@ -36,6 +36,8 @@ const page = load('app/(auth)/buyer/sign-in/page.tsx', {
   '@/lib/i18n/buyer-auth': { buyerAuthMessages },
   '@/lib/buyer/next-path': { safeNextPath },
   '@/lib/auth/buyer-session': { getBuyerSession: async () => session },
+  '@/lib/buyer/sign-in-render-mode': { isPrebuiltBuyerSignInRender: () => prebuilt },
+  '@/components/buyer-sign-in-url-next': { UrlNextRoleTabs: ({ active }) => React.createElement('nav', { 'data-role-tabs': active, 'data-tabs-from-url': 'true' }), UrlNextBuyerSignInForm: () => React.createElement('div', { 'data-next-from-url': 'true' }) },
   '@/components/auth-split-shell': { AuthSplitShell: ({ children, caption, lede, points, note }) => React.createElement('div', null, caption, lede, ...points, note, children) },
   '@/components/buyer-sign-in-form': { BuyerSignInForm: ({ initialError, initialOauthError, next }) => React.createElement('div', { 'data-next': next }, initialError, initialOauthError) },
 });
@@ -66,4 +68,14 @@ session = { email: 'person@example.test' };
 await assert.rejects(() => page.default({ searchParams: Promise.resolve({}) }), (e) => e.href === '/');
 await assert.rejects(() => page.default({ searchParams: Promise.resolve({ next: '/rfq?category=cashew' }) }), (e) => e.href === '/rfq?category=cashew');
 await assert.rejects(() => page.default({ searchParams: Promise.resolve({ next: '//evil.test' }) }), (e) => e.href === '/');
+// Bản dựng sẵn (render/[lang]): không đọc phiên (người có cookie phiên đã được middleware giữ ở bản động),
+// không nhúng next/lỗi vào HTML chung; tab và form đọc ?next= từ URL trình duyệt.
+prebuilt = true;
+for (locale of ['en', 'vi']) {
+  const html = renderToStaticMarkup(await page.default({ searchParams: Promise.resolve({}) }));
+  assert.ok(html.includes(buyerAuthMessages[locale].title), 'Prebuilt page renders the right language');
+  assert.ok(html.includes('data-tabs-from-url="true"') && html.includes('data-next-from-url="true"'), 'Prebuilt page reads next in the browser');
+  assert.ok(!html.includes('data-next='), 'Prebuilt page never bakes a next path into shared HTML');
+}
+prebuilt = false;
 console.log('Buyer auth EN/VI: page, both form steps, errors, metadata and safe return paths passed.');

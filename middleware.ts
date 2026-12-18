@@ -37,6 +37,10 @@
  *  - Tài khoản người mua và trang đăng nhập: `?lang=vi|en` ghi vào cookie ngôn ngữ; trang tài khoản
  *    không có `?lang` mà cookie là `vi` thì thêm `?lang=vi`. Xem lib/buyer/account-lang.ts.
  *
+ *  - Trang đăng nhập người mua /buyer/sign-in (không có cookie phiên người mua, không ?error=/?oauth=):
+ *    viết lại sang bản dựng sẵn /buyer/sign-in/render/<lang>, ngôn ngữ theo ?lang= rồi cookie.
+ *    ?next= vẫn nhận bản dựng sẵn (form đọc từ URL trình duyệt). Xem lib/buyer/sign-in-route.ts.
+ *
  *  - Trang song ngữ tĩnh (/for-suppliers): viết lại sang /<trang>/render/en|vi theo ?lang=.
  *  - Hồ sơ nhà cung cấp /suppliers/<slug>?lang=vi: viết lại sang /suppliers/supplier-render/vi/<slug>.
  *    Xem lib/public/lang-page-route.ts.
@@ -56,6 +60,10 @@ import { publicRfqUrlFor, rfqRenderTarget } from "@/lib/public/rfq-route";
 import { publicSupplierUrlFor, supplierRenderTarget } from "@/lib/public/supplier-route";
 import { langPageRenderTarget, publicLangPageUrlFor } from "@/lib/public/lang-page-route";
 import { BUYER_LANG_COOKIE, buyerLangStep } from "@/lib/buyer/account-lang";
+import { buyerSignInRenderTarget, publicBuyerSignInUrlFor } from "@/lib/buyer/sign-in-route";
+
+// Cookie phiên người mua (lib/auth/buyer-session.ts, file đó "server-only"); scripts/check-buyer-sign-in-static.mjs giữ hai nơi khớp nhau.
+const BUYER_COOKIE = "vxt_buyer";
 
 // Edge runtime (mặc định của middleware.ts): chạy ở điểm CDN gần người dùng. Trước đây
 // file này đặt runtime = "nodejs" chỉ để xác minh cookie bằng node:crypto — middleware Node
@@ -142,6 +150,10 @@ export function middleware(req: NextRequest): NextResponse | Promise<NextRespons
       : homeResponse(req));
   }
 
+  // Route nội bộ của trang đăng nhập dựng sẵn: không để lộ thành URL thứ hai.
+  const publicSignIn = publicBuyerSignInUrlFor(pathname);
+  if (publicSignIn) return NextResponse.redirect(new URL(publicSignIn, req.url), 308);
+
   // Tài khoản người mua: ngôn ngữ trên URL (?lang=vi, như cả website) và cookie (trang render phía máy chủ) phải khớp nhau.
   const langStep = buyerLangStep({ pathname, method: req.method, search: req.nextUrl.searchParams, cookie: req.cookies.get(BUYER_LANG_COOKIE.name)?.value });
   if (langStep.kind === "redirect") {
@@ -149,12 +161,28 @@ export function middleware(req: NextRequest): NextResponse | Promise<NextRespons
     target.search = langStep.search;
     return NextResponse.redirect(target, 307);
   }
+  // Trang đăng nhập người mua: lượt vào thông thường nhận bản dựng sẵn theo ngôn ngữ.
+  const signInTarget = buyerSignInRenderTarget({
+    pathname,
+    method: req.method,
+    search: req.nextUrl.searchParams,
+    localeCookie: langStep.kind === "persist" ? langStep.locale : req.cookies.get(BUYER_LANG_COOKIE.name)?.value,
+    buyerSession: req.cookies.get(BUYER_COOKIE)?.value,
+  });
+  const signInRewrite = signInTarget ? (() => {
+    const target = req.nextUrl.clone();
+    target.pathname = signInTarget;
+    // Ngôn ngữ đã nằm trong đường dẫn; bỏ query (next, utm_*…) để mọi lượt xem dùng chung một bản cache.
+    target.search = "";
+    return target;
+  })() : null;
   if (langStep.kind === "persist") {
     // Lượt render này đọc ngay ngôn ngữ mới; phản hồi ghi cookie cho các trang sau.
-    const res = finish(req, null, langStep.locale);
+    const res = finish(req, signInRewrite, langStep.locale);
     res.cookies.set({ ...BUYER_LANG_COOKIE, value: langStep.locale });
     return res;
   }
+  if (signInRewrite) return finish(req, signInRewrite);
 
   // Route nội bộ của trang chủ dựng sẵn: không để lộ thành URL thứ hai (trùng nội dung).
   const publicHome = publicHomeUrlFor(pathname);
