@@ -58,7 +58,9 @@ const store = {
 };
 const invitations = [], buyers = {};
 const records = { p1: { card: { id: 'p1', name: 'Cashew W320', cardImagePath: 'p1/cover.jpg', imagePaths: [], price: '6.20 USD/kg' }, product: { id: 'p1', name: 'Cashew W320' }, supplier: { id: 's1' }, category: { slug: 'cashew' } } };
+const contactedEmails = [];
 const chat = load('../lib/chat/service.ts', {
+  '@/lib/crm/buyer-contacted': { markEmailBuyersContacted: async (_store, email) => { contactedEmails.push(email); } },
   './attachments': { attachmentsByMessage: async () => new Map(), readyAttachmentsFor: async () => [] }, './attachments-core': fileCore,
   'server-only': {},
   '@/lib/config': { FROM_ADDRESS: 'Vexim <hello@veximtrade.com>', SERVICE_FROM_ADDRESS: 'Vexim <service@veximtrade.com>' },
@@ -92,8 +94,10 @@ await assert.rejects(chat.ownedConversation(store, C1, { side: 'buyer', email: '
 await assert.rejects(chat.ownedConversation(store, C1, { side: 'supplier', supplierId: 's2' }), /not_found/);
 
 // Nhà cung cấp trả lời: nhà cung cấp coi như đã đọc; email cho người mua do bộ quét gửi.
+assert.deepEqual(contactedEmails, [], 'Buyer messages do not change the CRM stage');
 await chat.postMessage({ store, conversation: conversations[0], sender: 'supplier', senderEmail: 'owner@mekong.vn', body: 'USD 6.2/kg FOB' });
 assert.equal(sent.length, 0);
+assert.deepEqual(contactedEmails, [conversations[0].buyer_email], 'A supplier reply moves the buyer out of Khách mới');
 const views = await chat.conversationViews(store, conversations, 'buyer');
 assert.equal(views[0].unread, true, 'Người mua có tin chưa đọc');
 assert.equal(views[0].counterpart, 'Mekong Agri');

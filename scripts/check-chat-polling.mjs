@@ -50,6 +50,7 @@ const store = new Proxy({ getChatPresence: async (keys) => { calls.push('presenc
   get: (target, key) => target[key] ?? (async () => { calls.push(String(key)); return null; }),
 });
 const service = load('../lib/chat/service.ts', {
+  '@/lib/crm/buyer-contacted': { markEmailBuyersContacted: async () => {} },
   './attachments': { attachmentsByMessage: async () => new Map(), readyAttachmentsFor: async () => [] }, './attachments-core': fileCore,
   'server-only': {}, '@/lib/public/product-catalog': { getPublicProductRecordsByIds: async () => [] },
   '@/lib/public/supplier-name': { supplierShortName: (s) => s.name }, '@/lib/supplier-portal/onboarding': { portalApproved: () => true },

@@ -10,6 +10,7 @@ import { emailMode } from "@/lib/config";
 import { requireSession } from "@/lib/auth/session";
 import { hasPermission, permissionsFor } from "@/lib/auth/permissions";
 import { isOwnedBy, ownerScopeOf } from "@/lib/auth/scope";
+import { isNewBuyerLead } from "@/lib/crm/buyer-contacted-core";
 import { loadMailboxData } from "@/lib/mail/mailbox-access";
 import { Sidebar } from "@/components/sidebar";
 import { sponsoredRequestStore } from "@/lib/sponsored/requests";
@@ -38,12 +39,12 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   // Chỉ đếm thư của liên hệ đã biết; thư người gửi lạ nằm ở mục "Chưa xác định" và báo cáo hằng ngày.
   const unreadMail = mailbox ? mailbox.unreadKnown : 0;
 
-  // Buyer mới (giai đoạn lead) trong phạm vi của người dùng — badge ở menu Buyer
+  // Buyer mới (giai đoạn lead, trừ hồ sơ demo) trong phạm vi của người dùng — badge ở menu Buyer
   let newBuyers = 0;
   if (permissionsFor(session.role).includes("buyers.view")) {
     const scope = ownerScopeOf(session);
     const buyers = mailbox?.buyers ?? (await getStore().listBuyers().catch(() => []));
-    newBuyers = buyers.filter((b) => (b.stage ?? "lead") === "lead" && isOwnedBy(b.owner, scope)).length;
+    newBuyers = buyers.filter((b) => isNewBuyerLead(b) && isOwnedBy(b.owner, scope)).length;
   }
 
   // Badge việc đang chờ ở các khu vực chính. Đếm bằng truy vấn head-count, không tải cả bảng.

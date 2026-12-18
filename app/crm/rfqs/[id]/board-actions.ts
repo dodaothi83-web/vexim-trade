@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { markRfqBuyerContacted } from "@/lib/crm/buyer-contacted";
 import { redirect } from "next/navigation";
 
 import { getSession, guard } from "@/lib/auth/session";
@@ -86,6 +87,8 @@ export async function saveBoardPostAction(fd: FormData) {
   });
   // Trạng thái RFQ theo đúng tiến độ: đã lên bảng là đang nhận báo giá.
   if (publish && ["new", "needs_review", "in_progress"].includes(rfq.status)) await store.updateRfq(rfqId, { status: "matching" });
+  // Bài lên bảng là RFQ đã tới nhà cung cấp: hồ sơ người mua rời "Khách mới".
+  if (publish) await markRfqBuyerContacted(store, rfq.buyer_id);
   await store.addAuditLog({ actor_id: session?.uid ?? null, actor_email: session?.email ?? null, entity: "rfq", entity_id: rfqId,
     action: publish ? "board_post_published" : "board_post_saved",
     before: { status: existing?.status ?? null }, after: { status: publish ? "published" : existing?.status ?? "draft" } });
