@@ -59,10 +59,13 @@ const en = {
       invalid: "The Google sign-in request was invalid.",
       rate_limited: "Too many attempts. Please try again later.",
     },
-    shellCaption: "Sign in to manage your company profile and buyer requests.",
+    shellCaption: "Grow your business with international buyers",
+    shellLede:
+      "Reach buying requests from international buyers, send quotes and connect with partners sourcing from Vietnam.",
     shellPoints: [
-      "For suppliers and the Vexim team.",
-      "Only selected direct suppliers see consented contact; Vexim keeps sourcing contact private.",
+      "Buying opportunities: receive buying requests that match your product categories.",
+      "Direct connection: send quotes and talk with buyers directly.",
+      "Stronger credibility: a profile verified by Vexim helps international buyers trust you when choosing a supplier.",
     ],
   },
   register: {
@@ -206,6 +209,7 @@ type AuthMessages = {
       rate_limited: string;
     };
     shellCaption: string;
+    shellLede: string;
     shellPoints: readonly string[];
   };
   register: {
@@ -347,10 +351,13 @@ const vi: AuthMessages = {
       invalid: "Yêu cầu đăng nhập Google không hợp lệ.",
       rate_limited: "Bạn đã thử quá nhiều lần. Vui lòng thử lại sau.",
     },
-    shellCaption: "Đăng nhập để quản lý hồ sơ doanh nghiệp và yêu cầu báo giá.",
+    shellCaption: "Mở rộng cơ hội kinh doanh cùng người mua quốc tế",
+    shellLede:
+      "Tiếp cận các yêu cầu mua hàng từ người mua quốc tế, gửi báo giá và chủ động kết nối với những đối tác đang tìm nguồn cung tại Việt Nam.", // copy-allow: câu dẫn chủ dự án duyệt nguyên văn 18/12/2026
     shellPoints: [
-      "Dành cho nhà cung cấp và đội ngũ Vexim.",
-      "Hỏi giá nhà cung cấp: chỉ nhà cung cấp được chọn thấy liên hệ. Yêu cầu mua hàng: chỉ khi người mua chia sẻ.",
+      "Cơ hội mua hàng: Tiếp nhận các yêu cầu mua hàng phù hợp với ngành hàng của bạn.",
+      "Kết nối trực tiếp: Chủ động gửi báo giá và trao đổi trực tiếp với người mua.",
+      "Nâng cao uy tín: Hồ sơ được Vexim xác thực giúp người mua quốc tế tin tưởng hơn khi chọn nhà cung cấp.",
     ],
   },
   register: {
