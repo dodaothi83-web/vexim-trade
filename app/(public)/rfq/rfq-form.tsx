@@ -15,6 +15,7 @@ import { usePublicSession, usePublicSessionActions } from "@/lib/buyer/public-se
 import { RFQ_FIELD_LIMITS as LIMITS } from "@/lib/rfq/input-limits";
 import { categoryHint, detectCategory } from "@/lib/rfq/category-detect";
 import type { RfqContactProfile } from "@/lib/rfq/buyer-profile";
+import type { SimilarRequestPrefill } from "@/lib/rfq/similar-request";
 import { cx } from "@/components/ui";
 import { CountryInput } from "@/components/country-input";
 import { canonicalCountryName } from "@/lib/countries";
@@ -52,6 +53,8 @@ interface Props {
   contextProduct?: RfqProductContext | null;
   /** Ngôn ngữ của form, theo ?lang=vi (lib/i18n/rfq-form.ts). */
   lang?: RfqLang;
+  /** Điền sẵn từ một bài trên bảng yêu cầu công khai (?similar=<id>); mọi ô vẫn sửa được. */
+  similar?: SimilarRequestPrefill | null;
 }
 
 /** Bản nháp giữ qua bước đăng nhập (kể cả khi Google chuyển trang); hết hạn sau 1 ngày. */
@@ -100,6 +103,7 @@ export function RfqForm({
   wantsSamples,
   contextProduct = null,
   lang = "en",
+  similar = null,
 }: Props) {
   const t = rfqFormCopy[lang];
   const directForm = initialSupplierIds.length > 0 || !!contextProduct;
@@ -143,17 +147,22 @@ export function RfqForm({
   // URL quay lại sau Google; đọc sau khi mount để HTML server và client khớp nhau.
   const [googleNext, setGoogleNext] = useState("/rfq");
   useEffect(() => setGoogleNext(window.location.pathname + window.location.search), []);
+  // Dòng chứng nhận điền sẵn không tính vào phần yêu cầu: người mua vẫn phải tự viết nhu cầu của mình.
+  const similarCerts = similar?.certifications ? `${t.template.certificates}: ${similar.certifications}\n` : "";
+  const ownDetailsLength = (text: string) =>
+    (similarCerts && text.startsWith(similarCerts.trimEnd()) ? text.slice(similarCerts.trimEnd().length) : text).trim().length;
   const [data, setData] = useState(() => ({
     category_slug: initialCategory ?? "",
-    // Không điền sẵn tiêu đề sản phẩm: người mua tự gõ tên và yêu cầu bằng lời của họ.
-    product_name: "",
-    product_text: "",
+    // Không điền sẵn tiêu đề sản phẩm: người mua tự gõ tên và yêu cầu bằng lời của họ. Ngoại lệ là
+    // "Đăng yêu cầu tương tự": điền sản phẩm và chứng nhận từ thẻ, phần mô tả còn lại người mua tự viết.
+    product_name: similar?.product ?? "",
+    product_text: similarCerts,
     source_product_id: initialProductId,
     // Grade của sản phẩm đã mở (từ link) vẫn được gửi; form không hỏi lại.
     grade: initialGrade,
-    quantity: "",
+    quantity: similar?.quantity ?? "",
     unit: "MT",
-    incoterm: "",
+    incoterm: similar && INCOTERMS.includes(similar.incoterm) ? similar.incoterm : "",
     shipment_month: "",
     destination_country: "",
     wants_samples: wantsSamples,
@@ -232,7 +241,7 @@ export function RfqForm({
     const e: Record<string, string> = {};
     // Có thẻ sản phẩm thì server tự dựng tên sản phẩm; ô yêu cầu chỉ là phần thêm.
     if (!contextProduct && !data.product_name.trim()) e.product_name = t.errors.productName;
-    if (!contextProduct && data.product_text.trim().length < MIN_DETAILS) e.product_text = t.errors.productText;
+    if (!contextProduct && ownDetailsLength(data.product_text) < MIN_DETAILS) e.product_text = t.errors.productText;
     if (!data.quantity || Number(data.quantity) <= 0) e.quantity = t.errors.quantity;
     if (!data.destination_country.trim()) e.destination_country = t.errors.destination;
     else if (!canonicalCountryName(data.destination_country)) e.destination_country = t.errors.destinationList;
@@ -424,7 +433,7 @@ export function RfqForm({
       ? [{ key: "product", label: t.checks.product, done: true }]
       : [
         { key: "product_name", label: t.checks.productName, done: Boolean(data.product_name.trim()) },
-        { key: "product_text", label: t.checks.requirements, done: data.product_text.trim().length >= MIN_DETAILS },
+        { key: "product_text", label: t.checks.requirements, done: ownDetailsLength(data.product_text) >= MIN_DETAILS },
       ]),
     { key: "quantity", label: t.checks.quantity, done: Boolean(data.quantity) && Number(data.quantity) > 0 },
     { key: "destination_country", label: t.checks.destination, done: Boolean(canonicalCountryName(data.destination_country)) },
@@ -438,6 +447,11 @@ export function RfqForm({
   return (
     <form onSubmit={submit} noValidate className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1fr)_290px] lg:items-start">
       <div className="min-w-0 space-y-4">
+        {similar && !restoredMsg && (
+          <div role="status" className="rounded-md border border-brand-200 bg-brand-50 px-4 py-3 text-[13.5px] text-ink-800">
+            {t.form.similarPrefilled}
+          </div>
+        )}
         {restoredMsg && (
           <div role="status" className="rounded-md border border-brand-200 bg-brand-50 px-4 py-3 text-[13.5px] text-ink-800">
             {t.form.restored}
