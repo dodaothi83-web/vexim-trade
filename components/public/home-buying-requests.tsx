@@ -8,10 +8,13 @@ import { boardDaysLeft, redactBoardText } from "@/lib/rfq/board";
 import { countryShortEn } from "@/lib/public/country";
 import { CountryFlag } from "@/components/public/country-flag";
 import { SlotStatus } from "@/components/public/slot-status";
+import { HomeBoardCards } from "@/components/public/home-board-cards";
 
 /** Ít hơn số bài này thì ẩn cả khu: vài bài lẻ làm sàn trông vắng. */
 export const HOME_BOARD_MIN_POSTS = 3;
 export const HOME_BOARD_MAX_POSTS = 4;
+/** Số bài gửi sẵn xuống trình duyệt để nhà cung cấp đã đăng nhập thấy bài đúng ngành mình trước. */
+export const HOME_BOARD_POOL = 16;
 
 type Lang = "en" | "vi";
 
@@ -35,6 +38,7 @@ const COPY = {
     heroWeek: (n: number) => `${n} new buying requests this week`,
     heroOpen: (n: number) => `${n} open buying requests`,
     heroLead: "Supplier? ",
+    mine: "Your category",
   },
   vi: {
     eyebrow: "Yêu cầu mua hàng",
@@ -55,16 +59,18 @@ const COPY = {
     heroWeek: (n: number) => `${n} yêu cầu mua hàng mới tuần này`,
     heroOpen: (n: number) => `${n} yêu cầu mua hàng đang mở`,
     heroLead: "Bạn là nhà cung cấp? ",
+    mine: "Ngành của bạn",
   },
 } as const;
 
 /**
- * Bài đưa lên trang chủ: bài đang mở, còn suất báo giá (bài cũ chưa có suất thì vẫn tính), mới đăng trước.
- * Thứ tự chỉ theo ngày đăng như trang /buying-requests; gói và xác thực không ảnh hưởng.
+ * Bài đưa lên trang chủ: bài đang mở, còn suất báo giá, mới đăng trước. Dưới 3 bài thì ẩn cả khu.
+ * Trả tối đa HOME_BOARD_POOL bài; trình duyệt chọn HOME_BOARD_MAX_POSTS thẻ (xem HomeBoardCards).
+ * Thứ tự gốc chỉ theo ngày đăng như trang /buying-requests; gói và xác thực không ảnh hưởng.
  */
 export function pickHomeBoardPosts(posts: BoardFeedPost[]): BoardFeedPost[] {
   const shown = posts.filter((post) => post.slots.left > 0);
-  return shown.length < HOME_BOARD_MIN_POSTS ? [] : shown.slice(0, HOME_BOARD_MAX_POSTS);
+  return shown.length < HOME_BOARD_MIN_POSTS ? [] : shown.slice(0, HOME_BOARD_POOL);
 }
 
 /** Banner và khu bên dưới dùng chung một lần đọc bảng trong cùng lượt dựng trang. */
@@ -138,8 +144,9 @@ export async function HomeBuyingRequests({ lang, categoryName }: { lang: Lang; c
           </div>
         </div>
         {/* Điện thoại: thanh trượt ngang, mỗi thẻ ~85% bề rộng để thẻ sau ló ra; từ sm trở lên là lưới. */}
-        <ul className="-mx-5 mt-6 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4 [&::-webkit-scrollbar]:hidden">
-          {shown.map((post) => {
+        <HomeBoardCards max={HOME_BOARD_MAX_POSTS} mineLabel={t.mine}
+          className="-mx-5 mt-6 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4 [&::-webkit-scrollbar]:hidden"
+          items={shown.map((post) => {
             const country = post.destination_country ? countryShortEn(post.destination_country) : null;
             const category = post.category_slug ? categoryName(post.category_slug) : null;
             const posted = post.published_at ? Math.floor((now - Date.parse(post.published_at)) / 86_400_000) : 0;
@@ -151,8 +158,7 @@ export async function HomeBuyingRequests({ lang, categoryName }: { lang: Lang; c
             if (vi) q.set("lang", "vi");
             if (post.category_slug) q.set("cat", post.category_slug);
             const href = `/buying-requests${q.size ? `?${q}` : ""}`;
-            return (
-              <li key={post.id} className="w-[85%] shrink-0 snap-start sm:w-auto">
+            return { id: post.id, slug: post.category_slug, card: (
                 <Link href={href}
                   className="flex h-full flex-col rounded-xl border border-ink-200 bg-white p-4 shadow-sm transition hover:border-brand-300">
                   <span className="flex items-start gap-1.5 text-[12px] leading-[18px] text-ink-500"><CountryFlag country={post.destination_country} className="mt-[3px]" /><span>{country ? t.buyerIn(country) : t.buyer} · {t.posted(posted)}</span></span>
@@ -165,10 +171,8 @@ export async function HomeBuyingRequests({ lang, categoryName }: { lang: Lang; c
                     <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" aria-hidden />{t.daysLeft(boardDaysLeft(post.expires_at, now))}</span>
                   </span>
                 </Link>
-              </li>
-            );
-          })}
-        </ul>
+            ) };
+          })} />
       </div>
     </section>
   );
