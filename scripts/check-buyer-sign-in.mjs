@@ -135,7 +135,7 @@ assert.doesNotMatch(buyerSession, /getUserByEmail|app_users|hasPermission/, "Lu�
 assert.match(buyerSession, /BUYER_SESSION_DAYS = 30/, "Phiên nhớ 30 ngày");
 
 /* 8. Mặt tiền: trang đăng nhập tồn tại, noindex, và có cả hai đường (mã + link). */
-const page = read("app/(public)/buyer/sign-in/page.tsx");
+const page = read("app/(auth)/buyer/sign-in/page.tsx");
 assert.match(page, /index: false/, "Trang đăng nhập không được index");
 assert.match(page, /BuyerSignInForm/, "Trang dùng form thật");
 assert.ok(read("app/(public)/buyer/sign-in/verify/route.ts").includes("consumeBuyerLinkAction"), "Có route xử lý link trong thư");
