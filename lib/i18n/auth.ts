@@ -353,7 +353,7 @@ const vi: AuthMessages = {
     },
     shellCaption: "Mở rộng cơ hội kinh doanh cùng người mua quốc tế",
     shellLede:
-      "Tiếp cận các yêu cầu mua hàng từ người mua quốc tế, gửi báo giá và chủ động kết nối với những đối tác đang tìm nguồn cung tại Việt Nam.",
+      "Tiếp cận các yêu cầu mua hàng từ người mua quốc tế, gửi báo giá và chủ động kết nối với những đối tác đang tìm nguồn cung tại Việt Nam.", // copy-allow: câu dẫn chủ dự án duyệt nguyên văn 18/12/2026
     shellPoints: [
       "Cơ hội mua hàng: Tiếp nhận các yêu cầu mua hàng phù hợp với ngành hàng của bạn.",
       "Kết nối trực tiếp: Chủ động gửi báo giá và trao đổi trực tiếp với người mua.",
