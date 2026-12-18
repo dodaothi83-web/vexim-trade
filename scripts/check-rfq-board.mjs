@@ -213,12 +213,25 @@ console.log("✅ RFQ board: mọi RFQ chung lên bảng sau khi duyệt, bản n
   assert.match(read("components/public/home-buying-requests.tsx"), /HOME_BOARD_MIN_POSTS \? \[\] : shown\.slice\(0, HOME_BOARD_POOL\)/, "Vẫn ẩn khu khi dưới 3 bài");
 }
 
+// "Đăng yêu cầu tương tự": chỉ điền phần thẻ đã công khai, để trống giá, hạn và mô tả
+{
+  const { similarRequestPrefill } = load("lib/rfq/similar-request.ts", {});
+  const base = { category_slug: "cashew-kernels", title: "Cashew kernels W240", incoterm: "cif", certifications: "BRC or IFS" };
+  const a = similarRequestPrefill({ ...base, quantity_label: "20–50 MT" });
+  assert.equal(JSON.stringify(a), JSON.stringify({ category: "cashew-kernels", product: "Cashew kernels W240", quantity: "20", incoterm: "CIF", certifications: "BRC or IFS" }));
+  assert.equal(similarRequestPrefill({ ...base, quantity_label: "Trên 500 MT" }).quantity, "500");
+  assert.equal(similarRequestPrefill({ ...base, quantity_label: "Dưới 1 MT" }).quantity, "", "Dưới 1 MT: để người mua tự nhập");
+  for (const key of Object.keys(a)) assert.ok(!["target_price", "shipment_month", "description", "destination"].some((k) => key.includes(k)), "Không điền giá, hạn, mô tả, nước nhận");
+  const rfqPage = read("app/(public)/rfq/page.tsx");
+  assert.match(rfqPage, /similarPost\?\.status === "published" \? similarRequestPrefill\(similarPost\)/, "Chỉ bài đang đăng, chỉ các ô công khai");
+}
+
 // Người mua đã đăng nhập: không thấy nút dành cho nhà cung cấp, được mời đăng yêu cầu tương tự
 {
   const viewer = read("components/public/supplier-aware-link.tsx");
   assert.match(viewer, /buyerEmail && !portalHref\) return "buyer"/, "Người mua = có phiên người mua, không có cổng NCC/CRM");
   const pubSrc = read("app/(public)/buying-requests/page.tsx");
-  assert.match(pubSrc, /buyerHref=\{similarRfqHref\(post\.category_slug, lang\)\} buyerLabel=\{t\.similar\}/, "Nút thẻ của người mua mở form RFQ cùng ngành");
+  assert.match(pubSrc, /buyerHref=\{similarRfqHref\(post\.id, post\.category_slug, lang\)\} buyerLabel=\{t\.similar\}/, "Nút thẻ của người mua mở form RFQ cùng ngành");
   assert.match(pubSrc, /q\.set\("category", slug\)/, "Form RFQ điền sẵn ngành");
   assert.match(pubSrc, /<HideForViewer hideFor=\{\["buyer"\]\}><div className="mt-5 flex/, "Ẩn nút đăng nhập/đăng ký NCC với người mua");
   assert.match(read("components/public/home-buying-requests.tsx"), /<HideForViewer hideFor=\{\["buyer"\]\}><p className="text-sm text-white\/75">/, "Ẩn lời mời NCC trên banner trang chủ với người mua");

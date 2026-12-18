@@ -206,9 +206,9 @@ function boardDescription(text: string | null, title: string, lang: Lang): strin
   return out.join("\n").trim() || null;
 }
 
-/** Form RFQ điền sẵn ngành của bài đang xem, cho người mua muốn đăng nhu cầu tương tự. */
-function similarRfqHref(slug: string | null, lang: Lang): string {
-  const q = new URLSearchParams();
+/** Form RFQ điền sẵn theo bài đang xem (ngành, sản phẩm, khối lượng, điều kiện giao, chứng nhận), cho người mua muốn đăng nhu cầu tương tự. */
+function similarRfqHref(postId: string, slug: string | null, lang: Lang): string {
+  const q = new URLSearchParams({ similar: postId });
   if (slug) q.set("category", slug);
   if (lang === "vi") q.set("lang", "vi");
   return `/rfq${q.size ? `?${q}` : ""}`;
@@ -276,7 +276,7 @@ function PublicPostCard({ post, lang, categoryName }: { post: BoardFeedPost; lan
         </dl>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-ink-100 pt-3 lg:flex-col lg:items-stretch lg:border-t-0 lg:border-l lg:pl-5 lg:pt-0">
           <SupplierAwareLink guestHref={`/login?next=${encodeURIComponent(`/supplier/portal/board#post-${post.id}`)}`} guestLabel={t.quote} supplierHref={`/supplier/portal/board#post-${post.id}`} supplierLabel={t.openRfq}
-            buyerHref={similarRfqHref(post.category_slug, lang)} buyerLabel={t.similar}
+            buyerHref={similarRfqHref(post.id, post.category_slug, lang)} buyerLabel={t.similar}
             className="order-last ml-auto whitespace-nowrap rounded-lg bg-brand-700 px-3 py-2 text-center text-[13px] font-semibold text-white hover:bg-brand-800 lg:order-none lg:ml-0" />
           <SlotStatus left={post.slots.left} total={post.slots.total} labels={t.slots(post.slots.left, post.slots.total)} meter />
           <span className="inline-flex items-center gap-1 text-[12px] text-ink-600"><Clock className="h-3.5 w-3.5" aria-hidden />{t.daysLeft(boardDaysLeft(post.expires_at))}</span>

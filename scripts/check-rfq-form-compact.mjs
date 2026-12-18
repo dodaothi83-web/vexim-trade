@@ -29,7 +29,9 @@ for (const key of keys) {
     `control của "${key}" phải có id="rfq-${key}"`);
 }
 assert.match(body, /!contextProduct && !data\.product_name\.trim\(\)/, 'Có thẻ sản phẩm thì không đòi tên sản phẩm');
-assert.match(body, /!contextProduct && data\.product_text\.trim\(\)\.length < MIN_DETAILS/, 'Thư quá ngắn bị nhắc viết thêm');
+assert.match(body, /!contextProduct && ownDetailsLength\(data\.product_text\) < MIN_DETAILS/, 'Thư quá ngắn bị nhắc viết thêm');
+// Dòng chứng nhận điền sẵn từ "Đăng yêu cầu tương tự" không được tính vào độ dài yêu cầu.
+assert.match(form, /const ownDetailsLength = \(text: string\) =>\n\s*\(similarCerts && text\.startsWith\(similarCerts\.trimEnd\(\)\) \? text\.slice\(similarCerts\.trimEnd\(\)\.length\) : text\)\.trim\(\)\.length;/, 'Phần điền sẵn không tính vào yêu cầu');
 assert.match(form, /const MIN_DETAILS = 20;/, 'Ngưỡng khớp cờ too_short của scoreSpam');
 
 /* 3. Ô đã bỏ khỏi form: không hiện, nhưng payload gửi null để hệ thống tách từ thư */

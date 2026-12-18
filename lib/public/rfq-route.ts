@@ -7,7 +7,7 @@
  * dung, nên middleware viết lại (URL trên trình duyệt KHÔNG đổi) sang /rfq/render. Email đã đăng nhập
  * lấy từ phiên phía trình duyệt; gửi RFQ vẫn bắt buộc phiên người mua đã xác minh (server kiểm).
  *
- * Vẫn đi bản động khi có tham số đổi nội dung: ngành hàng, sản phẩm, grade, nhà cung cấp, mẫu, ý định.
+ * Vẫn đi bản động khi có tham số đổi nội dung: ngành hàng, sản phẩm, grade, nhà cung cấp, mẫu, ý định, yêu cầu tương tự.
  * utm_*, gclid không đổi nội dung nên vẫn nhận bản dựng sẵn. ?lang=vi nhận bản dựng sẵn tiếng Việt
  * /rfq/render/vi; giá trị lang khác nhận bản tiếng Anh.
  *
@@ -18,7 +18,7 @@ export const RFQ_RENDER_PATH = `${RFQ_PUBLIC_PATH}/render`;
 export const RFQ_RENDER_PATH_VI = `${RFQ_RENDER_PATH}/vi`;
 
 /** Tham số làm đổi nội dung trang (xem app/(public)/rfq/page.tsx). */
-export const RFQ_CONTENT_PARAMS = ["category", "product", "product_id", "grade", "suppliers", "sample", "intent"] as const;
+export const RFQ_CONTENT_PARAMS = ["category", "product", "product_id", "grade", "suppliers", "sample", "intent", "similar"] as const;
 
 /** Đường dẫn bản dựng sẵn cho một lượt xem /rfq; null khi cần bản động. */
 export function rfqRenderTarget(pathname: string, params: URLSearchParams): string | null {

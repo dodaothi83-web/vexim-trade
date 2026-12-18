@@ -17,6 +17,7 @@ import { publicMediaUrlAt } from "@/lib/media/public-url";
 import { isPrebuiltRfqRender } from "@/lib/public/rfq-render-mode";
 import { fill, rfqFormCopy, rfqHref, rfqLang } from "@/lib/i18n/rfq-form";
 import { rfqMetadataFor } from "./rfq-metadata";
+import { similarRequestPrefill } from "@/lib/rfq/similar-request";
 
 export async function generateMetadata({ searchParams }: { searchParams?: Promise<{ lang?: string }> }) {
   return rfqMetadataFor(rfqLang((await searchParams)?.lang));
@@ -37,6 +38,8 @@ export default async function RfqPage({
     suppliers?: string;
     sample?: string;
     intent?: string;
+    /** Id bài trên bảng yêu cầu công khai: điền sẵn form theo bài đó (nút "Đăng yêu cầu tương tự"). */
+    similar?: string;
     lang?: string;
   }>;
 }) {
@@ -49,6 +52,10 @@ export default async function RfqPage({
   const session = isPrebuiltRfqRender() ? null : await getBuyerSession();
   const store = getStore();
   const categories = await store.listCategories({ publishedOnly: true }).catch(() => []);
+  // Chỉ bài đang đăng trên bảng công khai, và chỉ những ô thẻ đã hiện; không đọc RFQ gốc của người mua khác.
+  const similarId = (sp?.similar ?? "").trim().slice(0, 80);
+  const similarPost = similarId ? await store.getRfqBoardPost(similarId).catch(() => null) : null;
+  const similar = similarPost?.status === "published" ? similarRequestPrefill(similarPost) : null;
   const supplierIds = (sp?.suppliers ?? "")
     .split(",")
     .map((s) => s.trim())
@@ -158,7 +165,8 @@ export default async function RfqPage({
             certs: categoryFilterValues(c.filters, "certifications"),
           }];
         }))}
-        initialCategory={sp?.category ?? null}
+        initialCategory={sp?.category ?? similar?.category ?? null}
+        similar={similar}
         initialProduct={(sp?.product ?? "").slice(0, 150)}
         initialProductId={sp?.product_id ?? null}
         initialGrade={(sp?.grade ?? "").trim().slice(0, 80)}

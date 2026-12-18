@@ -39,7 +39,7 @@ assert.equal(rfqRoute.rfqRenderTarget("/rfq", params("")), "/rfq/render");
 assert.equal(rfqRoute.rfqRenderTarget("/rfq/", params("utm_source=ads&gclid=1")), "/rfq/render");
 assert.equal(rfqRoute.rfqRenderTarget("/rfq/", params("lang=vi&utm_source=ads&gclid=1")), "/rfq/render/vi", "?lang=vi gets the Vietnamese prebuilt form");
 assert.equal(rfqRoute.rfqRenderTarget("/rfq", params("lang=fr")), "/rfq/render", "Unknown lang falls back to English");
-for (const key of ["category", "product", "product_id", "grade", "suppliers", "sample", "intent"]) {
+for (const key of ["category", "product", "product_id", "grade", "suppliers", "sample", "intent", "similar"]) {
   assert.equal(rfqRoute.rfqRenderTarget("/rfq", params(`${key}=x`)), null, `?${key}= stays dynamic`);
 }
 assert.equal(rfqRoute.rfqRenderTarget("/rfq", params("category=%20")), "/rfq/render", "Blank params are the plain form");
