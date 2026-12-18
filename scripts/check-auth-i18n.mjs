@@ -123,6 +123,7 @@ const pageMocks = {
   "@/lib/auth/session": { getSession: async () => null },
   "@/components/login-form": { LoginForm: ({ messages, lang }) => React.createElement("form", { "data-lang": lang }, messages.submit) },
   "@/components/auth-split-shell": shell,
+  "@/lib/auth/supplier-next": load("lib/auth/supplier-next.ts", { "@/lib/buyer/next-path": load("lib/buyer/next-path.ts", {}, "en") }, "en"),
 };
 for (const locale of ["en", "vi"]) {
   const Page = load("app/(auth)/login/page.tsx", pageMocks, locale).default;
