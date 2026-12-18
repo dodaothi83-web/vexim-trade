@@ -7,6 +7,7 @@ import { supplierPortalAccess } from "@/lib/supplier-portal/access";
 import { revalidatePublicBoard } from "@/lib/public/revalidate-board";
 import { boardAccess, portalApproved } from "@/lib/supplier-portal/onboarding";
 import { boardPostOpen } from "@/lib/rfq/board";
+import { demoRfqIds, showDemoEverywhere } from "@/lib/rfq/demo";
 import { isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
 import { openSlotActive } from "@/lib/rfq/portal-core";
 import { openRfqBuyerChat } from "@/lib/rfq/open-chat";
@@ -25,6 +26,9 @@ async function openPostFor(fd: FormData) {
   const post = postId ? await access.store.getRfqBoardPost(postId) : null;
   const rfq = post ? await access.store.getRfq(post.rfq_id) : null;
   if (!post || !rfq || !boardPostOpen(post, rfq.status)) redirect(`${BASE}?notice=closed`);
+  // Bài demo chỉ dành cho nhà cung cấp demo của Vexim: NCC thật không mở được dù biết id bài.
+  if (!access.supplier.is_demo && !showDemoEverywhere() && (await demoRfqIds(access.store, [{ post, rfq }])).size)
+    redirect(`${BASE}?notice=closed`);
   return { ...access, post, rfq };
 }
 
