@@ -12,7 +12,7 @@ import { FREQUENCY_VI } from "@/lib/rfq/buyer-labels";
 import { CountryFlag } from "@/components/public/country-flag";
 import { SlotStatus } from "@/components/public/slot-status";
 import { MaskedBuyerLine } from "@/components/public/masked-buyer";
-import { SupplierAwareLink } from "@/components/public/supplier-aware-link";
+import { HideForViewer, SupplierAwareLink } from "@/components/public/supplier-aware-link";
 import { isPrebuiltBoardRender } from "@/lib/public/board-render-mode";
 import type { Category } from "@/lib/types";
 
@@ -83,7 +83,7 @@ const COPY = {
     quantity: "Quantity", terms: "Delivery terms", market: "Market", neededBy: "Needed by",
     targetPrice: "Target price", certificates: "Certificates", frequency: "Frequency", clarified: "Vexim note:", buyerContact: "Buyer contact, partly hidden",
     contactHidden: "Open the RFQ to see the full contact and chat with the buyer.",
-    quote: "Sign in to open RFQ", openRfq: "Open RFQ",
+    quote: "Sign in to open RFQ", openRfq: "Open RFQ", similar: "Post a similar request",
     notStated: "Not stated", more: "More details", less: "Hide details",
     slots: (left: number, total: number) => ({
       open: `${left} of ${total} opens left`,
@@ -109,7 +109,7 @@ const COPY = {
     quantity: "Số lượng", terms: "Điều kiện giao", market: "Thị trường", neededBy: "Cần hàng",
     targetPrice: "Giá mục tiêu", certificates: "Chứng nhận", frequency: "Tần suất", clarified: "Ghi chú của Vexim:", buyerContact: "Liên hệ người mua, đã che một phần",
     contactHidden: "Mở RFQ để xem đầy đủ liên hệ và chat với người mua.",
-    quote: "Đăng nhập để mở RFQ", openRfq: "Mở RFQ",
+    quote: "Đăng nhập để mở RFQ", openRfq: "Mở RFQ", similar: "Đăng yêu cầu tương tự",
     notStated: "Chưa ghi", more: "Xem thêm chi tiết", less: "Thu gọn",
     slots: (left: number, total: number) => ({
       open: `Còn ${left}/${total} lượt mở`,
@@ -151,11 +151,13 @@ export default async function BuyingRequestsPage({ searchParams }: { searchParam
         <div>
           <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-ink-900 sm:text-[38px]">{t.h1}</h1>
           <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-700">{t.sub}</p>
-          <div className="mt-5 flex flex-wrap gap-2">
+          {/* Người mua đã đăng nhập không cần nút đăng nhập/đăng ký nhà cung cấp; ô "Bạn cần mua hàng?" bên cạnh vẫn giữ.
+              Nhà cung cấp đã đăng nhập cũng không cần nút đăng ký. */}
+          <HideForViewer hideFor={["buyer"]}><div className="mt-5 flex flex-wrap gap-2">
             <SupplierAwareLink guestHref={`/login?next=${encodeURIComponent("/supplier/portal/board")}`} guestLabel={t.supplierCta} supplierHref="/supplier/portal/board" supplierLabel={t.supplierBoard}
               className="inline-flex h-11 items-center gap-2 rounded-lg bg-brand-700 px-5 text-sm font-semibold text-white hover:bg-brand-800"><ArrowRight className="h-4 w-4" aria-hidden /></SupplierAwareLink>
-            <Link href="/supplier/register" className="inline-flex h-11 items-center rounded-lg border border-ink-200 bg-white px-5 text-sm font-semibold text-ink-800 hover:border-brand-300">{t.registerCta}</Link>
-          </div>
+            <HideForViewer hideFor={["supplier"]}><Link href="/supplier/register" className="inline-flex h-11 items-center rounded-lg border border-ink-200 bg-white px-5 text-sm font-semibold text-ink-800 hover:border-brand-300">{t.registerCta}</Link></HideForViewer>
+          </div></HideForViewer>
         </div>
         <aside className="rounded-xl border border-brand-100 bg-brand-50 p-4">
           <p className="text-[15px] font-semibold text-ink-900">{t.buyerTitle}</p>
@@ -202,6 +204,14 @@ function boardDescription(text: string | null, title: string, lang: Lang): strin
   if (lines[0]?.trim() === title.trim()) lines.shift();
   const out = lang === "en" ? lines.map((l) => l.replace(/^Quy cách:/, "Specification:").replace(/^Đóng gói:/, "Packaging:")) : lines;
   return out.join("\n").trim() || null;
+}
+
+/** Form RFQ điền sẵn ngành của bài đang xem, cho người mua muốn đăng nhu cầu tương tự. */
+function similarRfqHref(slug: string | null, lang: Lang): string {
+  const q = new URLSearchParams();
+  if (slug) q.set("category", slug);
+  if (lang === "vi") q.set("lang", "vi");
+  return `/rfq${q.size ? `?${q}` : ""}`;
 }
 
 function PublicPostCard({ post, lang, categoryName }: { post: BoardFeedPost; lang: Lang; categoryName: string | null }) {
@@ -266,6 +276,7 @@ function PublicPostCard({ post, lang, categoryName }: { post: BoardFeedPost; lan
         </dl>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-ink-100 pt-3 lg:flex-col lg:items-stretch lg:border-t-0 lg:border-l lg:pl-5 lg:pt-0">
           <SupplierAwareLink guestHref={`/login?next=${encodeURIComponent(`/supplier/portal/board#post-${post.id}`)}`} guestLabel={t.quote} supplierHref={`/supplier/portal/board#post-${post.id}`} supplierLabel={t.openRfq}
+            buyerHref={similarRfqHref(post.category_slug, lang)} buyerLabel={t.similar}
             className="order-last ml-auto whitespace-nowrap rounded-lg bg-brand-700 px-3 py-2 text-center text-[13px] font-semibold text-white hover:bg-brand-800 lg:order-none lg:ml-0" />
           <SlotStatus left={post.slots.left} total={post.slots.total} labels={t.slots(post.slots.left, post.slots.total)} meter />
           <span className="inline-flex items-center gap-1 text-[12px] text-ink-600"><Clock className="h-3.5 w-3.5" aria-hidden />{t.daysLeft(boardDaysLeft(post.expires_at))}</span>

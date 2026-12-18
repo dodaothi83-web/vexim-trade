@@ -213,6 +213,17 @@ console.log("✅ RFQ board: mọi RFQ chung lên bảng sau khi duyệt, bản n
   assert.match(read("components/public/home-buying-requests.tsx"), /HOME_BOARD_MIN_POSTS \? \[\] : shown\.slice\(0, HOME_BOARD_POOL\)/, "Vẫn ẩn khu khi dưới 3 bài");
 }
 
+// Người mua đã đăng nhập: không thấy nút dành cho nhà cung cấp, được mời đăng yêu cầu tương tự
+{
+  const viewer = read("components/public/supplier-aware-link.tsx");
+  assert.match(viewer, /buyerEmail && !portalHref\) return "buyer"/, "Người mua = có phiên người mua, không có cổng NCC/CRM");
+  const pubSrc = read("app/(public)/buying-requests/page.tsx");
+  assert.match(pubSrc, /buyerHref=\{similarRfqHref\(post\.category_slug, lang\)\} buyerLabel=\{t\.similar\}/, "Nút thẻ của người mua mở form RFQ cùng ngành");
+  assert.match(pubSrc, /q\.set\("category", slug\)/, "Form RFQ điền sẵn ngành");
+  assert.match(pubSrc, /<HideForViewer hideFor=\{\["buyer"\]\}><div className="mt-5 flex/, "Ẩn nút đăng nhập/đăng ký NCC với người mua");
+  assert.match(read("components/public/home-buying-requests.tsx"), /<HideForViewer hideFor=\{\["buyer"\]\}><p className="text-sm text-white\/75">/, "Ẩn lời mời NCC trên banner trang chủ với người mua");
+}
+
 // Khu "Yêu cầu mua hàng mới" trên trang chủ: cùng nguồn và cùng giới hạn trường như trang công khai
 {
   const home = read("components/public/home-buying-requests.tsx").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
