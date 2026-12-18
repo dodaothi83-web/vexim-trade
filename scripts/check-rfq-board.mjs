@@ -200,6 +200,19 @@ console.log("✅ RFQ board: mọi RFQ chung lên bảng sau khi duyệt, bản n
   assert.match(read("app/supplier/portal/page.tsx"), /!boardAccess\(supplier\) \? \[\]/, "Thẻ Tổng quan không đếm bài khi tạm ngưng");
 }
 
+// Trang chủ, nhà cung cấp đã đăng nhập (18/12/2026): bài đúng ngành họ theo dõi lên trước, ngành khác lấp chỗ.
+{
+  const { orderHomeBoard } = load("lib/rfq/home-board-order.ts", {});
+  const slugs = ["coffee", "rice", "pepper", "coffee", null, "cashew"];
+  assert.equal(JSON.stringify(orderHomeBoard(slugs, [], 4)), "[0,1,2,3]", "Khách: 4 bài mới nhất");
+  assert.equal(JSON.stringify(orderHomeBoard(slugs, ["cashew", "coffee"], 4)), "[0,3,5,1]", "Đúng ngành trước, giữ mới đăng trước, rồi lấp bằng ngành khác");
+  assert.equal(JSON.stringify(orderHomeBoard(slugs, ["durian"], 4)), "[0,1,2,3]", "Không có bài đúng ngành: như khách");
+  const cards = read("components/public/home-board-cards.tsx");
+  assert.match(cards, /usePublicSession\(\)/, "Thứ tự đọc từ phiên phía trình duyệt, trang vẫn dựng sẵn");
+  assert.match(read("app/api/public/session/route.ts"), /followedCategories\(supplier\.requested_category_slugs/, "Ngành theo dõi dùng cùng quy tắc với email bài mới");
+  assert.match(read("components/public/home-buying-requests.tsx"), /HOME_BOARD_MIN_POSTS \? \[\] : shown\.slice\(0, HOME_BOARD_POOL\)/, "Vẫn ẩn khu khi dưới 3 bài");
+}
+
 // Khu "Yêu cầu mua hàng mới" trên trang chủ: cùng nguồn và cùng giới hạn trường như trang công khai
 {
   const home = read("components/public/home-buying-requests.tsx").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
