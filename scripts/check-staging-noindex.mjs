@@ -22,6 +22,7 @@ const middlewareMocks = {
   '@/lib/public/supplier-route': { publicSupplierPathFor: () => null, publicSupplierUrlFor: () => null, supplierRenderTarget: () => null },
   '@/lib/public/lang-page-route': { publicLangPagePathFor: () => null, publicLangPageUrlFor: () => null, langPageRenderTarget: () => null },
   '@/lib/buyer/account-lang': { BUYER_LANG_COOKIE: { name: 'vexim_locale' }, buyerLangStep: () => ({ kind: 'none' }) },
+  '@/lib/buyer/sign-in-route': { buyerSignInRenderTarget: () => null, publicBuyerSignInUrlFor: () => null },
   '@/lib/public/category-route': { publicCategoryUrlFor: () => null, categoryRenderTarget: (path) => path === '/products/cashew-kernels' ? '/products/category-render/en/cashew-kernels' : null },
 };
 const robotsMocks = { '@/lib/site': { SITE_URL: 'https://example.invalid' } };
