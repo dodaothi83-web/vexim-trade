@@ -27,7 +27,7 @@ import { RFQ_TONE_CLASS, summarizeBuyerRfqs } from "@/lib/crm/buyer-rfq-summary"
 import { buyerOrderSummary, buyerSourceLabel } from "@/lib/buyer/request-summary";
 import { Breadcrumbs, Card, EmptyState, cx, formatDate, relativeTime } from "@/components/ui";
 import { PageHeader } from "@/components/page-header";
-import { DeleteBuyerButton, NoteBox } from "@/components/buyer-detail-actions";
+import { DeleteBuyerButton, MarkContactedButton, NoteBox } from "@/components/buyer-detail-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -100,6 +100,7 @@ export default async function BuyerDetailPage({
                   <Pencil className="h-4 w-4" />
                   Sửa
                 </Link>
+                {(buyer.stage ?? "lead") === "lead" && <MarkContactedButton buyerId={buyer.id} />}
                 <DeleteBuyerButton buyerId={buyer.id} company={buyer.company} />
               </>
             )}

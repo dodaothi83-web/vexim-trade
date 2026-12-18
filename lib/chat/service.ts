@@ -18,6 +18,7 @@ import { withoutDirectContacts } from "@/lib/public/product-selection";
 import { contactSharedWith, isOpenPolicyRfq, openRevealConsented, rfqBuyerContact } from "@/lib/rfq/buyer-contact";
 import { rfqChannel } from "@/lib/rfq/channel";
 import { boardBuyerLabel } from "@/lib/rfq/board";
+import { markEmailBuyersContacted } from "@/lib/crm/buyer-contacted";
 
 /**
  * Chat người mua ↔ nhà cung cấp. Thay luồng email trực tiếp của "Ask supplier": cuộc trò
@@ -407,6 +408,8 @@ export async function postMessage(input: {
   if (sender === "supplier" && !conversation.rfq_id) await markDirectRfqMatchesReplied(store, conversation, message.created_at).catch((error) => {
     console.error("[chat] could not mark direct rfq replied", error);
   });
+  // Nhà cung cấp đã nhắn người mua: hồ sơ CRM cùng email rời "Khách mới" (lỗi không chặn tin).
+  if (sender === "supplier") await markEmailBuyersContacted(store, conversation.buyer_email);
   return message;
 }
 

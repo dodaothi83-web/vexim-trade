@@ -32,6 +32,7 @@ import { runSupplierWeeklyReport } from "@/lib/supplier-portal/weekly-report";
 import { runPlanExpiry } from "@/lib/supplier-portal/plan-expiry-server";
 import { runBoardDigest } from "@/lib/rfq/board-mail";
 import { runSlotReminders } from "@/lib/rfq/slot-reminders";
+import { promoteContactedLeads } from "@/lib/crm/buyer-contacted";
 
 export const dynamic = "force-dynamic";
 
@@ -205,6 +206,15 @@ export async function GET(req: Request) {
     console.error("[cron] quote slot reminders failed", err);
   }
 
+  // Hồ sơ "Khách mới" mà RFQ đã tới nhà cung cấp hoặc nhà cung cấp đã nhắn người mua: sang Đã liên hệ.
+  let contactedLeads: Awaited<ReturnType<typeof promoteContactedLeads>> | { error: string };
+  try {
+    contactedLeads = await promoteContactedLeads(store);
+  } catch (err) {
+    contactedLeads = { error: err instanceof Error ? err.message : String(err) };
+    console.error("[cron] contacted leads sweep failed", err);
+  }
+
   // Yêu cầu mua hàng mới theo ngành hàng nhà cung cấp theo dõi (tối đa một thư mỗi ngày mỗi NCC).
   let boardDigest: Awaited<ReturnType<typeof runBoardDigest>> | { error: string };
   try {
@@ -252,6 +262,7 @@ export async function GET(req: Request) {
     boardDigest,
     slotsReleased,
     slotReminders,
+    contactedLeads,
     planExpiry,
     staffDigest,
     pendingMedia,

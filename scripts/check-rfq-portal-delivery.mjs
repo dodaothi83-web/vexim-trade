@@ -82,11 +82,13 @@ const outreach = load('lib/rfq/outreach.ts', {
   '@/lib/supplier-portal/onboarding': onboarding, './buyer-contact': contact, './channel': channel,
 });
 const attachBuyer = load('lib/rfq/attach-buyer.ts', { './channel': channel, './buyer-contact': contact });
+const contactedBuyers = [];
 const publisher = load('lib/rfq/targeted-portal.ts', {
   './outreach': outreach, './attach-buyer': attachBuyer, '@/lib/email/send': { transport: notify },
   '@/lib/config': { FROM_ADDRESS: 'Vexim <system@example.com>' },
   '@/lib/site': { SITE_URL: 'https://example.com' },
   '@/lib/supplier-portal/onboarding': onboarding, './buyer-contact': contact, './channel': channel,
+  '@/lib/crm/buyer-contacted': { markRfqBuyerContacted: async (_store, buyerId) => { contactedBuyers.push(buyerId); } },
 });
 for (const patch of [{ status: 'spam' }, { status: 'needs_review' }, { preferred_supplier_ids: [] },
   { specs: { inquiry_kind: 'supplier_question' }, source_page: '/rfq?intent=question' }]) {
@@ -108,7 +110,9 @@ await assert.rejects(publisher.releaseTargetedQuoteToPortal(store, rfq), /migrat
 assert.equal(writes.length + mail.length, 0, 'Migration failure is not disguised by an email send');
 migrated = true;
 mailOk = false;
+assert.deepEqual(contactedBuyers, [], 'No delivery, no CRM stage change');
 assert.equal(await publisher.releaseTargetedQuoteToPortal(store, rfq), 2, 'Both named suppliers receive durable invitations despite SMTP failure');
+assert.deepEqual(contactedBuyers, [rfq.buyer_id], 'Delivered RFQ moves the buyer out of Khách mới');
 assert.ok(matches.every((m) => m.status === 'sent_to_supplier' && m.sent_to_supplier_at && m.response_due_at));
 assert.equal(rfq.status, 'matching');
 assert.equal(mail.length, 2, 'Only portal accounts receive optional notice');
