@@ -106,12 +106,20 @@ const { LoginForm } = load("components/login-form.tsx", {
   "@/app/auth-actions": { loginAction: async () => ({ ok: true, message: "", redirectTo: "/" }) },
   "@/components/ui": { Button: ({ children, ...props }) => React.createElement("button", props, children) },
   "@/components/google-g-icon": { GoogleGIcon },
+  "@/lib/auth/supplier-next": load("lib/auth/supplier-next.ts", { "@/lib/buyer/next-path": load("lib/buyer/next-path.ts", {}) }),
 });
 const staffHtml = renderToStaticMarkup(React.createElement(LoginForm, {
   messages: { email: "Email", password: "Password", submit: "Sign in", google: "Continue with Google", or: "or",
     forgotPassword: "Forgot?", hidePassword: "Hide", showPassword: "Show", challengeMissing: "", setupNotice: "", setupLink: "Set up" },
   lang: "en",
 }));
+// NCC bấm "Đăng nhập để mở RFQ": nút Google cũng mang đích quay lại trong cổng.
+const supplierNextHtml = renderToStaticMarkup(React.createElement(LoginForm, {
+  messages: { email: "Email", password: "Password", submit: "Sign in", google: "Continue with Google", or: "or",
+    forgotPassword: "Forgot?", hidePassword: "Hide", showPassword: "Show", challengeMissing: "", setupNotice: "", setupLink: "Set up" },
+  lang: "en", next: "/supplier/portal/board#post-p1",
+}));
+assert.match(supplierNextHtml, /href="\/api\/auth\/google\/start\?intent=login&amp;next=%2Fsupplier%2Fportal%2Fboard%23post-p1"/);
 for (const [name, markup] of [["staff login", staffHtml], ["buyer sign-in", renderToStaticMarkup(React.createElement(BuyerSignInForm, {}))]]) {
   assert.match(markup, /#4285F4/, `${name}: nút Google phải dùng icon Google thật`);
   assert.doesNotMatch(markup, /text-blue-600/, `${name}: không dùng chữ "G" tô màu thay cho icon Google`);

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getStore } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { LoginForm } from "@/components/login-form";
+import { supplierNextPath } from "@/lib/auth/supplier-next";
 import { AuthSplitShell } from "@/components/auth-split-shell";
 import { getAuthMessages } from "@/lib/i18n/server";
 
@@ -17,12 +18,14 @@ export async function generateMetadata() {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ reason?: string; oauth?: string }>;
+  searchParams: Promise<{ reason?: string; oauth?: string; next?: string }>;
 }) {
   const session = await getSession();
-  if (session) redirect(session.role === "supplier" ? "/supplier/portal" : "/");
-
   const sp = await searchParams;
+  // Đích quay lại chỉ dành cho cổng NCC (xem lib/auth/supplier-next.ts).
+  const next = supplierNextPath(sp.next);
+  if (session) redirect(session.role === "supplier" ? next ?? "/supplier/portal" : "/");
+
   const { locale, m } = await getAuthMessages();
   const reasonKey = sp.reason === "not_found" || sp.reason === "locked" || sp.reason === "unreadable" ? sp.reason : null;
   const oauthKey = sp.oauth && sp.oauth in m.login.oauth ? (sp.oauth as keyof typeof m.login.oauth) : null;
@@ -62,7 +65,7 @@ export default async function LoginPage({
         </p>
       ) : null}
 
-      <LoginForm needsSetup={needsSetup} messages={m.login} lang={locale} />
+      <LoginForm needsSetup={needsSetup} messages={m.login} lang={locale} next={next} />
 
       <p className="mt-5 text-center text-xs text-ink-600">
         {m.login.noAccount}{" "}

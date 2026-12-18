@@ -152,6 +152,7 @@ const LoginPage = load('../app/(auth)/login/page.tsx', {
   '@/lib/auth/session': { getSession: async () => session },
   '@/lib/auth/authenticate': { supabaseAuthReachable: async () => true },
   '@/components/login-form': { LoginForm: () => React.createElement('form', { 'data-login-form': true }) },
+  '@/lib/auth/supplier-next': load('../lib/auth/supplier-next.ts', { '@/lib/buyer/next-path': load('../lib/buyer/next-path.ts', {}) }),
   '@/components/auth-split-shell': { AuthSplitShell: ({ children }) => React.createElement('div', null, children) },
   '@/lib/i18n/server': { getAuthMessages: async () => ({ locale: 'en', m: authMessages.en }) },
 }).default;
@@ -162,6 +163,14 @@ session = { role: 'supplier' };
 await assert.rejects(() => LoginPage(props), (error) => error.href === '/supplier/portal');
 session = { role: 'admin' };
 await assert.rejects(() => LoginPage(props), (error) => error.href === '/');
+// "Đăng nhập để mở RFQ": NCC đã đăng nhập về đúng bài; đích ngoài cổng NCC hoặc ra domain khác bị bỏ qua.
+const withNext = (next) => ({ searchParams: Promise.resolve({ next }) });
+session = { role: 'supplier' };
+await assert.rejects(() => LoginPage(withNext('/supplier/portal/board#post-p1')), (error) => error.href === '/supplier/portal/board#post-p1');
+for (const bad of ['//evil.example/supplier/portal', '/crm/dashboard', '/supplier/portalx', 'https://evil.example/supplier/portal', '/\\evil.example'])
+  await assert.rejects(() => LoginPage(withNext(bad)), (error) => error.href === '/supplier/portal', bad);
+session = { role: 'admin' };
+await assert.rejects(() => LoginPage(withNext('/supplier/portal/board')), (error) => error.href === '/', 'Staff never follow a supplier next');
 console.log('✓ Public sign-in links, EN/VI labels, quote access, fallback and existing role redirects.');
 
 // Exercise the actual menu's listeners and handlers without a browser/database.
