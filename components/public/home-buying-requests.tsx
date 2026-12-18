@@ -9,6 +9,7 @@ import { countryShortEn } from "@/lib/public/country";
 import { CountryFlag } from "@/components/public/country-flag";
 import { SlotStatus } from "@/components/public/slot-status";
 import { HomeBoardCards } from "@/components/public/home-board-cards";
+import { HideForViewer } from "@/components/public/supplier-aware-link";
 
 /** Ít hơn số bài này thì ẩn cả khu: vài bài lẻ làm sàn trông vắng. */
 export const HOME_BOARD_MIN_POSTS = 3;
@@ -103,13 +104,14 @@ export async function HomeBoardHeroLink({ lang }: { lang: Lang }) {
   const count = homeBoardCount(await loadHomeBoard());
   if (!count) return null;
   const t = COPY[lang];
+  // Lời mời dành cho nhà cung cấp: người mua đã đăng nhập không thấy dòng này.
   return (
-    <p className="text-sm text-white/75">
+    <HideForViewer hideFor={["buyer"]}><p className="text-sm text-white/75">
       {t.heroLead}
       <a href="#home-requests" className="whitespace-nowrap font-semibold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white">
         {count.kind === "week" ? t.heroWeek(count.n) : t.heroOpen(count.n)} <span aria-hidden="true">→</span>
       </a>
-    </p>
+    </p></HideForViewer>
   );
 }
 
