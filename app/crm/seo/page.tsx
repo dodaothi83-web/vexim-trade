@@ -5,6 +5,7 @@ import { envEmergencyStop, listAiUsage, readSeoSettings, summarizeBudget } from 
 import { monthStartIso } from "@/lib/seo-agent/settings-schema";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui";
+import { listBriefs, listClusters, listKeywords } from "@/lib/seo-agent/phase3-store";
 import { EmergencyStopButton } from "@/app/crm/seo/emergency-stop-button";
 import { ERROR_LABELS, localTime, MigrationNotice, SeoNav, usd } from "@/app/crm/seo/seo-nav";
 
@@ -23,6 +24,9 @@ export default async function SeoOverviewPage() {
   const envStop = envEmergencyStop();
   const stopped = settings.emergency_stop || envStop;
   const available = !state.migrationMissing && !state.error;
+  const [keywords, clusters, briefs] = await Promise.all([listKeywords(), listClusters(), listBriefs()]);
+  const intelMissing = keywords.migrationMissing;
+  const count = <T,>(rows: T[], pick: (r: T) => boolean) => rows.filter(pick).length;
 
   const status = !available ? { label: "Chưa sẵn sàng", tone: "bg-ink-100 text-ink-700" }
     : stopped ? { label: "Dừng khẩn cấp", tone: "bg-red-100 text-red-800" }
@@ -30,7 +34,7 @@ export default async function SeoOverviewPage() {
     : { label: "Đang tắt", tone: "bg-ink-100 text-ink-700" };
 
   return <>
-    <PageHeader title="AI SEO Manager" sub="Nền móng cho agent viết bài SEO: ngân sách, nhật ký chi phí và nút dừng khẩn cấp. Chưa có tính năng tự viết hay tự đăng bài." />
+    <PageHeader title="AI SEO Manager" sub="Keyword, topic cluster, kiểm kê nội dung và brief có kiểm chứng, cùng ngân sách, nhật ký chi phí và nút dừng khẩn cấp. Không có tính năng tự viết hay tự đăng bài." />
     <SeoNav current="/crm/seo" />
     {state.migrationMissing && <MigrationNotice />}
     {state.error && <Card className="mb-5 border-red-200 bg-red-50 p-5 text-sm text-red-900">{state.error}</Card>}
@@ -72,6 +76,20 @@ export default async function SeoOverviewPage() {
       </Card>
     </div>
 
+
+    <Card className="mt-5 p-5">
+      <h2 className="text-base font-bold text-ink-900">SEO Intelligence</h2>
+      {intelMissing ? <p className="mt-2 text-sm text-ink-600">Chưa áp dụng migration giai đoạn 3 (20270116_ai_seo_phase3.sql), nên chưa có keyword, cluster hay brief.</p> : (
+        <dl className="mt-3 grid grid-cols-2 gap-3 text-sm md:grid-cols-6">
+          <div><dt className="text-ink-500">Keyword</dt><dd className="text-xl font-black tabular-nums">{keywords.rows.length}</dd></div>
+          <div><dt className="text-ink-500">Đã duyệt</dt><dd className="text-xl font-black tabular-nums">{count(keywords.rows, (k) => k.editorial_status === "approved")}</dd></div>
+          <div><dt className="text-ink-500">Cluster</dt><dd className="text-xl font-black tabular-nums">{clusters.rows.length}</dd></div>
+          <div><dt className="text-ink-500">Brief</dt><dd className="text-xl font-black tabular-nums">{briefs.rows.length}</dd></div>
+          <div><dt className="text-ink-500">Chờ duyệt</dt><dd className="text-xl font-black tabular-nums">{count(briefs.rows, (b) => b.review_state === "submitted")}</dd></div>
+          <div><dt className="text-ink-500">Brief đã duyệt</dt><dd className="text-xl font-black tabular-nums">{count(briefs.rows, (b) => b.review_state === "approved")}</dd></div>
+        </dl>
+      )}
+    </Card>
     <Card className="mt-5 p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-base font-bold text-ink-900">Lỗi gần đây</h2>

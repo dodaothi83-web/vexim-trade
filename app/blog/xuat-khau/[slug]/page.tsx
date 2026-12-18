@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SeoArticleTracker } from "@/components/analytics/seo-article-tracker";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -105,9 +106,10 @@ export default async function ViExportPostPage({ params }: PageProps) {
   const showToc = toc.length > 1;
 
   return (
-    <article lang="vi" className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_280px]">
+    <article lang="vi" data-seo-article className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_280px]">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(blogPosting) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbs) }} />
+      <SeoArticleTracker slug={post.slug} category={post.category} lang={"vi"} />
 
       <div className="min-w-0 max-w-[680px]">
         <nav className="text-[13px] text-ink-500">

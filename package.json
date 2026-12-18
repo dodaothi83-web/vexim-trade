@@ -19,7 +19,7 @@
     "indexnow:submit": "node scripts/indexnow-submit.mjs",
     "check:display-name": "node --experimental-strip-types --no-warnings scripts/check-display-name.mjs",
     "check:mail": "node --experimental-strip-types --no-warnings scripts/check-mail-visibility.mjs",
-    "check:ai-seo": "node --experimental-strip-types --no-warnings scripts/check-ai-seo-foundation.mjs && node scripts/check-ai-seo-migration.mjs",
+    "check:ai-seo": "node scripts/build-seo-kb.mjs --check && node --experimental-strip-types --no-warnings scripts/check-ai-seo-foundation.mjs && node --experimental-strip-types --no-warnings scripts/check-ai-seo-intel.mjs && node scripts/check-ai-seo-migration.mjs",
     "check:harvest": "node --experimental-strip-types --no-warnings scripts/check-harvest-calendar.mjs && node --experimental-strip-types --no-warnings scripts/check-harvest-research.mjs",
     "check:comparison-pdf": "node scripts/check-comparison-pdf.mjs",
     "migrate:aplus-webp": "node --experimental-strip-types --no-warnings scripts/migrate-aplus-images-webp.mjs",

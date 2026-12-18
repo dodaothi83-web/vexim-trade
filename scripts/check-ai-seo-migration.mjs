@@ -29,6 +29,7 @@ const fails = async (sql, pattern) => {
 
 await psql("drop schema public cascade; create schema public;");
 await psql("do $$ begin create role anon; exception when others then null; end $$; do $$ begin create role authenticated; exception when others then null; end $$; do $$ begin create role service_role; exception when others then null; end $$;");
+await psql("create table if not exists categories (id uuid primary key default gen_random_uuid(), slug text unique, parent_id uuid)");
 await psqlFile("supabase/migrations/20261010_blog_posts.sql");
 await psqlFile("supabase/migrations/20261011_blog_author.sql");
 const legacy = await psql("insert into posts (title, slug, category, status, published_at) values ('Old', 'old', 'tin-tuc', 'published', now()) returning id");
@@ -90,5 +91,69 @@ await fails(`update posts set status = 'published', published_by = 'ai:seo-write
 await fails(`update posts set origin = 'human' where id = '${ai}'`, /cannot change/);
 await psql(`update posts set status = 'published', published_by = 'user-123' where id = '${ai}'`);
 await fails("insert into posts (title, slug, category, origin, status) values ('AI2', 'ai2', 'tin-tuc', 'ai', 'published')", /published by a human/);
+
+// ---------------------------------------------------------------------------
+// Giai đoạn 3: chạy hai lần, rồi kiểm tra ràng buộc, chống chạy trùng, brief bất biến, đối soát treo.
+// ---------------------------------------------------------------------------
+await psqlFile("supabase/migrations/20270116_ai_seo_phase3.sql");
+await psqlFile("supabase/migrations/20270116_ai_seo_phase3.sql");
+
+const kw = await psql("insert into seo_keywords (topic_id, query, query_normalized, source) values ('C01', 'WW320 vs WW240', 'ww320 vs ww240', 'kb') returning id");
+await fails("insert into seo_keywords (topic_id, query, query_normalized) values ('C01', 'khác', 'khac')", /duplicate key/);
+await fails("insert into seo_keywords (query, query_normalized) values ('WW320 vs WW240', 'ww320 vs ww240')", /duplicate key/);
+await psql("insert into seo_keywords (query, query_normalized, target_country) values ('WW320 vs WW240', 'ww320 vs ww240', 'DE')");
+await fails("insert into seo_keywords (query, query_normalized, assigned_url) values ('x', 'x', 'https://evil.example/')", /check constraint/);
+await fails("insert into seo_keywords (query, query_normalized, priority) values ('y', 'y', 5)", /check constraint/);
+await fails("insert into seo_keywords (query, query_normalized, editorial_status) values ('z', 'z', 'published')", /check constraint/);
+
+// Một tác vụ đang chạy cho mỗi keyword: hai lần bấm song song → đúng một lần thành công.
+const jobs = await Promise.allSettled([1, 2].map((i) =>
+  psql(`insert into seo_jobs (kind, keyword_id, idempotency_key) values ('brief', '${kw}', 'k${i}') returning id`)));
+assert.equal(jobs.filter((r) => r.status === "fulfilled").length, 1);
+await fails(`insert into seo_jobs (kind, keyword_id, idempotency_key) values ('brief', '${kw}', 'k1')`, /duplicate key/);
+await psql("update seo_jobs set started_at = now() - interval '1 hour'");
+assert.equal(await psql("select seo_expire_stale_jobs()"), "1");
+await psql(`insert into seo_jobs (kind, keyword_id, idempotency_key) values ('brief', '${kw}', 'k3')`);
+
+const hash = "a".repeat(64);
+const addBrief = (status, payload) => psql(`select revision from seo_add_brief('${kw}', 'C01', '${status}', '${payload}'::jsonb, '{}', '{}', '${hash}', '1.0', 'brief-v1', '${hash}', 'gpt-4.1-mini', null, null, 'u1')`);
+await fails(`select seo_add_brief('${kw}', 'C01', 'HOLD', '{"blockers":[]}'::jsonb, '{}', '{}', null, '1.0', 'v', '${hash}', null, null, null, 'u1')`, /seo_briefs_hold_blockers_ck/);
+await fails(`select seo_add_brief('${kw}', 'C01', 'UPDATE', '{"existing_url":""}'::jsonb, '{}', '{}', null, '1.0', 'v', '${hash}', null, null, null, 'u1')`, /seo_briefs_update_url_ck/);
+const revs = await Promise.all(Array.from({ length: 5 }, () => addBrief("HOLD", '{"blockers":["thiếu COA"]}')));
+assert.equal(revs.map(Number).sort().join(","), "1,2,3,4,5");
+const brief = await psql(`select id from seo_briefs where keyword_id = '${kw}' and revision = 1`);
+await fails(`update seo_briefs set payload = '{"blockers":["x"]}' where id = '${brief}'`, /immutable/);
+await fails(`update seo_briefs set status = 'READY' where id = '${brief}'`, /immutable/);
+await fails(`update seo_briefs set review_state = 'approved', reviewed_by = 'u2' where id = '${brief}'`, /seo_briefs_review_ck/);
+await psql(`update seo_briefs set review_state = 'submitted', submitted_by = 'u1', submitted_at = now() where id = '${brief}'`);
+await fails(`delete from seo_keywords where id = '${kw}'`, /foreign key/);
+
+// Giữ chỗ treo: đánh dấu failed nhưng vẫn tính đủ mức trần; settle muộn ghi số thật; đối soát tay cần người + ghi chú.
+await psql("update seo_agent_settings set monthly_budget_usd = 100");
+const stale = crypto.randomUUID();
+assert.equal(await reserve(2, stale, "seo.brief"), "true|");
+const spentBefore = await psql("select sum(case when status = 'reserved' then reserved_cost_usd else coalesce(estimated_cost_usd, 0) end) from ai_usage_log");
+await psql(`update ai_usage_log set created_at = now() - interval '2 hours' where request_id = '${stale}'`);
+assert.equal(await psql("select ai_usage_mark_stale()"), "1");
+assert.equal(await psql(`select status || '|' || error_code || '|' || estimated_cost_usd from ai_usage_log where request_id = '${stale}'`), "failed|stale_reservation|2.000000");
+assert.equal(await psql("select sum(case when status = 'reserved' then reserved_cost_usd else coalesce(estimated_cost_usd, 0) end) from ai_usage_log"), spentBefore, "không tự nhả chi phí chưa chắc chắn");
+await fails(`select ai_usage_reconcile('${stale}', 0.3, '', 'x')`, /actor and note/);
+assert.equal(await psql(`select ai_usage_settle('${stale}', 'succeeded', null, 10, 0, 10, 0, 0.01, 5, 'req_late', 1)`), "t");
+assert.equal(await psql(`select ai_usage_reconcile('${stale}', 0.3, 'u1', 'đã đối chiếu')`), "f", "dòng đã có số thật không đối soát tay");
+const stale2 = crypto.randomUUID();
+assert.equal(await reserve(1, stale2, "seo.brief"), "true|");
+await psql(`update ai_usage_log set created_at = now() - interval '2 hours' where request_id = '${stale2}'`);
+await psql("select ai_usage_mark_stale()");
+assert.equal(await psql(`select ai_usage_reconcile('${stale2}', 0.25, 'u1', 'đối chiếu OpenAI Usage')`), "t");
+assert.equal(await psql(`select ai_usage_reconcile('${stale2}', 0.1, 'u1', 'lần hai')`), "f");
+assert.equal(await psql(`select ai_usage_settle('${stale2}', 'succeeded', null, 1, 0, 1, 0, 0.01, 1, null, 1)`), "f", "đã đối soát tay thì không ghi đè");
+
+for (const t of ["seo_keywords", "seo_clusters", "seo_sources", "seo_jobs", "seo_briefs"]) {
+  assert.equal(await psql(`select relrowsecurity from pg_class where relname = '${t}'`), "t", t);
+  assert.equal(await psql(`select has_table_privilege('authenticated', '${t}', 'select')`), "f", t);
+}
+assert.equal(await psql("select has_table_privilege('service_role', 'seo_briefs', 'delete')"), "f");
+assert.equal(await psql("select has_function_privilege('anon', 'ai_usage_reconcile(uuid,numeric,text,text)', 'execute')"), "f");
+assert.equal(await psql("select count(*) from information_schema.columns where table_name = 'seo_keywords' and column_name ~ 'volume|difficulty|cpc'"), "0");
 
 console.log("check-ai-seo-migration: OK");

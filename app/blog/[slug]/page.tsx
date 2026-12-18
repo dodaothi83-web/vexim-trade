@@ -7,6 +7,7 @@ import { ensureHeadingAnchors } from "@/lib/blog/heading-anchors";
 import { normalizeBlocksFromStorage } from "@/lib/blog/blocks-from-storage";
 import { getPublishedNewsBySlug, relatedNews } from "@/lib/blog/queries";
 import { ArticleToc } from "@/components/blog/article-toc";
+import { SeoArticleTracker } from "@/components/analytics/seo-article-tracker";
 import { ArticleCta } from "@/components/blog/article-cta";
 import { COMPANY } from "@/lib/config";
 import { pageTitle, SITE_NAME, SITE_URL } from "@/lib/site";
@@ -98,9 +99,10 @@ export default async function BlogPostPage({ params }: PageProps) {
   const showToc = toc.length > 1;
 
   return (
-    <article className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_280px]">
+    <article data-seo-article className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_280px]">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(blogPosting) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbs) }} />
+      <SeoArticleTracker slug={post.slug} category={post.category} lang={"en"} />
 
       <div className="min-w-0 max-w-[680px]">
         <nav className="text-[13px] text-ink-500">

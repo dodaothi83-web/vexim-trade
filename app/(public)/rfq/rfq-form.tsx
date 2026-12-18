@@ -20,6 +20,7 @@ import { CountryInput } from "@/components/country-input";
 import { canonicalCountryName } from "@/lib/countries";
 import type { RfqProductContext } from "@/lib/public/rfq-product-context";
 import { fill, localizedCategoryHint, localizedServerMessage, rfqFormCopy, rfqHref, type RfqLang } from "@/lib/i18n/rfq-form";
+import { trackEvent, trackLeadOnce } from "@/lib/analytics/events";
 
 interface Option {
   slug: string;
@@ -103,6 +104,8 @@ export function RfqForm({
 }: Props) {
   const t = rfqFormCopy[lang];
   const directForm = initialSupplierIds.length > 0 || !!contextProduct;
+  // rfq_start: một lần mỗi lượt mở form, khi người mua bắt đầu nhập (chỉ khi đã đồng ý Analytics).
+  const rfqStarted = useRef(false);
   const router = useRouter();
   const { email: sessionEmail } = useBuyerEnquiryAuth();
   const { setSignedIn } = usePublicSessionActions();
@@ -403,6 +406,15 @@ export function RfqForm({
         const uploaded = await uploadFiles(res.rfqId);
         if (!uploaded) { setUploadFailedUrl(res.statusPageUrl); return; }
       }
+      if (res.statusPageUrl && res.rfqId) {
+        // Chỉ sau khi gửi thành công và không bị giữ lại. Mã RFQ chỉ dùng chống trùng, không gửi lên GA.
+        trackLeadOnce(`rfq-${res.rfqId}`, {
+          lead_source: "rfq_form",
+          form_type: directForm ? "direct" : "general",
+          item_category: data.category_slug || "not specified",
+          has_product_context: Boolean(contextProduct),
+        });
+      }
       if (res.statusPageUrl) {
         // ?sent=1: trang yêu cầu mở ô bổ sung công ty và tên ngay đầu trang.
         router.push(rfqHref(`${res.statusPageUrl}?sent=1`, lang));
@@ -436,7 +448,10 @@ export function RfqForm({
   const sendDisabled = busy || authBusy || !challengeToken || !!heldMsg || !!uploadFailedUrl;
 
   return (
-    <form onSubmit={submit} noValidate className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1fr)_290px] lg:items-start">
+    <form onSubmit={submit} onFocusCapture={() => {
+      if (rfqStarted.current) return;
+      rfqStarted.current = trackEvent("rfq_start", { form_type: directForm ? "direct" : "general", item_category: data.category_slug || "not specified", has_product_context: Boolean(contextProduct) });
+    }} noValidate className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1fr)_290px] lg:items-start">
       <div className="min-w-0 space-y-4">
         {restoredMsg && (
           <div role="status" className="rounded-md border border-brand-200 bg-brand-50 px-4 py-3 text-[13.5px] text-ink-800">

@@ -1,6 +1,7 @@
 import type { Block, BlockType, ExtraBlockType } from "@/components/block-editor/types"
 import { youTubeId } from "@/lib/guides/video"
 import { sanitizeInlineHtml, stripHtml } from "./sanitize"
+import { RESERVED_BLOG_SLUGS } from "@/lib/blog/blog-categories"
 
 /**
  * Chuẩn hoá + whitelist payload bài viết trước khi ghi vào DB.
@@ -326,8 +327,9 @@ export async function ensureUniqueSlug(
 
   // Tối đa 50 lần thử để tránh vòng lặp vô hạn
   for (let attempt = 0; attempt < 50; attempt++) {
-    const existing = await store.getPostBySlug(candidate)
-    if (!existing || existing.id === excludeId) return candidate
+    const reserved = (RESERVED_BLOG_SLUGS as readonly string[]).includes(candidate)
+    const existing = reserved ? null : await store.getPostBySlug(candidate)
+    if (!reserved && (!existing || existing.id === excludeId)) return candidate
     candidate = `${base.slice(0, 70)}-${suffix}`
     suffix += 1
   }

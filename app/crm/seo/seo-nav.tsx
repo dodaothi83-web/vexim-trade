@@ -2,6 +2,11 @@ import Link from "next/link";
 
 const TABS = [
   { href: "/crm/seo", label: "Tổng quan" },
+  { href: "/crm/seo/keywords", label: "Keywords" },
+  { href: "/crm/seo/clusters", label: "Topic Clusters" },
+  { href: "/crm/seo/inventory", label: "Kiểm kê nội dung" },
+  { href: "/crm/seo/briefs", label: "Content Briefs" },
+  { href: "/crm/seo/sources", label: "Nguồn nghiên cứu" },
   { href: "/crm/seo/usage", label: "Chi phí AI" },
   { href: "/crm/seo/settings", label: "Cài đặt agent" },
 ] as const;
@@ -17,6 +22,20 @@ export function SeoNav({ current }: { current: (typeof TABS)[number]["href"] }) 
         </Link>
       ))}
     </nav>
+  );
+}
+
+/** Bảng giai đoạn 3 chưa có trên database. */
+export function Phase3MigrationNotice() {
+  return (
+    <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm leading-6 text-amber-950">
+      <p className="font-bold">Chưa áp dụng migration giai đoạn 3</p>
+      <p className="mt-1">
+        Database chưa có bảng keyword, cluster, nguồn và brief, nên trang này chỉ đọc được và chưa lưu được gì.
+        Kỹ thuật cần chạy <code className="rounded bg-amber-100 px-1">supabase/migrations/20270115_ai_seo_foundation.sql</code> rồi{" "}
+        <code className="rounded bg-amber-100 px-1">supabase/migrations/20270116_ai_seo_phase3.sql</code> (xem docs/ai-seo-agent.md).
+      </p>
+    </div>
   );
 }
 
@@ -50,6 +69,7 @@ export const ERROR_LABELS: Record<string, string> = {
   incomplete: "Câu trả lời bị cắt",
   refused: "Model từ chối",
   invalid_output: "Kết quả sai cấu trúc",
+  stale_reservation: "Giữ chỗ bị treo",
 };
 
 /** Giờ theo múi giờ cấu hình (máy chủ Vercel chạy UTC nên không dùng giờ máy). */

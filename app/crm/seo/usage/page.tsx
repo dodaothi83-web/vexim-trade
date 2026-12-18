@@ -5,6 +5,8 @@ import { listAiUsage, readSeoSettings, type UsageRow } from "@/lib/seo-agent/sto
 import { monthStartIso } from "@/lib/seo-agent/settings-schema";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui";
+import { ActionButton, ActionForm } from "@/app/crm/seo/intel-client";
+import { markStaleAction, reconcileAction } from "@/app/crm/seo/intel-actions";
 import { ERROR_LABELS, localTime, MigrationNotice, SeoNav, usd } from "@/app/crm/seo/seo-nav";
 
 export const dynamic = "force-dynamic";
@@ -41,6 +43,9 @@ export default async function SeoUsagePage({ searchParams }: { searchParams: Pro
   }
   const total = [...groups.values()].reduce((s, g) => s + g.cost, 0);
   const n = (v: number) => v.toLocaleString("vi-VN");
+  const staleCutoff = new Date(Date.now() - 30 * 60_000).toISOString();
+  const openStale = usage.rows.filter((r) => r.status === "reserved" && r.created_at < staleCutoff);
+  const marked = usage.rows.filter((r) => r.status === "failed" && r.error_code === "stale_reservation");
 
   return <>
     <PageHeader title="Chi phí AI" sub="Nhật ký các lời gọi AI đi qua client dùng chung. Chỉ lưu số đếm (token, lượt tìm kiếm, chi phí ước tính), không lưu nội dung prompt hay câu trả lời." />
@@ -52,6 +57,24 @@ export default async function SeoUsagePage({ searchParams }: { searchParams: Pro
         aria-current={range === value ? "page" : undefined}
         className={`rounded-lg px-4 py-2 text-sm font-semibold ${range === value ? "bg-brand-800 text-white" : "text-ink-600 hover:bg-ink-50"}`}>{label}</Link>)}
     </nav>
+
+    {!migrationMissing && (openStale.length > 0 || marked.length > 0) && (
+      <Card className="mb-5 border-amber-200 p-5">
+        <h2 className="text-base font-bold text-ink-900">Giữ chỗ ngân sách bị treo</h2>
+        <p className="hint">Lời gọi giữ chỗ quá 30 phút mà chưa có kết quả (ví dụ máy chủ dừng giữa chừng). Hệ thống KHÔNG tự nhả phần chi phí chưa chắc chắn: dòng treo vẫn tính đủ mức trần vào ngân sách. Nếu kết quả thật về muộn, số thật tự ghi đè. Admin chỉ đối soát tay sau khi xem trang Usage của OpenAI.</p>
+        {openStale.length > 0 && <div className="mt-3"><p className="text-sm">{openStale.length} dòng đang giữ chỗ quá 30 phút.</p>
+          <ActionButton action={markStaleAction} label="Đánh dấu là treo" confirmText="Đánh dấu các dòng này là treo? Chi phí vẫn tính đủ mức trần." /></div>}
+        {marked.length > 0 && <ul className="mt-3 space-y-3">{marked.map((row) => (
+          <li key={row.request_id} className="rounded-lg border border-ink-100 p-3 text-sm">
+            <p>{localTime(row.created_at, settings.timezone)} · <code>{row.feature}</code> · đang tính {usd(row.estimated_cost_usd ?? row.reserved_cost_usd, 4)} · request <code className="text-xs">{row.request_id}</code></p>
+            <ActionForm action={reconcileAction.bind(null, row.request_id)} submitLabel="Đối soát" className="mt-2 grid gap-2 md:grid-cols-3">
+              <label className="block"><span className="label">Chi phí thật (USD)</span><input name="cost_usd" className="input" inputMode="decimal" required /></label>
+              <label className="block md:col-span-2"><span className="label">Đã đối chiếu ở đâu</span><input name="note" className="input" required minLength={5} maxLength={500} /></label>
+            </ActionForm>
+          </li>
+        ))}</ul>}
+      </Card>
+    )}
     <p className="mb-4 text-xs text-ink-500">Các tính năng AI cũ (dịch, chat, chứng nhận, mùa vụ) chưa chuyển sang client mới nên chưa có trong bảng này.</p>
 
     {usage.rows.length === 0 ? (
