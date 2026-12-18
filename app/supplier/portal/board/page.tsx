@@ -21,12 +21,14 @@ import { slotClaimsThisMonth, slotMonthStart } from "@/lib/rfq/slots";
 import { monthlyQuoteSlotLimit } from "@/lib/supplier-plans";
 import { readPlanCatalog } from "@/lib/supplier-plan-catalog";
 import { MarkBoardSeen } from "./mark-seen";
+import { ScrollToPost } from "./scroll-to-post";
 import { RequestTabs } from "../request-tabs";
 import { boardChatAction, claimQuoteSlotAction, saveBoardFollowsAction } from "./actions";
 import { BuyerContactCopy } from "@/components/buyer-contact-copy";
 import { openSlotActive } from "@/lib/rfq/portal-core";
 import { openedBuyerContact, type OpenedBuyerContact } from "@/lib/rfq/open-unlock";
 import { FormSubmitButton } from "@/components/form-submit-button";
+import { requestMemoStore } from "@/lib/db/request-memo";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -48,7 +50,9 @@ export default async function SupplierBoardPage({ searchParams }: {
   const access = await supplierPortalAccess();
   if (!access) redirect("/login");
   if (!portalApproved(access.supplier)) redirect("/supplier/portal");
-  const { supplier, store } = access;
+  const { supplier } = access;
+  // Một RFQ được đọc ở nhiều bước (danh sách, tín hiệu người mua, liên hệ đã mở): chỉ gọi Supabase một lần mỗi request.
+  const store = requestMemoStore(access.store);
   const { locale, m } = await getPortalMessages();
   const copy = m.board;
   const sp = await searchParams;
@@ -124,6 +128,7 @@ export default async function SupplierBoardPage({ searchParams }: {
 
   return <div className="space-y-4">
     <MarkBoardSeen />
+    <ScrollToPost />
     <RequestTabs active="board" messages={m.shell.requestTabs} className="" />
     <PageHeader help={<GuideHint topic="bao-gia" prefer="yeu-cau-mua-hang" />} title={copy.title} sub={copy.sub} />
 
