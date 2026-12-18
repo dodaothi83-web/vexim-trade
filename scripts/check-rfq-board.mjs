@@ -220,6 +220,7 @@ console.log("✅ RFQ board: mọi RFQ chung lên bảng sau khi duyệt, bản n
   const a = similarRequestPrefill({ ...base, quantity_label: "20–50 MT" });
   assert.equal(JSON.stringify(a), JSON.stringify({ category: "cashew-kernels", product: "Cashew kernels W240", quantity: "20", incoterm: "CIF", certifications: "BRC or IFS" }));
   assert.equal(similarRequestPrefill({ ...base, quantity_label: "Trên 500 MT" }).quantity, "500");
+  assert.equal(similarRequestPrefill({ ...base, title: "[DEMO] Cashew kernels W320", quantity_label: null }).product, "Cashew kernels W320", "Bỏ nhãn [DEMO] ở đầu tên");
   assert.equal(similarRequestPrefill({ ...base, quantity_label: "Dưới 1 MT" }).quantity, "", "Dưới 1 MT: để người mua tự nhập");
   for (const key of Object.keys(a)) assert.ok(!["target_price", "shipment_month", "description", "destination"].some((k) => key.includes(k)), "Không điền giá, hạn, mô tả, nước nhận");
   const rfqPage = read("app/(public)/rfq/page.tsx");
