@@ -38,7 +38,7 @@ let sess={uid:'u',role:'supplier',email:'u@example.com'};
 let supplierUser={id:'u',role:'supplier',is_active:true,email:'u@example.com',supplier_id:'s1'};
 const strict={getUser:async()=>supplierUser,getSupplier:async(id)=>id==='s1'?{id:'s1'}:null,listVerifications:async()=>[]};
 const access=load('lib/supplier-portal/access.ts',{
- 'server-only':{},'@/lib/db':{getStore:()=>{throw Error('wrong store');}},'@/lib/auth/session':{getSession:async()=>sess},'./policy':{ownsDocumentReview:()=>true},
+ 'server-only':{},react:{cache:(fn)=>fn},'@/lib/db':{getStore:()=>{throw Error('wrong store');}},'@/lib/auth/session':{getSession:async()=>sess},'./policy':{ownsDocumentReview:()=>true},
 }).supplierPortalAccess;
 assert.equal((await access(strict)).supplier.id,'s1');
 supplierUser={...supplierUser,is_active:false};assert.equal(await access(strict),null);

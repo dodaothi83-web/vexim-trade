@@ -26,6 +26,7 @@ import { boardChatAction, claimQuoteSlotAction, saveBoardFollowsAction } from ".
 import { BuyerContactCopy } from "@/components/buyer-contact-copy";
 import { openSlotActive } from "@/lib/rfq/portal-core";
 import { openedBuyerContact, type OpenedBuyerContact } from "@/lib/rfq/open-unlock";
+import { FormSubmitButton } from "@/components/form-submit-button";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -184,7 +185,7 @@ export default async function SupplierBoardPage({ searchParams }: {
                 <input type="checkbox" name="follow" value={slug} defaultChecked={followed.has(slug)} className="h-4 w-4 rounded border-ink-300" />
                 {catName(slug)}
               </label>)}
-              <button type="submit" className="mt-1 rounded-lg border border-ink-200 px-3 py-1.5 text-[12.5px] font-semibold text-ink-800 hover:border-brand-300">{copy.follow.save}</button>
+              <FormSubmitButton className="mt-1 inline-flex items-center gap-1.5 rounded-lg border border-ink-200 px-3 py-1.5 text-[12.5px] font-semibold text-ink-800 hover:border-brand-300">{copy.follow.save}</FormSubmitButton>
             </form>}
         </section>
         <section className="rounded-xl border border-ink-200 bg-ink-50 p-4">
@@ -272,7 +273,7 @@ function SlotButton({ post, slot, opened, quotaReached, copy }: { post: BoardFee
   if (quotaReached) return <span className={muted}>{copy.slots.quotaButton}</span>;
   return <form action={claimQuoteSlotAction}>
     <input type="hidden" name="post_id" value={post.id} />
-    <button type="submit" className="rounded-lg bg-brand-700 px-3 py-2 text-[13px] font-semibold text-white hover:bg-brand-800">{copy.slots.claim}</button>
+    <FormSubmitButton className="inline-flex items-center gap-1.5 rounded-lg bg-brand-700 px-3 py-2 text-[13px] font-semibold text-white hover:bg-brand-800">{copy.slots.claim}</FormSubmitButton>
   </form>;
 }
 
@@ -283,7 +284,8 @@ function ChatButton({ post, opened, copy }: { post: BoardFeedPost; opened: boole
     <Lock aria-hidden className="h-3.5 w-3.5" />{copy.slots.chat}</button>;
   return <form action={boardChatAction}>
     <input type="hidden" name="post_id" value={post.id} />
-    <button type="submit" data-testid="chat-open" className="inline-flex items-center gap-1.5 rounded-lg border border-brand-300 bg-white px-3 py-2 text-[13px] font-semibold text-brand-700 hover:bg-brand-50">
-      <MessageCircle aria-hidden className="h-4 w-4" />{copy.slots.chat}</button>
+    <FormSubmitButton testId="chat-open" icon={<MessageCircle aria-hidden className="h-4 w-4" />}
+      className="inline-flex items-center gap-1.5 rounded-lg border border-brand-300 bg-white px-3 py-2 text-[13px] font-semibold text-brand-700 hover:bg-brand-50">
+      {copy.slots.chat}</FormSubmitButton>
   </form>;
 }

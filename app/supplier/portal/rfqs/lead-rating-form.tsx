@@ -1,7 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useState, type FormEvent } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Loader2 } from "lucide-react";
 
 import { supplierLeadRatingAction, type LeadRatingFormState } from "./[matchId]/actions";
 import { LEAD_RATING_LEVELS, LEAD_RATING_NOTE_MAX, LEAD_RATING_REASONS } from "@/lib/rfq/lead-rating";
@@ -67,8 +67,8 @@ export function LeadRatingForm({ matchId, current, copy }: {
       <label htmlFor={`lead-note-${matchId}`} className="mt-4 block text-[13px] font-bold text-ink-800">{copy.noteLabel}</label>
       <textarea id={`lead-note-${matchId}`} name="note" rows={2} maxLength={LEAD_RATING_NOTE_MAX} defaultValue={rated?.note ?? ""}
         placeholder={copy.notePlaceholder} className="input mt-2 w-full resize-y rounded-xl bg-white text-[13px] leading-5" />
-      <button type="submit" disabled={pending} className="btn btn-primary mt-3 min-h-11 w-full">
-        {pending ? copy.saving : rated ? copy.update : copy.save}
+      <button type="submit" disabled={pending} aria-busy={pending} className="btn btn-primary mt-3 min-h-11 w-full disabled:cursor-wait disabled:opacity-80">
+        {pending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{pending ? copy.saving : rated ? copy.update : copy.save}
       </button>
       {state.error && <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-[13px] font-semibold text-rose-800">{copy.errors[state.error]}</p>}
       {state.saved && !state.error && <p role="status" className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-[13px] font-semibold text-emerald-800">{copy.saved}</p>}

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { requireSession } from "@/lib/auth/session";
 import { getStore } from "@/lib/db";
+import { readPortalSupplier, readPortalUser } from "@/lib/supplier-portal/access";
 import { portalApproved } from "@/lib/supplier-portal/onboarding";
 import { isSyntheticSupplier } from "@/lib/public/supplier-seo";
 import { storefrontStatus } from "@/lib/supplier-portal/storefront-status";
@@ -33,8 +34,9 @@ export default async function SupplierPortalLayout({ children }: { children: Rea
   let supplier: Awaited<ReturnType<typeof store.getSupplier>> | null = null;
   let identityFailed = false;
   try {
-    user = await store.getUser(session.uid);
-    supplier = user?.supplier_id ? await store.getSupplier(user.supplier_id) : null;
+    // Cùng bản đọc với trang bên trong (supplierPortalAccess) trong một request: không gọi lại Supabase.
+    user = await readPortalUser(store, session.uid);
+    supplier = user?.supplier_id ? await readPortalSupplier(store, user.supplier_id) : null;
   } catch (error) {
     identityFailed = true;
     // Log cho người vận hành, không phải người dùng: giữ tiếng Anh như log máy chủ.

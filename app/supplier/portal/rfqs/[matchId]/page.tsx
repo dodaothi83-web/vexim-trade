@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Clock3, ImageIcon, MessageCircle, ShieldCheck } from "lucide-react";
 import { RfqChatStart } from "@/components/rfq-chat-start";
+import { FormSubmitButton } from "@/components/form-submit-button";
 import { getPortalMessages } from "@/lib/i18n/server";
 import { buildSupplierRfqBoard } from "@/lib/supplier-portal/dashboard";
 import { supplierOfferAccess } from "@/lib/rfq/portal-access";
@@ -41,7 +42,17 @@ export default async function SupplierOfferPage({ params, searchParams }: {
     products, days: 30, language: locale }).invites[0];
   if (!item) return null; // An invitation withdrawn between the access check and projection.
   const product = item.productId ? products.find((p) => p.id === item.productId && p.supplier_id === supplier.id) ?? null : null;
-  const [productMedia, publicCategories] = await Promise.all([
+  // Mọi lượt đọc phụ dưới đây chỉ cần RFQ, lượt mời và sản phẩm đã có: chạy cùng lúc thay vì nối
+  // đuôi nhau (trước đây 4-5 lượt gọi Supabase liên tiếp trước khi trang hiện).
+  const readable = !sourcing && canReadRfqThread(rfq, match);
+  const openChat = !!item.openSlot && canSupplierChatAboutRfq(rfq, match);
+  // RFQ chung: nhà cung cấp giữ suất, người mua nhắn trực tiếp qua Tin nhắn. Vexim không ở giữa.
+  const slot = item.openSlot;
+  // Private supplier -> Vexim signal. `undefined` = could not be loaded: hide the block
+  // rather than offer a form that may overwrite a rating the supplier cannot see.
+  const canRateLead = canRateRfqLead(rfq, match);
+  const contactOpen = !!slot && isOpenPolicyRfq(rfq) && openSlotActive(rfq, match);
+  const [productMedia, publicCategories, buyerChat, leadRating, openedContactRead] = await Promise.all([
     product ? store.listMediaForProducts([product.id]).catch((error) => {
       console.error("[supplier-portal] could not load the requested product image", error);
       return [] as MediaAsset[];
@@ -50,7 +61,23 @@ export default async function SupplierOfferPage({ params, searchParams }: {
       console.error("[supplier-portal] could not load public product categories", error);
       return [];
     }) : Promise.resolve([]),
+    readable || openChat ? (async () => {
+      const buyer = rfq.buyer_id ? await store.getBuyer(rfq.buyer_id).catch(() => null) : null;
+      const snapshot = (rfq.specs as Record<string, unknown> | null)?.buyer_contact as { email?: unknown } | undefined;
+      const email = buyer?.email?.trim().toLowerCase() || item.buyerContact?.email?.trim().toLowerCase()
+        || (openChat && typeof snapshot?.email === "string" ? snapshot.email.trim().toLowerCase() : "");
+      // RFQ chung: chỉ cuộc riêng của RFQ này (cuộc chung hiện tên công ty người mua).
+      return email ? await store.findChatConversation(email, supplier.id, item.openSlot ? rfq.id : null).catch(() => null) : null;
+    })() : Promise.resolve(null),
+    canRateLead ? store.getRfqLeadRating(match.id).catch((error) => {
+      console.error("[rfq-lead-rating] could not load", migrationHint(error) ?? error);
+      return undefined;
+    }) : Promise.resolve(null),
+    // RFQ chung đã mở: liên hệ đầy đủ của người mua, kèm nút sao chép (chỉ đọc ở máy chủ).
+    contactOpen ? openedBuyerContact(store, rfq).catch(() => null) : Promise.resolve(null),
   ]);
+  const showLeadRating = canRateLead && leadRating !== undefined;
+  const openedContact = slot && isOpenPolicyRfq(rfq) && openSlotActive(rfq, match) ? openedContactRead : null;
   const publicCategorySlug = product ? publicProductCategorySlug(product, publicCategories) : null;
   const productPageHref = product && publicCategorySlug
     ? `/products/${encodeURIComponent(publicCategorySlug)}/${encodeURIComponent(product.id)}`
@@ -61,33 +88,9 @@ export default async function SupplierOfferPage({ params, searchParams }: {
     ? productImages.find((asset) => asset.id === product.featured_media_id && privateMediaUrl(asset)) : null;
   const selectedProductImage = featuredImage ?? productImages.find((asset) => privateMediaUrl(asset));
   const productImage = selectedProductImage ? privateMediaUrl(selectedProductImage) : null;
-  // RFQ trực tiếp có đồng ý chia sẻ liên hệ: hỏi đáp với người mua đi qua Tin nhắn. Có sẵn cuộc
-  // trò chuyện với người mua này thì mở lại đúng cuộc đó.
-  const readable = !sourcing && canReadRfqThread(rfq, match);
-  const openChat = !!item.openSlot && canSupplierChatAboutRfq(rfq, match);
-  const buyerChat = readable || openChat ? await (async () => {
-    const buyer = rfq.buyer_id ? await store.getBuyer(rfq.buyer_id).catch(() => null) : null;
-    const snapshot = (rfq.specs as Record<string, unknown> | null)?.buyer_contact as { email?: unknown } | undefined;
-    const email = buyer?.email?.trim().toLowerCase() || item.buyerContact?.email?.trim().toLowerCase()
-      || (openChat && typeof snapshot?.email === "string" ? snapshot.email.trim().toLowerCase() : "");
-    // RFQ chung: chỉ cuộc riêng của RFQ này (cuộc chung hiện tên công ty người mua).
-    return email ? await store.findChatConversation(email, supplier.id, item.openSlot ? rfq.id : null).catch(() => null) : null;
-  })() : null;
-  // RFQ chung: nhà cung cấp giữ suất, người mua nhắn trực tiếp qua Tin nhắn. Vexim không ở giữa.
-  const slot = item.openSlot;
   const date = (value: string) => new Intl.DateTimeFormat(intl, {
     dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh",
   }).format(new Date(value));
-  // Private supplier -> Vexim signal. `undefined` = could not be loaded: hide the block
-  // rather than offer a form that may overwrite a rating the supplier cannot see.
-  const canRateLead = canRateRfqLead(rfq, match);
-  const leadRating = canRateLead ? await store.getRfqLeadRating(match.id).catch((error) => {
-    console.error("[rfq-lead-rating] could not load", migrationHint(error) ?? error);
-    return undefined;
-  }) : null;
-  const showLeadRating = canRateLead && leadRating !== undefined;
-  // RFQ chung đã mở: liên hệ đầy đủ của người mua, kèm nút sao chép (chỉ đọc ở máy chủ).
-  const openedContact = slot && isOpenPolicyRfq(rfq) && openSlotActive(rfq, match) ? await openedBuyerContact(store, rfq).catch(() => null) : null;
   const slotNotice = !slot ? null
     : slot.released === "expired" ? fill(copy.slot.expired, { date: slot.dueAt ? date(slot.dueAt) : "" })
     : slot.released === "rejected" || match.status === "not_selected" ? copy.slot.rejected
@@ -140,8 +143,9 @@ export default async function SupplierOfferPage({ params, searchParams }: {
           {m.rfqs.leadRating.title}<ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" /></a>}
         {slot && openChat && <form action={openRfqChatFromMatchAction} className="flex">
           <input type="hidden" name="match_id" value={match.id} />
-          <button type="submit" data-testid="chat-open" className="inline-flex items-center gap-1.5 rounded-lg bg-brand-700 px-4 py-2.5 text-[13.5px] font-semibold text-white hover:bg-brand-800">
-            <MessageCircle className="h-4 w-4" aria-hidden="true" />{m.board.slots.chat}</button>
+          <FormSubmitButton testId="chat-open" icon={<MessageCircle className="h-4 w-4" aria-hidden="true" />}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-700 px-4 py-2.5 text-[13.5px] font-semibold text-white hover:bg-brand-800">
+            {m.board.slots.chat}</FormSubmitButton>
         </form>}
         {slot ? null : sourcing ? <p className="rounded-xl border border-ink-200 bg-ink-50 p-4 text-[13px] text-ink-700">{copy.noConsent}</p>
           : readable ? <div id="ask-buyer" className="scroll-mt-24"><RfqChatStart matchId={match.id} canStart={canSupplierChatAboutRfq(rfq, match)} labels={copy.chat} action={supplierRfqChatAction}

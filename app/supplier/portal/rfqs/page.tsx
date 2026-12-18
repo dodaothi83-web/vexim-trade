@@ -112,7 +112,7 @@ export default async function SupplierRfqPage({ searchParams }: {
     const overdue = pending && !!item.dueAt && Date.parse(item.dueAt) < Date.now();
     return <li key={item.matchId}>
       <Link href={`/supplier/portal/rfqs/${encodeURIComponent(item.matchId)}`}
-        className="flex min-h-24 flex-col gap-3 px-4 py-4 transition hover:bg-ink-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-600 sm:flex-row sm:items-center sm:gap-5 sm:px-6">
+        className="flex min-h-24 flex-col gap-3 px-4 py-4 transition hover:bg-ink-50 active:bg-ink-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-600 sm:flex-row sm:items-center sm:gap-5 sm:px-6">
         <span className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-ink-200 bg-white sm:size-24">
           {item.productId && imageByProduct.get(item.productId) ? <>
             {/* Private catalog media is served with this supplier's session, not via the image optimizer. */}

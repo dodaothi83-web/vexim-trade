@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
-import { ArrowRight, MessageCircle, Send } from "lucide-react";
+import { ArrowRight, Loader2, MessageCircle, Send } from "lucide-react";
 
 type State = { error: "unavailable" | "empty" | "too_long" | "rate_limited" | "contact" | "unknown" | null; body: string };
 const INITIAL: State = { error: null, body: "" };
@@ -48,7 +48,8 @@ export function RfqChatStart({ matchId, conversationHref, canStart, labels, acti
       <textarea id={`rfq-chat-${matchId}`} name="body" required maxLength={4000} rows={3} defaultValue={state.body} key={state.body}
         placeholder={labels.placeholder} className="input min-h-[88px] w-full resize-y text-[14px] leading-6" />
       {state.error && <p role="alert" className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-[13px] font-semibold text-rose-800">{labels.error[state.error]}</p>}
-      <button type="submit" disabled={pending} className="btn btn-primary mt-3 min-h-11"><Send className="h-4 w-4" aria-hidden="true" />{pending ? labels.sending : labels.send}</button>
+      <button type="submit" disabled={pending} aria-busy={pending} className="btn btn-primary mt-3 min-h-11 disabled:cursor-wait disabled:opacity-80">
+        {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}{pending ? labels.sending : labels.send}</button>
     </form> : <p className="mt-4 rounded-lg border border-ink-200 bg-ink-50 px-4 py-3 text-[13px] text-ink-600">{labels.closed}</p>}
   </section>;
 }
