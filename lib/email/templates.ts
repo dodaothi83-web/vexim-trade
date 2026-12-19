@@ -38,7 +38,8 @@ export function wrapEmailShell(opts: {
 }): string {
   const brand = opts.company ?? COMPANY;
   const footer = `${escapeHtml(brand.name)} | ${escapeHtml(brand.address)}<br/>
-    ${escapeHtml(brand.phone)} | <a href="${escapeHtml(brand.website)}" style="color:${BRAND};text-decoration:none;">${escapeHtml(brand.website)}</a>`;
+    ${escapeHtml(brand.phone)} | <a href="${escapeHtml(brand.website)}" style="color:${BRAND};text-decoration:none;">${escapeHtml(brand.website)}</a><br/>
+    ${escapeHtml(brand.parentName)} | <a href="${escapeHtml(brand.parentWebsite)}" style="color:${BRAND};text-decoration:none;">${escapeHtml(brand.parentWebsiteLabel)}</a>`;
   return `<!doctype html>
 <html lang="en">
   <head>

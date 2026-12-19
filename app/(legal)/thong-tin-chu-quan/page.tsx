@@ -35,6 +35,7 @@ export default function PlatformOperatorPage() {
       <Row label="Người chịu trách nhiệm sàn giao dịch thương mại điện tử">{COMPANY.platformResponsible}</Row>
       <Row label="Email tiếp nhận phản ánh"><a href="mailto:contact@veximglobal.com" className="font-semibold text-brand-700 underline">contact@veximglobal.com</a></Row>
       <Row label="Điện thoại">{COMPANY.phone}</Row>
+      <Row label="Công ty mẹ"><a href={COMPANY.parentWebsite} className="font-semibold text-brand-700 underline">{COMPANY.parentName}, {COMPANY.parentWebsiteLabel}</a></Row>
     </dl>
 
     <section className="mt-9 space-y-3" aria-labelledby="operator-model">
