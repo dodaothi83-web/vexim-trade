@@ -96,6 +96,8 @@ export async function saveBoardPostAction(fd: FormData) {
   if (publish || existing?.status === "published") await afterResponse("board translation", async () => {
     const translated = await translateBoardPost(saved, rfqBuyerIdentity(rfq));
     await store.saveRfqBoardPost(rfqId, { translated });
+    // Trang công khai là bản dựng sẵn (ISR): bản dịch mới phải làm mới để người mua thấy.
+    revalidatePublicBoard();
   });
   // Thông báo ngay cho nhà cung cấp theo ngành (chỉ khi Vexim bật trong CRM). Chạy sau khi trả kết quả.
   if (publish) await afterResponse("instant board alert", () => sendInstantBoardAlerts(store, rfqId));
