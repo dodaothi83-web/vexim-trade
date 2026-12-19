@@ -22,6 +22,8 @@ import { instantAlertsPerDayFor, monthlyQuoteSlotLimit } from "@/lib/supplier-pl
 import { readPlanCatalog } from "@/lib/supplier-plan-catalog";
 import { MarkBoardSeen } from "./mark-seen";
 import { ScrollToPost } from "./scroll-to-post";
+import { BoardPostText } from "./post-text";
+import { pickBoardTranslation } from "@/lib/rfq/board-translate-core";
 import { RequestTabs } from "../request-tabs";
 import { boardChatAction, claimQuoteSlotAction, saveBoardFollowsAction, saveInstantAlertOptAction } from "./actions";
 import { BuyerContactCopy } from "@/components/buyer-contact-copy";
@@ -240,6 +242,7 @@ function PostCard({ post, buyer, copy, locale, categoryName, slot, contact, quot
     [copy.specs.frequency, post.frequency],
   ];
   const days = boardDaysLeft(post.expires_at);
+  const translation = pickBoardTranslation(post, locale);
 
   return <article id={`post-${post.id}`} className="scroll-mt-20 rounded-xl border border-ink-200 bg-white p-4 shadow-sm">
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-500">
@@ -256,17 +259,15 @@ function PostCard({ post, buyer, copy, locale, categoryName, slot, contact, quot
         {fill(buyer.history.selected > 0 ? copy.buyer.history : copy.buyer.historyPosted, { posted: buyer.history.posted, selected: buyer.history.selected })}</span>}
     </div>}
     {opened ? <BuyerContactCopy contact={contact} labels={copy.slots} /> : <MaskedBuyerLine buyer={post.buyer_masked} label={copy.buyer.contact} />}
-    <h2 className="mt-2 text-[16px] font-semibold leading-6 text-ink-900">{post.title}</h2>
-    {post.description && <p className="mt-1 whitespace-pre-line text-[13.5px] leading-6 text-ink-700">{post.description}</p>}
+    <BoardPostText original={{ title: post.title, description: post.description, clarification: post.clarification }}
+      translated={translation ? { title: translation.title, description: translation.description, clarification: translation.clarification } : null}
+      labels={{ clarified: copy.clarified, auto: copy.translation.auto, seeOriginal: copy.translation.seeOriginal, seeTranslation: copy.translation.seeTranslation }} />
     <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
       {specs.filter(([, value]) => value).map(([label, value]) => <div key={label} className="min-w-0">
         <dt className="text-[11px] text-ink-500">{label}</dt>
         <dd className="truncate text-[13px] font-semibold text-ink-900" title={value ?? undefined}>{value}</dd>
       </div>)}
     </dl>
-    {post.clarification && <p className="mt-3 rounded-lg border border-brand-100 bg-brand-50 p-3 text-[13px] leading-5 text-ink-800">
-      <b className="font-semibold text-brand-800">{copy.clarified}</b> {post.clarification}
-    </p>}
     <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-ink-100 pt-3">
       <span className="flex flex-wrap items-start gap-x-3 gap-y-1">
       <SlotStatus left={post.slots.left} total={post.slots.total} meter labels={{

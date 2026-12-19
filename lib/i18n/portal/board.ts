@@ -47,6 +47,11 @@ const en = {
   },
   monthYear: "{month}/{year}",
   clarified: "Note:",
+  translation: {
+    auto: "Auto-translated",
+    seeOriginal: "See original",
+    seeTranslation: "See translation",
+  },
   daysLeft: "{count} days left",
   lastDay: "Last day",
   slots: {
@@ -162,6 +167,11 @@ const vi: BoardMessages = {
   },
   monthYear: "Tháng {month}/{year}",
   clarified: "Ghi chú:",
+  translation: {
+    auto: "Đã dịch tự động",
+    seeOriginal: "Xem bản gốc",
+    seeTranslation: "Xem bản dịch",
+  },
   daysLeft: "Còn {count} ngày",
   lastDay: "Ngày cuối",
   slots: {

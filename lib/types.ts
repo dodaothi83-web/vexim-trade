@@ -1063,6 +1063,14 @@ export interface RfqAttachment {
 
 /** Bài trên bảng "Yêu cầu mua hàng": bản sao ẩn danh do Vexim duyệt từ một RFQ chung. */
 export type RfqBoardStatus = "draft" | "published" | "rejected" | "closed";
+/** Bản dịch tự động của bài trên bảng. `source` là bản gốc lúc dịch: bài đổi thì bản dịch cũ không hiện. */
+export interface BoardPostTranslation {
+  lang: "vi" | "en";
+  source: string;
+  title: string;
+  description: string;
+  clarification: string | null;
+}
 export interface RfqBoardPost {
   id: string;
   rfq_id: string;
@@ -1079,6 +1087,7 @@ export interface RfqBoardPost {
   certifications: string | null;
   frequency: string | null;
   clarification: string | null;
+  translated?: BoardPostTranslation | null;
   published_at: string | null;
   expires_at: string | null;
   reviewed_by: string | null;
