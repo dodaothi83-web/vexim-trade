@@ -5,6 +5,8 @@ import { getSession } from "@/lib/auth/session";
 import { getSupabaseClient, supabaseStore } from "@/lib/db/supabase";
 import { parseInstantAlertForm, type InstantAlertSettings } from "@/lib/rfq/instant-alert-core";
 import { loadInstantAlertSettings } from "@/lib/rfq/instant-alert";
+import { getStore } from "@/lib/db";
+import { backfillBoardTranslations } from "@/lib/rfq/board-translate-backfill";
 
 export type RfqAlertResult = { ok: boolean; message: string };
 
@@ -42,5 +44,27 @@ export async function saveRfqInstantAlertSettings(_previous: RfqAlertResult, fd:
   } catch (error) {
     console.error("[rfq-alert] settings update", error);
     return { ok: false, message: "Chưa lưu được cấu hình. Kiểm tra kết nối và migration 20270115." };
+  }
+}
+
+export type BoardTranslateResult = { ok: boolean; message: string };
+
+/** Dịch lại bài đang mở chưa có bản dịch, tối đa 9 bài mỗi lượt. Chỉ quản trị viên. */
+export async function translateOpenBoardPostsAction(_previous: BoardTranslateResult, _fd: FormData): Promise<BoardTranslateResult> {
+  try {
+    const access = await admin();
+    if (!access) return { ok: false, message: "Không xác nhận được quyền quản trị." };
+    if (!process.env.OPENAI_API_KEY?.trim()) return { ok: false, message: "Chưa có khoá OPENAI_API_KEY trên môi trường này, chưa dịch được." };
+    const result = await backfillBoardTranslations(getStore(), 9);
+    await supabaseStore.addAuditLog({ actor_id: access.user.id, actor_email: access.user.email,
+      entity: "rfq", entity_id: "board_translations", action: "rfq_board_translations.backfill",
+      before: null, after: { translated: result.translated, failed: result.failed, remaining: result.remaining },
+    }).catch((err) => console.error("[board-translate] backfill audit", err));
+    revalidatePath("/supplier/portal/board");
+    const tail = result.remaining > 0 ? ` Còn ${result.remaining} bài; bấm lại để dịch tiếp.` : " Đã dịch hết bài đang mở.";
+    return { ok: true, message: `Đã dịch ${result.translated} bài, lỗi ${result.failed} bài.${tail}` };
+  } catch (error) {
+    console.error("[board-translate] backfill", error);
+    return { ok: false, message: "Chưa dịch được. Kiểm tra kết nối rồi thử lại." };
   }
 }

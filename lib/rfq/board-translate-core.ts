@@ -23,3 +23,9 @@ export function pickBoardTranslation(post: BoardPostText & { translated?: BoardP
   if (t.source !== boardSourceKey(post)) return null;
   return t;
 }
+
+/** Bài cần dịch: có chiều dịch và chưa có bản dịch khớp bản gốc hiện tại. */
+export function boardNeedsTranslation(post: BoardPostText & { translated?: BoardPostTranslation | null }): boolean {
+  if (!boardTranslationTarget(post)) return false;
+  return !post.translated || post.translated.source !== boardSourceKey(post);
+}
