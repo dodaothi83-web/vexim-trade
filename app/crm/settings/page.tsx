@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ChevronRight, Database, Mail, MailX, Scale, ShieldCheck, TableProperties, UserRound, Users, FileText, Check, TriangleAlert } from "lucide-react";
+import { Bell, ChevronRight, Database, Mail, MailX, Scale, ShieldCheck, TableProperties, UserRound, Users, FileText, Check, TriangleAlert } from "lucide-react";
 
 import { dataStatus } from "@/lib/db";
 import { checkSchema } from "@/lib/db/schema-check";
@@ -31,6 +31,7 @@ export default async function SettingsPage() {
     { href: "/crm/settings/profile", icon: UserRound, title: "Hồ sơ cá nhân", body: "Họ tên, số điện thoại, địa chỉ gửi thư và chữ ký email.", show: true },
     { href: "/crm/settings/users", icon: Users, title: "Tài khoản & phân quyền", body: "Thêm, khoá tài khoản và đổi vai trò nhân viên, nhà cung cấp.", show: hasPermission(session.role, "users.manage") },
     { href: "/crm/settings/quantity-pricing", icon: Scale, title: "Giá theo số lượng", body: "Tham số và ngưỡng theo grade cho mô hình giá theo số lượng.", show: admin },
+    { href: "/crm/settings/rfq-alerts", icon: Bell, title: "Thông báo RFQ chung", body: "Bật, tắt và giới hạn email gửi ngay cho nhà cung cấp khi RFQ chung được duyệt đăng.", show: admin },
     { href: "/crm/settings/email-suppressions", icon: MailX, title: "Địa chỉ ngừng nhận thư", body: "Địa chỉ bị chặn do thư trả lại hoặc bị báo cáo thư rác.", show: admin },
     { href: "/crm/templates", icon: FileText, title: "Nội dung email theo giai đoạn", body: "Thư gửi người mua và nhà cung cấp ở từng giai đoạn đơn hàng.", show: hasPermission(session.role, "templates.manage") },
   ].filter((item) => item.show);
