@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { submitQuoteLeadAction } from "@/app/actions";
+import { trackLeadOnce } from "@/lib/analytics/events";
 import { COMPANY } from "@/lib/config";
 import { Logo } from "@/components/brand-logo";
 import { SiteFooter } from "@/components/site-footer";
@@ -103,6 +104,8 @@ export function CashewLanding({
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [showStickyBar, setShowStickyBar] = useState(false);
   const formSection = useRef<HTMLDivElement | null>(null);
+  // Mã chống bắn generate_lead trùng cho lần gửi của form này (không gửi lên GA).
+  const leadKey = useRef(`cashew-${Math.random().toString(36).slice(2)}-${Date.now()}`);
 
   function set<K extends keyof typeof form>(key: K, value: string) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -140,22 +143,20 @@ export function CashewLanding({
       // Sự kiện chuyển đổi: GA4 nhận generate_lead. Muốn bắn thẳng Google Ads conversion thì đặt
       // NEXT_PUBLIC_GOOGLE_ADS_CONVERSION_ID (dạng "AW-XXXXXXXXX/YYYYYYY") — xem .env.example.
       const sendTo = process.env.NEXT_PUBLIC_GOOGLE_ADS_CONVERSION_ID?.trim();
-      const w = window as unknown as { gtag?: (...args: unknown[]) => void };
-      if (typeof w.gtag === "function") {
-        const params = new URLSearchParams(window.location.search);
-        w.gtag("event", "generate_lead", {
-          ...(sendTo ? { send_to: sendTo } : {}),
-          currency: "USD",
-          value: 1,
-          item_category: "cashew_kernels",
-          grade: grade || "not specified",
-          destination: form.country || "not specified",
-          utm_source: params.get("utm_source") ?? undefined,
-          utm_medium: params.get("utm_medium") ?? undefined,
-          utm_campaign: params.get("utm_campaign") ?? undefined,
-          utm_content: params.get("utm_content") ?? undefined,
-        });
-      }
+      const params = new URLSearchParams(window.location.search);
+      trackLeadOnce(leadKey.current, {
+        ...(sendTo ? { send_to: sendTo } : {}),
+        currency: "USD",
+        value: 1,
+        lead_source: "cashew_landing",
+        item_category: "cashew_kernels",
+        grade: grade || "not specified",
+        destination: form.country || "not specified",
+        utm_source: params.get("utm_source") ?? undefined,
+        utm_medium: params.get("utm_medium") ?? undefined,
+        utm_campaign: params.get("utm_campaign") ?? undefined,
+        utm_content: params.get("utm_content") ?? undefined,
+      });
       return;
     }
     setError(res.message);

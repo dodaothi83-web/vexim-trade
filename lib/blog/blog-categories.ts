@@ -56,6 +56,35 @@ export const BLOG_CATEGORIES: BlogCategory[] = [
   },
 ]
 
+/**
+ * Mục "Sourcing Guides" (tiếng Anh, cho người mua) – ĐÃ CHUẨN BỊ, CHƯA BẬT (AI SEO giai đoạn 3).
+ *
+ * Chưa nằm trong BLOG_CATEGORIES nên không hiện trong trình soạn thảo, không có route, không vào sitemap
+ * hay thư người mua: không có trang danh mục rỗng nào được công khai. Khi có bài đầu tiên được duyệt,
+ * làm theo docs/ai-seo-agent.md ("Sourcing Guides"): thêm vào BLOG_CATEGORIES, tạo route
+ * /blog/sourcing-guides (404 khi chưa có bài), thêm vào sitemap chỉ khi có bài.
+ * URL bài Tin tức hiện có (/blog/<slug>) giữ nguyên.
+ */
+export const SOURCING_GUIDES_BLOG_CATEGORY = "sourcing-guides"
+export const PLANNED_BLOG_CATEGORIES: BlogCategory[] = [
+  {
+    slug: SOURCING_GUIDES_BLOG_CATEGORY,
+    label: "Sourcing Guides",
+    title: "Sourcing Guides",
+    description: "Practical guides for importers sourcing food and agricultural products from Vietnam: grades, MOQ, packing, samples and supplier checks.",
+    keywords: ["Vietnam sourcing guide", "import from Vietnam", "B2B food sourcing"],
+    lang: "en",
+    basePath: "/blog/sourcing-guides",
+    inBuyerDigest: true,
+  },
+]
+
+/**
+ * Slug không được dùng cho bài viết vì trùng đường dẫn mục dưới /blog (bài Tin tức nằm ở /blog/<slug>).
+ * ensureUniqueSlug tự thêm hậu tố khi gặp các slug này.
+ */
+export const RESERVED_BLOG_SLUGS = ["xuat-khau", SOURCING_GUIDES_BLOG_CATEGORY] as const
+
 export const BLOG_CATEGORY_SLUGS = BLOG_CATEGORIES.map((category) => category.slug)
 
 export function getBlogCategory(slug: string): BlogCategory | undefined {
