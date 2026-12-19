@@ -13,6 +13,7 @@ import { BOARD_POST_DAYS, boardTextLeaks, draftBoardPost, rfqBoardEligible, rfqB
 import { buyerCompanyCheck } from "@/lib/rfq/board-display";
 import { afterResponse } from "@/lib/rfq/background";
 import { sendInstantBoardAlerts } from "@/lib/rfq/instant-alert";
+import { translateBoardPost } from "@/lib/rfq/board-translate";
 import type { RfqBoardPost } from "@/lib/types";
 
 async function enforce() {
@@ -78,7 +79,7 @@ export async function saveBoardPostAction(fd: FormData) {
   // Bài không có ngành hàng thì không lọc được và không vào email theo ngành.
   if (publish && !patch.category_slug) back("missing_category");
   const now = new Date();
-  await store.saveRfqBoardPost(rfqId, {
+  const saved = await store.saveRfqBoardPost(rfqId, {
     ...patch,
     ...(publish ? {
       status: "published" as const,
@@ -91,6 +92,11 @@ export async function saveBoardPostAction(fd: FormData) {
   if (publish && ["new", "needs_review", "in_progress"].includes(rfq.status)) await store.updateRfq(rfqId, { status: "matching" });
   // Bài lên bảng là RFQ đã tới nhà cung cấp: hồ sơ người mua rời "Khách mới".
   if (publish) await markRfqBuyerContacted(store, rfq.buyer_id);
+  // Bản dịch tự động cho nhà cung cấp đọc bằng ngôn ngữ kia. Chạy sau khi trả kết quả; lỗi thì bài vẫn hiện bằng bản gốc.
+  if (publish || existing?.status === "published") await afterResponse("board translation", async () => {
+    const translated = await translateBoardPost(saved, rfqBuyerIdentity(rfq));
+    await store.saveRfqBoardPost(rfqId, { translated });
+  });
   // Thông báo ngay cho nhà cung cấp theo ngành (chỉ khi Vexim bật trong CRM). Chạy sau khi trả kết quả.
   if (publish) await afterResponse("instant board alert", () => sendInstantBoardAlerts(store, rfqId));
   await store.addAuditLog({ actor_id: session?.uid ?? null, actor_email: session?.email ?? null, entity: "rfq", entity_id: rfqId,
