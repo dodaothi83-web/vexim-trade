@@ -145,3 +145,26 @@ assert.match(action, /isSupplierPlan\(plan\)/);
 }
 
 console.log("✅ Gói nhà cung cấp: Basic 5 (mô tả chữ), Premium 20 (A+), Pro không giới hạn, hết hạn về Basic, chặn ở CSDL và ứng dụng, CRM đổi gói có audit và báo nhà cung cấp.");
+
+// 7. Email RFQ chung ngay mỗi ngày theo gói (migration 20270116, CRM /crm/plans/catalog).
+const instantMigration = read("supabase/migrations/20270116_plan_instant_rfq_alerts.sql");
+assert.match(instantMigration, /instant_alerts_per_day integer not null default 0/, "Mặc định gói không nhận email ngay");
+assert.match(instantMigration, /set instant_alerts_per_day = 3 where plan = 'premium'/, "Premium 3 email/ngày");
+assert.match(instantMigration, /set instant_alerts_per_day = 10 where plan = 'pro'/, "Pro 10 email/ngày");
+assert.match(instantMigration, /check \(instant_alerts_per_day between 0 and 50\)/, "CSDL chặn giá trị vô lý");
+assert.equal(plans.DEFAULT_PLAN_CATALOG.basic.instantAlertsPerDay, 0, "Basic mặc định không nhận email ngay");
+assert.equal(plans.DEFAULT_PLAN_CATALOG.premium.instantAlertsPerDay, 3);
+assert.equal(plans.DEFAULT_PLAN_CATALOG.pro.instantAlertsPerDay, 10);
+assert.equal(plans.instantAlertsPerDayFor({ plan: "premium", plan_expires_at: "2026-01-01T00:00:00Z" }, plans.DEFAULT_PLAN_CATALOG, now), 0, "Premium hết hạn về Basic");
+assert.equal(plans.instantAlertsPerDayFor({ plan: "pro" }, null, now), 10, "Không có bảng gói thì dùng mặc định");
+assert.equal(plans.instantAlertsPerDayFor({ plan: "pro" }, { ...plans.DEFAULT_PLAN_CATALOG, pro: { ...plans.DEFAULT_PLAN_CATALOG.pro, instantAlertsPerDay: 4 } }, now), 4, "CRM đổi hạn mức có hiệu lực");
+const catalogLib = read("lib/supplier-plan-catalog.ts");
+assert.match(catalogLib, /INSTANT_ALERTS_PER_DAY_MAX = 50/);
+assert.match(catalogLib, /instant_alerts_per_day/, "Đọc cột hạn mức từ bảng gói");
+const catalogActions = read("app/crm/plans/actions.ts");
+assert.match(catalogActions, /instant_alerts_per_day: instantAlertsPerDay/, "Lưu hạn mức");
+assert.match(catalogActions, /INSTANT_ALERTS_PER_DAY_MAX/, "Kiểm tra trần khi lưu");
+const catalogEditor = read("app/crm/plans/catalog-editor.tsx");
+assert.match(catalogEditor, /name="instant_alerts_per_day"/, "Ô nhập trong CRM");
+assert.match(catalogEditor, /không nhận email RFQ chung ngay/, "Xem trước Áp dụng");
+console.log("✅ Gói: quyền email RFQ chung ngay theo gói, hạn mức CRM, trần và mặc định.");

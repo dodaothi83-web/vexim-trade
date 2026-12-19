@@ -22,26 +22,22 @@ export async function saveRfqInstantAlertSettings(_previous: RfqAlertResult, fd:
   try {
     const access = await admin();
     if (!access) return { ok: false, message: "Không xác nhận được quyền quản trị hoặc kết nối cơ sở dữ liệu." };
-    const values: InstantAlertSettings | null = parseInstantAlertForm(
+    const values: InstantAlertSettings = parseInstantAlertForm(
       typeof fd.get("enabled") === "string" ? String(fd.get("enabled")) : null,
-      typeof fd.get("max_per_supplier_per_day") === "string" ? String(fd.get("max_per_supplier_per_day")) : null,
     );
-    if (!values) return { ok: false, message: "Hạn mức mỗi nhà cung cấp mỗi ngày phải là số từ 1 đến 10." };
     const before = await loadInstantAlertSettings();
     const { error } = await access.db.from("rfq_alert_settings").update({
       instant_enabled: values.enabled,
-      max_per_supplier_per_day: values.maxPerSupplierPerDay,
       updated_at: new Date().toISOString(),
     }).eq("singleton", true);
     if (error) throw new Error(error.message);
     await supabaseStore.addAuditLog({ actor_id: access.user.id, actor_email: access.user.email,
       entity: "settings", entity_id: "rfq_instant_alerts", action: "rfq_instant_alerts.updated",
-      before: { enabled: before.enabled, max_per_supplier_per_day: before.maxPerSupplierPerDay },
-      after: { enabled: values.enabled, max_per_supplier_per_day: values.maxPerSupplierPerDay },
+      before: { enabled: before.enabled }, after: { enabled: values.enabled },
     }).catch((err) => console.error("[rfq-alert] settings audit", err));
     revalidatePath("/crm/settings/rfq-alerts");
     return { ok: true, message: values.enabled
-      ? `Đã bật. Mỗi nhà cung cấp nhận tối đa ${values.maxPerSupplierPerDay} thông báo ngay mỗi ngày.`
+      ? "Đã bật. Số email mỗi ngày theo từng gói, chỉnh ở Gói thành viên."
       : "Đã tắt. RFQ chung mới sẽ không gửi thông báo ngay; bản tổng hợp hằng ngày vẫn chạy." };
   } catch (error) {
     console.error("[rfq-alert] settings update", error);
