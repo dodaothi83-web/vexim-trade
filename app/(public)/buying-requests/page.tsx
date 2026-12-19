@@ -14,6 +14,8 @@ import { SlotStatus } from "@/components/public/slot-status";
 import { MaskedBuyerLine } from "@/components/public/masked-buyer";
 import { HideForViewer, SupplierAwareLink } from "@/components/public/supplier-aware-link";
 import { isPrebuiltBoardRender } from "@/lib/public/board-render-mode";
+import { TranslatedFields } from "@/components/public/translated-fields";
+import { pickBoardTranslation } from "@/lib/rfq/board-translate-core";
 import type { Category } from "@/lib/types";
 
 // Không còn "force-dynamic": lượt xem không lọc được middleware viết lại sang bản dựng sẵn
@@ -94,6 +96,7 @@ const COPY = {
     posted: (d: number) => d <= 0 ? "Posted today" : d === 1 ? "Posted yesterday" : `Posted ${d} days ago`,
     month: (m: number, y: string) => new Date(Date.UTC(Number(y), m - 1, 1)).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }),
     order: "Newest first. Supplier plans and verification do not change the order.",
+    translation: { auto: "Auto-translated", seeOriginal: "See original", seeTranslation: "See translation" },
   },
   vi: {
     home: "Trang chủ", crumb: "Yêu cầu mua hàng",
@@ -120,6 +123,7 @@ const COPY = {
     posted: (d: number) => d <= 0 ? "Đăng hôm nay" : d === 1 ? "Đăng hôm qua" : `Đăng ${d} ngày trước`,
     month: (m: number, y: string) => `Tháng ${m}/${y}`,
     order: "Mới nhất ở trên. Gói dịch vụ hay xác thực của nhà cung cấp không đổi thứ tự.",
+    translation: { auto: "Đã dịch tự động", seeOriginal: "Xem bản gốc", seeTranslation: "Xem bản dịch" },
   },
 } as const;
 
@@ -238,18 +242,10 @@ function PublicPostCard({ post, lang, categoryName }: { post: BoardFeedPost; lan
   const clarification = clean(post.clarification);
   // Tiêu đề chính dựng từ dữ liệu có cấu trúc để đọc được ở cả hai ngôn ngữ; tiêu đề Vexim viết (tiếng Việt) để bên dưới.
   const headline = [categoryName, post.quantity_label, country].filter(Boolean).join(" · ") || post.title;
-  return (
-    <article data-testid="board-row" className="group/row rounded-xl border border-ink-200 bg-white p-4 shadow-sm transition-colors hover:border-brand-200 sm:p-5">
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_400px_200px] lg:gap-6">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-500">
-            <CountryFlag country={post.destination_country} />
-            <span className="font-semibold text-ink-800">{lang === "vi" ? post.buyer_label : country ? t.buyerIn(country) : t.buyer}</span>
-            <span aria-hidden>·</span><span>{t.posted(posted)}</span>
-          </div>
-          <h2 className="mt-1.5 text-[16px] font-semibold leading-6 text-ink-900">{headline}</h2>
-          {headline !== post.title && <p className="mt-0.5 text-[13px] text-ink-600">{post.title}</p>}
-          {description && <p className="mt-2 line-clamp-2 whitespace-pre-line text-[13.5px] leading-6 text-ink-700 group-has-[details[open]]/row:line-clamp-none">{description}</p>}
+  // Thân thẻ (tiêu đề phụ, mô tả, khối "Xem thêm"), dựng cho bản gốc và bản dịch.
+  const bodyFor = (title: string, desc: string | null, clar: string | null) => <>
+          {headline !== post.title && <p className="mt-0.5 text-[13px] text-ink-600">{title}</p>}
+          {desc && <p className="mt-2 line-clamp-2 whitespace-pre-line text-[13.5px] leading-6 text-ink-700 group-has-[details[open]]/row:line-clamp-none">{desc}</p>}
           <details className="group mt-2">
             <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded text-[12.5px] font-semibold text-brand-700 hover:underline [&::-webkit-details-marker]:hidden">
               <span className="group-open:hidden">{t.more}</span><span className="hidden group-open:inline">{t.less}</span>
@@ -262,11 +258,25 @@ function PublicPostCard({ post, lang, categoryName }: { post: BoardFeedPost; lan
                 </div>)}
               </dl>
               <MaskedBuyerLine buyer={post.buyer_masked} label={t.buyerContact} />
-              {clarification && <p className="rounded-lg border border-brand-100 bg-brand-50 p-3 text-[13px] leading-5 text-ink-800">
-                <b className="font-semibold text-brand-800">{t.clarified}</b> {clarification}</p>}
+              {clar && <p className="rounded-lg border border-brand-100 bg-brand-50 p-3 text-[13px] leading-5 text-ink-800">
+                <b className="font-semibold text-brand-800">{t.clarified}</b> {clar}</p>}
               <p className="text-[12px] leading-5 text-ink-500">{t.contactHidden}</p>
             </div>
           </details>
+  </>;
+  const translation = pickBoardTranslation(post, lang);
+  const translated = translation ? bodyFor(translation.title, boardDescription(clean(translation.description), translation.title, lang), clean(translation.clarification)) : null;
+  return (
+    <article data-testid="board-row" className="group/row rounded-xl border border-ink-200 bg-white p-4 shadow-sm transition-colors hover:border-brand-200 sm:p-5">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_400px_200px] lg:gap-6">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-500">
+            <CountryFlag country={post.destination_country} />
+            <span className="font-semibold text-ink-800">{lang === "vi" ? post.buyer_label : country ? t.buyerIn(country) : t.buyer}</span>
+            <span aria-hidden>·</span><span>{t.posted(posted)}</span>
+          </div>
+          <h2 className="mt-1.5 text-[16px] font-semibold leading-6 text-ink-900">{headline}</h2>
+          <TranslatedFields translated={translated} original={bodyFor(post.title, description, clarification)} labels={t.translation} />
         </div>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 self-start sm:grid-cols-4 lg:pt-6">
           {keyFacts.map(([label, value]) => <div key={label} className="min-w-0">

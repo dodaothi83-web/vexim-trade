@@ -5,6 +5,14 @@ import { rfqBuyerIdentity } from "@/lib/rfq/board";
 import { listOpenBoardPosts } from "@/lib/rfq/board-feed";
 import { boardNeedsTranslation } from "@/lib/rfq/board-translate-core";
 import { translateBoardPost } from "@/lib/rfq/board-translate";
+import { revalidatePublicBoard } from "@/lib/public/revalidate-board";
+import type { BoardPostTranslation } from "@/lib/types";
+
+/** Lưu bản dịch rồi làm mới trang công khai (bản dựng sẵn ISR) để người mua thấy ngay. */
+export async function saveBoardTranslation(store: DataStore, rfqId: string, translated: BoardPostTranslation) {
+  await store.saveRfqBoardPost(rfqId, { translated });
+  revalidatePublicBoard();
+}
 
 /**
  * Dịch lại các bài đang mở chưa có bản dịch (bài đăng trước khi có tính năng). Mỗi lượt tối đa `limit` bài,
@@ -20,7 +28,7 @@ export async function backfillBoardTranslations(store: DataStore, limit: number,
       const rfq = await store.getRfq(post.rfq_id).catch(() => null);
       const result = rfq ? await translateBoardPost(post, rfqBuyerIdentity(rfq)) : null;
       if (!result) { failed++; return; }
-      await store.saveRfqBoardPost(post.rfq_id, { translated: result });
+      await saveBoardTranslation(store, post.rfq_id, result);
       translated++;
     }));
   }
