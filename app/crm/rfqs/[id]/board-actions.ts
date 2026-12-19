@@ -14,6 +14,7 @@ import { buyerCompanyCheck } from "@/lib/rfq/board-display";
 import { afterResponse } from "@/lib/rfq/background";
 import { sendInstantBoardAlerts } from "@/lib/rfq/instant-alert";
 import { translateBoardPost } from "@/lib/rfq/board-translate";
+import { saveBoardTranslation } from "@/lib/rfq/board-translate-backfill";
 import type { RfqBoardPost } from "@/lib/types";
 
 async function enforce() {
@@ -95,9 +96,7 @@ export async function saveBoardPostAction(fd: FormData) {
   // Bản dịch tự động cho nhà cung cấp đọc bằng ngôn ngữ kia. Chạy sau khi trả kết quả; lỗi thì bài vẫn hiện bằng bản gốc.
   if (publish || existing?.status === "published") await afterResponse("board translation", async () => {
     const translated = await translateBoardPost(saved, rfqBuyerIdentity(rfq));
-    await store.saveRfqBoardPost(rfqId, { translated });
-    // Trang công khai là bản dựng sẵn (ISR): bản dịch mới phải làm mới để người mua thấy.
-    revalidatePublicBoard();
+    if (translated) await saveBoardTranslation(store, rfqId, translated);
   });
   // Thông báo ngay cho nhà cung cấp theo ngành (chỉ khi Vexim bật trong CRM). Chạy sau khi trả kết quả.
   if (publish) await afterResponse("instant board alert", () => sendInstantBoardAlerts(store, rfqId));

@@ -7,7 +7,6 @@ import { parseInstantAlertForm, type InstantAlertSettings } from "@/lib/rfq/inst
 import { loadInstantAlertSettings } from "@/lib/rfq/instant-alert";
 import { getStore } from "@/lib/db";
 import { backfillBoardTranslations } from "@/lib/rfq/board-translate-backfill";
-import { revalidatePublicBoard } from "@/lib/public/revalidate-board";
 
 export type RfqAlertResult = { ok: boolean; message: string };
 
@@ -62,7 +61,6 @@ export async function translateOpenBoardPostsAction(_previous: BoardTranslateRes
       before: null, after: { translated: result.translated, failed: result.failed, remaining: result.remaining },
     }).catch((err) => console.error("[board-translate] backfill audit", err));
     revalidatePath("/supplier/portal/board");
-    revalidatePublicBoard();
     const tail = result.remaining > 0 ? ` Còn ${result.remaining} bài; bấm lại để dịch tiếp.` : " Đã dịch hết bài đang mở.";
     return { ok: true, message: `Đã dịch ${result.translated} bài, lỗi ${result.failed} bài.${tail}` };
   } catch (error) {
