@@ -197,7 +197,7 @@ const vi: BoardMessages = {
   },
   follow: {
     title: "Nhận email khi có yêu cầu mới",
-    hint: "Theo ngành hàng trong hồ sơ. Tối đa một email mỗi ngày.",
+    hint: "Theo ngành hàng trong hồ sơ. Bản tổng hợp tối đa một email mỗi ngày; khi Vexim bật thông báo ngay, yêu cầu mới có thể gửi riêng theo hạn mức.",
     none: "Thêm ngành hàng vào hồ sơ để nhận thông báo.",
     save: "Lưu thông báo",
     on: "Bật",

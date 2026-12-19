@@ -1,0 +1,70 @@
+// node --experimental-strip-types --no-warnings scripts/check-rfq-instant-alert.mjs
+// Thông báo RFQ chung ngay khi duyệt đăng: tắt mặc định, hạn mức theo ngày giờ Việt Nam, đúng ngành,
+// không gửi lại, không gửi cho nhà cung cấp đã mở RFQ, digest không gửi trùng, nhật ký thư nội bộ.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as core from '../lib/rfq/instant-alert-core.ts';
+
+const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+
+/* ---------- 1. Cấu hình ---------- */
+assert.deepEqual(core.INSTANT_ALERT_DEFAULTS, { enabled: false, maxPerSupplierPerDay: 3 }, 'Mặc định phải tắt');
+assert.deepEqual(core.parseInstantAlertForm('on', '5'), { enabled: true, maxPerSupplierPerDay: 5 });
+assert.deepEqual(core.parseInstantAlertForm(null, '2'), { enabled: false, maxPerSupplierPerDay: 2 }, 'Không tick là tắt');
+assert.equal(core.parseInstantAlertForm('on', '0'), null, 'Hạn mức 0 không hợp lệ');
+assert.equal(core.parseInstantAlertForm('on', '11'), null, 'Trên 10 không hợp lệ');
+assert.equal(core.parseInstantAlertForm('on', '2.5'), null, 'Phải là số nguyên');
+assert.equal(core.parseInstantAlertForm('on', ''), null, 'Bỏ trống không hợp lệ');
+
+/* ---------- 2. Ngày theo giờ Việt Nam ---------- */
+// 00:30 ngày 19/12 giờ Việt Nam = 17:30 UTC ngày 18/12 → đầu ngày là 17:00 UTC ngày 18/12.
+assert.equal(core.vietnamDayStartIso(new Date('2026-12-18T17:30:00Z')), '2026-12-18T17:00:00.000Z');
+// 16:59 UTC ngày 18/12 vẫn là 23:59 ngày 18/12 giờ Việt Nam.
+assert.equal(core.vietnamDayStartIso(new Date('2026-12-18T16:59:00Z')), '2026-12-17T17:00:00.000Z');
+
+/* ---------- 3. Quyết định gửi ---------- */
+const ok = { hasBoardAccess: true, hasEmail: true, followedCategories: ['cashew-kernels'], alreadyClaimed: false, alreadyAlerted: false, sentToday: 0 };
+assert.deepEqual(core.instantAlertDecision(ok, 'cashew-kernels', 3), { send: true });
+assert.deepEqual(core.instantAlertDecision({ ...ok, hasBoardAccess: false }, 'cashew-kernels', 3), { send: false, reason: 'no_access' });
+assert.deepEqual(core.instantAlertDecision({ ...ok, hasEmail: false }, 'cashew-kernels', 3), { send: false, reason: 'no_email' });
+assert.deepEqual(core.instantAlertDecision(ok, 'coffee', 3), { send: false, reason: 'not_following' }, 'Khác ngành thì không gửi');
+assert.deepEqual(core.instantAlertDecision({ ...ok, alreadyClaimed: true }, 'cashew-kernels', 3), { send: false, reason: 'already_claimed' });
+assert.deepEqual(core.instantAlertDecision({ ...ok, alreadyAlerted: true }, 'cashew-kernels', 3), { send: false, reason: 'already_alerted' });
+assert.deepEqual(core.instantAlertDecision({ ...ok, sentToday: 2 }, 'cashew-kernels', 3), { send: true }, 'Còn hạn mức');
+assert.deepEqual(core.instantAlertDecision({ ...ok, sentToday: 3 }, 'cashew-kernels', 3), { send: false, reason: 'daily_cap' }, 'Đủ hạn mức thì dừng');
+
+/* ---------- 4. Tích hợp (khẳng định trên mã nguồn) ---------- */
+const actions = read('app/crm/rfqs/[id]/board-actions.ts');
+assert.match(actions, /if \(publish\) await afterResponse\("instant board alert", \(\) => sendInstantBoardAlerts\(store, rfqId\)\);/,
+  'Chỉ gửi khi duyệt đăng, sau khi trả kết quả');
+const publishIdx = actions.indexOf('board_post_published');
+assert.ok(actions.indexOf('sendInstantBoardAlerts(store, rfqId)') < publishIdx, 'Gọi trước nhật ký, sau khi lưu bài và đổi trạng thái');
+
+const inst = read('lib/rfq/instant-alert.ts');
+assert.match(inst, /if \(!settings\.enabled\) return \{ \.\.\.report, disabled: true \};/, 'Tắt thì thoát ngay');
+assert.match(inst, /demoRfqIds\(store, \[\{ post, rfq \}\]\)/, 'Bỏ RFQ demo');
+assert.match(inst, /isOpenPolicyRfq\(rfq\)/, 'Chỉ RFQ chung');
+assert.match(inst, /if \(!db\) return report;/, 'Bản cục bộ không gửi');
+assert.match(inst, /delete\(\)\.eq\("supplier_id", supplier\.id\)\.eq\("post_id", post\.id\)/, 'Gửi lỗi thì xoá ghi nhận');
+assert.match(inst, /readInstantAlertSettings/, 'Đọc cấu hình, lỗi thì coi như tắt');
+assert.match(inst, /return INSTANT_ALERT_DEFAULTS;/, 'Lỗi đọc cấu hình trả về mặc định tắt');
+
+const digest = read('lib/rfq/board-mail.ts');
+assert.match(digest, /posts\.filter\(\(p\) => !alerted\.has\(p\.id\)\)/, 'Digest bỏ bài đã gửi ngay');
+
+const page = read('app/crm/settings/page.tsx');
+assert.match(page, /href: "\/crm\/settings\/rfq-alerts"[^}]*show: admin/, 'Thẻ cài đặt chỉ admin thấy');
+
+const rfqMail = read('lib/email/rfq.ts');
+assert.match(rfqMail, /action: result\.ok \? "internal_notice_sent" : "internal_notice_failed"/, 'Thư nội bộ được ghi nhật ký');
+assert.match(rfqMail, /if \(!result\.ok\) throw new Error/, 'Thư nội bộ lỗi thì báo lỗi');
+
+const actionsCrm = read('app/crm/settings/rfq-alerts/actions.ts');
+assert.match(actionsCrm, /user\.role !== "admin"/, 'Chỉ admin đang hoạt động được lưu');
+
+const migration = read('supabase/migrations/20270115_rfq_instant_alerts.sql');
+assert.match(migration, /instant_enabled boolean not null default false/, 'Migration mặc định tắt');
+assert.match(migration, /primary key \(supplier_id, post_id\)/, 'Khoá chống gửi trùng');
+assert.match(migration, /revoke all on public\.rfq_alert_settings, public\.rfq_instant_alerts from public, anon, authenticated/, 'Không lộ cho anon');
+
+console.log('✅ RFQ instant alert: tắt mặc định, hạn mức theo ngày VN, đúng ngành, không gửi trùng, digest bỏ bài đã gửi, nhật ký thư nội bộ.');

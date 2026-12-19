@@ -11,6 +11,8 @@ import { revalidatePublicBoard } from "@/lib/public/revalidate-board";
 import { assertStaffMayProcessRfq } from "@/lib/rfq/staff-access";
 import { BOARD_POST_DAYS, boardTextLeaks, draftBoardPost, rfqBoardEligible, rfqBuyerIdentity } from "@/lib/rfq/board";
 import { buyerCompanyCheck } from "@/lib/rfq/board-display";
+import { afterResponse } from "@/lib/rfq/background";
+import { sendInstantBoardAlerts } from "@/lib/rfq/instant-alert";
 import type { RfqBoardPost } from "@/lib/types";
 
 async function enforce() {
@@ -89,6 +91,8 @@ export async function saveBoardPostAction(fd: FormData) {
   if (publish && ["new", "needs_review", "in_progress"].includes(rfq.status)) await store.updateRfq(rfqId, { status: "matching" });
   // Bài lên bảng là RFQ đã tới nhà cung cấp: hồ sơ người mua rời "Khách mới".
   if (publish) await markRfqBuyerContacted(store, rfq.buyer_id);
+  // Thông báo ngay cho nhà cung cấp theo ngành (chỉ khi Vexim bật trong CRM). Chạy sau khi trả kết quả.
+  if (publish) await afterResponse("instant board alert", () => sendInstantBoardAlerts(store, rfqId));
   await store.addAuditLog({ actor_id: session?.uid ?? null, actor_email: session?.email ?? null, entity: "rfq", entity_id: rfqId,
     action: publish ? "board_post_published" : "board_post_saved",
     before: { status: existing?.status ?? null }, after: { status: publish ? "published" : existing?.status ?? "draft" } });

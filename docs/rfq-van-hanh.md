@@ -141,6 +141,25 @@ chối" khi mọi NCC được chọn đều từ chối, hoặc "Nhà cung cấ
 NCC nào đang trong hạn. Chỉ quét RFQ `portal_direct_v2` tạo trong 45 ngày gần nhất; thư
 lỗi được thử lại trong 14 ngày. Cron chạy theo ngày thì các mốc trên trễ tối đa một ngày.
 
+### 5a. Thông báo ngay khi duyệt đăng RFQ chung (tắt mặc định)
+
+- Admin bật/tắt tại `/crm/settings/rfq-alerts` (cài đặt: `rfq_alert_settings`, một dòng). Mặc định **tắt**;
+  không đọc được cấu hình thì coi như tắt.
+- Chỉ gửi khi Vexim bấm "Duyệt và đăng" (`saveBoardPostAction`), sau khi trả kết quả cho nhân viên
+  (`afterResponse`). Không gửi khi người mua vừa gửi RFQ.
+- Người nhận: nhà cung cấp có quyền vào bảng, có email, theo dõi đúng ngành của bài (kể cả ngành
+  trong hồ sơ, trừ ngành đã tắt trong cổng), chưa mở RFQ đó. RFQ demo bị bỏ qua.
+- Hạn mức: tối đa N thông báo ngay mỗi nhà cung cấp mỗi ngày (giờ Việt Nam, N = 1–10, mặc định 3),
+  mỗi bài một lần (`rfq_instant_alerts`, khoá chính chặn gửi trùng). Gửi lỗi thì xoá ghi nhận để
+  không chiếm hạn mức.
+- Bản tổng hợp hằng ngày (`runBoardDigest`) bỏ các bài đã gửi ngay cho nhà cung cấp đó. Vì vậy một
+  nhà cung cấp có thể nhận tối đa N thông báo ngay **cộng** một bản tổng hợp mỗi ngày.
+- Nhật ký: `audit_log` action `board_instant_alert` (số gửi/bỏ qua/lỗi) cho mỗi lần duyệt đăng.
+- Thư nội bộ "[RFQ chung chờ duyệt]" nay được ghi nhật ký `internal_notice_sent` /
+  `internal_notice_failed`; gửi lỗi không còn bị nuốt âm thầm.
+- Trước khi bật trên production: áp dụng `supabase/migrations/20270115_rfq_instant_alerts.sql`.
+  Chưa có migration thì tính năng vẫn tắt và digest vẫn chạy (lỗi đọc được ghi vào log).
+
 ## 6. Migration, kiểm thử và sự cố
 
 1. **Áp dụng migration trước khi deploy code mới**, đúng thứ tự:
