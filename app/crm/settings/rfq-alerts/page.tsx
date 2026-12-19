@@ -5,6 +5,7 @@ import { getSupabaseClient, supabaseStore } from "@/lib/db/supabase";
 import { loadInstantAlertSettings } from "@/lib/rfq/instant-alert";
 import { PageHeader } from "@/components/page-header";
 import { RfqInstantAlertForm } from "./forms";
+import { BoardTranslationForm } from "./translation-form";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Thông báo RFQ chung" };
@@ -29,6 +30,7 @@ export default async function RfqAlertSettingsPage() {
     <div className="mt-4 space-y-5">
       {settings ? <RfqInstantAlertForm enabled={settings.enabled} />
         : <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">Chưa tải được cấu hình. Báo người phụ trách kỹ thuật rồi thử lại; không có giá trị mặc định thay thế.</p>}
+      <BoardTranslationForm />
     </div>
   </>;
 }
