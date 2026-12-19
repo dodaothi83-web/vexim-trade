@@ -96,6 +96,8 @@ export interface Supplier {
   products: string | null;
   /** Danh mục NCC tự đề xuất lúc đăng ký, KHÔNG phải liên kết/ngành đã được Vexim xác nhận. */
   requested_category_slugs?: string[];
+  /** Nhà cung cấp tự tắt email RFQ chung ngay (bản tổng hợp không đổi). */
+  rfq_instant_alerts_off?: boolean;
   requested_category_other?: string | null;
   /** Đánh dấu lần staff chủ động chốt danh mục NCC; không đồng nghĩa công khai NCC. */
   categories_reviewed_at?: string | null;

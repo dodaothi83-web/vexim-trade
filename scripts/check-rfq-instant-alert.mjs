@@ -19,7 +19,7 @@ assert.equal(core.vietnamDayStartIso(new Date('2026-12-18T17:30:00Z')), '2026-12
 assert.equal(core.vietnamDayStartIso(new Date('2026-12-18T16:59:00Z')), '2026-12-17T17:00:00.000Z');
 
 /* ---------- 3. Quyết định gửi (theo hạn mức của gói) ---------- */
-const ok = { maxPerDay: 3, hasBoardAccess: true, hasEmail: true, followedCategories: ['cashew-kernels'], alreadyClaimed: false, alreadyAlerted: false, sentToday: 0 };
+const ok = { maxPerDay: 3, hasBoardAccess: true, hasEmail: true, followedCategories: ['cashew-kernels'], alreadyClaimed: false, alreadyAlerted: false, sentToday: 0, optedOut: false };
 assert.deepEqual(core.instantAlertDecision(ok, 'cashew-kernels'), { send: true });
 assert.deepEqual(core.instantAlertDecision({ ...ok, maxPerDay: 0 }, 'cashew-kernels'), { send: false, reason: 'plan_off' }, 'Basic (0) không nhận email ngay');
 assert.deepEqual(core.instantAlertDecision({ ...ok, hasBoardAccess: false }, 'cashew-kernels'), { send: false, reason: 'no_access' });
@@ -30,6 +30,9 @@ assert.deepEqual(core.instantAlertDecision({ ...ok, alreadyAlerted: true }, 'cas
 assert.deepEqual(core.instantAlertDecision({ ...ok, sentToday: 2 }, 'cashew-kernels'), { send: true }, 'Còn hạn mức');
 assert.deepEqual(core.instantAlertDecision({ ...ok, sentToday: 3 }, 'cashew-kernels'), { send: false, reason: 'daily_cap' }, 'Đủ hạn mức gói thì dừng');
 assert.deepEqual(core.instantAlertDecision({ ...ok, maxPerDay: 10, sentToday: 9 }, 'cashew-kernels'), { send: true }, 'Pro có hạn mức cao hơn');
+// Nhà cung cấp tự tắt trong cổng: không gửi, kể cả khi gói được nhận và còn hạn mức.
+assert.deepEqual(core.instantAlertDecision({ ...ok, optedOut: true }, 'cashew-kernels'), { send: false, reason: 'supplier_off' }, 'Nhà cung cấp tự tắt thì không gửi');
+assert.deepEqual(core.instantAlertDecision({ ...ok, optedOut: true, maxPerDay: 0 }, 'cashew-kernels'), { send: false, reason: 'plan_off' }, 'Gói 0 vẫn ưu tiên lý do gói');
 
 /* ---------- 3b. Quyền theo gói (lib/supplier-plans.ts) ---------- */
 const plans = await import('../lib/supplier-plans.ts');
@@ -87,3 +90,18 @@ assert.match(migration, /primary key \(supplier_id, post_id\)/, 'Khoá chống g
 assert.match(migration, /revoke all on public\.rfq_alert_settings, public\.rfq_instant_alerts from public, anon, authenticated/, 'Không lộ cho anon');
 
 console.log('✅ RFQ instant alert: tắt mặc định, hạn mức theo ngày VN, đúng ngành, không gửi trùng, digest bỏ bài đã gửi, nhật ký thư nội bộ.');
+
+/* ---------- 6. Công tắc của nhà cung cấp trong cổng ---------- */
+const mig2 = read('supabase/migrations/20270117_supplier_instant_alert_opt_out.sql');
+assert.match(mig2, /add column if not exists rfq_instant_alerts_off boolean not null default false/, 'Mặc định là đang nhận');
+const boardActions = read('app/supplier/portal/board/actions.ts');
+assert.match(boardActions, /export async function saveInstantAlertOptAction/, 'Có action bật/tắt');
+assert.match(boardActions, /instantAlertsPerDayFor\(access\.supplier, catalog, new Date\(\)\) <= 0/, 'Gói 0 không đổi được ở server');
+assert.match(boardActions, /setSupplierRfqInstantAlertsOff\(access\.supplier\.id, !on\)/, 'Chỉ đổi cờ của chính nhà cung cấp');
+const boardPage = read('app/supplier/portal/board/page.tsx');
+assert.match(boardPage, /id="instant"/, 'Có mục trong cổng');
+assert.match(boardPage, /name="instant"/, 'Có ô bật/tắt');
+assert.match(boardPage, /instantLocked \?/, 'Gói không đủ thì hiện thông báo nâng cấp');
+const dbSupabase = read('lib/db/supabase.ts');
+assert.match(dbSupabase, /setSupplierRfqInstantAlertsOff/, 'Lưu trong Supabase');
+assert.match(read('lib/db/local.ts'), /setSupplierRfqInstantAlertsOff/, 'Lưu trong bản local');

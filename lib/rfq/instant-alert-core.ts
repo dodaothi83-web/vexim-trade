@@ -40,14 +40,17 @@ export interface InstantAlertCandidate {
   alreadyAlerted: boolean;
   /** Số thông báo ngay đã gửi trong ngày (giờ Việt Nam). */
   sentToday: number;
+  /** Nhà cung cấp tự tắt email ngay trong cổng. */
+  optedOut: boolean;
 }
 
 export type InstantAlertDecision =
   | { send: true }
-  | { send: false; reason: "plan_off" | "no_access" | "no_email" | "not_following" | "already_claimed" | "already_alerted" | "daily_cap" };
+  | { send: false; reason: "plan_off" | "supplier_off" | "no_access" | "no_email" | "not_following" | "already_claimed" | "already_alerted" | "daily_cap" };
 
 export function instantAlertDecision(c: InstantAlertCandidate, categorySlug: string): InstantAlertDecision {
   if (c.maxPerDay <= 0) return { send: false, reason: "plan_off" };
+  if (c.optedOut) return { send: false, reason: "supplier_off" };
   if (!c.hasBoardAccess) return { send: false, reason: "no_access" };
   if (!c.hasEmail) return { send: false, reason: "no_email" };
   if (!c.followedCategories.includes(categorySlug)) return { send: false, reason: "not_following" };

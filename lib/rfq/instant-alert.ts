@@ -131,6 +131,7 @@ export async function sendInstantBoardAlerts(store: DataStore, rfqId: string, no
       alreadyClaimed: claimed,
       alreadyAlerted: (sentRows ?? []).some((row) => String(row.post_id) === post.id),
       sentToday: sentRows?.length ?? 0,
+      optedOut: supplier.rfq_instant_alerts_off === true,
     }, post.category_slug);
     if (!decision.send) { audit.skipped++; continue; }
 
