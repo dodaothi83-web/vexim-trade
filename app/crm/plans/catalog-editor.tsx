@@ -20,6 +20,7 @@ export function PlanCatalogEditor({ entry, canEdit }: { entry: SupplierPlanCatal
   const [richContent, setRichContent] = useState(entry.richContent);
   const [videoMinutes, setVideoMinutes] = useState(entry.videoMinutes === null ? "" : String(entry.videoMinutes));
   const [quoteSlots, setQuoteSlots] = useState(entry.quoteSlotsPerMonth === null ? "" : String(entry.quoteSlotsPerMonth));
+  const [instantPerDay, setInstantPerDay] = useState(String(entry.instantAlertsPerDay));
   const [prices, setPrices] = useState(entry.prices.length ? entry.prices.map((p) => ({ months: String(p.months), price: String(p.price_vnd) })) : []);
   const disabled = !canEdit || pending;
   const field = "input mt-1 w-full";
@@ -34,7 +35,8 @@ export function PlanCatalogEditor({ entry, canEdit }: { entry: SupplierPlanCatal
   const previewFeatures = features.split("\n").map((f) => f.trim()).filter(Boolean);
   const limitChanged = (maxProducts.trim() || null) !== (entry.maxProducts === null ? null : String(entry.maxProducts)) || richContent !== entry.richContent
     || (videoMinutes.trim() || null) !== (entry.videoMinutes === null ? null : String(entry.videoMinutes))
-    || (quoteSlots.trim() || null) !== (entry.quoteSlotsPerMonth === null ? null : String(entry.quoteSlotsPerMonth));
+    || (quoteSlots.trim() || null) !== (entry.quoteSlotsPerMonth === null ? null : String(entry.quoteSlotsPerMonth))
+    || instantPerDay.trim() !== String(entry.instantAlertsPerDay);
 
   return (
     <form action={action} className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
@@ -96,6 +98,10 @@ export function PlanCatalogEditor({ entry, canEdit }: { entry: SupplierPlanCatal
               Mở video sản phẩm và nội dung A+
             </label>
             {!richContent && <input type="hidden" name="video_minutes" value={videoMinutes} />}
+            <label className="text-xs font-semibold text-ink-700">Email RFQ chung ngay mỗi ngày
+              <input name="instant_alerts_per_day" inputMode="numeric" value={instantPerDay} onChange={(e) => setInstantPerDay(e.target.value)} required disabled={disabled} className={`${field} tabular-nums`} />
+              <span className="mt-1 block font-normal text-ink-500">Email khi Vexim duyệt RFQ chung đúng ngành đã theo dõi. Nhập 0 là gói không nhận email ngay (vẫn có bản tổng hợp hằng ngày).</span>
+            </label>
             {richContent && <label className="text-xs font-semibold text-ink-700">Tổng số phút video
               <input name="video_minutes" inputMode="numeric" value={videoMinutes} onChange={(e) => setVideoMinutes(e.target.value)} placeholder="Để trống là không giới hạn" disabled={disabled} className={`${field} tabular-nums`} />
               <span className="mt-1 block font-normal text-ink-500">Cộng mọi video đang lưu của một nhà cung cấp: video nhà máy, video sản phẩm, video A+.</span>
@@ -132,7 +138,7 @@ export function PlanCatalogEditor({ entry, canEdit }: { entry: SupplierPlanCatal
           </ul>
         </div>
         <p className="mt-2 text-xs leading-5 text-ink-500">
-          Áp dụng: {maxProducts.trim() ? `tối đa ${maxProducts.trim()} sản phẩm` : "không giới hạn sản phẩm"}, {quoteSlots.trim() ? `${quoteSlots.trim()} lượt mở RFQ chung mỗi tháng` : "không giới hạn lượt mở RFQ chung"}, {richContent ? `có video và A+, ${videoMinutes.trim() ? `${videoMinutes.trim()} phút video` : "không giới hạn phút video"}` : "không có video và A+"}.
+          Áp dụng: {instantPerDay.trim() === "0" ? "không nhận email RFQ chung ngay" : `tối đa ${instantPerDay.trim() || "0"} email RFQ chung ngay mỗi ngày`}, {maxProducts.trim() ? `tối đa ${maxProducts.trim()} sản phẩm` : "không giới hạn sản phẩm"}, {quoteSlots.trim() ? `${quoteSlots.trim()} lượt mở RFQ chung mỗi tháng` : "không giới hạn lượt mở RFQ chung"}, {richContent ? `có video và A+, ${videoMinutes.trim() ? `${videoMinutes.trim()} phút video` : "không giới hạn phút video"}` : "không có video và A+"}.
         </p>
       </aside>
     </form>

@@ -13,6 +13,8 @@ import { isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
 import { demoRfqIds } from "@/lib/rfq/demo";
 import { followedCategories } from "@/lib/rfq/board-feed";
 import { boardDaysLeft } from "@/lib/rfq/board";
+import { readPlanCatalog } from "@/lib/supplier-plan-catalog";
+import { instantAlertsPerDayFor } from "@/lib/supplier-plans";
 import {
   INSTANT_ALERT_DEFAULTS, instantAlertDecision, vietnamDayStartIso, type InstantAlertSettings,
 } from "@/lib/rfq/instant-alert-core";
@@ -25,9 +27,9 @@ const BOARD_URL = `${SITE_URL}/supplier/portal/board`;
 export async function loadInstantAlertSettings(): Promise<InstantAlertSettings> {
   const db = getSupabaseClient();
   if (!db) throw new Error("Chưa kết nối cơ sở dữ liệu");
-  const { data, error } = await db.from("rfq_alert_settings").select("instant_enabled,max_per_supplier_per_day").eq("singleton", true).single();
+  const { data, error } = await db.from("rfq_alert_settings").select("instant_enabled").eq("singleton", true).single();
   if (error || !data) throw new Error(error?.message ?? "Thiếu dòng cấu hình rfq_alert_settings");
-  return { enabled: data.instant_enabled === true, maxPerSupplierPerDay: Number(data.max_per_supplier_per_day) };
+  return { enabled: data.instant_enabled === true };
 }
 
 /** Đọc cho đường gửi email: lỗi thì coi như tắt, không bao giờ gửi khi chưa biết cấu hình. */
@@ -54,7 +56,7 @@ export async function instantAlertedPostIds(supplierId: string): Promise<Set<str
 
 export function buildInstantAlertMail(input: {
   supplierName: string; to: string[]; post: Pick<RfqBoardPost, "title" | "buyer_label" | "quantity_label" | "incoterm" | "destination_country" | "expires_at">;
-  maxPerDay: number; now?: number;
+  now?: number;
 }) {
   const { post } = input;
   const subject = `Yêu cầu mua hàng mới: ${post.title}`;
@@ -72,7 +74,7 @@ export function buildInstantAlertMail(input: {
       </td></tr>
     </table>
     <p style="margin:20px 0 0;"><a href="${escapeHtml(BOARD_URL)}" style="display:inline-block;padding:11px 20px;background:${brandColors.primary};color:#ffffff;border-radius:8px;font-weight:700;text-decoration:none;">Xem yêu cầu mua hàng</a></p>
-    <p style="margin:18px 0 0;font-size:12px;color:${brandColors.muted};">Thông báo ngay tối đa ${input.maxPerDay} email mỗi ngày. Tắt hoặc đổi ngành hàng trong cổng, mục Yêu cầu mua hàng.</p>`;
+    <p style="margin:18px 0 0;font-size:12px;color:${brandColors.muted};">Tắt hoặc đổi ngành hàng trong cổng, mục Yêu cầu mua hàng. Số email thông báo ngay mỗi ngày theo gói của bạn.</p>`;
   const text = [`Chào ${input.supplierName},`, "", `Yêu cầu mua hàng mới: ${post.title} (${facts || post.buyer_label})`,
     "", `Xem yêu cầu mua hàng: ${BOARD_URL}`].join("\n");
   return { to: input.to, from: FROM_ADDRESS, subject, html: wrapPlainEmail({ title: subject, body, preheader: subject }), text };
@@ -107,23 +109,29 @@ export async function sendInstantBoardAlerts(store: DataStore, rfqId: string, no
     if (email?.includes("@")) emails.set(user.supplier_id, [...(emails.get(user.supplier_id) ?? []), email]);
   }
 
+  // Hạn mức theo gói đang hiệu lực (gói hết hạn là Basic, không nhận ngay).
+  const catalog = await readPlanCatalog().catch((error) => { console.error("[rfq-alert] không đọc được bảng gói, coi như không có gói nhận ngay", error); return null; });
+  if (!catalog) return report;
   const dayStart = vietnamDayStartIso(now);
   const audit = { sent: 0, skipped: 0, failed: 0 };
   for (const supplier of suppliers) {
     const to = emails.get(supplier.id) ?? [];
     const follows = await store.listSupplierBoardFollows(supplier.id).catch(() => []);
     const claimed = (await store.listRfqMatchesBySupplier(supplier.id).catch(() => [])).some((m) => m.rfq_id === rfq.id);
+    const maxPerDay = instantAlertsPerDayFor(supplier, catalog, now);
+    if (maxPerDay <= 0) { audit.skipped++; continue; }
     const { data: sentRows, error: countError } = await db.from("rfq_instant_alerts").select("post_id")
       .eq("supplier_id", supplier.id).gte("created_at", dayStart);
     if (countError) { audit.failed++; continue; }
     const decision = instantAlertDecision({
+      maxPerDay,
       hasBoardAccess: boardAccess(supplier),
       hasEmail: to.length > 0,
       followedCategories: followedCategories(supplier.requested_category_slugs ?? [], follows),
       alreadyClaimed: claimed,
       alreadyAlerted: (sentRows ?? []).some((row) => String(row.post_id) === post.id),
       sentToday: sentRows?.length ?? 0,
-    }, post.category_slug, settings.maxPerSupplierPerDay);
+    }, post.category_slug);
     if (!decision.send) { audit.skipped++; continue; }
 
     // Ghi trước để hai lượt đua nhau không gửi trùng; khoá chính chặn bản thứ hai.
@@ -132,7 +140,7 @@ export async function sendInstantBoardAlerts(store: DataStore, rfqId: string, no
     let ok = false;
     try {
       const result = await transport(buildInstantAlertMail({
-        supplierName: supplier.display_name || supplier.name, to, post, maxPerDay: settings.maxPerSupplierPerDay, now: now.getTime(),
+        supplierName: supplier.display_name || supplier.name, to, post, now: now.getTime(),
       }));
       ok = result.ok;
     } catch (error) {

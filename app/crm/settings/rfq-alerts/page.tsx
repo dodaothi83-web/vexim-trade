@@ -27,7 +27,7 @@ export default async function RfqAlertSettingsPage() {
     <PageHeader title="Thông báo RFQ chung" sub="Email ngay cho nhà cung cấp khi một RFQ chung được duyệt đăng lên bảng." />
     <Link href="/crm/settings" className="text-sm font-semibold text-brand-700">← Về Cài đặt</Link>
     <div className="mt-4 space-y-5">
-      {settings ? <RfqInstantAlertForm enabled={settings.enabled} maxPerDay={settings.maxPerSupplierPerDay} />
+      {settings ? <RfqInstantAlertForm enabled={settings.enabled} />
         : <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">Chưa tải được cấu hình. Báo người phụ trách kỹ thuật rồi thử lại; không có giá trị mặc định thay thế.</p>}
     </div>
   </>;
