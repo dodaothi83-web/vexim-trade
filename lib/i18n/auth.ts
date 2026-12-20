@@ -132,7 +132,7 @@ const en = {
       genericError: "Could not reach the server. Please try again.",
       or: "or",
       google: "Continue with Google",
-      googleNote: "Continuing with Google creates your supplier account. Google only confirms your email. After signing in, you add your company profile for Vexim to review. See our {privacy} and {terms}.",
+      googleNote: "Continuing with Google creates your supplier account. See our {privacy} and {terms}.",
       accepted: {
         title: "Account created",
         body: "We created the account for {email}. If you receive a confirmation email, open it and confirm first. Then sign in and complete your company profile for review.",
@@ -425,8 +425,7 @@ const vi: AuthMessages = {
       or: "hoặc",
       google: "Tiếp tục với Google",
       googleNote:
-        "Tiếp tục với Google là bạn tạo tài khoản nhà cung cấp. Google chỉ xác nhận email. " +
-        "Sau khi đăng nhập, bạn khai hồ sơ doanh nghiệp để Vexim duyệt. Xem {privacy} và {terms}.",
+        "Tiếp tục với Google để tạo tài khoản nhà cung cấp. Xem {privacy} và {terms} của Vexim Trade.",
       accepted: {
         title: "Đã tạo tài khoản",
         body: "Đã tạo tài khoản cho {email}. Nếu có thư xác nhận, hãy bấm xác nhận. Sau đó đăng nhập để khai hồ sơ.",
