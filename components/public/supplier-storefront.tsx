@@ -331,7 +331,8 @@ export function SupplierStorefront({
       imageUrl={showcaseImageUrl ?? mediaUrl}
     /> : <>
     <section className="mt-5 overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-card" aria-labelledby="supplier-name">
-      {(coverUrl || coverAction) && <div className={`relative bg-ink-50 ${coverUrl ? "h-32 sm:h-44" : "h-16"}`}>
+      {/* Ảnh bìa đúng tỷ lệ ảnh bìa Facebook (820 × 312); giới hạn chiều cao để trên màn hình rộng không quá cao. */}
+      {(coverUrl || coverAction) && <div className={`relative bg-ink-50 ${coverUrl ? "aspect-[820/312] max-h-80 w-full" : "h-16"}`}>
         {coverUrl && <img src={coverUrl} alt={fill(t.coverAlt, { name })} fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover" />}
         {coverAction}
       </div>}

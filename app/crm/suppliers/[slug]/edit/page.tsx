@@ -62,7 +62,7 @@ export default async function EditSupplierPage({ params }: { params: Promise<{ s
           <SectionHead icon={Images} title="Ảnh đại diện và ảnh bìa" sub="Ảnh hiển thị trên trang nhà cung cấp khi hồ sơ được công khai." />
           <div className="grid gap-4 sm:grid-cols-[200px_1fr]">
             <SupplierImagePicker supplierId={id} kind="profile" current={supplier.profile_image ?? null} label="Ảnh đại diện" hint="Chưa có ảnh" />
-            <SupplierImagePicker supplierId={id} kind="cover" current={supplier.cover_image ?? null} label="Ảnh bìa" hint="Chưa có ảnh bìa" ratioClass="aspect-[3/1] w-full" />
+            <SupplierImagePicker supplierId={id} kind="cover" current={supplier.cover_image ?? null} label="Ảnh bìa" hint="Chưa có ảnh bìa" ratioClass="aspect-[820/312] w-full" />
           </div>
         </section>
 
