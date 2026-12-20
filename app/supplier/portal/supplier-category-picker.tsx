@@ -78,6 +78,12 @@ export function SupplierCategoryPicker({ categories, initial = [], other = "", r
         })}
       </div>
     </details>
+    {selected.length > 0 && <div className="mt-2 flex flex-wrap gap-2">
+      {selected.map((slug) => <span key={slug} className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-900">
+        {categories.find((c) => c.slug === slug)?.label ?? slug}
+        <button type="button" aria-label={fill(m.remove, { slug })} className="text-rose-700 hover:underline" onClick={() => toggle(slug, false)}>×</button>
+      </span>)}
+    </div>}
     {selected.map((slug) => <input key={slug} type="hidden" name="requested_category_slugs" value={slug} />)}
 
     <p className="mt-2 text-xs text-ink-500">{m.hint}</p>
