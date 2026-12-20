@@ -5,8 +5,8 @@
  * bên phải. `en` là bản gốc; `vi` khai theo kiểu suy ra từ nó.
  */
 const en = {
-  steps: ["Company information", "Documents", "Public page and submit"],
-  progressSteps: ["Company information", "Documents", "Submit"],
+  steps: ["Company information", "Company verification", "Public page and submit"],
+  progressSteps: ["Company information", "Company verification", "Submit"],
   unlock: [
     "Publish products and photos to your storefront.",
     "Receive purchase requests and send quotes.",
@@ -44,7 +44,7 @@ const en = {
       taxNumber: "e.g. 0103884103",
       bankAccount: "e.g. 0123456789",
       province: "e.g. Hanoi",
-      address: "e.g. 25/6 Alley 51 Ngoa Long, Tay Tuu",
+      address: "e.g. 12 Nguyen Trai, Thanh Xuan, Hanoi",
     },
     typeUnset: "Not set",
     typeLockedHint: "If it is wrong or missing, contact us to check and update it.",
@@ -63,7 +63,7 @@ const en = {
     emailHint: "Review results and every notice go to this email.",
   },
   documents: {
-    title: "Company documents",
+    title: "Company verification",
     intro: [
       "Buyers trust verified companies more. Once Vexim verifies your company, your page shows the Verified badge.",
       "Vexim checks your company with its tax number and registry details.",
@@ -140,7 +140,7 @@ const en = {
     allChosen: "All open categories chosen",
     remove: "Remove {slug}",
     counter: "{count}/5 chosen.",
-    hint: "Select a category to add it. Press × to remove it.",
+    hint: "Tick the categories you sell; untick one to remove it.",
     note: "Only open categories are listed, and your products must sit inside one of them.",
     otherLabel: "Add an industry",
     otherPlaceholder: "For example: coconut, bamboo",
@@ -152,11 +152,12 @@ const en = {
     requestOpenedIn: "Open as category: {category}",
   },
   form: {
-    header: "Complete your company profile",
+    header: "Register as a supplier",
     stepOf: "Step {step}/3",
     stepOfTitle: "Step {step}/3 · {title}",
     progressAria: "Step {step} of 3",
     back: "Back",
+    skip: "Skip this step",
     next: "Continue",
     submitting: "Sending the profile...",
     submit: "Send for review",
@@ -207,8 +208,8 @@ type DeepStrings<T> = {
 export type OnboardingMessages = DeepStrings<typeof en>;
 
 const vi: OnboardingMessages = {
-  steps: ["Thông tin doanh nghiệp", "Giấy tờ", "Hiển thị cho người mua & gửi hồ sơ"],
-  progressSteps: ["Thông tin doanh nghiệp", "Giấy tờ", "Gửi duyệt"],
+  steps: ["Thông tin doanh nghiệp", "Xác minh doanh nghiệp", "Hiển thị cho người mua & gửi hồ sơ"],
+  progressSteps: ["Thông tin doanh nghiệp", "Xác minh doanh nghiệp", "Gửi duyệt"],
   unlock: [
     "Đăng sản phẩm và ảnh lên gian hàng của bạn.",
     "Nhận yêu cầu mua hàng và gửi báo giá.",
@@ -246,7 +247,7 @@ const vi: OnboardingMessages = {
       taxNumber: "vd: 0103884103",
       bankAccount: "vd: 0123456789",
       province: "vd: Hà Nội",
-      address: "vd: 25/6 Ngõ 51 Ngoạ Long, Tây Tựu",
+      address: "vd: 12 Nguyễn Trãi, Thanh Xuân, Hà Nội",
     },
     typeUnset: "Chưa khai",
     typeLockedHint: "Nếu sai hoặc chưa khai, liên hệ hỗ trợ để kiểm tra và cập nhật.",
@@ -265,7 +266,7 @@ const vi: OnboardingMessages = {
     emailHint: "Bạn nhận kết quả duyệt và thông báo qua email này.",
   },
   documents: {
-    title: "Giấy tờ doanh nghiệp",
+    title: "Xác minh doanh nghiệp",
     intro: [
       "Người mua tin doanh nghiệp đã xác thực hơn. Khi Vexim xác minh xong, trang của bạn hiện nhãn Verified.",
       "Vexim đối chiếu doanh nghiệp qua mã số thuế và thông tin đăng ký.",
@@ -342,7 +343,7 @@ const vi: OnboardingMessages = {
     allChosen: "Đã chọn hết danh mục đang mở",
     remove: "Bỏ {slug}",
     counter: "Đã chọn {count}/5.",
-    hint: "Chọn danh mục để thêm, bấm × để bỏ.",
+    hint: "Tích danh mục bạn bán, bỏ tích để bỏ chọn.",
     note: "Sản phẩm cần thuộc danh mục đã chọn.",
     otherLabel: "Bổ sung ngành hàng",
     otherPlaceholder: "Ví dụ: dừa, tre",
@@ -354,11 +355,12 @@ const vi: OnboardingMessages = {
     requestOpenedIn: "Mở thành danh mục: {category}",
   },
   form: {
-    header: "Hoàn thành hồ sơ doanh nghiệp",
+    header: "Đăng ký nhà cung cấp",
     stepOf: "Bước {step}/3",
     stepOfTitle: "Bước {step}/3 · {title}",
     progressAria: "Bước {step} trên 3",
     back: "Quay lại",
+    skip: "Bỏ qua bước này",
     next: "Tiếp tục",
     submitting: "Đang gửi duyệt...",
     submit: "Gửi duyệt",

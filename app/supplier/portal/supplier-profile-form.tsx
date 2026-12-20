@@ -100,8 +100,6 @@ export function SupplierProfileFields({ supplier, email, categories, categoryReq
         name={`doc:${key}`}
         accept=".pdf,image/jpeg,image/png,image/webp"
         title={m.docs[key as (typeof INITIAL_DOCUMENT_KEYS)[number]]}
-        required
-        requiredMark
         hint={m.fileHint}
       />)}</div>
     </section>
@@ -294,9 +292,12 @@ export function SupplierProfileForm({ supplier, email, categories, categoryReque
         {stepError && <p role="alert" className="mt-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">{stepError}</p>}
         <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-ink-100 pt-5">
           <button type="button" onClick={() => goToStep(step - 1)} disabled={step === 1 || busy} className="btn btn-ghost disabled:cursor-not-allowed disabled:opacity-50">{m.form.back}</button>
+          <div className="flex flex-wrap items-center gap-2">
+            {step === 2 && <button type="button" onClick={() => goToStep(3)} disabled={busy} className="btn btn-ghost">{m.form.skip}</button>}
           {step < 3
             ? <button type="button" onClick={nextStep} disabled={busy} className="btn btn-primary">{m.form.next}</button>
             : <button type="submit" disabled={busy || result?.ok} className="btn btn-primary">{busy ? m.form.submitting : m.form.submit}</button>}
+          </div>
         </div>
         {result && <div role="status" className={`mt-5 rounded-xl border p-4 text-sm ${result.ok ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-rose-200 bg-rose-50 text-rose-900"}`}>
           {result.message}{result.ok && result.notification !== "sent" && <p className="mt-1">{m.form.noNotification}</p>}
