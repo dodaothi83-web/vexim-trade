@@ -435,7 +435,7 @@ const vi: AuthMessages = {
       googleNoteAfter: ".",
       accepted: {
         title: "Đã tạo tài khoản",
-        body: "Đã tạo tài khoản cho {email}. Nếu có thư xác nhận, hãy bấm xác nhận trong thư. Sau đó đăng nhập để khai hồ sơ doanh nghiệp.",
+        body: "Đã tạo tài khoản cho {email}. Nếu có thư xác nhận, hãy bấm xác nhận. Sau đó đăng nhập để khai hồ sơ.",
         signIn: "Đăng nhập để khai hồ sơ",
       },
     },
