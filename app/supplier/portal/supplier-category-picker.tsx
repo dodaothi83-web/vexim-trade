@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { registrationCategoryOptions, type CategoryProposalOption } from "@/lib/supplier-portal/category-proposals";
 import type { CategoryRequestView } from "@/lib/supplier-portal/requested-category";
 import { fill } from "@/lib/i18n/format";
@@ -29,6 +29,26 @@ export function SupplierCategoryPicker({ categories, initial = [], other = "", r
   const choices = registrationCategoryOptions(categories, initial);
   const [note, setNote] = useState(other);
   const atLimit = selected.length >= 5;
+  // Dropdown danh mục: bấm ra ngoài hoặc nhấn Esc thì đóng lại.
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    function onPointer(event: MouseEvent | TouchEvent) {
+      if (detailsRef.current && !detailsRef.current.contains(event.target as Node)) setOpen(false);
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("mousedown", onPointer);
+    document.addEventListener("touchstart", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onPointer);
+      document.removeEventListener("touchstart", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
   // Ô tick hiện mọi ngành đang chọn, kể cả khi ngành đó không còn trong danh sách lựa chọn.
   const rows = [...choices, ...categories.filter((c) => selected.includes(c.slug) && !choices.some((x) => x.slug === c.slug))];
   function toggle(slug: string, on: boolean) {
@@ -42,7 +62,7 @@ export function SupplierCategoryPicker({ categories, initial = [], other = "", r
     <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
     <fieldset>
     <legend className="mb-1 block text-sm font-semibold">{title}</legend>
-    <details className="group relative">
+    <details ref={detailsRef} open={open} onToggle={(event) => setOpen(event.currentTarget.open)} className="group relative">
       <summary className="input flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
         <span className={selected.length ? "" : "text-ink-500"}>{selected.length ? fill(m.counter, { count: selected.length }) : m.choose}</span>
         <span aria-hidden="true" className="text-ink-500 transition-transform group-open:rotate-180">▾</span>
