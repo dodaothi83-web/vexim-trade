@@ -20,6 +20,8 @@ export function SupplierAccountForm({
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  // Email vừa đăng ký: có giá trị thì thay form bằng màn hình xác nhận, không để người dùng ở lại form.
+  const [done, setDone] = useState<string | null>(null);
   const [challengeToken, setChallengeToken] = useState("");
   const [challengeVersion, setChallengeVersion] = useState(0);
 
@@ -37,14 +39,19 @@ export function SupplierAccountForm({
       return;
     }
     form.set("challenge_token", challengeToken);
+    const email = String(form.get("email") ?? "").trim();
     setBusy(true);
     setMessage(null);
     try {
       const response = await fetch("/api/supplier-signup", { method: "POST", body: form });
       const result = await response.json() as { ok: boolean; message: string };
-      setMessage({ ok: result.ok, text: result.message });
-      if (result.ok) element.reset();
-      else resetChallenge();
+      if (result.ok) {
+        setDone(email);
+        element.reset();
+      } else {
+        setMessage({ ok: false, text: result.message });
+        resetChallenge();
+      }
     } catch {
       setMessage({ ok: false, text: m.genericError });
       resetChallenge();
@@ -53,6 +60,15 @@ export function SupplierAccountForm({
     }
   }
 
+  if (done) {
+    return (
+      <div lang={lang} role="status" className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950">
+        <p className="text-base font-bold">{m.accepted.title}</p>
+        <p className="mt-2 text-sm leading-6">{m.accepted.body.replace("{email}", done)}</p>
+        <Link href="/login?next=%2Fsupplier%2Fportal" className="btn btn-primary mt-4 inline-flex w-full justify-center">{m.accepted.signIn}</Link>
+      </div>
+    );
+  }
   return (
     <form onSubmit={submit} lang={lang} className="mt-6 space-y-4">
       <label className="block text-sm">
@@ -86,7 +102,7 @@ export function SupplierAccountForm({
       </button>
       {message && (
         <p role="status" className={`rounded-lg border p-3 text-sm ${message.ok ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-rose-200 bg-rose-50 text-rose-900"}`}>
-          {message.text}{message.ok && <> <Link href="/login" className="font-bold underline">{m.goToLogin}</Link></>}
+          {message.text}
         </p>
       )}
       <div className="flex items-center gap-3 text-xs text-ink-500"><span className="h-px flex-1 bg-ink-200" />{m.or}<span className="h-px flex-1 bg-ink-200" /></div>

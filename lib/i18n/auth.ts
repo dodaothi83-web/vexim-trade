@@ -136,6 +136,11 @@ const en = {
       googleNoteBetween: "and the",
       googleNoteTerms: "Terms of Service",
       googleNoteAfter: ".",
+      accepted: {
+        title: "Account created",
+        body: "We created the account for {email}. If you receive a confirmation email, open it and confirm first. Then sign in and complete your company profile for review.",
+        signIn: "Sign in to complete your profile",
+      },
     },
   },
   forgot: {
@@ -269,6 +274,7 @@ type AuthMessages = {
       googleNoteBetween: string;
       googleNoteTerms: string;
       googleNoteAfter: string;
+      accepted: { title: string; body: string; signIn: string };
     };
   };
   forgot: {
@@ -427,6 +433,11 @@ const vi: AuthMessages = {
       googleNoteBetween: "và",
       googleNoteTerms: "Điều khoản sử dụng",
       googleNoteAfter: ".",
+      accepted: {
+        title: "Đã tạo tài khoản",
+        body: "Đã tạo tài khoản cho {email}. Nếu có thư xác nhận, hãy mở thư và bấm xác nhận trước. Sau đó đăng nhập và khai hồ sơ doanh nghiệp để chờ duyệt.",
+        signIn: "Đăng nhập để khai hồ sơ",
+      },
     },
   },
   forgot: {
