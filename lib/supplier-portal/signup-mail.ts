@@ -56,7 +56,7 @@ export function buildSignupReminderEmail(input: { name?: string | null; step: nu
   const list = [
     "Tên công ty và mã số thuế",
     "Loại hình: nhà máy, công ty thương mại hay hợp tác xã",
-    "Mặt hàng chính và ngành hàng",
+    "Ngành hàng bạn muốn bán",
     "Tên và số điện thoại người phụ trách",
   ];
   const after = first ? [

@@ -66,7 +66,6 @@ export function SupplierProfileEditForm({ supplier, email, messages: m, types, l
         <Field label={m.labels.website} name="website" maxLength={250} placeholder={m.labels.websitePlaceholder} defaultValue={supplier.website ?? ""} />
         <Field label={m.labels.province} name="province" maxLength={100} defaultValue={supplier.province ?? ""} />
         <Field label={m.labels.country} name="country" maxLength={100} defaultValue={supplier.country ?? "Vietnam"} />
-        <Field label={m.labels.products} name="products" required maxLength={1000} defaultValue={supplier.products ?? ""} />
       </div>
       <label className="mt-4 block text-sm"><span className="mb-1 block font-semibold">{m.introLabel}</span>
         <textarea name="intro_source" rows={5} maxLength={1500} className="input resize-y" defaultValue={supplier.intro_source ?? ""} placeholder={m.introPlaceholder} />
