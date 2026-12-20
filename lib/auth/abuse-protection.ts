@@ -30,9 +30,11 @@ const POLICIES: Record<ProtectedFlow, Policy[]> = {
     { name: "ip", limit: 30, windowMs: 15 * 60_000, window: "15 m" },
     { name: "account", limit: 5, windowMs: 15 * 60_000, window: "15 m" },
   ],
+  // Khóa theo email ngắn (15 phút, như đăng nhập) để người đăng ký nhầm không bị chờ cả ngày.
+  // Mạng dùng chung văn phòng có nhiều nhà cung cấp nên trần theo IP cao hơn.
   "supplier-signup": [
-    { name: "ip", limit: 3, windowMs: 60 * 60_000, window: "1 h" },
-    { name: "account", limit: 3, windowMs: 24 * 60 * 60_000, window: "24 h" },
+    { name: "ip", limit: 10, windowMs: 60 * 60_000, window: "1 h" },
+    { name: "account", limit: 5, windowMs: 15 * 60_000, window: "15 m" },
   ],
   // Supabase cũng có trần gửi email; đây là lớp chặn của app để không bắn thư liên tục.
   "supplier-resend": [

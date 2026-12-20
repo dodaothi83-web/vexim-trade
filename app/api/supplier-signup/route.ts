@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { getStore } from "@/lib/db";
 import { getSupabaseAuthClient, getSupabaseClient } from "@/lib/db/supabase";
 import { protectPasswordAuth } from "@/lib/auth/abuse-protection";
-import { getSession } from "@/lib/auth/session";
+import { getSession, startSession } from "@/lib/auth/session";
+import { authenticate } from "@/lib/auth/authenticate";
 import { passwordProblem } from "@/lib/auth/password";
 import { signupEmailRedirect } from "@/lib/auth/supplier-signup-redirect";
 import { notifyStaffSupplierAccount, notifySupplierAccountWelcome } from "@/lib/supplier-portal/notify";
@@ -36,6 +37,28 @@ const limitedMessage = (seconds?: number) =>
   seconds
     ? `Bạn đã thử quá nhiều lần. Vui lòng thử lại sau ${waitLabel(seconds)}.`
     : "Bạn đã thử quá nhiều lần. Vui lòng thử lại sau.";
+
+/**
+ * Dự án tắt Confirm email: tài khoản mới dùng được ngay, nên đăng nhập luôn bằng mật khẩu vừa nhập
+ * để người dùng vào thẳng hoàn thiện hồ sơ. Chỉ gọi cho tài khoản mới tạo (email trùng đã trả về
+ * sớm). Phản hồi vẫn là sign_in như cũ nên không lộ email đã có; lỗi ở đây chỉ là không có phiên,
+ * trang đăng nhập vẫn hoạt động.
+ */
+async function signInNewSupplier(email: string, password: string): Promise<void> {
+  try {
+    const result = await authenticate(email, password);
+    if (!result.ok) return;
+    await startSession({
+      uid: result.user.id,
+      email: result.user.email,
+      name: result.user.name ?? result.user.email,
+      role: result.user.role,
+      via: result.via,
+    });
+  } catch (error) {
+    console.error("[supplier-signup] auto sign-in failed", error);
+  }
+}
 
 function duplicateAuthResponse(error: { code?: string; message?: string } | null, identities: unknown[] | undefined): boolean {
   if (identities?.length === 0) return true;
@@ -125,6 +148,7 @@ export async function POST(request: Request) {
       // này tạo trong lúc dự án tắt Confirm email hay qua thư xác nhận.
       after: { role: "supplier", supplier_id: null, email_confirmation_required: needsEmailConfirmation } })
       .catch((error) => console.error("[supplier-signup] audit log failed", error));
+    if (!needsEmailConfirmation) await signInNewSupplier(email, password);
     // Staff learn about the new login right away and the supplier gets a welcome mail with the next step.
     // When Supabase sends its own confirmation mail, skip the welcome so the supplier gets one clear mail.
     // A failed mail never blocks the account.

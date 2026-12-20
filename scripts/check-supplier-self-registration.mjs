@@ -114,7 +114,8 @@ const mocks = {
   'next/server': { NextResponse: { json: (data, opts) => Response.json(data, opts) } },
   '@/lib/db': { getStore: () => store },
   '@/lib/db/supabase': { getSupabaseAuthClient: () => auth, getSupabaseClient: () => ({ from: () => ({ select: () => ({ limit: async () => ({ error: state.schemaMissing ? Error('missing') : null }) }) }) }) },
-  '@/lib/auth/session': { getSession: async () => null },
+  '@/lib/auth/session': { getSession: async () => null, startSession: async (user) => { (globalThis.__sessions ??= []).push(user.email); } },
+  '@/lib/auth/authenticate': { authenticate: async (email) => (globalThis.__signIn ?? { ok: true, user: { id: 'auth-1', email, name: null, role: 'supplier' }, via: 'supabase' }) },
   '@/lib/i18n/server': { getPortalMessages: async () => ({ locale: 'vi', intl: 'vi-VN', m: {} }) },
   '@/lib/auth/password': { passwordProblem: (p) => p.length < 8 ? 'short' : null },
   '@/lib/auth/abuse-protection': { protectPasswordAuth: async () => globalThis.__protectionOverride ?? { ok: true } },
@@ -541,3 +542,16 @@ assert.equal(limitedMinutes.data.message, 'Bạn đã thử quá nhiều lần. 
 globalThis.__protectionOverride = { ok: false, status: 429, message: 'x', retryAfterSeconds: 86000 };
 assert.equal((await post(accountForm('limited-long@example.com'))).data.message, 'Bạn đã thử quá nhiều lần. Vui lòng thử lại sau 24 giờ.');
 globalThis.__protectionOverride = null;
+// Dự án tắt Confirm email: tài khoản mới được đăng nhập ngay; email đã có thì không tạo phiên.
+globalThis.__sessions = [];
+state.confirmed = true;
+await post(accountForm('auto-login@example.com'));
+assert.deepEqual(globalThis.__sessions, ['auto-login@example.com'], 'New account in no-confirm config gets a session');
+await post(accountForm('owner@example.com'));
+assert.deepEqual(globalThis.__sessions, ['auto-login@example.com'], 'Duplicate email never gets a session');
+globalThis.__signIn = { ok: false, message: 'x' };
+const noSession = await post(accountForm('no-session@example.com'));
+assert.equal(noSession.data.status, 'sign_in', 'Failed auto sign-in still returns sign_in, the login page takes over');
+assert.equal(globalThis.__sessions.length, 1);
+delete globalThis.__signIn;
+state.confirmed = false;
