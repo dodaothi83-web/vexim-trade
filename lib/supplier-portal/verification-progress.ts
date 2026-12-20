@@ -245,8 +245,8 @@ export function buildVerificationProgress(input: VerificationProgressInput): Ver
     status: pick(...STATUS.missing),
     statusEn: STATUS.missing[1],
     note: pick(
-      "Không cần giấy tờ để bắt đầu. Có thể tải thêm giấy đăng ký kinh doanh để Vexim đối chiếu nhanh hơn.",
-      "No documents are needed to start. You may also upload your business registration to speed up the check.",
+      "Không cần giấy tờ để bắt đầu.",
+      "No documents are needed to start.",
     ),
     metric: hasBusinessLicense ? pick("Đã tải giấy ĐKKD", "Business registration uploaded") : "",
     metricEn: hasBusinessLicense ? "Business registration uploaded" : "",

@@ -11,8 +11,7 @@ import type { OnboardingMessages } from "@/lib/i18n/portal/onboarding";
  *
  * Vì sao có ô thứ hai: phạm vi bán hàng chỉ gồm danh mục Vexim đã mở, nhưng ngành của NCC có
  * thể chưa mở. Trước đây họ không chọn được gì và hồ sơ treo lại ở bước 1. Nay họ ghi ngành
- * bằng chữ, hệ thống ghi thành YÊU CẦU (không phải phạm vi) và Vexim trả lời qua email trong
- * 3 ngày làm việc. Câu hứa đó in nguyên văn ngay dưới ô, không diễn giải lại.
+ * bằng chữ, hệ thống ghi thành YÊU CẦU (không phải phạm vi) và Vexim báo kết quả qua email. Câu hứa đó in nguyên văn ngay dưới ô, không diễn giải lại.
  */
 export function SupplierCategoryPicker({ categories, initial = [], other = "", requests = [], messages: m, title, intro }: {
   title: string;

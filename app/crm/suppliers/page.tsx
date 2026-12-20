@@ -90,7 +90,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
           <span className="rounded-full bg-amber-100 px-2 text-[11.5px] font-bold text-amber-800">
             {industryGroups.length}
           </span>
-          <span className="text-[12px] text-ink-500">Trả lời trong 3 ngày làm việc qua email.</span>
+          <span className="text-[12px] text-ink-500">Báo kết quả qua email khi xem xét xong.</span>
           <span className="ml-auto text-[12px] font-semibold text-brand-700 group-open:hidden">Xem</span>
           <span className="ml-auto hidden text-[12px] font-semibold text-brand-700 group-open:inline">Thu gọn</span>
         </summary>

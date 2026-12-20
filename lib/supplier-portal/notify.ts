@@ -263,7 +263,7 @@ export type SupplierDecision =
 /**
  * Thư trả lời cho NCC khi Vexim mở hoặc từ chối ngành họ đề nghị.
  *
- * Đây là lời hứa "3 ngày làm việc, báo qua email" trong form: không có thư này thì NCC chỉ
+ * Đây là lời hứa "báo qua email khi có kết quả" trong form: không có thư này thì NCC chỉ
  * biết kết quả nếu tự vào cổng xem, và lời hứa thành sai. Thư đi qua `transport()` như mọi
  * thư khác, gửi tới đúng tài khoản đang gắn hồ sơ, không gửi cho người khác.
  */
@@ -296,7 +296,7 @@ export async function notifyCategoryRequestDecision(input: {
   } catch (error) { console.error("[supplier-notify] category request decision", error); return "failed"; }
 }
 
-/** Thư cho nhân viên khi NCC khai một ngành chưa mở: đây là việc có hạn 3 ngày làm việc. */
+/** Thư cho nhân viên khi NCC khai một ngành chưa mở. */
 export async function notifyStaffCategoryRequest(input: {
   supplierId: string; supplierName: string; labels: readonly string[]; note?: string | null;
 }): Promise<"sent" | "simulated" | "failed"> {
@@ -307,9 +307,8 @@ export async function notifyStaffCategoryRequest(input: {
     if (!recipients.length || !input.labels.length) return "failed";
     const staffOrigin = notificationOrigin();
     const title = `Ngành cần mở: ${input.labels.join(", ")}`;
-    // copy-allow: câu của thư nội bộ, nêu cam kết 3 ngày làm việc
     const body = `<p>Nhà cung cấp ${escapeHtml(input.supplierName)} vừa khai ngành chưa có trong danh mục: <strong>${escapeHtml(input.labels.join(", "))}</strong>.</p>
-    <p>Cam kết với nhà cung cấp: xem xét trong 3 ngày làm việc và trả lời qua email.
+    <p>Cam kết với nhà cung cấp: xem xét ngành và báo kết quả qua email.
     Hồ sơ doanh nghiệp vẫn được duyệt bình thường; họ chỉ đăng được sản phẩm sau khi ngành được mở.</p>
     <p><a href="${staffOrigin}/crm/suppliers#industries">Mở danh sách ngành được yêu cầu</a></p>`;
     const res = await transport({ to: recipients, from: SERVICE_FROM_ADDRESS, subject: title,
