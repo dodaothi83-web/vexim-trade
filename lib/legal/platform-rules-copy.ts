@@ -54,7 +54,7 @@ export const PLATFORM_RULES_COPY: Record<PlatformRulesLocale, PlatformRulesCopy>
           "Vexim ghi nhận riêng từng mục đã xác thực; xác thực một mục không có nghĩa các mục khác cũng đã xác thực. Việc tham gia nền tảng cũng không đồng nghĩa doanh nghiệp đã được xác thực.",
         ],
         bullets: [
-          "Xác thực doanh nghiệp: Vexim xem GCN ĐKKD và ghi nhận mã số thuế do doanh nghiệp cung cấp; mã số thuế không được đối chiếu riêng với cơ quan thuế. Chứng nhận chất lượng không thay thế GCN ĐKKD.",
+          "Xác thực doanh nghiệp: Vexim xác minh thông tin pháp nhân bằng mã số thuế do doanh nghiệp cung cấp và các nguồn đăng ký công khai hoặc tài liệu đối chiếu mà Vexim ghi nhận. Giấy chứng nhận đăng ký kinh doanh không bắt buộc. Chứng nhận chất lượng không thay thế việc xác minh pháp nhân.",
           "Xác thực nhà máy: nhà sản xuất hoặc hợp tác xã có thể gửi bằng chứng về cơ sở. Doanh nghiệp thương mại có thể gửi hợp đồng với nhà máy đối tác. Hợp đồng xác nhận mối liên hệ được xem xét, không chứng minh quyền sở hữu nhà máy hoặc việc Vexim đã đến kiểm tra tại chỗ.",
           "Xác thực lịch sử xuất khẩu: Vexim xem xét chứng từ phù hợp. Một yêu cầu báo giá hoặc giao dịch được đánh dấu thành công không tự nó chứng minh hàng đã được giao.",
         ],
@@ -145,7 +145,7 @@ export const PLATFORM_RULES_COPY: Record<PlatformRulesLocale, PlatformRulesCopy>
           "Vexim records each approved check separately. Passing one check does not mean the others have been passed, and joining the platform does not mean a supplier is verified.",
         ],
         bullets: [
-          "Business documents: Vexim reviews the business registration and records the tax number supplied by the company; the tax number is not independently checked with the tax authority. A quality certificate does not replace business registration.",
+          "Business verification: Vexim verifies the company's legal identity using the tax number it supplies and public business registry details or documents Vexim records. A business registration certificate is optional. A quality certificate does not replace legal identity verification.",
           "Factory review: manufacturers and cooperatives may submit evidence about their facility. Trading companies may submit a contract with a partner factory. A reviewed contract shows that a relationship was considered; it does not prove factory ownership or an on-site inspection by Vexim.",
           "Export history: Vexim reviews suitable shipment evidence. A quote request or an enquiry marked successful does not by itself prove goods were delivered.",
         ],

@@ -13,7 +13,6 @@ import { listOpenBoardPosts, recentBoardPostsForSupplier, type BoardFeedPost } f
 import { productReview } from "@/lib/supplier-portal/product-view";
 import { categoryProposalOptions } from "@/lib/supplier-portal/category-proposals";
 import { categoryRequestViews } from "@/lib/supplier-portal/requested-category";
-import { isL1BusinessLicense } from "@/lib/verification";
 import { daysUntilExpiry } from "@/lib/certificate-service";
 import { migrationHint } from "@/lib/db/migration-hints";
 import { buildVerificationProgress } from "@/lib/supplier-portal/verification-progress";
@@ -67,9 +66,6 @@ export default async function SupplierPortal() {
         return [];
       })
     : [];
-  // Giấy xác thực đã có trong đợt kiểm trước thì không bắt NCC tải lại khi bổ sung hồ sơ.
-  const hasCoreDoc = !portalApproved(supplier) && canSubmitProfile(supplier) && !!review &&
-    (await store.listMedia("verification", review.id)).some((m) => m.storage_path && isL1BusinessLicense(m.checklist_key));
   /*
    * Until Vexim explicitly approves this account, never query/render RFQs, reports or notices.
    * Ngoại lệ duy nhất (chủ sàn duyệt 17/12/2026): hồ sơ đang chờ duyệt xem trước bảng yêu cầu
@@ -93,7 +89,7 @@ export default async function SupplierPortal() {
           <p className="mt-2 whitespace-pre-wrap">{fill(copy.changesRequested.note, { note: supplier.onboarding_note })}</p>}
       </div>}
       <div className="mt-5"><SupplierProfileForm supplier={supplier} email={user.email} accountName={user.name} categories={categoryOptions}
-        categoryRequests={categoryRequestViews(categoryRows)} hasCoreDoc={hasCoreDoc} messages={m.onboarding} types={m.shared.supplierTypes} lang={locale} /></div>
+        categoryRequests={categoryRequestViews(categoryRows)} messages={m.onboarding} types={m.shared.supplierTypes} lang={locale} /></div>
     </> : <>
       {/* Màn chờ duyệt: một thẻ trạng thái (đã gửi gì, bao lâu, kết quả về đâu) và tiến trình ngang,
           rồi hai thẻ phụ: việc làm được sau khi duyệt và cách liên hệ. Màu trung tính vì đây là

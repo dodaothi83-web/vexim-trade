@@ -32,7 +32,7 @@ const COPY = {
     verified: "Verified",
     steps: [
       { title: "Business Verified", question: "Is this a real, legally registered company?",
-        body: "We review the supplier\u2019s business licence and registration before they can appear on Vexim Trade." },
+        body: "We verify the supplier\u2019s legal identity against its tax number and business registry details before they can appear on Vexim Trade." },
       { title: "Export History Verified", question: "Have they shipped internationally before?",
         body: "We review evidence of past export shipments for a stated scope, a strong sign the supplier understands export documents, packing and timelines." },
       { title: "Factory Video Verified · Partner Factory Verified", question: "Who actually makes the goods?",

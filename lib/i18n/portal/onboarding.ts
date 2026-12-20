@@ -65,8 +65,8 @@ const en = {
   documents: {
     title: "Company documents",
     intro: [
-      "Buyers trust verified companies more. Once your licence is approved, your page shows the Verified badge.",
-      "Upload the business registration certificate in the name of the company you entered in step 1.",
+      "Buyers trust verified companies more. Once Vexim verifies your company, your page shows the Verified badge.",
+      "The business registration certificate is optional. Vexim checks your company with its tax number and registry details.",
       "Upload quality certificates (HACCP, ISO, BRC, Halal) after your account is approved.",
     ],
     extraTitle: "More verification (optional)",
@@ -164,7 +164,6 @@ const en = {
       requiredInStep: "A required field in this step is empty or malformed. Please check it again.",
       noCategory: "Choose at least one business category, or write the industry you sell in.",
       noCategorySubmit: "Choose at least one business category, or write the industry you sell in before sending.",
-      noCoreDoc: "You have not uploaded the business registration certificate. Upload it to continue.",
       consent: "Please tick the box agreeing to the Terms of Service before sending.",
       accuracy:
         "Please tick the box accepting responsibility for the truthfulness of product names, prices and delivery times.",
@@ -183,11 +182,11 @@ const en = {
     prepareTitle: "What to prepare",
     prepare: [
       "Your company tax number.",
-      "A photo or PDF of the business registration certificate.",
+      "Optional: a photo or PDF of the business registration certificate.",
       "Phone number and Zalo of the contact person.",
       "The category names you want to sell on Vexim.",
     ],
-    prepareHint: "The documents must be in the name of the company you entered in step 1.",
+    prepareHint: "If you upload a document, it must be in the name of the company you entered in step 1.",
     afterTitle: "Once the profile is approved",
     afterHint: "Approval does not mean factory verification, and your documents are not made public.",
     timingTitle: "Review time and support",
@@ -269,8 +268,8 @@ const vi: OnboardingMessages = {
   documents: {
     title: "Giấy tờ doanh nghiệp",
     intro: [
-      "Người mua tin doanh nghiệp đã xác thực hơn. Khi giấy phép được duyệt, trang của bạn hiện nhãn Verified.",
-      "Tải Giấy chứng nhận đăng ký kinh doanh đứng tên doanh nghiệp bạn đã khai ở bước 1.",
+      "Người mua tin doanh nghiệp đã xác thực hơn. Khi Vexim xác minh xong, trang của bạn hiện nhãn Verified.",
+      "Giấy chứng nhận đăng ký kinh doanh không bắt buộc. Vexim đối chiếu doanh nghiệp qua mã số thuế và thông tin đăng ký.",
       "Chứng nhận chất lượng (HACCP, ISO, BRC, Halal) tải sau khi tài khoản được duyệt.",
     ],
     extraTitle: "Xác thực thêm (không bắt buộc)",
@@ -368,7 +367,6 @@ const vi: OnboardingMessages = {
       requiredInStep: "Còn trường bắt buộc chưa điền hoặc chưa đúng định dạng ở bước này. Vui lòng kiểm tra lại.",
       noCategory: "Chọn ít nhất một danh mục kinh doanh, hoặc ghi ngành bạn bán ở ô phía trên.",
       noCategorySubmit: "Chọn ít nhất một danh mục kinh doanh, hoặc ghi ngành bạn bán trước khi gửi hồ sơ.",
-      noCoreDoc: "Bạn chưa tải Giấy chứng nhận đăng ký kinh doanh. Tải giấy để tiếp tục.",
       consent: "Vui lòng tích ô đồng ý với Điều khoản sử dụng trước khi gửi hồ sơ.",
       accuracy:
         "Vui lòng tích ô chịu trách nhiệm về tính trung thực của tên, giá sản phẩm và thời gian giao hàng.",
@@ -387,11 +385,11 @@ const vi: OnboardingMessages = {
     prepareTitle: "Cần chuẩn bị gì",
     prepare: [
       "Mã số thuế của doanh nghiệp.",
-      "Ảnh hoặc PDF Giấy chứng nhận đăng ký kinh doanh.",
+      "Không bắt buộc: ảnh hoặc PDF Giấy chứng nhận đăng ký kinh doanh.",
       "Số điện thoại và Zalo của người liên hệ.",
       "Tên ngành hàng bạn muốn bán.",
     ],
-    prepareHint: "Giấy tờ cần đứng tên doanh nghiệp đã khai.",
+    prepareHint: "Nếu tải giấy, giấy phải đứng tên doanh nghiệp đã khai.",
     afterTitle: "Sau khi hồ sơ được duyệt",
     afterHint: "Xác thực nhà máy được xét riêng. Giấy tờ không hiển thị công khai.",
     timingTitle: "Thời gian duyệt và hỗ trợ",

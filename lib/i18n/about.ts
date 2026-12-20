@@ -66,7 +66,7 @@ export const ABOUT_COPY: Record<AboutLang, AboutCopy> = {
     how: [
       { title: "Vietnamese suppliers, focused on food", body: ["Every supplier on Vexim Trade is a Vietnamese company, and food is our core category."] },
       { title: "Documents checked before going live", body: [
-        "Each supplier submits a business licence and tax number.",
+        "Each supplier submits a tax number and company details.",
         "Vexim reviews them before the company page is shown to buyers.",
       ] },
       { title: "Buying requests reviewed by Vexim", body: [

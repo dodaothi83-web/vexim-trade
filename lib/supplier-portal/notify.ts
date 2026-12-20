@@ -82,12 +82,12 @@ export async function notifySupplierAccountWelcome(input: { email: string; provi
     const title = "Chào mừng bạn đến với Vexim Trade";
     const signIn = input.provider === "google" ? "đăng nhập bằng Google" : "đăng nhập bằng email và mật khẩu bạn vừa tạo";
     const body = `<p>Tài khoản nhà cung cấp của bạn đã được tạo với email <strong>${escapeHtml(email)}</strong>.</p>
-    <p>Việc tiếp theo: ${signIn}, rồi điền hồ sơ doanh nghiệp và tải giấy đăng ký kinh doanh. Việc này mất khoảng 5 phút.</p>
+    <p>Việc tiếp theo: ${signIn}, rồi điền hồ sơ doanh nghiệp và mã số thuế. Việc này mất khoảng 5 phút.</p>
     <p>Vexim xác thực hồ sơ trong 1 ngày làm việc. Sau khi được duyệt, bạn đăng sản phẩm và nhận yêu cầu báo giá.</p>
     <p><a href="${url}">Hoàn thiện hồ sơ doanh nghiệp</a></p>
     <p>Nếu bạn không tạo tài khoản này, hãy bỏ qua thư này.</p>`;
     const text = [title, `Tài khoản nhà cung cấp của bạn đã được tạo với email ${email}.`,
-      `Việc tiếp theo: ${signIn}, rồi điền hồ sơ doanh nghiệp và tải giấy đăng ký kinh doanh.`,
+      `Việc tiếp theo: ${signIn}, rồi điền hồ sơ doanh nghiệp và mã số thuế.`,
       "Vexim xác thực hồ sơ trong 1 ngày làm việc.", `Hoàn thiện hồ sơ doanh nghiệp: ${url}`,
       "Nếu bạn không tạo tài khoản này, hãy bỏ qua thư này."].join("\n");
     const result = await transport({ to: [email], from: SERVICE_FROM_ADDRESS, subject: title,

@@ -201,3 +201,9 @@ qua RFQ. Sản phẩm mới staff tạo mặc định `samples=false`, không ng
 **Migration.** `supabase/migrations/20261106_supplier_category_requests.sql` (chạy trước khi deploy mã mới; `notify pgrst, 'reload schema'`). Migration chuyển các giá trị `suppliers.requested_category_other` cũ thành yêu cầu `pending` để hồ sơ đang treo không mất dữ liệu.
 
 **Kiểm tra offline.** `npm run check:category-requests` (nằm trong `check:supplier-verification`): chặn ghi ngành đã mở bằng chữ, chặn `supplier_categories`/`setSupplierCategories` trong đường nộp hồ sơ, đòi lý do khi từ chối, đòi danh mục đã xuất bản khi mở, và chặn yêu cầu ngành lọt sang trang buyer.
+
+## Cập nhật 20/12/2026: giấy ĐKKD không còn bắt buộc
+
+- Hồ sơ doanh nghiệp được lưu và gửi duyệt mà không cần tải Giấy chứng nhận đăng ký kinh doanh. Ô tải giấy vẫn có, nhưng là tùy chọn.
+- Nhân viên xác minh pháp nhân bằng mã số thuế và căn cứ đã ghi (cổng đăng ký doanh nghiệp quốc gia hoặc bản scan). Điều kiện duyệt và huy hiệu Verified chỉ đạt khi có căn cứ đó; không tự duyệt chỉ dựa trên mã số thuế.
+- Các đợt đang dừng ở bước tải giấy vẫn gửi tiếp được, không phải đăng ký lại.

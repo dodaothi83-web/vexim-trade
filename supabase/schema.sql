@@ -832,6 +832,8 @@ create table if not exists public.verifications (
   checklist_notes    jsonb not null default '{}'::jsonb,
   tax_number         text,
   bank_account_number text,
+  identity_check     jsonb,
+  -- ràng buộc và trigger guard_l1_identity_before_approval: migrations/20270119_l1_legal_identity_check.sql
   visit_lat          double precision,
   visit_lng          double precision,
   visit_address      text,
