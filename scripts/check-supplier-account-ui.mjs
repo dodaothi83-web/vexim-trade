@@ -42,6 +42,8 @@ const form = load('../app/(auth)/supplier/register/supplier-account-form.tsx', {
   'lucide-react': icons,
   '@/components/form-challenge': { FormChallenge: () => null },
   '@/components/google-g-icon': { GoogleGIcon: () => null },
+  'next/navigation': { useRouter: () => ({ push() {} }) },
+  './verify-storage': { VERIFY_EMAIL_KEY: 'vexim.supplierSignupEmail' },
 });
 const formHtml = renderToStaticMarkup(React.createElement(form.SupplierAccountForm, {
   messages: authMessages.en.supplierRegister.form,

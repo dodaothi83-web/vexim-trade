@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { VERIFY_EMAIL_KEY } from "./verify-storage";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 
 import { FormChallenge } from "@/components/form-challenge";
@@ -33,8 +35,7 @@ export function SupplierAccountForm({
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  // Email vừa đăng ký: có giá trị thì thay form bằng màn hình xác nhận, không để người dùng ở lại form.
-  const [done, setDone] = useState<string | null>(null);
+  const router = useRouter();
   const [challengeToken, setChallengeToken] = useState("");
   const [challengeVersion, setChallengeVersion] = useState(0);
 
@@ -57,10 +58,17 @@ export function SupplierAccountForm({
     setMessage(null);
     try {
       const response = await fetch("/api/supplier-signup", { method: "POST", body: form });
-      const result = await response.json() as { ok: boolean; message: string };
+      const result = await response.json() as { ok: boolean; status?: "verify_email" | "sign_in"; message: string };
       if (result.ok) {
-        setDone(email);
-        element.reset();
+        // Thành công: thay hẳn form bằng màn của trạng thái tiếp theo, không giữ khung đăng ký cũ.
+        if (result.status === "verify_email") {
+          // Email chỉ được lưu khi hệ thống báo đã gửi thư xác nhận; màn sau dùng để hiển thị và gửi lại.
+          window.sessionStorage.setItem(VERIFY_EMAIL_KEY, email);
+          router.push("/supplier/register/verify");
+        } else {
+          router.push("/login?next=%2Fsupplier%2Fportal&ctx=onboarding");
+        }
+        return;
       } else {
         setMessage({ ok: false, text: result.message });
         resetChallenge();
@@ -73,15 +81,6 @@ export function SupplierAccountForm({
     }
   }
 
-  if (done) {
-    return (
-      <div lang={lang} role="status" className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950">
-        <p className="text-base font-bold">{m.accepted.title}</p>
-        <p className="mt-2 text-sm leading-6">{m.accepted.body.replace("{email}", done)}</p>
-        <Link href="/login?next=%2Fsupplier%2Fportal" className="btn btn-primary mt-4 inline-flex w-full justify-center">{m.accepted.signIn}</Link>
-      </div>
-    );
-  }
   return (
     <form onSubmit={submit} lang={lang} className="mt-6 space-y-4">
       <label className="block text-sm">

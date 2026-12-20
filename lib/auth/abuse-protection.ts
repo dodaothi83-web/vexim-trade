@@ -10,6 +10,8 @@ import { verifyFormChallenge } from "@/lib/security/challenge";
 export type ProtectedFlow =
   | "login"
   | "supplier-signup"
+  /** Gửi lại email xác nhận đăng ký nhà cung cấp. */
+  | "supplier-resend"
   | "admin-setup"
   | "password-reset"
   | "service-inquiry"
@@ -31,6 +33,11 @@ const POLICIES: Record<ProtectedFlow, Policy[]> = {
   "supplier-signup": [
     { name: "ip", limit: 3, windowMs: 60 * 60_000, window: "1 h" },
     { name: "account", limit: 3, windowMs: 24 * 60 * 60_000, window: "24 h" },
+  ],
+  // Supabase cũng có trần gửi email; đây là lớp chặn của app để không bắn thư liên tục.
+  "supplier-resend": [
+    { name: "ip", limit: 6, windowMs: 60 * 60_000, window: "1 h" },
+    { name: "account", limit: 4, windowMs: 60 * 60_000, window: "1 h" },
   ],
   "admin-setup": [
     { name: "ip", limit: 3, windowMs: 60 * 60_000, window: "1 h" },
@@ -185,7 +192,7 @@ export type AuthProtectionResult =
  * Luồng có form challenge riêng. `buyer-rfq` không nằm ở đây vì form gửi yêu cầu đã
  * mang challenge purpose `"rfq"`; nó chỉ dùng `checkAuthRateLimit()`.
  */
-export type ChallengeFlow = Exclude<ProtectedFlow, "buyer-rfq">;
+export type ChallengeFlow = Exclude<ProtectedFlow, "buyer-rfq" | "supplier-resend">;
 
 /** Shared server-side challenge and throttling for public account and enquiry forms. */
 export async function protectPublicRequest({
