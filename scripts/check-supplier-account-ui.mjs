@@ -47,7 +47,7 @@ const formHtml = renderToStaticMarkup(React.createElement(form.SupplierAccountFo
   messages: authMessages.en.supplierRegister.form,
   lang: 'en',
 }));
-for (const fragment of ['name="email"', 'name="password"', 'name="consent"', 'intent=signup', 'Create account with email'])
+for (const fragment of ['name="email"', 'name="password"', 'name="consent"', 'intent=signup', 'Create account'])
   assert.ok(formHtml.includes(fragment), `Account form includes ${fragment}`);
 // Chỉ hai ô nhập: nhập lại mật khẩu là bước thừa, mật khẩu hiện được bằng nút con mắt.
 assert.doesNotMatch(formHtml, /name="password2"|Repeat password|Nhập lại mật khẩu/, 'Bỏ ô nhập lại mật khẩu');

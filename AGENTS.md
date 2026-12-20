@@ -8,6 +8,25 @@ Keep the original V logo and existing navy palette. Typography is Inter (owner s
 
 No design sample company, number or approved state is real production data. Design changes must not alter authentication, approval rules, pricing, buyer contact disclosure or stored records.
 
+## UX Writing and user-facing content
+
+All user-facing content (UI, toasts, errors, emails, i18n strings, backend messages shown to users) follows these rules. Full terminology and examples: `docs/ux-writing.md`. Vietnamese microcopy details (length, units, number format): `docs/copy-style.md`.
+
+1. Write for users, not developers. Never expose internal mechanisms, table or column names, permission logic, feature flags, or approval workflow steps unless the user needs them to act.
+2. Show only what the user needs at this step (progressive disclosure). Put instructions where the user has to act, not on the first screen.
+3. Do not explain obvious actions or repeat what the interface already shows (title, description, field, button).
+4. Use short, direct, active language. One main idea per sentence. Cut filler ("thực hiện", "tiến hành", "nhằm mục đích", "vui lòng lưu ý rằng").
+5. Button labels name the resulting action ("Tạo tài khoản", "Lưu thay đổi"), 1 to 3 words.
+6. Error messages say what went wrong and how to fix it. Empty states say the current situation and the next useful action.
+7. Never invent approval times, guarantees, prices, or product capabilities. Use only what the owner has documented.
+8. Keep required legal text, consent, security warnings and transaction conditions. Do not change their legal meaning.
+9. Use the terms in `docs/ux-writing.md` (người mua, nhà cung cấp, xác thực vs duyệt, lưu nháp vs gửi duyệt, đăng ký vs đăng nhập). Do not mix terms for different concepts.
+10. Localize, do not translate word by word. Every key in every supported locale must exist; no i18n key may show in the UI.
+11. Do not use "Quý khách", "Quý doanh nghiệp" or "Bạn vui lòng" in every sentence. Keep one consistent form of address per surface.
+12. Avoid AI-style filler: slogans, exclamation marks, emoji in business UI, praise for routine actions, "chào mừng" boilerplate.
+
+Before finishing a UI task, check: would a real user say or understand this; does it help now; can it be shorter; does it repeat something visible; does it expose internals; does it match actual behaviour; are terms consistent; are disclosures kept. Revise or remove anything that fails. Run `npm run check:copy` and the i18n checks.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
