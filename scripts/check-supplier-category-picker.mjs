@@ -49,6 +49,7 @@ assert.match(pickerSource, /event\.key === "Escape"/, 'Nhấn Esc thì đóng dr
 const chosen = render(['cashew-kernels']);
 assert.match(chosen, /name="requested_category_slugs" value="cashew-kernels"/);
 assert.match(chosen, /Đã chọn 1\/5/);
+assert.match(chosen, /aria-label="Bỏ cashew-kernels"/, 'Mỗi ngành đã chọn có nút × bỏ nhanh');
 assert.match(chosen, /<input type="checkbox"[^>]*checked=""[^>]*>/, 'Ngành đã chọn được tick sẵn');
 
 // Nhóm con không phải lựa chọn riêng: chọn ngành cha là gồm nhóm con, không tính vào trần 5.
