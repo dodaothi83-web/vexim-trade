@@ -6,7 +6,7 @@ import { ArrowRight, ChevronDown, Clock } from "lucide-react";
 import { Breadcrumbs } from "@/components/ui";
 import { getStore } from "@/lib/db";
 import { listOpenBoardPosts, type BoardFeedPost } from "@/lib/rfq/board-feed";
-import { boardDaysLeft, redactBoardText } from "@/lib/rfq/board";
+import { boardDaysLeft, boardQuantityLabelEn, redactBoardText } from "@/lib/rfq/board";
 import { countryShortEn } from "@/lib/public/country";
 import { FREQUENCY_VI } from "@/lib/rfq/buyer-labels";
 import { CountryFlag } from "@/components/public/country-flag";
@@ -234,14 +234,14 @@ function PublicPostCard({ post, lang, categoryName }: { post: BoardFeedPost; lan
   ];
   // Phần ít dùng khi lướt, chỉ hiện khi mở "Xem thêm".
   const moreFacts: Array<[string, string | null]> = [
-    [t.quantity, post.quantity_label],
+    [t.quantity, lang === "en" ? boardQuantityLabelEn(post.quantity_label) : post.quantity_label],
     [t.market, country],
     [t.frequency, lang === "en" ? frequencyEn(clean(post.frequency)) : clean(post.frequency)],
   ];
   const description = boardDescription(clean(post.description), post.title, lang);
   const clarification = clean(post.clarification);
   // Tiêu đề chính dựng từ dữ liệu có cấu trúc để đọc được ở cả hai ngôn ngữ; tiêu đề Vexim viết (tiếng Việt) để bên dưới.
-  const headline = [categoryName, post.quantity_label, country].filter(Boolean).join(" · ") || post.title;
+  const headline = [categoryName, lang === "en" ? boardQuantityLabelEn(post.quantity_label) : post.quantity_label, country].filter(Boolean).join(" · ") || post.title;
   // Thân thẻ (tiêu đề phụ, mô tả, khối "Xem thêm"), dựng cho bản gốc và bản dịch.
   const bodyFor = (title: string, desc: string | null, clar: string | null) => <>
           {headline !== post.title && <p className="mt-0.5 text-[13px] text-ink-600">{title}</p>}
