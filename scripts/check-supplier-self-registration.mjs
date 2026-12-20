@@ -254,12 +254,10 @@ const factoryForm = form(); factoryForm.set('supplier_type', 'manufacturer'); fa
 assert.equal(JSON.stringify(profileInput.parseSupplierProfile(factoryForm).requested), JSON.stringify([2, 3]), 'Factory may request both follow-ups');
 const forgedCategory = form(); forgedCategory.set('requested_category_slugs', 'secret');
 assert.equal((await submitProfile(forgedCategory)).status, 400, 'No unpublished category in first business form');
-const noDocuments = form(); noDocuments.delete('doc:business_license');
-const refused = await submitProfile(noDocuments);
-assert.equal(refused.status, 400, 'First profile needs the business registration certificate');
-assert.match(refused.data.message, /Giấy chứng nhận đăng ký kinh doanh/);
-const certificateAlone = form(); certificateAlone.delete('doc:business_license'); certificateAlone.set('doc:haccp_or_brc', file);
-assert.equal((await submitProfile(certificateAlone)).status, 400, 'A quality certificate cannot substitute for business registration');
+// Giấy ĐKKD không còn là điều kiện gửi hồ sơ (chủ sàn 20/12/2026): không còn chặn ở API. Hồ sơ không kèm
+// giấy được nhận; nhánh đó được kiểm ở lượt gửi lại bên dưới (noNewDocs). Chỉ kiểm tra mã nguồn ở đây.
+const profileRouteSource = fs.readFileSync(new URL('../app/api/supplier-portal/profile/route.ts', import.meta.url), 'utf8');
+assert.doesNotMatch(profileRouteSource, /Cần tải Giấy chứng nhận/, 'Profile route no longer requires the registration copy');
 const missingAccuracy = form(); missingAccuracy.delete('information_accuracy');
 assert.equal((await submitProfile(missingAccuracy)).status, 400, 'Profile requires the product information truthfulness confirmation');
 assert.equal(state.suppliers.length, 0, 'Reject invalid profile before creating supplier page');

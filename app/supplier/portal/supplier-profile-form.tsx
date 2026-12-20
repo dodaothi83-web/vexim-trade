@@ -19,9 +19,6 @@ import type { CategoryRequestView } from "@/lib/supplier-portal/requested-catego
 import { SupplierCategoryPicker } from "./supplier-category-picker";
 import { FilePicker } from "@/components/file-picker";
 
-/** Bước xác thực doanh nghiệp chỉ nhận một giấy; giấy phải đứng tên doanh nghiệp đã khai. */
-const CORE_DOC_KEYS = ["business_license"] as const;
-
 /**
  * Bước 1 chỉ cần MỘT trong hai: chọn danh mục đang mở, hoặc ghi ngành chưa mở.
  *
@@ -32,11 +29,6 @@ function categoriesChosen(form: HTMLFormElement): boolean {
   if (form.querySelectorAll('input[name="requested_category_slugs"]').length > 0) return true;
   const other = form.querySelector<HTMLInputElement>('input[name="requested_category_other"]');
   return Boolean(other?.value.trim());
-}
-
-function coreDocChosen(form: HTMLFormElement): boolean {
-  return CORE_DOC_KEYS.some((key) =>
-    Boolean(form.querySelector<HTMLInputElement>(`input[name="doc:${key}"]`)?.files?.length));
 }
 
 /**
@@ -206,12 +198,11 @@ function firstInvalidField(form: HTMLFormElement, step: number): HTMLElement | n
   return null;
 }
 
-export function SupplierProfileForm({ supplier, email, categories, categoryRequests = [], hasCoreDoc = false, accountName, messages: m, types, lang }: {
+export function SupplierProfileForm({ supplier, email, categories, categoryRequests = [], accountName, messages: m, types, lang }: {
   supplier?: Supplier;
   email: string;
   categories: CategoryProposalOption[];
   categoryRequests?: CategoryRequestView[];
-  hasCoreDoc?: boolean;
   accountName?: string | null;
   messages: OnboardingMessages;
   types: SharedMessages["supplierTypes"];
@@ -244,10 +235,6 @@ export function SupplierProfileForm({ supplier, email, categories, categoryReque
       setStepError(m.form.errors.noCategory);
       return;
     }
-    if (step === 2 && !hasCoreDoc && !coreDocChosen(form)) {
-      setStepError(m.form.errors.noCoreDoc);
-      return;
-    }
     goToStep(step + 1);
   }
 
@@ -273,11 +260,6 @@ export function SupplierProfileForm({ supplier, email, categories, categoryReque
     if (!categoriesChosen(form)) {
       setStep(1);
       setStepError(m.form.errors.noCategorySubmit);
-      return;
-    }
-    if (!hasCoreDoc && !coreDocChosen(form)) {
-      setStep(2);
-      setStepError(m.form.errors.noCoreDoc);
       return;
     }
     setStepError(null);

@@ -159,8 +159,9 @@ const docs = buildVerificationProgress({
   documents: [doc('business_license'), doc('business_license'), doc('food_safety', 'usr-2')],
   userId: 'usr-1',
 });
-assert.equal(docs.steps[0].state, 'action');
-assert.equal(docs.steps[0].metric, 'Đã tải giấy ĐKKD');
+// Giấy ĐKKD không bắt buộc: tải giấy không tự đưa hồ sơ vào hàng đợi; chỉ khi đã gửi hồ sơ mới "đã nhận".
+assert.equal(docs.steps[0].state, 'not_started');
+assert.equal(docs.steps[0].metric, '', 'Chưa gửi hồ sơ: không hiển thị số đếm giấy tờ');
 assert.equal(docs.steps[0].action, 'Tải giấy tờ');
 const certificateOnly = buildVerificationProgress({ ...empty, documents: [doc('food_safety')] });
 assert.equal(certificateOnly.steps[0].state, 'not_started', 'Quality certificates do not count as business registration');

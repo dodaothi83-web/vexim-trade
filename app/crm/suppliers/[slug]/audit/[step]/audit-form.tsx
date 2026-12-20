@@ -12,8 +12,8 @@ import { checklistMismatch } from "@/lib/certificate-l1";
 import { prepareImage } from "@/lib/media/client-image";
 import { readUploadResponse } from "@/lib/media/upload-response";
 import type { AiDocumentReview } from "@/lib/ai/document-audit";
-import { auditItems, auditStep, auditUploadKind } from "@/lib/verification";
-import { Button, formatDate } from "@/components/ui";
+import { IDENTITY_METHODS, IDENTITY_METHOD_LABELS, auditItems, auditStep, auditUploadKind, identityVerified } from "@/lib/verification";
+import { Button, formatDate, formatDateTime } from "@/components/ui";
 import { FilePicker } from "@/components/file-picker";
 import { addMediaLinkAction, deleteMediaAction, updateMediaAction } from "@/app/actions";
 import { approveVerificationAction, assignVerificationEvidenceAction, returnVerificationAction, updateVerificationChecklistAction, updateVerificationPublicSummaryAction } from "../../verification-actions";
@@ -288,7 +288,7 @@ export function AuditForm({
     <div className="border-b border-ink-100 px-5 py-4">
       <h2 className="text-base font-bold text-ink-900">Bảng kiểm & kết quả</h2>
       <p className="mt-1 text-sm text-ink-500">{v.target_level === 1
-        ? `ĐKKD: ${v.checklist.business_license === true ? "Đạt" : v.checklist.business_license === false ? "Không đạt" : "Chưa kiểm"} · Mã số thuế: ${v.tax_number ? "đã ghi" : "chưa ghi"}`
+        ? `Pháp nhân: ${identityVerified(v) ? "Đã xác minh" : v.checklist.legal_identity === false ? "Không đạt" : "Chưa xác minh"} · Mã số thuế: ${v.tax_number ? "đã ghi" : "chưa ghi"}`
         : `${items.filter((it) => recorded(it.key)).length}/${items.length} mục đã ghi · không bắt buộc điền hết`}</p>
       {v.target_level > 1 && <p className="mt-1 text-xs text-ink-600">{partner ? "Không cần AI. Duyệt cần hợp đồng đã kiểm đúng đợt và xác nhận phạm vi." : v.target_level === 2 ? "Không cần AI. Duyệt cần ít nhất một ảnh thực tế của đúng đợt kiểm." : "Không cần AI. Duyệt cần chứng từ phù hợp trong đúng đợt kiểm."} Lưu và nộp có thể để trống các ô khác.</p>}
       {v.return_reason && <p className="mt-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-800">Cần bổ sung: {v.return_reason}</p>}
@@ -403,7 +403,22 @@ export function AuditForm({
                 <Field label="Nơi giao / thị trường"><input name="shipment_destination" defaultValue={v.shipment_destination ?? ""} className="input" /></Field>
               </div>}
             </fieldset>
-            {v.target_level === 1 && it.key === "business_license" && <p className="text-xs text-ink-600">Đối chiếu GCN ĐKKD với pháp nhân đã đăng ký; chứng nhận chất lượng được xét riêng.</p>}
+            {v.target_level === 1 && it.key === "legal_identity" && <div className="mt-3 space-y-2 rounded-lg border border-ink-200 bg-white p-3">
+              <p className="text-xs text-ink-600">Ghi nguồn đã đối chiếu và kết quả khớp với doanh nghiệp đã khai. Chỉ đánh dấu Đạt khi đủ các mục này.</p>
+              <Field label="Cách xác minh">
+                <select name="identity_method" defaultValue={v.identity_check?.method ?? ""} className="input text-sm">
+                  <option value="">Chưa chọn</option>
+                  {IDENTITY_METHODS.map((method) => <option key={method} value={method}>{IDENTITY_METHOD_LABELS[method]}</option>)}
+                </select>
+              </Field>
+              <Field label="Nguồn đã đối chiếu">
+                <input name="identity_source" maxLength={200} defaultValue={v.identity_check?.source ?? ""} className="input text-sm" placeholder="vd: dangkykinhdoanh.gov.vn, tra ngày 20/12/2026" />
+              </Field>
+              <Field label="Kết quả đối chiếu">
+                <textarea name="identity_result" maxLength={1000} rows={2} defaultValue={v.identity_check?.result ?? ""} className="input text-sm" placeholder="vd: tên, địa chỉ, tình trạng hoạt động khớp với hồ sơ" />
+              </Field>
+              {v.identity_check?.checked_at && <p className="text-xs text-ink-500">Ghi nhận lần cuối: {formatDateTime(v.identity_check.checked_at)}</p>}
+            </div>}
             {suggestion && <div className="rounded-lg border border-brand-100 bg-brand-50/50 px-3 py-2 text-xs leading-relaxed text-ink-700">
               <strong className={suggestion.verdict === "pass" ? "text-emerald-800" : suggestion.verdict === "fail" ? "text-rose-700" : "text-amber-800"}>
                 AI: {suggestion.verdict === "pass" ? "Có vẻ phù hợp — cần đối chiếu" : suggestion.verdict === "fail" ? "Phát hiện điểm không khớp" : "Chưa đủ cơ sở"}
@@ -489,7 +504,7 @@ export function AuditForm({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 id="certificate-review-title" className="text-sm font-bold text-ink-900">Luồng chứng nhận · xét riêng</h3>
-          <p className="mt-1 text-xs text-ink-600">Chứng nhận chất lượng không thay thế GCN ĐKKD và không phải điều kiện duyệt xác thực doanh nghiệp.</p>
+          <p className="mt-1 text-xs text-ink-600">Chứng nhận chất lượng không thay thế việc xác minh pháp nhân và không phải điều kiện duyệt xác thực doanh nghiệp.</p>
         </div>
         <span className="rounded-full bg-white px-2 py-1 text-[11px] font-semibold text-ink-600 ring-1 ring-ink-200">{certificates.length} chứng nhận</span>
       </div>
@@ -538,7 +553,7 @@ export function AuditForm({
           </li>;
         })}
       </ul> : <p className="mt-3 rounded-lg border border-dashed border-ink-300 bg-white px-3 py-4 text-xs text-ink-500">
-        Chưa có chứng nhận nào được nộp. Có thể duyệt xác thực doanh nghiệp khi GCN ĐKKD đạt; chứng nhận sẽ được xét riêng khi có hồ sơ.
+        Chưa có chứng nhận nào được nộp. Có thể duyệt xác thực doanh nghiệp khi pháp nhân đã xác minh; chứng nhận sẽ được xét riêng khi có hồ sơ.
       </p>}
     </section>}
     {reviewer && <div className="space-y-3 border-t border-ink-100 bg-amber-50/50 p-5">
