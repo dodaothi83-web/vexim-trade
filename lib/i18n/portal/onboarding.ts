@@ -5,8 +5,8 @@
  * bên phải. `en` là bản gốc; `vi` khai theo kiểu suy ra từ nó.
  */
 const en = {
-  steps: ["Company information", "Documents", "Public page and submit"],
-  progressSteps: ["Company information", "Documents", "Submit"],
+  steps: ["Company information", "Company verification", "Public page and submit"],
+  progressSteps: ["Company information", "Company verification", "Submit"],
   unlock: [
     "Publish products and photos to your storefront.",
     "Receive purchase requests and send quotes.",
@@ -63,7 +63,7 @@ const en = {
     emailHint: "Review results and every notice go to this email.",
   },
   documents: {
-    title: "Company documents",
+    title: "Company verification",
     intro: [
       "Buyers trust verified companies more. Once Vexim verifies your company, your page shows the Verified badge.",
       "Vexim checks your company with its tax number and registry details.",
@@ -208,8 +208,8 @@ type DeepStrings<T> = {
 export type OnboardingMessages = DeepStrings<typeof en>;
 
 const vi: OnboardingMessages = {
-  steps: ["Thông tin doanh nghiệp", "Giấy tờ", "Hiển thị cho người mua & gửi hồ sơ"],
-  progressSteps: ["Thông tin doanh nghiệp", "Giấy tờ", "Gửi duyệt"],
+  steps: ["Thông tin doanh nghiệp", "Xác minh doanh nghiệp", "Hiển thị cho người mua & gửi hồ sơ"],
+  progressSteps: ["Thông tin doanh nghiệp", "Xác minh doanh nghiệp", "Gửi duyệt"],
   unlock: [
     "Đăng sản phẩm và ảnh lên gian hàng của bạn.",
     "Nhận yêu cầu mua hàng và gửi báo giá.",
@@ -266,7 +266,7 @@ const vi: OnboardingMessages = {
     emailHint: "Bạn nhận kết quả duyệt và thông báo qua email này.",
   },
   documents: {
-    title: "Giấy tờ doanh nghiệp",
+    title: "Xác minh doanh nghiệp",
     intro: [
       "Người mua tin doanh nghiệp đã xác thực hơn. Khi Vexim xác minh xong, trang của bạn hiện nhãn Verified.",
       "Vexim đối chiếu doanh nghiệp qua mã số thuế và thông tin đăng ký.",
