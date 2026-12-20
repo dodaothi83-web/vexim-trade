@@ -75,7 +75,7 @@ export async function POST(request: Request) {
       email: user.email, phone: patch.phone!, zalo: patch.zalo ?? null, website: patch.website ?? null,
       country: patch.country ?? "Vietnam", address: patch.address ?? null, province: patch.province ?? null,
       role: patch.role!, supplier_type: patch.supplier_type,
-      markets: patch.markets ?? null, products: patch.products ?? null,
+      markets: patch.markets ?? null, products: null,
       requested_category_slugs: proposals.requested_category_slugs, requested_category_other: proposals.requested_category_other,
       tax_id: patch.tax_id ?? null, payment_terms: patch.payment_terms ?? null,
       lead_time_days: patch.lead_time_days ?? null, rating: null, notes: null,

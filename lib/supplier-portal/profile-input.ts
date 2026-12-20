@@ -20,11 +20,10 @@ export function parseSupplierProfile(form: FormData): {
   const name = text(form, "name", 180);
   const contact = text(form, "contact_name", 120);
   const phone = text(form, "phone", 40);
-  const products = text(form, "products", 1000);
   const tax = text(form, "tax_number", 64);
   const bank = text(form, "bank_account_number", 34);
   const type = text(form, "supplier_type", 32) as SupplierType;
-  if (name.length < 3 || !contact || !phone || !products) throw new Error("Cần tên doanh nghiệp, người liên hệ, số điện thoại và mặt hàng chính.");
+  if (name.length < 3 || !contact || !phone) throw new Error("Cần tên doanh nghiệp, người liên hệ và số điện thoại.");
   if (!TYPES.includes(type)) throw new Error("Chọn loại hình nhà máy, thương nhân hoặc hợp tác xã.");
   // Mã số thuế nhập tự do (chủ dự án quyết định 15/12/2026): chấp nhận gạch nối chi nhánh, chữ, ghi chú ngắn.
   if (!tax) throw new Error("Nhập mã số thuế.");
@@ -40,7 +39,7 @@ export function parseSupplierProfile(form: FormData): {
       display_name: text(form, "display_name", 180) || null,
       contact_name: contact, contact_title: text(form, "contact_title", 100) || null,
       phone, zalo: text(form, "zalo", 40) || null,
-      products, province: text(form, "province", 100) || null,
+      province: text(form, "province", 100) || null,
       country: text(form, "country", 100) || "Vietnam",
       address: text(form, "address", 250) || null, tax_id: tax,
       supplier_type: type, role: type === "manufacturer" ? "manufacturer" : "trader",
