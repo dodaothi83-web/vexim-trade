@@ -4,7 +4,7 @@ import { ArrowRight, Clock } from "lucide-react";
 
 import { getStore } from "@/lib/db";
 import { listOpenBoardPosts, type BoardFeedPost } from "@/lib/rfq/board-feed";
-import { boardDaysLeft, redactBoardText } from "@/lib/rfq/board";
+import { boardDaysLeft, boardQuantityLabelEn, redactBoardText } from "@/lib/rfq/board";
 import { countryShortEn } from "@/lib/public/country";
 import { CountryFlag } from "@/components/public/country-flag";
 import { SlotStatus } from "@/components/public/slot-status";
@@ -165,7 +165,7 @@ export async function HomeBuyingRequests({ lang, categoryName }: { lang: Lang; c
                   className="flex h-full flex-col rounded-xl border border-ink-200 bg-white p-4 shadow-sm transition hover:border-brand-300">
                   <span className="flex items-start gap-1.5 text-[12px] leading-[18px] text-ink-500"><CountryFlag country={post.destination_country} className="mt-[3px]" /><span>{country ? t.buyerIn(country) : t.buyer} · {t.posted(posted)}</span></span>
                   <span className="mt-1.5 line-clamp-2 text-[15px] font-semibold leading-6 text-ink-900">{category || post.title}</span>
-                  {post.quantity_label && <span className="mt-0.5 text-[13px] text-ink-700">{post.quantity_label}</span>}
+                  {post.quantity_label && <span className="mt-0.5 text-[13px] text-ink-700">{vi ? post.quantity_label : boardQuantityLabelEn(post.quantity_label)}</span>}
                   {facts && <span className="mt-1.5 text-[12.5px] font-semibold text-brand-800">{facts}</span>}
                   {teaser && <span className="mb-3 mt-2 line-clamp-2 text-[13px] leading-5 text-ink-600">{teaser}</span>}
                   <span className="mt-auto flex flex-wrap gap-x-3 gap-y-1 border-t border-ink-100 pt-3 text-[12px] text-ink-600">
