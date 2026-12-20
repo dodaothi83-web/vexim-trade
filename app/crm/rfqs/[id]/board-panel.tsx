@@ -3,6 +3,7 @@ import { CountryInput } from "@/components/country-input";
 import type { Category, Rfq, RfqBoardPost } from "@/lib/types";
 import { boardDaysLeft, boardPostOpen, draftBoardPost, maskedBuyerContact, rfqBoardEligible } from "@/lib/rfq/board";
 import { buyerCompanyCheck, buyerVolumeNote } from "@/lib/rfq/board-display";
+import { boardInQueue } from "@/lib/rfq/board-queue";
 import { boardBuyerSettingsAction, saveBoardPostAction } from "./board-actions";
 
 const NOTICES: Record<string, { tone: "ok" | "warn"; text: string }> = {
@@ -51,6 +52,7 @@ export function RfqBoardPanel({ rfq, post, categories, canManage, notice }: {
         ? "Nội dung dưới đây là bài nhà cung cấp sẽ thấy. Hệ thống đã gạch email, website, số điện thoại và tên người mua tìm thấy; đọc lại trước khi đăng. Đăng rồi thì không sửa được."
         : post?.status === "published" ? "Bài đã đăng. Vexim không sửa hay đóng bài: bài tự đóng khi hết hạn hoặc khi người mua chọn báo giá." : "Nội dung bài trên bảng (chỉ xem)."}
     </p>
+    {canManage && boardInQueue(rfq) && <p className="mt-3 rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-[12.5px] text-sky-900">Yêu cầu đang trong hàng chờ, thời gian xét duyệt chưa được tính. Lưu nháp hoặc duyệt đăng khi bắt đầu xét duyệt.</p>}
     {message && <p role="status" className={`mt-3 rounded-md border px-3 py-2 text-[12.5px] ${message.tone === "ok" ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-amber-200 bg-amber-50 text-amber-900"}`}>{message.text}</p>}
 
     <div className="mt-4 rounded-lg border border-ink-200 bg-ink-50/60 p-3 text-[12.5px] text-ink-700">

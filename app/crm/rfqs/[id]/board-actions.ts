@@ -9,6 +9,7 @@ import { getStore } from "@/lib/db";
 import { canonicalCountryName } from "@/lib/countries";
 import { revalidatePublicBoard } from "@/lib/public/revalidate-board";
 import { assertStaffMayProcessRfq } from "@/lib/rfq/staff-access";
+import { boardInQueue } from "@/lib/rfq/board-queue";
 import { BOARD_POST_DAYS, boardTextLeaks, draftBoardPost, rfqBoardEligible, rfqBuyerIdentity } from "@/lib/rfq/board";
 import { buyerCompanyCheck } from "@/lib/rfq/board-display";
 import { afterResponse } from "@/lib/rfq/background";
@@ -42,6 +43,10 @@ export async function saveBoardPostAction(fd: FormData) {
   // Đã đăng hoặc đã quyết định không đăng: Vexim không sửa nữa.
   if (existing && existing.status !== "draft") back("locked");
   if (!rfqBoardEligible(rfq)) back("not_eligible");
+  // RFQ từ hàng chờ: lúc nhân viên vào xét duyệt là lúc bắt đầu tính thời gian.
+  if (boardInQueue(rfq)) {
+    await store.updateRfq(rfqId, { specs: { ...((rfq.specs ?? {}) as Record<string, unknown>), board_review_started_at: new Date().toISOString() } });
+  }
 
   if (intent === "reject") {
     await store.saveRfqBoardPost(rfqId, { ...(existing ? {} : draftFields(rfq)), status: "rejected", reviewed_by: session?.uid ?? null });
