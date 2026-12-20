@@ -102,7 +102,7 @@ export const ABOUT_COPY: Record<AboutLang, AboutCopy> = {
     home: "Trang chủ",
     crumb: "Về chúng tôi",
     eyebrow: "Về chúng tôi",
-    h1: "Nơi đáng tin để thực phẩm Việt gặp người mua quốc tế",
+    h1: "Nơi để sản phẩm Việt kết nối với thế giới",
     intro: [
       "Vexim Trade là sàn B2B kết nối doanh nghiệp sản xuất và xuất khẩu thực phẩm Việt Nam với người mua toàn cầu.",
       "Sàn do Công ty VEXIM GLOBAL CO., LTD vận hành, đăng ký tại Việt Nam.",
