@@ -88,8 +88,8 @@ const COPY = {
     quote: "Sign in to open RFQ", openRfq: "Open RFQ", similar: "Post a similar request",
     notStated: "Not stated", more: "More details", less: "Hide details",
     slots: (left: number, total: number) => ({
-      open: `${left} of ${total} opens left`,
-      few: left === 1 ? "Only 1 open left" : `Only ${left} opens left`,
+      open: `${left} of ${total} quotes left`,
+      few: left === 1 ? "Only 1 quote left" : `Only ${left} quotes left`,
       full: `Opened by ${total} suppliers`,
     }),
     daysLeft: (n: number) => n <= 1 ? "Last day" : `${n} days left`,
@@ -115,8 +115,8 @@ const COPY = {
     quote: "Đăng nhập để mở RFQ", openRfq: "Mở RFQ", similar: "Đăng yêu cầu tương tự",
     notStated: "Chưa ghi", more: "Xem thêm chi tiết", less: "Thu gọn",
     slots: (left: number, total: number) => ({
-      open: `Còn ${left}/${total} lượt mở`,
-      few: `Chỉ còn ${left} lượt mở`,
+      open: `Còn ${left}/${total} lượt báo giá`,
+      few: `Chỉ còn ${left} lượt báo giá`,
       full: `Đã đủ ${total} nhà cung cấp`,
     }),
     daysLeft: (n: number) => n <= 1 ? "Ngày cuối" : `Còn ${n} ngày`,
