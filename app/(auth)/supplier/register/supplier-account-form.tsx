@@ -123,7 +123,7 @@ export function SupplierAccountForm({
         <GoogleGIcon />
         {m.google}
       </a>
-      <p className="text-center text-xs leading-5 text-ink-500">{m.googleNoteBefore} <Link href="/chinh-sach-bao-mat" className="font-semibold text-brand-700 underline">{m.googleNotePrivacy}</Link> {m.googleNoteBetween} <Link href="/dieu-khoan-su-dung" className="font-semibold text-brand-700 underline">{m.googleNoteTerms}</Link>{m.googleNoteAfter}</p>
+      <p className="text-center text-xs leading-5 text-ink-500">{consentParts(m.googleNote, m, lang)}</p>
     </form>
   );
 }
