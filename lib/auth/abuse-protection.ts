@@ -186,7 +186,7 @@ export async function checkAuthRateLimit({
 
 export type AuthProtectionResult =
   | { ok: true }
-  | { ok: false; status: number; message: string };
+  | { ok: false; status: number; message: string; retryAfterSeconds?: number };
 
 /**
  * Luồng có form challenge riêng. `buyer-rfq` không nằm ở đây vì form gửi yêu cầu đã
@@ -211,6 +211,7 @@ export async function protectPublicRequest({
     ok: false,
     status: 429,
     message: "Bạn đã thử quá nhiều lần. Vui lòng thử lại sau.",
+    retryAfterSeconds: rate.retryAfterSeconds,
   };
   if (rate.status === "degraded") {
     // The form challenge and the local limiter still apply. Unlike supplier

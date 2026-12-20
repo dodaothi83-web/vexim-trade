@@ -117,7 +117,7 @@ const mocks = {
   '@/lib/auth/session': { getSession: async () => null },
   '@/lib/i18n/server': { getPortalMessages: async () => ({ locale: 'vi', intl: 'vi-VN', m: {} }) },
   '@/lib/auth/password': { passwordProblem: (p) => p.length < 8 ? 'short' : null },
-  '@/lib/auth/abuse-protection': { protectPasswordAuth: async () => ({ ok: true }) },
+  '@/lib/auth/abuse-protection': { protectPasswordAuth: async () => globalThis.__protectionOverride ?? { ok: true } },
   '@/lib/supplier-portal/profile-input': profileInput,
   '@/lib/supplier-portal/category-proposals': categoryProposals,
   '@/lib/supplier-portal/profile-evidence': profileEvidence,
@@ -533,3 +533,11 @@ assert.equal(confirmRequiredSignup.data.status, 'verify_email', 'Confirm-email p
 const confirmRequiredDuplicate = await post(accountForm('owner@example.com'));
 assert.equal(confirmRequiredDuplicate.data.status, 'verify_email', 'Duplicate email gets the same status as a new one');
 delete signupEnv.SUPPLIER_SIGNUP_EMAIL_CONFIRMATION;
+// Rate limit message shows the remaining wait so the user knows when to retry.
+globalThis.__protectionOverride = { ok: false, status: 429, message: 'x', retryAfterSeconds: 1500 };
+const limitedMinutes = await post(accountForm('limited@example.com'));
+assert.equal(limitedMinutes.status, 429);
+assert.equal(limitedMinutes.data.message, 'Bạn đã thử quá nhiều lần. Vui lòng thử lại sau 25 phút.');
+globalThis.__protectionOverride = { ok: false, status: 429, message: 'x', retryAfterSeconds: 86000 };
+assert.equal((await post(accountForm('limited-long@example.com'))).data.message, 'Bạn đã thử quá nhiều lần. Vui lòng thử lại sau 24 giờ.');
+globalThis.__protectionOverride = null;

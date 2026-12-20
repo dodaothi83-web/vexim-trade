@@ -27,6 +27,16 @@ const accepted = () =>
 const fail = (message: string, status = 400) => NextResponse.json({ ok: false, message }, { status, headers: NO_STORE });
 const unavailable = () => fail("Đăng ký chưa sẵn sàng. Vui lòng thử lại sau.", 503);
 
+/** Thời gian chờ còn lại, làm tròn lên: dưới 1 giờ tính theo phút, từ 1 giờ trở lên tính theo giờ. */
+function waitLabel(seconds: number): string {
+  const minutes = Math.max(1, Math.ceil(seconds / 60));
+  return minutes < 60 ? `${minutes} phút` : `${Math.ceil(minutes / 60)} giờ`;
+}
+const limitedMessage = (seconds?: number) =>
+  seconds
+    ? `Bạn đã thử quá nhiều lần. Vui lòng thử lại sau ${waitLabel(seconds)}.`
+    : "Bạn đã thử quá nhiều lần. Vui lòng thử lại sau.";
+
 function duplicateAuthResponse(error: { code?: string; message?: string } | null, identities: unknown[] | undefined): boolean {
   if (identities?.length === 0) return true;
   const code = error?.code?.toLowerCase() ?? "";
@@ -55,7 +65,7 @@ export async function POST(request: Request) {
   if (password.length > 128 || passwordProblem(password)) return fail("Mật khẩu cần 8–128 ký tự, gồm cả chữ và số.");
 
   const protection = await protectPasswordAuth({ flow: "supplier-signup", headers: request.headers, email, token: challengeToken });
-  if (!protection.ok) return fail(protection.message, protection.status);
+  if (!protection.ok) return fail(protection.status === 429 ? limitedMessage(protection.retryAfterSeconds) : protection.message, protection.status);
 
   // Đường dẫn xác nhận chỉ cần khi Supabase thật sự gửi thư. Dự án đang tắt
   // Confirm email thì không có thư nào, nên cấu hình này không được chặn đăng ký.
