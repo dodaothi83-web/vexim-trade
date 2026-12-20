@@ -42,19 +42,25 @@ export function SupplierCategoryPicker({ categories, initial = [], other = "", r
     <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
     <fieldset>
     <legend className="mb-1 block text-sm font-semibold">{title}</legend>
-    <div role="group" aria-label={m.aria} className="max-h-72 overflow-y-auto rounded-lg border border-ink-200 bg-white p-2">
-      {rows.map((c) => {
-        const checked = selected.includes(c.slug);
-        return <label key={c.id} className={`flex items-start gap-2 rounded px-2 py-1.5 text-sm ${checked || !atLimit ? "cursor-pointer hover:bg-ink-50" : "cursor-not-allowed text-ink-400"}`}>
-          <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0" checked={checked} disabled={!checked && atLimit}
-            onChange={(event) => toggle(c.slug, event.target.checked)} />
-          <span>{c.group ? `${c.group} · ` : ""}{c.label}</span>
-        </label>;
-      })}
-    </div>
+    <details className="group relative">
+      <summary className="input flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+        <span className={selected.length ? "" : "text-ink-500"}>{selected.length ? fill(m.counter, { count: selected.length }) : m.choose}</span>
+        <span aria-hidden="true" className="text-ink-500 transition-transform group-open:rotate-180">▾</span>
+      </summary>
+      <div role="group" aria-label={m.aria} className="absolute left-0 right-0 z-20 mt-1 max-h-72 overflow-y-auto rounded-lg border border-ink-200 bg-white p-2 shadow-lg">
+        {rows.map((c) => {
+          const checked = selected.includes(c.slug);
+          return <label key={c.id} className={`flex items-start gap-2 rounded px-2 py-1.5 text-sm ${checked || !atLimit ? "cursor-pointer hover:bg-ink-50" : "cursor-not-allowed text-ink-400"}`}>
+            <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0" checked={checked} disabled={!checked && atLimit}
+              onChange={(event) => toggle(c.slug, event.target.checked)} />
+            <span>{c.group ? `${c.group} · ` : ""}{c.label}</span>
+          </label>;
+        })}
+      </div>
+    </details>
     {selected.map((slug) => <input key={slug} type="hidden" name="requested_category_slugs" value={slug} />)}
 
-    <p className="mt-2 text-xs text-ink-500">{fill(m.counter, { count: selected.length })} {m.hint}</p>
+    <p className="mt-2 text-xs text-ink-500">{m.hint}</p>
     {intro.map((line) => <p key={line} className="mt-1 text-xs text-ink-500">{line}</p>)}
     </fieldset>
     <label className="block text-sm">

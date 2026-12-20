@@ -39,7 +39,8 @@ assert.doesNotMatch(source, />Thêm</, 'Nút Thêm đã bỏ');
 assert.match(source, /type="checkbox"/, 'Chọn bằng ô tick');
 assert.match(source, /disabled=\{!checked && atLimit\}/, 'Đủ 5 thì khóa ô chưa tick');
 assert.doesNotMatch(render([]), /name="requested_category_slugs"/, 'Chưa chọn gì thì không gửi danh mục nào');
-assert.match(render([]), /Đã chọn 0\/5/);
+assert.match(render([]), /Chọn danh mục…/, 'Chưa chọn thì ô hiện chữ mời chọn');
+assert.match(render([]), /<details/, 'Danh mục là dropdown');
 
 // Danh mục đã chọn được gửi kèm bằng input ẩn và có nút bỏ.
 const chosen = render(['cashew-kernels']);
@@ -59,7 +60,7 @@ assert.match(render(['a', 'b', 'c', 'd', 'e'], 'vi', five), /Đã chọn 5\/5/);
 
 // Ngôn ngữ mặc định là tiếng Anh: cùng component, chuỗi đổi theo từ điển.
 const english = render([], 'en');
-assert.match(english, /0\/5 chosen/, 'Bản tiếng Anh đọc từ từ điển');
+assert.match(english, /Choose a category/, 'Bản tiếng Anh đọc từ từ điển');
 assert.doesNotMatch(english, /Đã chọn/, 'Không còn tiếng Việt khi ngôn ngữ là en');
 
 // Form phải chặn ở bước 1 nếu chưa chọn danh mục nào.
