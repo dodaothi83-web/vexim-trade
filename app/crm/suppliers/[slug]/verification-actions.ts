@@ -270,6 +270,10 @@ export async function approveVerificationAction(fd: FormData): Promise<{ ok: boo
     const reason = briefReason(error);
     if (!committed && /L1_AUTO_PUBLICATION_PORTAL_NOT_APPROVED/i.test(reason)) return { ok: false, message: "Chưa duyệt xác thực doanh nghiệp: cần mở quyền cổng nhà cung cấp trước khi công khai hồ sơ mới. Sau đó duyệt lại." };
     if (!committed && /L1_AUTO_PUBLICATION_PROFILE_INCOMPLETE/i.test(reason)) return { ok: false, message: "Chưa xác thực doanh nghiệp: hồ sơ cần đủ tên, số điện thoại, mã số thuế, sản phẩm, loại hình và tài khoản hoạt động." + " Kiểm tra rồi duyệt lại." };
+    // CSDL chặn duyệt L1 khi chưa ghi căn cứ xác minh pháp nhân (trigger guard_l1_identity_before_approval).
+    if (!committed && /L1 approval requires a recorded legal identity check|verifications_identity_check_ck/i.test(reason)) {
+      return { ok: false, message: "Chưa duyệt: chưa ghi căn cứ xác minh pháp nhân. Ở mục \"Đã xác minh thông tin pháp nhân\", chọn Đạt, chọn cách xác minh, ghi nguồn và kết quả, bấm \"Lưu bản kiểm\", rồi duyệt lại. Bản kiểm vẫn đang chờ duyệt." };
+    }
     if (!committed && /L1_AUTO_PUBLICATION_TEST_PROFILE/i.test(reason)) return { ok: false, message: "Chưa duyệt xác thực doanh nghiệp: hồ sơ demo hoặc thử nghiệm không được tự công khai. Hãy kiểm tra lại hồ sơ." };
     return committed
       ? { ok: true, message: "Đã duyệt bước kiểm tra. Trang chưa tự cập nhật; tải lại trang để thấy kết quả và mở bước tiếp theo." }
