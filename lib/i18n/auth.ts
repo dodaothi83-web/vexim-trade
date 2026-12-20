@@ -132,12 +132,7 @@ const en = {
       genericError: "Could not reach the server. Please try again.",
       or: "or",
       google: "Continue with Google",
-      googleNoteBefore:
-        "Continuing with Google means you agree to create a supplier account and submit a company profile. Google only confirms the email; you still complete the company profile and wait for access to open. See the",
-      googleNotePrivacy: "Privacy Policy",
-      googleNoteBetween: "and the",
-      googleNoteTerms: "Terms of Service",
-      googleNoteAfter: ".",
+      googleNote: "Continuing with Google creates your supplier account. Google only confirms your email. After signing in, you add your company profile for Vexim to review. See our {privacy} and {terms}.",
       accepted: {
         title: "Account created",
         body: "We created the account for {email}. If you receive a confirmation email, open it and confirm first. Then sign in and complete your company profile for review.",
@@ -273,11 +268,7 @@ type AuthMessages = {
       genericError: string;
       or: string;
       google: string;
-      googleNoteBefore: string;
-      googleNotePrivacy: string;
-      googleNoteBetween: string;
-      googleNoteTerms: string;
-      googleNoteAfter: string;
+      googleNote: string;
       accepted: { title: string; body: string; signIn: string };
     };
   };
@@ -433,12 +424,9 @@ const vi: AuthMessages = {
       genericError: "Không kết nối được máy chủ. Vui lòng thử lại.",
       or: "hoặc",
       google: "Tiếp tục với Google",
-      googleNoteBefore:
-        "Tiếp tục với Google đồng nghĩa bạn đồng ý tạo tài khoản nhà cung cấp để gửi hồ sơ doanh nghiệp. Google chỉ xác thực email; bạn vẫn phải khai hồ sơ doanh nghiệp và chờ được mở quyền. Xem", // copy-allow: đoạn giải thích dài, hiển thị thành khối riêng
-      googleNotePrivacy: "Chính sách bảo mật",
-      googleNoteBetween: "và",
-      googleNoteTerms: "Điều khoản sử dụng",
-      googleNoteAfter: ".",
+      googleNote:
+        "Tiếp tục với Google là bạn tạo tài khoản nhà cung cấp. Google chỉ xác nhận email. " +
+        "Sau khi đăng nhập, bạn khai hồ sơ doanh nghiệp để Vexim duyệt. Xem {privacy} và {terms}.",
       accepted: {
         title: "Đã tạo tài khoản",
         body: "Đã tạo tài khoản cho {email}. Nếu có thư xác nhận, hãy bấm xác nhận. Sau đó đăng nhập để khai hồ sơ.",

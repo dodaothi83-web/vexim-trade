@@ -132,8 +132,7 @@ const { SupplierAccountForm } = load("app/(auth)/supplier/register/supplier-acco
 });
 const supplierHtml = renderToStaticMarkup(React.createElement(SupplierAccountForm, {
   messages: { email: "Email", password: "Password", consent: "I agree", submit: "Create", submitting: "Creating",
-    goToLogin: "Sign in", or: "or", google: "Continue with Google", googleNoteBefore: "", googleNotePrivacy: "Privacy",
-    googleNoteBetween: "", googleNoteTerms: "Terms", googleNoteAfter: ".", challengeMissing: "", genericError: "",
+    goToLogin: "Sign in", or: "or", google: "Continue with Google", googleNote: "See {privacy} and {terms}.", consentTerms: "Terms", consentPrivacy: "Privacy", challengeMissing: "", genericError: "",
     passwordHint: "", hidePassword: "", showPassword: "" },
   lang: "en",
 }));
