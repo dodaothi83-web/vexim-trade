@@ -41,6 +41,9 @@ assert.match(source, /disabled=\{!checked && atLimit\}/, 'Đủ 5 thì khóa ô 
 assert.doesNotMatch(render([]), /name="requested_category_slugs"/, 'Chưa chọn gì thì không gửi danh mục nào');
 assert.match(render([]), /Chọn danh mục…/, 'Chưa chọn thì ô hiện chữ mời chọn');
 assert.match(render([]), /<details/, 'Danh mục là dropdown');
+const pickerSource = readFileSync(new URL('../app/supplier/portal/supplier-category-picker.tsx', import.meta.url), 'utf8');
+assert.match(pickerSource, /addEventListener\("mousedown"/, 'Bấm ra ngoài thì đóng dropdown');
+assert.match(pickerSource, /event\.key === "Escape"/, 'Nhấn Esc thì đóng dropdown');
 
 // Danh mục đã chọn được gửi kèm bằng input ẩn và có nút bỏ.
 const chosen = render(['cashew-kernels']);
