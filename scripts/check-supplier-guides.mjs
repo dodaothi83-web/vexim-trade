@@ -130,7 +130,8 @@ for (const [topic, files] of Object.entries(pageTopics)) {
 }
 assert.match(read('app/supplier/portal/products/product-storefront.tsx'), /\{guideHint\}/);
 const overview = read('app/supplier/portal/page.tsx');
-assert.equal((overview.match(/<GuideStarter/g) ?? []).length, 3, 'Starter on the no-profile, pending and approved overview');
+// Hồ sơ mới không còn nút "Bắt đầu": vào thẳng biểu mẫu (xem AGENTS.md mục 24).
+assert.equal((overview.match(/<GuideStarter/g) ?? []).length, 2, 'Starter on the pending and approved overview only');
 assert.match(overview, /\{approvedCount === 0 && <GuideStarter/, 'Approved suppliers see the starter only until a product is live');
 assert.match(read('components/page-header.tsx'), /\{help\}/);
 
