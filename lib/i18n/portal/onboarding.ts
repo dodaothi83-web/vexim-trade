@@ -66,7 +66,7 @@ const en = {
     title: "Company documents",
     intro: [
       "Buyers trust verified companies more. Once Vexim verifies your company, your page shows the Verified badge.",
-      "The business registration certificate is optional. Vexim checks your company with its tax number and registry details.",
+      "Vexim checks your company with its tax number and registry details.",
       "Upload quality certificates (HACCP, ISO, BRC, Halal) after your account is approved.",
     ],
     extraTitle: "More verification (optional)",
@@ -182,7 +182,6 @@ const en = {
     prepareTitle: "What to prepare",
     prepare: [
       "Your company tax number.",
-      "Optional: a photo or PDF of the business registration certificate.",
       "Phone number and Zalo of the contact person.",
       "The category names you want to sell on Vexim.",
     ],
@@ -269,7 +268,7 @@ const vi: OnboardingMessages = {
     title: "Giấy tờ doanh nghiệp",
     intro: [
       "Người mua tin doanh nghiệp đã xác thực hơn. Khi Vexim xác minh xong, trang của bạn hiện nhãn Verified.",
-      "Giấy chứng nhận đăng ký kinh doanh không bắt buộc. Vexim đối chiếu doanh nghiệp qua mã số thuế và thông tin đăng ký.",
+      "Vexim đối chiếu doanh nghiệp qua mã số thuế và thông tin đăng ký.",
       "Chứng nhận chất lượng (HACCP, ISO, BRC, Halal) tải sau khi tài khoản được duyệt.",
     ],
     extraTitle: "Xác thực thêm (không bắt buộc)",
@@ -385,7 +384,6 @@ const vi: OnboardingMessages = {
     prepareTitle: "Cần chuẩn bị gì",
     prepare: [
       "Mã số thuế của doanh nghiệp.",
-      "Không bắt buộc: ảnh hoặc PDF Giấy chứng nhận đăng ký kinh doanh.",
       "Số điện thoại và Zalo của người liên hệ.",
       "Tên ngành hàng bạn muốn bán.",
     ],

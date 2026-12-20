@@ -109,7 +109,7 @@ const en = {
     shellLede: "Sign up free in a few minutes. Once your profile is approved, you can list products and receive quote requests.",
     shellPoints: [
       "Sign up quickly with email or Google",
-      "Add your business details and tax number; a business licence copy is optional",
+      "Add your business details and tax number",
       "Your profile is reviewed within one working day, so you can list products sooner",
     ],
     oauth: {
@@ -427,7 +427,7 @@ const vi: AuthMessages = {
     shellLede: "Đăng ký miễn phí trong vài phút. Sau khi hồ sơ được duyệt, bạn đăng sản phẩm và nhận yêu cầu báo giá.",
     shellPoints: [
       "Đăng ký nhanh bằng email hoặc Google",
-      "Điền thông tin doanh nghiệp và mã số thuế; giấy đăng ký kinh doanh không bắt buộc",
+      "Điền thông tin doanh nghiệp và mã số thuế",
       "Hồ sơ được duyệt trong 1 ngày làm việc để bạn sớm đăng sản phẩm",
     ],
     oauth: {
