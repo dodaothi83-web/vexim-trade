@@ -29,8 +29,8 @@ const COPY = {
     buyerIn: (c: string) => `Buyer in ${c}`,
     buyer: "Buyer",
     slots: (left: number, total: number) => ({
-      open: `${left} of ${total} opens left`,
-      few: left === 1 ? "Only 1 open left" : `Only ${left} opens left`,
+      open: `${left} of ${total} quotes left`,
+      few: left === 1 ? "Only 1 quote left" : `Only ${left} quotes left`,
       full: `Opened by ${total} suppliers`,
     }),
     daysLeft: (n: number) => (n <= 1 ? "Last day" : `${n} days left`),
@@ -50,8 +50,8 @@ const COPY = {
     buyerIn: (c: string) => `Người mua tại ${c}`,
     buyer: "Người mua",
     slots: (left: number, total: number) => ({
-      open: `Còn ${left}/${total} lượt mở`,
-      few: `Chỉ còn ${left} lượt mở`,
+      open: `Còn ${left}/${total} lượt báo giá`,
+      few: `Chỉ còn ${left} lượt báo giá`,
       full: `Đã đủ ${total} nhà cung cấp`,
     }),
     daysLeft: (n: number) => (n <= 1 ? "Ngày cuối" : `Còn ${n} ngày`),
