@@ -152,7 +152,7 @@ const en = {
     requestOpenedIn: "Open as category: {category}",
   },
   form: {
-    header: "Complete your company profile",
+    header: "Register as a supplier",
     stepOf: "Step {step}/3",
     stepOfTitle: "Step {step}/3 · {title}",
     progressAria: "Step {step} of 3",
@@ -354,7 +354,7 @@ const vi: OnboardingMessages = {
     requestOpenedIn: "Mở thành danh mục: {category}",
   },
   form: {
-    header: "Hoàn thành hồ sơ doanh nghiệp",
+    header: "Đăng ký nhà cung cấp",
     stepOf: "Bước {step}/3",
     stepOfTitle: "Bước {step}/3 · {title}",
     progressAria: "Bước {step} trên 3",

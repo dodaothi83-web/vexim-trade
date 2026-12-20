@@ -100,8 +100,6 @@ export function SupplierProfileFields({ supplier, email, categories, categoryReq
         name={`doc:${key}`}
         accept=".pdf,image/jpeg,image/png,image/webp"
         title={m.docs[key as (typeof INITIAL_DOCUMENT_KEYS)[number]]}
-        required
-        requiredMark
         hint={m.fileHint}
       />)}</div>
     </section>
