@@ -24,7 +24,8 @@ export default async function RegisterPage() {
   const { locale, m } = await getAuthMessages();
 
   return (
-    <AuthSplitShell caption={m.register.shellCaption} points={m.register.shellPoints}>
+    // Cột trái đồng bộ với trang đăng nhập (m.login), để hai màn cùng một thông điệp.
+    <AuthSplitShell caption={m.login.shellCaption} lede={m.login.shellLede} points={m.login.shellPoints}>
       <AccountTypeChooser messages={m.register} lang={locale} />
 
       <div className="mt-5 space-y-2 border-t border-ink-100 pt-4 text-[12px] leading-relaxed text-ink-500">
