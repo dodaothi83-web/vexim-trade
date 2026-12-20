@@ -102,7 +102,7 @@ const en = {
     buyerSignInHint: "after signing in with an email code, or",
     changeType: "change the account type",
     shellCaption: "Sell to international buyers",
-    shellLede: "Sign up free in a few minutes. Complete your profile and you can list products and receive quote requests.",
+    shellLede: "Sign up free in a few minutes. Once your profile is approved, you can list products and receive quote requests.",
     shellPoints: [
       "Sign up quickly with email or Google",
       "Add your business details and upload your business licence",
@@ -125,14 +125,14 @@ const en = {
       consent: "I agree to the {terms} and {privacy} of Vexim Trade.",
       consentTerms: "Terms of Service",
       consentPrivacy: "Privacy Policy",
-      submit: "Create account with email",
+      submit: "Create account",
       submitting: "Creating the account…",
       goToLogin: "Go to the sign-in page",
       challengeMissing: "Please complete the security check.",
       genericError: "Could not reach the server. Please try again.",
       or: "or",
       google: "Continue with Google",
-      googleNote: "Continuing with Google creates your supplier account. Google only confirms your email. After signing in, you add your company profile for Vexim to review. See our {privacy} and {terms}.",
+      googleNote: "Continuing with Google creates your supplier account. See our {privacy} and {terms}.",
       accepted: {
         title: "Account created",
         body: "We created the account for {email}. If you receive a confirmation email, open it and confirm first. Then sign in and complete your company profile for review.",
@@ -394,7 +394,7 @@ const vi: AuthMessages = {
     buyerSignInHint: "sau khi đăng nhập bằng mã email, hoặc",
     changeType: "đổi loại tài khoản",
     shellCaption: "Bán hàng cho người mua quốc tế",
-    shellLede: "Đăng ký miễn phí trong vài phút. Hoàn thiện hồ sơ là bạn có thể đăng sản phẩm và nhận yêu cầu báo giá.",
+    shellLede: "Đăng ký miễn phí trong vài phút. Sau khi hồ sơ được duyệt, bạn đăng sản phẩm và nhận yêu cầu báo giá.",
     shellPoints: [
       "Đăng ký nhanh bằng email hoặc Google",
       "Điền thông tin doanh nghiệp và tải giấy đăng ký kinh doanh",
@@ -411,13 +411,13 @@ const vi: AuthMessages = {
     form: {
       email: "Email đăng nhập",
       password: "Mật khẩu",
-      passwordHint: "8-128 ký tự, gồm cả chữ và số.",
+      passwordHint: "8 đến 128 ký tự, gồm chữ và số.",
       showPassword: "Hiện mật khẩu",
       hidePassword: "Ẩn mật khẩu",
       consent: "Tôi đồng ý với {terms} và {privacy} của Vexim Trade.",
       consentTerms: "Điều khoản sử dụng",
       consentPrivacy: "Chính sách bảo mật",
-      submit: "Tạo tài khoản bằng email",
+      submit: "Tạo tài khoản",
       submitting: "Đang tạo tài khoản…",
       goToLogin: "Đến trang đăng nhập",
       challengeMissing: "Vui lòng hoàn tất bước kiểm tra bảo mật.",
@@ -425,8 +425,7 @@ const vi: AuthMessages = {
       or: "hoặc",
       google: "Tiếp tục với Google",
       googleNote:
-        "Tiếp tục với Google là bạn tạo tài khoản nhà cung cấp. Google chỉ xác nhận email. " +
-        "Sau khi đăng nhập, bạn khai hồ sơ doanh nghiệp để Vexim duyệt. Xem {privacy} và {terms}.",
+        "Tiếp tục với Google để tạo tài khoản nhà cung cấp. Xem {privacy} và {terms} của Vexim Trade.",
       accepted: {
         title: "Đã tạo tài khoản",
         body: "Đã tạo tài khoản cho {email}. Nếu có thư xác nhận, hãy bấm xác nhận. Sau đó đăng nhập để khai hồ sơ.",
