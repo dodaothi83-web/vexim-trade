@@ -11,7 +11,7 @@
 //   3. So khớp gần đúng: "coconut" / "cơm dừa" / "dừa sấy" phải gợi ý cùng danh mục "Dừa",
 //      và CRM gom chúng thành MỘT dòng kèm số NCC.
 //   4. Có đường trả lời: nhân viên chốt mở/từ chối, NCC nhận email; từ chối bắt buộc có lý do.
-//   5. Câu cam kết 3 ngày làm việc in nguyên văn dưới ô nhập ở cả hai ngôn ngữ.
+//   5. Câu cam kết (danh mục ngành đợi, email khi có kết quả) in nguyên văn dưới ô nhập ở cả hai ngôn ngữ.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -147,11 +147,13 @@ assert.equal(nearGroup.suggestion.category.slug, "coconut");
 
 /* 7. Câu cam kết đúng nguyên văn, ở cả hai ngôn ngữ. */
 const promise = rc.REQUESTED_CATEGORY_PROMISE_VI;
-assert.ok(promise.includes("3 ngày làm việc"), "cam kết phải nói rõ 3 ngày làm việc");
+assert.ok(promise.includes("danh mục ngành đợi"), "cam kết phải nói rõ danh mục ngành đợi");
 assert.ok(promise.includes("báo bạn qua email"), "cam kết phải nói rõ báo qua email");
+assert.doesNotMatch(promise, /ngày làm việc/, "không hứa thời hạn xử lý ngành");
 assert.ok(promise.includes("Hồ sơ doanh nghiệp vẫn được duyệt"), "cam kết phải nói hồ sơ vẫn được duyệt");
 assert.ok(promise.includes("sản phẩm đăng được khi ngành đã mở"), "cam kết phải nói điều kiện đăng sản phẩm");
-assert.ok(rc.REQUESTED_CATEGORY_PROMISE_EN.includes("3 working days"));
+assert.ok(rc.REQUESTED_CATEGORY_PROMISE_EN.includes("waiting list for industries"));
+assert.doesNotMatch(rc.REQUESTED_CATEGORY_PROMISE_EN, /working days/);
 
 const onboarding = read("lib/i18n/portal/onboarding.ts");
 assert.ok(onboarding.includes("Vào danh mục ngành đợi, bạn sẽ nhận được email sau khi ngành được mở."),

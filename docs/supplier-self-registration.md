@@ -195,7 +195,7 @@ qua RFQ. Sản phẩm mới staff tạo mặc định `samples=false`, không ng
 
 - Nhân viên: `/crm/suppliers` → khối *Ngành nhà cung cấp đề nghị mở*, gom theo ngành, kèm số NCC, các cách gọi khác và gợi ý danh mục. Nút *Đã mở, báo nhà cung cấp* (chọn danh mục **đã xuất bản**) hoặc *Chưa mở, gửi lý do* (lý do bắt buộc).
 - NCC: thấy trạng thái ngay trong form hồ sơ và ở trang tổng quan khi hồ sơ đang chờ; nhận email `notifyCategoryRequestDecision()` (mở kèm danh mục tương ứng, từ chối kèm lý do).
-- Nhân viên nhận email `notifyStaffCategoryRequest()` ngay khi NCC khai ngành, vì việc này có hạn 3 ngày làm việc.
+- Nhân viên nhận email `notifyStaffCategoryRequest()` ngay khi NCC khai ngành. Form không hứa thời hạn xử lý; NCC chỉ được hứa sẽ báo kết quả qua email khi có kết quả.
 - Audit: `supplier.category_request_opened` / `supplier.category_request_rejected`.
 
 **Migration.** `supabase/migrations/20261106_supplier_category_requests.sql` (chạy trước khi deploy mã mới; `notify pgrst, 'reload schema'`). Migration chuyển các giá trị `suppliers.requested_category_other` cũ thành yêu cầu `pending` để hồ sơ đang treo không mất dữ liệu.
