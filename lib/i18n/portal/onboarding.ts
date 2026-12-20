@@ -241,8 +241,8 @@ const vi: OnboardingMessages = {
       address: "Địa chỉ",
     },
     placeholders: {
-      name: "vd: Công ty TNHH Gạch Sài Gòn",
-      tradeName: "vd: Gạch Sài Gòn",
+      name: "vd: Công ty TNHH Thực phẩm Hạt Việt",
+      tradeName: "vd: Hạt Việt",
       products: "vd: Hạt điều W320, hồ tiêu đen",
       taxNumber: "vd: 0103884103",
       bankAccount: "vd: 0123456789",
