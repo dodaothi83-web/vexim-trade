@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 
@@ -33,8 +34,7 @@ export function SupplierAccountForm({
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  // Email vừa đăng ký: có giá trị thì thay form bằng màn hình xác nhận, không để người dùng ở lại form.
-  const [done, setDone] = useState<string | null>(null);
+  const router = useRouter();
   const [challengeToken, setChallengeToken] = useState("");
   const [challengeVersion, setChallengeVersion] = useState(0);
 
@@ -59,8 +59,9 @@ export function SupplierAccountForm({
       const response = await fetch("/api/supplier-signup", { method: "POST", body: form });
       const result = await response.json() as { ok: boolean; message: string };
       if (result.ok) {
-        setDone(email);
-        element.reset();
+        // Thành công thì sang trang riêng: không giữ form và khung đăng ký cũ.
+        router.push("/supplier/register/done");
+        return;
       } else {
         setMessage({ ok: false, text: result.message });
         resetChallenge();
@@ -73,15 +74,6 @@ export function SupplierAccountForm({
     }
   }
 
-  if (done) {
-    return (
-      <div lang={lang} role="status" className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950">
-        <p className="text-base font-bold">{m.accepted.title}</p>
-        <p className="mt-2 text-sm leading-6">{m.accepted.body.replace("{email}", done)}</p>
-        <Link href="/login?next=%2Fsupplier%2Fportal" className="btn btn-primary mt-4 inline-flex w-full justify-center">{m.accepted.signIn}</Link>
-      </div>
-    );
-  }
   return (
     <form onSubmit={submit} lang={lang} className="mt-6 space-y-4">
       <label className="block text-sm">

@@ -25,6 +25,13 @@ All user-facing content (UI, toasts, errors, emails, i18n strings, backend messa
 11. Do not use "Quý khách", "Quý doanh nghiệp" or "Bạn vui lòng" in every sentence. Keep one consistent form of address per surface.
 12. Avoid AI-style filler: slogans, exclamation marks, emoji in business UI, praise for routine actions, "chào mừng" boilerplate.
 
+State-based copy (applies to every screen and flow):
+
+13. Write copy for the state the system is actually in, and check the real logic before writing it. Never write hedges about behaviour the system itself decides: no "nếu có thư xác nhận", "nếu hệ thống yêu cầu", "nếu tài khoản đã kích hoạt", "nếu thành công, bạn sẽ được chuyển". Read the auth config, the API response and the stored status first. If a behaviour is not decided yet, handle it in code or show one honest instruction; do not guess.
+14. Do not expose sensitive account facts in copy or URLs. Keep responses the same for new and existing emails (no account enumeration), so copy must be true in both cases (for example "Yêu cầu đã được ghi nhận", not "Đã tạo tài khoản").
+15. Each screen has one main goal and each state has one next action. After a state change, re-check every visible element (title, body, CTA, footer, secondary links, hints). Hide what no longer applies. Do not keep the previous step's layout and only add a success box in the middle; move to a dedicated screen.
+16. Required states to cover in supplier and buyer flows: before sign-up, after sign-up, awaiting email confirmation, email confirmed, signed in, profile incomplete, profile submitted, under review, approved, changes requested. For each state, the copy must match what the system will actually do next.
+
 Before finishing a UI task, check: would a real user say or understand this; does it help now; can it be shorter; does it repeat something visible; does it expose internals; does it match actual behaviour; are terms consistent; are disclosures kept. Revise or remove anything that fails. Run `npm run check:copy` and the i18n checks.
 
 <!-- BEGIN:nextjs-agent-rules -->

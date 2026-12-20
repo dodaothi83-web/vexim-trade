@@ -11,7 +11,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const ACCEPTED_MESSAGE = "Yêu cầu đã được ghi nhận. Hãy thử đăng nhập, hoặc kiểm tra email nếu bạn nhận được hướng dẫn xác nhận. Sau đó khai hồ sơ doanh nghiệp trong cổng nhà cung cấp.";
+const ACCEPTED_MESSAGE = "Yêu cầu đã được ghi nhận. Đăng nhập để khai hồ sơ doanh nghiệp.";
 const NO_STORE = { "Cache-Control": "no-store" };
 const accepted = () => NextResponse.json({ ok: true, message: ACCEPTED_MESSAGE }, { headers: NO_STORE });
 const fail = (message: string, status = 400) => NextResponse.json({ ok: false, message }, { status, headers: NO_STORE });

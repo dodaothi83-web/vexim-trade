@@ -133,10 +133,10 @@ const en = {
       or: "or",
       google: "Continue with Google",
       googleNote: "Continuing with Google creates your supplier account. See our {privacy} and {terms}.",
-      accepted: {
-        title: "Account created",
-        body: "We created the account for {email}. If you receive a confirmation email, open it and confirm first. Then sign in and complete your company profile for review.",
-        signIn: "Sign in to complete your profile",
+      done: {
+        title: "Sign-up received",
+        body: "Sign in with the email and password you just entered to add your company profile. After you submit it, Vexim reviews it within one working day.",
+        signIn: "Sign in to add your profile",
       },
     },
   },
@@ -269,7 +269,7 @@ type AuthMessages = {
       or: string;
       google: string;
       googleNote: string;
-      accepted: { title: string; body: string; signIn: string };
+      done: { title: string; body: string; signIn: string };
     };
   };
   forgot: {
@@ -426,9 +426,10 @@ const vi: AuthMessages = {
       google: "Tiếp tục với Google",
       googleNote:
         "Tiếp tục với Google để tạo tài khoản nhà cung cấp. Xem {privacy} và {terms} của Vexim Trade.",
-      accepted: {
-        title: "Đã tạo tài khoản",
-        body: "Đã tạo tài khoản cho {email}. Nếu có thư xác nhận, hãy bấm xác nhận. Sau đó đăng nhập để khai hồ sơ.",
+      done: {
+        title: "Đã ghi nhận đăng ký",
+        body: "Đăng nhập bằng email và mật khẩu vừa nhập để khai hồ sơ doanh nghiệp. " +
+          "Sau khi gửi hồ sơ, Vexim duyệt trong 1 ngày làm việc.",
         signIn: "Đăng nhập để khai hồ sơ",
       },
     },
