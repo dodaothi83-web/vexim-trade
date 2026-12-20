@@ -48,11 +48,9 @@ export default async function SupplierPortal() {
   if (!account.user.supplier_id) {
     const categories = categoryProposalOptions(await account.store.listCategories({ publishedOnly: true }));
     // Chưa có hồ sơ thì cũng chưa có yêu cầu ngành; tham số rỗng để form hiện đúng khung.
+    // Vào thẳng biểu mẫu: không có màn chào mừng hay nút "Bắt đầu" trước khi điền.
     return <>
-      {/* Không đặt bước ở đây: biểu mẫu đã có một chỉ báo tiến trình duy nhất ở cột phải. */}
-      <PageHeader eyebrow={copy.eyebrow} title={copy.title} sub={account.user.email} />
-      {/* Nhà cung cấp mới: bài "Bắt đầu" giúp điền hồ sơ đúng ngay lần đầu (tự ẩn khi chưa có bài). */}
-      <GuideStarter />
+      <PageHeader eyebrow={copy.eyebrow} title={copy.onboardingTitle} sub={account.user.email} />
       <div className="mt-5"><SupplierProfileForm email={account.user.email} accountName={account.user.name} categories={categories} messages={m.onboarding} types={m.shared.supplierTypes} lang={locale} /></div>
     </>;
   }
@@ -86,7 +84,7 @@ export default async function SupplierPortal() {
     : [];
   const publicBoardHref = locale === "vi" ? "/buying-requests?lang=vi" : "/buying-requests";
   if (!portalApproved(supplier)) return <>
-    <PageHeader eyebrow={copy.eyebrow} title={copy.title} sub={user.email} />
+    <PageHeader eyebrow={copy.eyebrow} title={canSubmitProfile(supplier) ? copy.onboardingTitle : copy.title} sub={user.email} />
     {canSubmitProfile(supplier) ? <>
       {/* Chỉ giữ cảnh báo khi thật sự phải sửa; hồ sơ mới đọc tiến trình ở cột phải của biểu mẫu. */}
       {supplier.onboarding_status === "changes_requested" && <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">

@@ -4,32 +4,28 @@ import { getSupabaseAuthClient, getSupabaseClient } from "@/lib/db/supabase";
 import { protectPasswordAuth } from "@/lib/auth/abuse-protection";
 import { getSession } from "@/lib/auth/session";
 import { passwordProblem } from "@/lib/auth/password";
-import { SITE_URL } from "@/lib/site";
+import { signupEmailRedirect } from "@/lib/auth/supplier-signup-redirect";
 import { notifyStaffSupplierAccount, notifySupplierAccountWelcome } from "@/lib/supplier-portal/notify";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const ACCEPTED_MESSAGE = "Yêu cầu đã được ghi nhận. Đăng nhập để khai hồ sơ doanh nghiệp.";
+const ACCEPTED_MESSAGE = "Yêu cầu đã được ghi nhận. Đăng nhập để hoàn thiện hồ sơ doanh nghiệp.";
 const NO_STORE = { "Cache-Control": "no-store" };
-const accepted = () => NextResponse.json({ ok: true, message: ACCEPTED_MESSAGE }, { headers: NO_STORE });
+/**
+ * Trạng thái tiếp theo lấy từ CẤU HÌNH DỰ ÁN (SUPPLIER_SIGNUP_EMAIL_CONFIRMATION=required khi Supabase
+ * bật Confirm email), không lấy từng tài khoản. Phản hồi phải giống hệt nhau cho email mới và email đã có,
+ * nên không thể suy theo tài khoản; xem AGENTS.md (mục 14).
+ */
+const emailConfirmationRequired = () => process.env.SUPPLIER_SIGNUP_EMAIL_CONFIRMATION === "required";
+const accepted = () =>
+  NextResponse.json(
+    { ok: true, status: emailConfirmationRequired() ? "verify_email" : "sign_in", message: ACCEPTED_MESSAGE },
+    { headers: NO_STORE },
+  );
 const fail = (message: string, status = 400) => NextResponse.json({ ok: false, message }, { status, headers: NO_STORE });
 const unavailable = () => fail("Đăng ký chưa sẵn sàng. Vui lòng thử lại sau.", 503);
-
-/** Never send a confirmation email pointing to loopback from a deployed environment. */
-function signupEmailRedirect(): string | null {
-  try {
-    const url = new URL(process.env.SUPPLIER_SIGNUP_REDIRECT_URL?.trim() || `${SITE_URL}/login`);
-    const hostname = url.hostname.toLowerCase().replace(/\.$/, "");
-    const loopback = hostname === "localhost" || hostname.endsWith(".localhost") ||
-      /^127\./.test(hostname) || hostname === "[::1]" || hostname === "0.0.0.0";
-    if (url.pathname !== "/login" || url.search || url.hash || url.username || url.password) return null;
-    if (url.protocol === "https:" && !loopback) return url.href;
-    if (process.env.NODE_ENV === "development" && loopback && url.protocol === "http:") return url.href;
-  } catch { /* Reject malformed configuration before creating an Auth user. */ }
-  return null;
-}
 
 function duplicateAuthResponse(error: { code?: string; message?: string } | null, identities: unknown[] | undefined): boolean {
   if (identities?.length === 0) return true;
@@ -130,6 +126,9 @@ export async function POST(request: Request) {
       if (mail.status === "rejected" || mail.value === "failed")
         console.error(`[supplier-signup] ${index === 0 ? "staff notification" : "welcome mail"} failed`, mail.status === "rejected" ? mail.reason : "failed");
     });
+    // Lệch cấu hình (Supabase đang bắt xác nhận nhưng biến môi trường không khai): ghi log để sửa cấu hình.
+    if (needsEmailConfirmation !== emailConfirmationRequired())
+      console.warn("[supplier-signup] SUPPLIER_SIGNUP_EMAIL_CONFIRMATION không khớp cấu hình Supabase");
     return accepted();
   } catch (error) {
     console.error("[supplier-signup] app user failed", error);

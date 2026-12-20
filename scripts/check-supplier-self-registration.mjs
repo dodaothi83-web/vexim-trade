@@ -130,6 +130,7 @@ const mocks = {
     notifyCategoryRequestDecision: async () => 'sent',
   },
   '@/lib/site': { SITE_URL: 'https://example.com' },
+  '@/lib/auth/supplier-signup-redirect': load('../lib/auth/supplier-signup-redirect.ts', { '@/lib/site': { SITE_URL: 'https://example.com' } }, { process: { get env() { return signupEnv; } } }),
   '@/lib/verification': { isL1BusinessLicense },
 };
 const signupEnv = { SUPABASE_SERVICE_ROLE_KEY: 'mock', NODE_ENV: 'production' };
@@ -523,3 +524,12 @@ assert.match(schema, /supplier_verification_requests enable row level security/)
 const crmlayout = fs.readFileSync(new URL('../app/crm/layout.tsx', import.meta.url), 'utf8');
 assert.match(crmlayout, /session\.role === "supplier"/);
 console.log('✅ Supplier onboarding: account first, dashboard business form, email confirmation, staff gate, scoped evidence and permissions.');
+
+// Trạng thái tiếp theo lấy từ cấu hình dự án: mặc định sign_in, bật xác nhận thì verify_email, cho mọi email.
+assert.equal(acceptedSignup.data.status, 'sign_in', 'Default project config (autoconfirm) continues to sign-in');
+signupEnv.SUPPLIER_SIGNUP_EMAIL_CONFIRMATION = 'required';
+const confirmRequiredSignup = await post(accountForm('confirm-required@example.com'));
+assert.equal(confirmRequiredSignup.data.status, 'verify_email', 'Confirm-email project config shows verify step');
+const confirmRequiredDuplicate = await post(accountForm('owner@example.com'));
+assert.equal(confirmRequiredDuplicate.data.status, 'verify_email', 'Duplicate email gets the same status as a new one');
+delete signupEnv.SUPPLIER_SIGNUP_EMAIL_CONFIRMATION;

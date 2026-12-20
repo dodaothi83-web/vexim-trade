@@ -8,6 +8,7 @@ import { supplierNextPath } from "@/lib/auth/supplier-next";
 import { AuthSplitShell } from "@/components/auth-split-shell";
 import { AuthRoleTabs } from "@/components/auth-role-tabs";
 import { getAuthMessages } from "@/lib/i18n/server";
+import { ConfirmLinkNotice } from "./confirm-link-notice";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,7 @@ export async function generateMetadata() {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ reason?: string; oauth?: string; next?: string }>;
+  searchParams: Promise<{ reason?: string; oauth?: string; next?: string; ctx?: string }>;
 }) {
   const session = await getSession();
   const sp = await searchParams;
@@ -46,7 +47,8 @@ export default async function LoginPage({
     >
       <AuthRoleTabs active="supplier" messages={m.shell.roleTabs} next={next} />
       <h1 className="text-[18px] font-black text-ink-900">{m.login.title}</h1>
-      <p className="mt-1 mb-5 text-[12.5px] leading-relaxed text-ink-500">{m.login.subtitle}</p>
+      <p className="mt-1 mb-5 text-[12.5px] leading-relaxed text-ink-500">{sp.ctx === "onboarding" ? m.login.onboardingSubtitle : m.login.subtitle}</p>
+      <ConfirmLinkNotice messages={m.login} />
 
       {reasonKey && (
         <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-[12.5px] leading-relaxed text-red-900">

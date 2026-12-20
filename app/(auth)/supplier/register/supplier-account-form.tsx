@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { VERIFY_EMAIL_KEY } from "./verify-storage";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 
 import { FormChallenge } from "@/components/form-challenge";
@@ -57,10 +58,16 @@ export function SupplierAccountForm({
     setMessage(null);
     try {
       const response = await fetch("/api/supplier-signup", { method: "POST", body: form });
-      const result = await response.json() as { ok: boolean; message: string };
+      const result = await response.json() as { ok: boolean; status?: "verify_email" | "sign_in"; message: string };
       if (result.ok) {
-        // Thành công thì sang trang riêng: không giữ form và khung đăng ký cũ.
-        router.push("/supplier/register/done");
+        // Thành công: thay hẳn form bằng màn của trạng thái tiếp theo, không giữ khung đăng ký cũ.
+        if (result.status === "verify_email") {
+          // Email chỉ được lưu khi hệ thống báo đã gửi thư xác nhận; màn sau dùng để hiển thị và gửi lại.
+          window.sessionStorage.setItem(VERIFY_EMAIL_KEY, email);
+          router.push("/supplier/register/verify");
+        } else {
+          router.push("/login?next=%2Fsupplier%2Fportal&ctx=onboarding");
+        }
         return;
       } else {
         setMessage({ ok: false, text: result.message });

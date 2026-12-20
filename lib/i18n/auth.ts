@@ -20,6 +20,10 @@ const en = {
   login: {
     title: "Sign in",
     subtitle: "Manage your company profile, products and buyer requests.",
+    onboardingSubtitle: "Sign in to complete your company profile. Vexim reviews it after you submit.",
+    confirmedNotice: "Your email is confirmed. Sign in to complete your company profile.",
+    linkExpiredNotice: "This confirmation link has expired. You can request a new one.",
+    requestNewLink: "Request a new link",
     email: "Email",
     emailPlaceholder: "name@company.com",
     password: "Password",
@@ -133,10 +137,17 @@ const en = {
       or: "or",
       google: "Continue with Google",
       googleNote: "Continuing with Google creates your supplier account. See our {privacy} and {terms}.",
-      done: {
-        title: "Sign-up received",
-        body: "Sign in with the email and password you just entered to add your company profile. After you submit it, Vexim reviews it within one working day.",
-        signIn: "Sign in to add your profile",
+      verify: {
+        title: "Confirm your email address",
+        body: "We sent a confirmation link to {email}. Check your inbox to finish signing up.",
+        emailLabel: "Sign-up email",
+        enterEmail: "Enter the email you signed up with. We will send a new confirmation link to it.",
+        resend: "Resend confirmation email",
+        resendWait: "Resend in {seconds}s",
+        resent: "We sent the confirmation email again. Check your inbox.",
+        failed: "The email could not be sent. Please try again shortly.",
+        spam: "Didn't get the email? Check your spam folder.",
+        changeEmail: "Change email address",
       },
     },
   },
@@ -181,6 +192,10 @@ type AuthMessages = {
   login: {
     title: string;
     subtitle: string;
+    onboardingSubtitle: string;
+    confirmedNotice: string;
+    linkExpiredNotice: string;
+    requestNewLink: string;
     email: string;
     emailPlaceholder: string;
     password: string;
@@ -269,7 +284,18 @@ type AuthMessages = {
       or: string;
       google: string;
       googleNote: string;
-      done: { title: string; body: string; signIn: string };
+      verify: {
+        title: string;
+        body: string;
+        emailLabel: string;
+        enterEmail: string;
+        resend: string;
+        resendWait: string;
+        resent: string;
+        failed: string;
+        spam: string;
+        changeEmail: string;
+      };
     };
   };
   forgot: {
@@ -313,6 +339,10 @@ const vi: AuthMessages = {
   login: {
     title: "Đăng nhập",
     subtitle: "Quản lý hồ sơ doanh nghiệp, sản phẩm và yêu cầu báo giá từ người mua.",
+    onboardingSubtitle: "Đăng nhập để hoàn thiện hồ sơ doanh nghiệp. Vexim duyệt sau khi bạn gửi hồ sơ.",
+    confirmedNotice: "Email đã được xác nhận. Đăng nhập để hoàn thiện hồ sơ doanh nghiệp.",
+    linkExpiredNotice: "Liên kết xác nhận đã hết hạn. Bạn có thể yêu cầu liên kết mới.",
+    requestNewLink: "Yêu cầu liên kết mới",
     email: "Email",
     emailPlaceholder: "email@congty.com",
     password: "Mật khẩu",
@@ -426,11 +456,17 @@ const vi: AuthMessages = {
       google: "Tiếp tục với Google",
       googleNote:
         "Tiếp tục với Google để tạo tài khoản nhà cung cấp. Xem {privacy} và {terms} của Vexim Trade.",
-      done: {
-        title: "Đã ghi nhận đăng ký",
-        body: "Đăng nhập bằng email và mật khẩu vừa nhập để khai hồ sơ doanh nghiệp. " +
-          "Sau khi gửi hồ sơ, Vexim duyệt trong 1 ngày làm việc.",
-        signIn: "Đăng nhập để khai hồ sơ",
+      verify: {
+        title: "Xác nhận địa chỉ email",
+        body: "Chúng tôi đã gửi liên kết xác nhận đến {email}. Vui lòng kiểm tra hộp thư để hoàn tất đăng ký.",
+        emailLabel: "Email đã đăng ký",
+        enterEmail: "Nhập email bạn đã dùng để đăng ký. Chúng tôi sẽ gửi liên kết xác nhận mới tới email đó.",
+        resend: "Gửi lại email xác nhận",
+        resendWait: "Gửi lại sau {seconds} giây",
+        resent: "Đã gửi lại email xác nhận. Vui lòng kiểm tra hộp thư.",
+        failed: "Chưa gửi được email. Vui lòng thử lại sau.",
+        spam: "Chưa nhận được email? Hãy kiểm tra thư mục Spam.",
+        changeEmail: "Thay đổi địa chỉ email",
       },
     },
   },

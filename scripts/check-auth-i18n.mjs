@@ -123,6 +123,7 @@ const pageMocks = {
   "@/lib/auth/session": { getSession: async () => null },
   "@/components/login-form": { LoginForm: ({ messages, lang }) => React.createElement("form", { "data-lang": lang }, messages.submit) },
   "@/components/auth-split-shell": shell,
+  "./confirm-link-notice": { ConfirmLinkNotice: () => null },
   "@/components/auth-role-tabs": load("components/auth-role-tabs.tsx", {
     "@/components/brand/account-role-icons": { VeximBuyerAccountIcon: () => null, VeximSupplierAccountIcon: () => null },
     "@/lib/auth/supplier-next": load("lib/auth/supplier-next.ts", { "@/lib/buyer/next-path": load("lib/buyer/next-path.ts", {}, "en") }, "en"),
