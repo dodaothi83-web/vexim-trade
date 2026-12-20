@@ -10,6 +10,19 @@ import type { AuthMessages } from "@/lib/i18n/auth";
 import type { Locale } from "@/lib/i18n/config";
 
 /** Chuỗi hiển thị do trang truyền xuống: client không tự chứa bản dịch. */
+/** Đoạn đồng ý có hai liên kết: {terms} và {privacy} được thay bằng link tới trang pháp lý đúng ngôn ngữ. */
+function consentParts(text: string, m: { consentTerms: string; consentPrivacy: string }, lang: Locale) {
+  const links = lang === "en"
+    ? { "{terms}": ["/terms-of-service", m.consentTerms], "{privacy}": ["/privacy-policy", m.consentPrivacy] }
+    : { "{terms}": ["/dieu-khoan-su-dung", m.consentTerms], "{privacy}": ["/chinh-sach-bao-mat", m.consentPrivacy] };
+  return text.split(/(\{terms\}|\{privacy\})/).map((part, i) => {
+    const link = links[part as "{terms}" | "{privacy}"];
+    return link
+      ? <Link key={i} href={link[0]} className="font-semibold text-brand-700 underline">{link[1]}</Link>
+      : <span key={i}>{part}</span>;
+  });
+}
+
 export function SupplierAccountForm({
   messages: m,
   lang,
@@ -87,7 +100,7 @@ export function SupplierAccountForm({
       </label>
       <label className="flex items-start gap-2 text-xs text-ink-700">
         <input name="consent" type="checkbox" value="yes" required className="mt-0.5" />
-        {m.consent}
+        <span>{consentParts(m.consent, m, lang)}</span>
       </label>
       <div aria-hidden className="pointer-events-none absolute left-[-9999px] top-auto h-0 w-0 overflow-hidden">
         <label>Leave empty <input name="website_hp" tabIndex={-1} autoComplete="off" /></label>

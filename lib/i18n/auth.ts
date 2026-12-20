@@ -122,7 +122,9 @@ const en = {
       passwordHint: "8 to 128 characters, with both letters and numbers.",
       showPassword: "Show password",
       hidePassword: "Hide password",
-      consent: "I agree to create an account and submit a company profile for review.",
+      consent: "I agree to the {terms} and {privacy} of Vexim Trade.",
+      consentTerms: "Terms of Service",
+      consentPrivacy: "Privacy Policy",
       submit: "Create account with email",
       submitting: "Creating the account…",
       goToLogin: "Go to the sign-in page",
@@ -262,6 +264,8 @@ type AuthMessages = {
       showPassword: string;
       hidePassword: string;
       consent: string;
+      consentTerms: string;
+      consentPrivacy: string;
       submit: string;
       submitting: string;
       goToLogin: string;
@@ -419,7 +423,9 @@ const vi: AuthMessages = {
       passwordHint: "8-128 ký tự, gồm cả chữ và số.",
       showPassword: "Hiện mật khẩu",
       hidePassword: "Ẩn mật khẩu",
-      consent: "Tôi đồng ý tạo tài khoản để gửi hồ sơ doanh nghiệp đi duyệt.",
+      consent: "Tôi đồng ý với {terms} và {privacy} của Vexim Trade.",
+      consentTerms: "Điều khoản sử dụng",
+      consentPrivacy: "Chính sách bảo mật",
       submit: "Tạo tài khoản bằng email",
       submitting: "Đang tạo tài khoản…",
       goToLogin: "Đến trang đăng nhập",
