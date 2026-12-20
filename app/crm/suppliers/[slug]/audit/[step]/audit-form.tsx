@@ -405,6 +405,7 @@ export function AuditForm({
             </fieldset>
             {v.target_level === 1 && it.key === "legal_identity" && <div className="mt-3 space-y-2 rounded-lg border border-ink-200 bg-white p-3">
               <p className="text-xs text-ink-600">Ghi nguồn đã đối chiếu và kết quả khớp với doanh nghiệp đã khai. Chỉ đánh dấu Đạt khi đủ các mục này.</p>
+              <p className="text-xs font-semibold text-ink-700">Chọn Đạt và ghi căn cứ xong, bấm “Lưu bản kiểm” rồi mới duyệt: nút duyệt chỉ đọc bản đã lưu.</p>
               <Field label="Cách xác minh">
                 <select name="identity_method" defaultValue={v.identity_check?.method ?? ""} className="input text-sm">
                   <option value="">Chưa chọn</option>
