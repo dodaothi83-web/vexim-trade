@@ -3,8 +3,7 @@
 import { withBuyerLang } from "@/lib/buyer/account-lang";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Home } from "lucide-react";
-import { VeximAccountIcon, VeximDocumentIcon, VeximMessagesIcon, VeximPlatformSupportIcon, VeximSourcingRequestIcon } from "@/components/brand/vexim-icons";
+import { VeximAccountIcon, VeximDocumentIcon, VeximHomeIcon, VeximMessagesIcon, VeximPlatformSupportIcon, VeximSourcingRequestIcon } from "@/components/brand/vexim-icons";
 import { SOURCING_FORM_HREF } from "@/components/sourcing-link";
 import { cx } from "@/components/ui";
 
@@ -89,7 +88,7 @@ export function MobileTabBar({ pathname, isVi, signedIn, unread, supportUnread, 
       className="fixed inset-x-0 bottom-0 z-40 border-t border-ink-200 bg-white pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-4px_16px_rgba(20,40,77,0.06)]">
       <ul className="flex items-stretch" style={{ height: MOBILE_TAB_BAR_HEIGHT }}>
         <li className="flex flex-1"><Link href={`/${lang}`} aria-current={homeActive ? "page" : undefined} className={cx(itemClass, tone(homeActive))}>
-          <Icon><Home strokeWidth={2} /></Icon>{t.home}</Link></li>
+          <Icon><VeximHomeIcon size={24} strokeWidth={2.2} /></Icon>{t.home}</Link></li>
         <li className="flex flex-1"><Link href={`/buying-requests${lang}`} aria-current={rfqsActive ? "page" : undefined} data-testid="mobile-tab-rfqs" className={cx(itemClass, tone(rfqsActive))}>
           <Icon><VeximDocumentIcon size={24} strokeWidth={2.2} /></Icon>{t.rfqs}</Link></li>
         <li className="flex flex-1">
