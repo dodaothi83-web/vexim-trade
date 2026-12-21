@@ -108,7 +108,7 @@ export async function HomeBoardHeroLink({ lang }: { lang: Lang }) {
   return (
     <HideForViewer hideFor={["buyer"]}><p className="text-sm text-white/75">
       {t.heroLead}
-      <a href="#home-requests" className="whitespace-nowrap font-semibold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white">
+      <a href="/buying-requests" className="whitespace-nowrap font-semibold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white">
         {count.kind === "week" ? t.heroWeek(count.n) : t.heroOpen(count.n)} <span aria-hidden="true">→</span>
       </a>
     </p></HideForViewer>
