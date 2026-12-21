@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { queueBoardDraftsAction } from "./queue-actions";
+import { FormSubmitButton } from "@/components/form-submit-button";
 
 import { requirePagePermission } from "@/lib/auth/session";
 import { hasPermission } from "@/lib/auth/permissions";
@@ -97,7 +98,7 @@ export default async function OpenRfqInbox({ searchParams }: { searchParams: Pro
       <form action={queueBoardDraftsAction} className="space-y-3">
       {manage && queueable.size > 0 && <div className="flex flex-wrap items-center gap-3 rounded-lg border border-ink-200 bg-ink-50/60 px-4 py-2.5 text-[12.5px] text-ink-700">
         <span>Chọn yêu cầu rồi xếp vào hàng chờ. Hàng chờ chưa tính thời gian; bấm vào từng yêu cầu để lưu nháp hoặc duyệt đăng khi bắt đầu xét duyệt.</span>
-        <button type="submit" className="btn btn-primary btn-sm">Xếp hàng chờ đã chọn</button>
+        <FormSubmitButton className="btn btn-primary btn-sm" pendingLabel="Đang xếp hàng…">Xếp hàng chờ đã chọn</FormSubmitButton>
       </div>}
       {query.queued && <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-[12.5px] text-emerald-900">Đã xếp {query.queued} yêu cầu vào hàng chờ{query.skipped && query.skipped !== "0" ? `, bỏ qua ${query.skipped} yêu cầu đã có bài hoặc không đủ điều kiện` : ""}.</p>}
       <ul className="card divide-y divide-ink-100 overflow-hidden">
