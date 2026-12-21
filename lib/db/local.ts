@@ -2327,6 +2327,7 @@ export const localStore: DataStore = {
         timezone: STUDIO_TIMEZONE,
         content_language: "en",
         monthly_budget_usd: DEFAULT_STUDIO_VALUES.monthly_budget_usd,
+        ai_model: DEFAULT_STUDIO_VALUES.ai_model,
         updated_at: now,
         updated_by: null,
       };

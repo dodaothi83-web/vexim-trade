@@ -142,14 +142,14 @@ await test("yêu cầu Responses: đầu ra JSON schema, không lưu phía OpenA
   assert.equal(plain.tools, undefined);
   const withSearch = aiCore.buildResponsesBody({ model: "gpt-4.1-mini", instructions: "i", input: "x", schemaName: "s", schema, maxOutputTokens: 100, webSearch: { maxCalls: 3 } });
   assert.equal(withSearch.max_tool_calls, 3);
-  assert.equal(withSearch.tools[0].type, "web_search_preview");
+  assert.equal(withSearch.tools[0].type, "web_search"); // Phase 3: công cụ web_search mới
 });
 
 await test("đọc văn bản và số token từ phản hồi", async () => {
   assert.equal(aiCore.extractOutputText({ output_text: '{"a":1}' }), '{"a":1}');
   assert.equal(aiCore.extractOutputText({ output: [{ type: "message", content: [{ type: "output_text", text: "ab" }, { type: "output_text", text: "c" }] }] }), "abc");
   assert.equal(aiCore.extractOutputText({ output: [{ type: "web_search_call" }] }), null);
-  assert.deepEqual(aiCore.readUsage({ usage: { input_tokens: 10, output_tokens: 4 } }), { inputTokens: 10, outputTokens: 4 });
+  assert.deepEqual(aiCore.readUsage({ usage: { input_tokens: 10, output_tokens: 4 } }), { inputTokens: 10, outputTokens: 4, cachedInputTokens: 0 });
   assert.equal(aiCore.readUsage({}), null);
 });
 
@@ -253,7 +253,7 @@ await test("thành công: gửi đúng yêu cầu, quyết toán chi phí thật
   const result = await studio.runStudioAi(req({ webSearch: { maxCalls: 2 } }), { store, fetchImpl, apiKey: "sk-test-key", sleep: noSleep });
   assert.equal(result.ok, true);
   assert.equal(result.text, '{"title":"Coffee"}');
-  assert.equal(result.costUsd, 0.0012);
+  assert.equal(result.costUsd, 0.00035) // gpt-6-luna: 1000*0.10 + 500*0.50 (per 1M);
   assert.equal(net.length, 1);
   assert.equal(net[0].url, "https://api.openai.com/v1/responses");
   assert.equal(net[0].init.headers.Authorization, "Bearer sk-test-key");
@@ -262,7 +262,7 @@ await test("thành công: gửi đúng yêu cầu, quyết toán chi phí thật
   assert.equal(sent.max_tool_calls, 2);
   assert.equal(calls.settle[0].id, "res-1");
   assert.equal(calls.settle[0].patch.status, "ok");
-  assert.equal(calls.settle[0].patch.costUsd, 0.0012);
+  assert.equal(calls.settle[0].patch.costUsd, 0.00035) // gpt-6-luna: 1000*0.10 + 500*0.50 (per 1M);
 });
 
 await test("lỗi tạm thời: thử lại rồi thành công, chờ đúng 1 và 3 giây", async () => {
@@ -310,7 +310,7 @@ await test("phản hồi thiếu văn bản: báo sai định dạng, vẫn tín
   const result = await studio.runStudioAi(req(), { store, fetchImpl, apiKey: "sk-test-key", sleep: noSleep });
   assert.equal(result.code, "invalid_response");
   assert.equal(calls.settle[0].patch.status, "error");
-  assert.equal(calls.settle[0].patch.costUsd, 0.0012);
+  assert.equal(calls.settle[0].patch.costUsd, 0.00035) // gpt-6-luna: 1000*0.10 + 500*0.50 (per 1M);
 });
 
 await test("không quyết toán được vẫn trả kết quả (dòng giữ chỗ được tính như đã chi)", async () => {

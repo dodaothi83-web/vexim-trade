@@ -1,4 +1,5 @@
 import { DEFAULT_MONTHLY_BUDGET_USD, MAX_MONTHLY_BUDGET_USD } from "./constants";
+import { DEFAULT_STUDIO_MODEL, selectableStudioModels } from "./models";
 
 /**
  * Cấu hình Content Studio: giá trị mặc định, kiểm tra đầu vào form, nhãn hiển thị.
@@ -11,6 +12,7 @@ export interface StudioSettingsValues {
   publish_weekdays: number[];
   run_hour: number;
   monthly_budget_usd: number;
+  ai_model: string;
 }
 
 /** Mặc định theo đặc tả: 3 bài/tuần, Thứ Hai–Tư–Sáu, 07:00, 20 USD/tháng. */
@@ -20,6 +22,7 @@ export const DEFAULT_STUDIO_VALUES: StudioSettingsValues = {
   publish_weekdays: [1, 3, 5],
   run_hour: 7,
   monthly_budget_usd: DEFAULT_MONTHLY_BUDGET_USD,
+  ai_model: DEFAULT_STUDIO_MODEL,
 };
 
 export const WEEKDAYS: { value: number; label: string }[] = [
@@ -54,6 +57,7 @@ export function parseStudioSettings(raw: {
   publish_weekdays?: string[];
   run_hour?: string | null;
   monthly_budget_usd?: string | null;
+  ai_model?: string | null;
 }): SettingsParseResult {
   const errors: string[] = [];
 
@@ -76,6 +80,10 @@ export function parseStudioSettings(raw: {
   const budgetOk = Number.isFinite(budget) && budget >= 0 && budget <= MAX_MONTHLY_BUDGET_USD;
   if (!budgetOk) errors.push(`Ngân sách tháng phải từ 0 đến ${MAX_MONTHLY_BUDGET_USD} USD.`);
 
+  const model = (raw.ai_model ?? DEFAULT_STUDIO_MODEL).trim();
+  const modelOk = selectableStudioModels().some((m) => m.id === model);
+  if (!modelOk) errors.push("Mô hình AI không nằm trong danh sách đã kiểm tra. Chọn lại trong danh sách.");
+
   if (errors.length > 0) return { ok: false, errors };
   return {
     ok: true,
@@ -85,6 +93,7 @@ export function parseStudioSettings(raw: {
       publish_weekdays: days.sort((a, b) => a - b),
       run_hour: hour,
       monthly_budget_usd: Math.round(budget * 100) / 100,
+      ai_model: model,
     },
   };
 }

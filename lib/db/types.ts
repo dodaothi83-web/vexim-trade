@@ -93,6 +93,7 @@ export type StudioSettingsPatch = Partial<{
   publish_weekdays: number[];
   run_hour: number;
   monthly_budget_usd: number;
+  ai_model: string;
 }>;
 
 export interface AiBudgetReserveInput {

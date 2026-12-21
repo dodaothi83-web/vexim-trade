@@ -1926,6 +1926,8 @@ export interface SeoAgentSettings {
   auto_publish_enabled: boolean;
   /** Luôn true: bắt buộc người duyệt trước khi đăng. */
   review_required: boolean;
+  /** Model AI đã chọn trong Cài đặt nâng cao. Chỉ model đã xác minh. */
+  ai_model: string;
   /** Số bài mỗi tuần, 1 đến 7. */
   weekly_post_target: number;
   /** Ngày trong tuần theo ISO: 1 = Thứ Hai … 7 = Chủ Nhật. Mỗi ngày tối đa một bài. */
@@ -2200,4 +2202,110 @@ export interface SupportMessage {
   body: string;
   page_path: string | null;
   created_at: string;
+}
+
+/* ------------------------- Content Studio giai đoạn 3 ------------------------- */
+
+export type SeoTopicOrigin = "kb" | "manual" | "discovery";
+export type SeoTopicStatus = "candidate" | "approved" | "archived";
+export type SeoTopicPriority = "high" | "medium" | "low";
+export type SeoTopicFormat = "guide" | "compare" | "update";
+export type SeoDuplicateDecision = "RESEARCH" | "UPDATE" | "HOLD";
+
+/** Chủ đề và từ khóa: một dòng là một chủ đề với từ khóa chính và các truy vấn liên quan. */
+export interface SeoTopic {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  created_by: string | null;
+  updated_by: string | null;
+  origin: SeoTopicOrigin;
+  source_key: string | null;
+  kb_version: string | null;
+  query: string;
+  normalized_key: string;
+  related_queries: string[];
+  buyer_question: string | null;
+  required_evidence: string | null;
+  cta_label: string | null;
+  reference_url: string | null;
+  category_id: string | null;
+  intent: import("@/lib/content-opportunities/intent").SearchIntent | null;
+  format: SeoTopicFormat | null;
+  target_country: string | null;
+  language: "en";
+  status: SeoTopicStatus;
+  priority_score: number | null;
+  priority: SeoTopicPriority;
+  priority_reason: string | null;
+  priority_adjusted: boolean;
+  reasons: string[];
+  parent_topic_id: string | null;
+  existing_url: string | null;
+  duplicate_decision: SeoDuplicateDecision | null;
+}
+
+export type SeoTopicInput = Omit<SeoTopic, "id" | "created_at" | "updated_at">;
+
+export type SeoBriefStatus = "DRAFT" | "PENDING_REVIEW" | "APPROVED" | "REJECTED" | "ARCHIVED";
+
+/** Đề cương: đối tượng theo 05-Brief.schema.json nằm trong payload; phần còn lại là thông tin vận hành. */
+export interface SeoBrief {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  created_by: string | null;
+  updated_by: string | null;
+  topic_id: string;
+  revision: number;
+  status: SeoBriefStatus;
+  research_decision: SeoDuplicateDecision | "READY" | null;
+  existing_url: string | null;
+  payload: Record<string, unknown>;
+  meta: Record<string, unknown>;
+  blockers: string[];
+  fingerprint: string | null;
+  kb_version: string | null;
+  prompt_version: string | null;
+  prompt_hash: string | null;
+  model: string | null;
+  usage_id: string | null;
+  reject_reason: string | null;
+  approved_by: string | null;
+  approved_at: string | null;
+  approved_revision: number | null;
+  approved_kb_version: string | null;
+  approved_fingerprint: string | null;
+}
+
+export type SeoBriefInput = Omit<SeoBrief, "id" | "created_at" | "updated_at">;
+
+export interface SeoBriefRevision {
+  id: string;
+  brief_id: string;
+  revision: number;
+  created_at: string;
+  created_by: string | null;
+  reason: "generated" | "researched_again" | "edited" | "approved" | "rejected" | "archived";
+  status: SeoBriefStatus;
+  research_decision: string | null;
+  payload: Record<string, unknown>;
+}
+
+export type SeoJobStatus = "queued" | "running" | "succeeded" | "failed";
+
+export interface SeoJob {
+  id: string;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+  created_by: string | null;
+  topic_id: string;
+  brief_id: string | null;
+  kind: "research_brief";
+  status: SeoJobStatus;
+  idempotency_key: string;
+  attempts: number;
+  error_code: string | null;
+  usage_id: string | null;
 }

@@ -5,6 +5,7 @@ import type { DataStore } from "@/lib/db/types";
 import type { AiFeature, SeoAgentSettings } from "@/lib/types";
 import {
   buildResponsesBody,
+  countWebSearchCalls,
   extractOutputText,
   isRetryableStatus,
   readUsage,
@@ -14,6 +15,8 @@ import {
 } from "@/lib/content-studio/ai-core";
 import { DEFAULT_MONTHLY_BUDGET_USD, PROMPT_VERSION, RETRY_CONFIG } from "@/lib/content-studio/constants";
 import { costUsd, estimateUsd, PRICE_VERSION } from "@/lib/content-studio/pricing";
+import { resolveStudioModel, studioModelSpec } from "@/lib/content-studio/models";
+import { toProviderSchema } from "@/lib/seo-kb/json-schema";
 import { monthStartIso } from "@/lib/content-studio/budget";
 import { isMissingSchemaError } from "@/lib/content-studio/settings-core";
 
@@ -32,7 +35,6 @@ import { isMissingSchemaError } from "@/lib/content-studio/settings-core";
  */
 
 const ENDPOINT = "https://api.openai.com/v1/responses";
-const DEFAULT_MODEL = "gpt-4.1-mini";
 
 export interface StudioAiRequest {
   feature: AiFeature;
@@ -68,8 +70,9 @@ function isTimeoutError(error: unknown): boolean {
   return name === "TimeoutError" || name === "AbortError";
 }
 
-export function configuredModel(): string {
-  return process.env.OPENAI_CONTENT_STUDIO_MODEL?.trim() || DEFAULT_MODEL;
+/** Model đang dùng cho Content Studio (đã kiểm tra có trong danh mục đã xác minh). */
+export function configuredModel(settingModel?: string | null): { id: string; valid: boolean; source: string } {
+  return resolveStudioModel(settingModel, process.env.OPENAI_CONTENT_STUDIO_MODEL);
 }
 
 export async function runStudioAi(req: StudioAiRequest, deps: StudioAiDeps = {}): Promise<StudioAiResult> {
@@ -78,8 +81,18 @@ export async function runStudioAi(req: StudioAiRequest, deps: StudioAiDeps = {})
   const now = deps.now ?? (() => new Date());
   const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const apiKey = deps.apiKey === undefined ? process.env.OPENAI_API_KEY?.trim() || null : deps.apiKey;
-  const model = req.model ?? configuredModel();
-
+  // 1. Dừng khẩn cấp
+  let settings: SeoAgentSettings | null;
+  try {
+    settings = await store.getStudioSettings();
+  } catch (error) {
+    if (!isMissingSchemaError(error)) console.error("[content-studio] không đọc được cấu hình AI");
+    return fail("database");
+  }
+  const chosen = req.model
+    ? { id: req.model, valid: Boolean(studioModelSpec(req.model)?.status === "verified") }
+    : configuredModel(settings?.ai_model);
+  const model = chosen.id;
   const base = {
     feature: req.feature,
     model,
@@ -89,24 +102,19 @@ export async function runStudioAi(req: StudioAiRequest, deps: StudioAiDeps = {})
     promptVersion: PROMPT_VERSION,
   };
 
-  // 1. Dừng khẩn cấp
-  let settings: SeoAgentSettings | null;
-  try {
-    settings = await store.getStudioSettings();
-  } catch (error) {
-    if (!isMissingSchemaError(error)) console.error("[content-studio] không đọc được cấu hình AI");
-    return fail("database");
-  }
   if (settings?.emergency_stopped) {
     await store.recordBlockedAiUsage({ ...base, errorCode: "emergency_stop" }).catch(() => undefined);
     return fail("emergency_stop");
   }
 
-  // 2. Cấu hình khóa
+  // 2. Cấu hình khóa và model
   if (!apiKey) return fail("not_configured");
+  if (!chosen.valid) return fail("price_unknown");
+  const webCalls = req.webSearch?.maxCalls ?? 0;
+  const providerSchema = toProviderSchema(req.schema);
 
   // 3. Giữ chỗ ngân sách
-  const estimate = estimateUsd(model, req.instructions.length + req.input.length, req.maxOutputTokens);
+  const estimate = estimateUsd(model, req.instructions.length + req.input.length, req.maxOutputTokens, { webSearchMaxCalls: webCalls });
   if (estimate === null) return fail("price_unknown");
   const limit = settings?.monthly_budget_usd ?? DEFAULT_MONTHLY_BUDGET_USD;
   let reservationId: string;
@@ -145,7 +153,7 @@ export async function runStudioAi(req: StudioAiRequest, deps: StudioAiDeps = {})
       instructions: req.instructions,
       input: req.input,
       schemaName: req.schemaName,
-      schema: req.schema,
+      schema: providerSchema,
       maxOutputTokens: req.maxOutputTokens,
       webSearch: req.webSearch,
     }),
@@ -195,7 +203,10 @@ export async function runStudioAi(req: StudioAiRequest, deps: StudioAiDeps = {})
   // 5. Quyết toán
   const usage = readUsage(data);
   const text = extractOutputText(data);
-  const actualCost = usage ? costUsd(model, usage.inputTokens, usage.outputTokens) : null;
+  const searchCalls = countWebSearchCalls(data);
+  const actualCost = usage
+    ? costUsd(model, usage.inputTokens, usage.outputTokens, { webSearchCalls: searchCalls, cachedInputTokens: usage.cachedInputTokens })
+    : null;
   const billed = actualCost ?? estimate;
   if (!text) {
     await settle({ status: "error", errorCode: "invalid_response", inputTokens: usage?.inputTokens, outputTokens: usage?.outputTokens, costUsd: billed, durationMs: Date.now() - started });

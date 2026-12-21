@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 
 import { WEEKDAYS } from "@/lib/content-studio/settings-core";
+import { selectableStudioModels } from "@/lib/content-studio/models";
 import { MAX_MONTHLY_BUDGET_USD } from "@/lib/content-studio/constants";
 import { saveStudioSettingsAction, setStudioEmergencyStopAction, type StudioActionResult } from "./actions";
 
@@ -14,6 +15,7 @@ export interface StudioFormValues {
   publish_weekdays: number[];
   run_hour: number;
   monthly_budget_usd: number;
+  ai_model: string;
 }
 
 function Message({ result }: { result: StudioActionResult }) {
@@ -122,6 +124,22 @@ export function StudioSettingsForm({ values }: { values: StudioFormValues }) {
             <p className="hint">Từ 0 đến {MAX_MONTHLY_BUDGET_USD} USD. Đặt 0 để ngừng mọi chi phí AI trong tháng.</p>
           </div>
         </div>
+
+        <details className="rounded-lg border border-ink-200 p-3">
+          <summary className="cursor-pointer text-sm font-semibold text-ink-800">Nâng cao: mô hình AI</summary>
+          <div className="mt-3 space-y-2">
+            <label htmlFor="ai_model" className="label">Mô hình cho nghiên cứu và đề cương</label>
+            <select id="ai_model" name="ai_model" defaultValue={values.ai_model} className="input">
+              {selectableStudioModels().map((m) => (
+                <option key={m.id} value={m.id}>{m.label}</option>
+              ))}
+            </select>
+            <p className="hint">
+              Chỉ hiển thị mô hình đã kiểm tra giá và khả năng tìm kiếm. Hệ thống không tự đổi sang mô hình khác khi lỗi.
+              Quyền dùng mô hình trên tài khoản thật cần được kiểm tra bằng khóa thật trước khi bật.
+            </p>
+          </div>
+        </details>
       </fieldset>
 
       <div className="space-y-2 border-t border-ink-200 pt-4">

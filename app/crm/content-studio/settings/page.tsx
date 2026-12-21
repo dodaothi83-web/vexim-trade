@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
 import { requirePagePermission } from "@/lib/auth/session";
-import { configuredModel } from "@/lib/ai/studio-openai";
 import {
   loadMonthlyAiSpend,
   loadRecentAiUsage,
@@ -28,6 +27,7 @@ import type { AiUsageLog, SeoAgentSettings } from "@/lib/types";
 import { Card, formatDateTime } from "@/components/ui";
 import { PageHeader } from "@/components/page-header";
 import { EmergencyStopPanel, StudioSettingsForm } from "./forms";
+import { DEFAULT_STUDIO_MODEL, resolveStudioModel, studioModelSpec } from "@/lib/content-studio/models";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Cài đặt nội dung" };
@@ -48,10 +48,15 @@ export default async function ContentStudioSettingsPage() {
     publish_weekdays: stored?.publish_weekdays ?? [...DEFAULT_STUDIO_VALUES.publish_weekdays],
     run_hour: stored?.run_hour ?? DEFAULT_STUDIO_VALUES.run_hour,
     monthly_budget_usd: stored?.monthly_budget_usd ?? DEFAULT_MONTHLY_BUDGET_USD,
+    ai_model: stored?.ai_model ?? DEFAULT_STUDIO_MODEL,
   };
   const emergency = stored?.emergency_stopped ?? false;
   const automation = automationState({ emergency_stopped: emergency, automation_paused: formValues.automation_paused });
   const hasKey = Boolean(process.env.OPENAI_API_KEY?.trim());
+  const resolvedModel = resolveStudioModel(stored?.ai_model, process.env.OPENAI_CONTENT_STUDIO_MODEL);
+  const activeModelLabel = resolvedModel.valid
+    ? (studioModelSpec(resolvedModel.id)?.label ?? resolvedModel.id)
+    : "Cấu hình chưa hợp lệ. Báo người phụ trách kỹ thuật.";
   const needsSetup = settingsRead.state === "needs_setup";
 
   return (
@@ -126,7 +131,7 @@ export default async function ContentStudioSettingsPage() {
           <section aria-labelledby="adv-model">
             <h3 id="adv-model" className="text-[13px] font-bold uppercase tracking-wide text-ink-500">Mô hình AI</h3>
             <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
-              <Fixed label="Mô hình" value={configuredModel()} />
+              <Fixed label="Mô hình đang dùng" value={activeModelLabel} />
               <Fixed label="Kết nối dịch vụ" value={hasKey ? "Đã cấu hình" : "Chưa cấu hình"} />
               <Fixed label="Phiên bản prompt" value={PROMPT_VERSION} />
             </dl>

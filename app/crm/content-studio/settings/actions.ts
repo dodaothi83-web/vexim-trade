@@ -27,6 +27,7 @@ export async function saveStudioSettingsAction(_previous: StudioActionResult, fo
     publish_weekdays: formData.getAll("publish_weekdays").map(String),
     run_hour: formData.get("run_hour") as string | null,
     monthly_budget_usd: formData.get("monthly_budget_usd") as string | null,
+    ai_model: formData.get("ai_model") as string | null,
   });
   if (!parsed.ok) return { ok: false, message: parsed.errors.join(" ") };
 

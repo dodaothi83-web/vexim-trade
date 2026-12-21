@@ -55,7 +55,8 @@ export function buildResponsesBody(req: ResponsesRequestInput): Record<string, u
     },
   };
   if (req.webSearch) {
-    body.tools = [{ type: "web_search_preview" }];
+    // Công cụ web_search (Responses API). web_search_preview chỉ còn cho tích hợp cũ.
+    body.tools = [{ type: "web_search" }];
     body.max_tool_calls = req.webSearch.maxCalls;
   }
   return body;
@@ -91,13 +92,27 @@ export function extractOutputText(data: unknown): string | null {
 export interface UsageReading {
   inputTokens: number;
   outputTokens: number;
+  cachedInputTokens: number;
 }
 
 /** Số token thực tế từ phản hồi. Null nếu phản hồi không có thông tin dùng token. */
 export function readUsage(data: unknown): UsageReading | null {
-  const usage = (data as ResponsesPayload | null)?.usage;
+  const usage = (data as ResponsesPayload | null)?.usage as
+    | { input_tokens?: number; output_tokens?: number; input_tokens_details?: { cached_tokens?: number } }
+    | undefined;
   if (!usage || typeof usage.input_tokens !== "number" || typeof usage.output_tokens !== "number") return null;
-  return { inputTokens: Math.max(0, Math.floor(usage.input_tokens)), outputTokens: Math.max(0, Math.floor(usage.output_tokens)) };
+  const cached = usage.input_tokens_details?.cached_tokens;
+  return {
+    inputTokens: Math.max(0, Math.floor(usage.input_tokens)),
+    outputTokens: Math.max(0, Math.floor(usage.output_tokens)),
+    cachedInputTokens: typeof cached === "number" ? Math.max(0, Math.floor(cached)) : 0,
+  };
+}
+
+/** Số lượt web search thực tế trong phản hồi (mỗi mục web_search_call là một lượt tính phí). */
+export function countWebSearchCalls(data: unknown): number {
+  const output = (data as ResponsesPayload | null)?.output ?? [];
+  return output.filter((item) => (item as { type?: string })?.type === "web_search_call").length;
 }
 
 /** Lỗi tạm thời nên thử lại: quá tải, lỗi máy chủ, hoặc mạng/timeout. */
