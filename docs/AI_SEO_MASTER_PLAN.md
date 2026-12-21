@@ -85,7 +85,7 @@ Tóm tắt:
 |---|---|---|---|
 | 1 | Kiểm toán và lập kế hoạch | Đọc kiến trúc, đề xuất, rủi ro | Hoàn thành (chỉ đọc) |
 | 2 | Nền tảng và giao diện quản trị | Migration, lớp AI dùng chung, dừng khẩn cấp, nhật ký, lịch sử bài, Tổng quan, Cài đặt, quyền `seo.manage` | Hoàn thành về mã; chờ duyệt giao diện và chạy migration |
-| 3 | Cơ hội nội dung | Nhập CSV, phân loại, chấm ưu tiên, kiểm kê chỉ đọc, nhóm chủ đề, đề cương có kiểm tra, duyệt, analytics readiness | Hoàn thành trong mã (3A–3D); chờ migration Supabase, kiểm thử trình duyệt, kiểm thử OpenAI thật. Chi tiết: `docs/content-studio-phase-3.md` |
+| 3 | Cơ hội nội dung | Nhập CSV, phân loại, chấm ưu tiên, kiểm kê chỉ đọc, nhóm chủ đề, đề cương có kiểm tra, duyệt, chống gọi AI trùng, analytics readiness, kiểm kê ảnh (chỉ đọc) | Hoàn thành trong mã (3A–3D và bản sửa chống gọi AI trùng). Chờ: chạy migration trên Supabase, build đầy đủ, kiểm thử trình duyệt, gọi OpenAI thật. Chi tiết: `docs/content-studio-phase-3.md` |
 | 4 | Nghiên cứu và viết bản nháp có nguồn | Research có trích dẫn, viết bản nháp, panel rà soát biên tập | Chưa bắt đầu |
 | 5 | Tự động hóa | Cron theo lịch, lịch đăng, vận hành ngân sách, bật tự động tạo bài | Chưa bắt đầu; cron chưa kích hoạt |
 | 6 | Liên kết nội bộ, thư viện ảnh, phân tích | Gợi ý liên kết sản phẩm/NCC, thư viện ảnh có quyền sử dụng, hiệu quả bài viết | Chưa bắt đầu |
@@ -115,7 +115,7 @@ Tóm tắt:
 | File | Nội dung | Trạng thái |
 |---|---|---|
 | `supabase/migrations/20270120_content_studio_foundation.sql` | Mở rộng `posts` (`origin`, `created_by`, `updated_by`, `published_by`, `ai_review`); bảng `seo_agent_settings`, `ai_usage_log`, `post_revisions`; RPC `ai_budget_reserve`; RLS và thu quyền | Chờ chạy trên Supabase. Đã chạy thử trên PostgreSQL 16 cục bộ |
-| `supabase/migrations/20270121_content_opportunities.sql` | `seo_agent_settings.ai_model` (mặc định `gpt-6-luna`); bảng `seo_topics`, `seo_briefs`, `seo_brief_revisions`, `seo_jobs`; RLS, không policy công khai | Chờ chạy trên Supabase, sau 20270120. Đã chạy thử trên PostgreSQL 16 cục bộ (12 kiểm tra đạt) |
+| `supabase/migrations/20270121_content_opportunities.sql` | `seo_agent_settings.ai_model` (mặc định `gpt-6-luna`); bảng `seo_topics`, `seo_briefs`, `seo_brief_revisions`, `seo_jobs`; RLS, không policy công khai | Chờ chạy trên Supabase, sau 20270120. Đã chạy thử trên PostgreSQL 16 cục bộ (12 kiểm tra đạt). Chống gọi AI trùng (3D) không cần migration mới: dùng ràng buộc unique sẵn có trên `seo_jobs.idempotency_key` |
 
 **Thứ tự triển khai bắt buộc:** chạy migration trước, rồi mới đưa mã giai đoạn 2 lên production. Mã mới ghi các cột `origin`, `created_by`, `updated_by`, `published_by` trên bảng `posts`; nếu thiếu cột, lưu bài sẽ lỗi.
 
@@ -125,18 +125,21 @@ Migration không được chạy trên production trong phiên lập trình; ch�
 
 ## 9. Trạng thái kiểm thử và xác minh
 
-**Giai đoạn 3 (cập nhật sau 3D):**
+**Giai đoạn 3 (cập nhật sau bản sửa chống gọi AI trùng):**
 
 | Kiểm tra | Kết quả |
 |---|---|
 | `npx tsc --noEmit` | Đạt |
-| `npm run test:content-opportunities` | 84/84 đạt (gồm logic, brief, ai-mock, kb, freshness, models-pricing, topic-input, store, service, analytics) |
+| `npm run test:content-opportunities` | 98/98 đạt (gồm logic, brief, ai-mock, kb, freshness, models-pricing, topic-input, store, service, analytics, idempotency 14 ca) |
+| Chống gọi AI trùng (`idempotency.test.ts`) | Đạt: bấm đúp đồng thời chỉ một lần gọi; tải lại không gọi; lỗi mạng và cửa sổ 10 phút; job treo được phục hồi, giữ chỗ ngân sách không bị giải phóng; giữ chỗ đồng thời; nghiên cứu lại thủ công; dữ liệu/KB đổi. Toàn bộ dùng fetch giả |
 | `npm run check:content-studio` | 31/31 đạt |
 | `npm run check:copy` | Đạt (6727 chuỗi) |
 | `npx tsx scripts/kb-manifest.ts --check` | KB 1.0 khớp manifest (10 tệp) |
 | Migration 20270120 + 20270121 trên PostgreSQL 16 cục bộ | Đạt; chạy lại idempotent; RLS bật, không policy, anon không quyền; ràng buộc 23505 hoạt động |
+| `npm run build` | **Chưa hoàn tất trong sandbox này.** Tiến trình bị kill khi tạo bản production (RAM 3.9 GB, không swap). Đã thử Turbopack (lỗi font mock), webpack với heap 2–3.4 GB, `NEXT_CPU_COUNT=1`. Cần build trên máy nhiều RAM hơn hoặc CI |
+| Sửa cảnh báo đóng gói | `lib/seo-kb/kb-loader.ts` dùng đường dẫn tĩnh `docs/seo-knowledge-base` (trước đó Turbopack cảnh báo kéo cả dự án vào máy chủ) |
 
-**Chưa kiểm thử giai đoạn 3:** Supabase thật; trình duyệt (chưa có ảnh chụp); gọi OpenAI thật (không gọi API trả phí trong test); `ai_budget_reserve` đồng thời; `check-navigation-priority` vẫn lỗi có sẵn trên `main`.
+**Chưa kiểm thử giai đoạn 3:** Supabase thật; trình duyệt (chưa có ảnh chụp); gọi OpenAI thật (không gọi API trả phí trong test); build đầy đủ (xem bảng trên); `check-navigation-priority` vẫn lỗi có sẵn trên `main`. Giữ chỗ ngân sách đồng thời: RPC `ai_budget_reserve` tuần tự hóa bằng `pg_advisory_xact_lock`; test đồng thời hiện chỉ chạy trên kho local (JS), chưa kiểm trên PostgreSQL hay Supabase thật.
 
 **Giai đoạn 2 (18/12/2026):**
 
@@ -166,7 +169,8 @@ Migration không được chạy trên production trong phiên lập trình; ch�
 | Giả định về API chưa kiểm chứng trên tài khoản thật (mục 11) | Cao | Thử một lệnh nhỏ trước khi mở tính năng; không chạy trong phiên này để tránh phát sinh chi phí |
 | Quyền tài khoản OpenAI cho `gpt-6-luna` chưa xác minh | Cao | Chỉ dùng sau khi xác minh; chưa xác minh thì báo rõ, không đổi âm thầm sang model khác |
 | Lệnh tạo đề cương tốn chi phí thật, chưa đo | Trung bình | Giữ chỗ ngân sách trước mỗi lượt; chống gọi trùng; không retry vô hạn |
-| Bản ghi `reserved` bị treo (tiến trình chết giữa chừng) vẫn tính vào ngân sách | Trung bình | Chấp nhận có chủ ý (an toàn cho ngân sách). Cần job dọn trong giai đoạn 5 |
+| Bản ghi `reserved` bị treo (tiến trình chết giữa chừng) vẫn tính vào ngân sách | Trung bình | Chấp nhận có chủ ý (an toàn cho ngân sách): không giải phóng khi chi phí chưa rõ. Job treo quá 15 phút được đánh dấu `interrupted` và chủ đề không bị khóa. Bản ghi giữ chỗ mồ côi chưa có công cụ dọn; cần xử lý ở giai đoạn 5 |
+| Build production chưa xác nhận | Cao | Chạy `npm run build` trên máy đủ RAM hoặc CI trước khi triển khai |
 | `loadMonthlyAiSpend` đọc tối đa 1000 dòng/tháng | Thấp | Đủ cho lịch hiện tại; cần tổng hợp SQL khi tăng lượng |
 | Lịch sử bài lưu toàn bộ nội dung mỗi lần lưu, chưa có chính sách dọn | Thấp | Thêm giới hạn số phiên bản ở giai đoạn 6 |
 | Lỗi có sẵn: `check-permissions` cảnh báo 4 action RFQ không tìm thấy | Thấp | Không thuộc phạm vi giai đoạn 2 |
@@ -204,6 +208,7 @@ Migration không được chạy trên production trong phiên lập trình; ch�
 - Model Content Studio: `gpt-6-luna` làm mặc định; chỉ dùng sau khi xác minh tương thích và quyền tài khoản; không hardcode ngoài `lib/content-studio/models.ts`; không fallback sang model đắt hơn; người dùng đổi trong Cài đặt nâng cao (chỉ model đã có giá và tương thích).
 - KB 1.0 là chuẩn chính thức; không tự sửa nội dung nghiệp vụ khi chưa có yêu cầu.
 - Đề cương lưu KB version, băm KB, phiên bản prompt (`co-1`) và băm prompt.
+- Chống gọi AI trùng: khóa thao tác theo chủ đề, vân tay đầu vào (revision, bằng chứng công khai không gồm ngày kiểm tra, KB, prompt, model) và số lần yêu cầu. Không dùng UUID ngẫu nhiên. Nghiên cứu lại thủ công được phép sau cửa sổ 10 phút; dữ liệu đổi được phép ngay.
 - Phase 3 không tự tạo hay đăng bài; liên kết nội bộ chỉ tới đích công khai hợp lệ.
 - Analytics: chỉ sẵn sàng (hợp đồng sự kiện), chưa ghi dữ liệu.
 

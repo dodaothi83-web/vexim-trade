@@ -20,7 +20,8 @@ export type { KbIntegrity, KnowledgeSnapshot } from "@/lib/seo-kb/kb-snapshot";
 
 let cached: { dir: string; snapshot: KnowledgeSnapshot } | null = null;
 
-export function loadKnowledgeBase(dir: string = path.join(process.cwd(), KB_DIRECTORY), options?: { fresh?: boolean }): KnowledgeSnapshot {
+// Đường dẫn tĩnh để bộ đóng gói chỉ theo dõi đúng thư mục KB (không kéo cả dự án vào máy chủ).
+export function loadKnowledgeBase(dir: string = path.join(process.cwd(), "docs", "seo-knowledge-base"), options?: { fresh?: boolean }): KnowledgeSnapshot {
   if (!options?.fresh && cached && cached.dir === dir) return cached.snapshot;
   const snapshot = readSnapshot(dir);
   cached = { dir, snapshot };

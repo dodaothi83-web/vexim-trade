@@ -76,7 +76,7 @@ Không làm trong Phase 3: Keyword Manager, AI viết bài, AI ảnh, cron, tự
 | `npm run check:content-studio` | 31/31 đạt |
 | `npm run check:copy` | Đạt (6727 chuỗi) |
 | Migration trên PostgreSQL 16 cục bộ | Đạt (xem mục 4) |
-| `npm run build` | Chưa xác nhận trong lần chạy gần nhất (sandbox được dựng lại, log cũ không còn). Chạy lại trước khi báo cáo cuối |
+| `npm run build` | Chưa hoàn tất trong sandbox này: tiến trình bị kill khi tạo bản production (RAM 3.9 GB, không swap; thử Turbopack, webpack với heap 2–3.4 GB, và `NEXT_CPU_COUNT=1`). Cần build trên máy có nhiều RAM hơn hoặc CI trước khi triển khai |
 
 Nhóm test mới trong Phase 3:
 - `store.test.ts` (5): chống trùng, khóa lạc quan, job chống trùng, lịch sử phiên bản (DataStore local).
