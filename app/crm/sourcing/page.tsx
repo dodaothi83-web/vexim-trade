@@ -71,7 +71,7 @@ export default async function OpenRfqInbox({ searchParams }: { searchParams: Pro
   return <div className="min-w-0 space-y-4">
     <header>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">RFQ chung</h1>
+        <h1 className="text-2xl font-bold">RFQ công khai</h1>
         {/* Người mua liên hệ ngoài website: nhân viên nhập RFQ tại đây. */}
         {manage && <Link href="/crm/sourcing/new" className="btn btn-primary btn-sm">Tạo RFQ</Link>}
       </div>
@@ -81,7 +81,7 @@ export default async function OpenRfqInbox({ searchParams }: { searchParams: Pro
       </p>
     </header>
 
-    <nav aria-label="Lọc RFQ chung" className="flex gap-1 overflow-x-auto border-b border-ink-200">
+    <nav aria-label="Lọc RFQ công khai" className="flex gap-1 overflow-x-auto border-b border-ink-200">
       {TABS.map((t) => (
         <Link key={t.key} href={t.key === "todo" ? "/crm/sourcing" : `/crm/sourcing?status=${t.key}`} aria-current={tab === t.key ? "page" : undefined}
           className={"inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-[13px] font-semibold transition " +

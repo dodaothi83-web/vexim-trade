@@ -53,7 +53,7 @@ const NAV: {
   { href: "/crm/tasks", label: "Việc cần làm", icon: ListTodo, perm: "verifications.view", group: "today" },
   { href: "/crm/dashboard", label: "Tổng quan sàn", icon: LayoutDashboard, group: "today" },
   // Phía người mua: nhu cầu, RFQ, trao đổi trên RFQ và danh sách khách.
-  { href: "/crm/sourcing", label: "RFQ chung", icon: FileQuestion, perm: "rfq.view", group: "buyers" },
+  { href: "/crm/sourcing", label: "RFQ công khai", icon: FileQuestion, perm: "rfq.view", group: "buyers" },
   { href: "/crm/rfqs", label: "RFQ trực tiếp", icon: FileText, perm: "rfq.view", group: "buyers" },
   { href: "/crm/messages", label: "Giám sát tin nhắn", icon: MessageCircle, perm: "rfq.view", group: "buyers" },
   { href: "/crm/buyers", label: "Người mua", icon: Globe2, perm: "buyers.view", group: "buyers" },
