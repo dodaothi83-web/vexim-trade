@@ -59,6 +59,11 @@ Không làm trong Phase 3: Keyword Manager, AI viết bài, AI ảnh, cron, tự
 - Giữ chỗ trước mỗi lượt gọi: ước tính có cộng 8000 token nội dung tìm kiếm cho mỗi lượt tối đa. Sau khi gọi, quyết toán bằng token thật, token cached và số lượt web search thật.
 - Lỗi 400 không retry và không tính phí. Retry tối đa 2 lần, có timeout.
 - Ngân sách mặc định 20 USD/tháng.
+- Chống gọi AI trùng (lib/content-opportunities/idempotency.ts): khóa thao tác `research:{chủ đề}:{vân tay}#{n}`. Vân tay băm: chủ đề, revision đề cương, bằng chứng công khai (không gồm ngày kiểm tra), phiên bản và băm KB, phiên bản và băm prompt, model. `n` = số lần đã yêu cầu cùng vân tay.
+  - Bấm đúp, tải lại, thử lại mạng: cùng khóa hoặc trong cửa sổ 10 phút → không gọi AI. Khóa unique trong DB chặn yêu cầu đồng thời.
+  - Nghiên cứu lại thủ công, dữ liệu không đổi: sau cửa sổ 10 phút được phép (n tăng). Dữ liệu, KB hoặc prompt đổi: được phép ngay.
+  - Job đang chạy/chờ quá 15 phút: đánh dấu `interrupted`. Giữ chỗ ngân sách không được giải phóng vì chi phí thực chưa xác định.
+  - Không thêm cột hay migration: khóa nằm trên `seo_jobs.idempotency_key` (đã có ràng buộc unique).
 
 **Dự kiến:** một đề cương dùng vài nghìn token đầu vào và vài nghìn token đầu ra cộng vài lượt web search. Con số thật chưa đo được vì chưa gọi API thật.
 
@@ -67,15 +72,16 @@ Không làm trong Phase 3: Keyword Manager, AI viết bài, AI ảnh, cron, tự
 | Kiểm tra | Kết quả |
 |---|---|
 | `npx tsc --noEmit` | Đạt |
-| `npm run test:content-opportunities` | 84/84 đạt |
+| `npm run test:content-opportunities` | 98/98 đạt |
 | `npm run check:content-studio` | 31/31 đạt |
 | `npm run check:copy` | Đạt (6727 chuỗi) |
 | Migration trên PostgreSQL 16 cục bộ | Đạt (xem mục 4) |
-| `npm run build` | Đạt (exit 0). Route mới có trong bản build. Smoke test `next start`: các trang Cơ hội nội dung chuyển 307 về `/login` khi chưa đăng nhập |
+| `npm run build` | Chưa xác nhận trong lần chạy gần nhất (sandbox được dựng lại, log cũ không còn). Chạy lại trước khi báo cáo cuối |
 
 Nhóm test mới trong Phase 3:
 - `store.test.ts` (5): chống trùng, khóa lạc quan, job chống trùng, lịch sử phiên bản (DataStore local).
-- `service.test.ts` (6): tìm cơ hội không gọi AI, không nghiên cứu chủ đề chưa duyệt, AI trả JSON sai không tạo đề cương, không duyệt khi thiếu bằng chứng, chỉnh heading sai số bị từ chối, lý do từ chối.
+- `service.test.ts` (6): tìm cơ hội không gọi AI, không nghiên cứu chủ đề chưa duyệt, AI trả JSON sai không tạo đề cương (kiểm tra đúng thông báo kiểm tra nội bộ), không duyệt khi thiếu bằng chứng, chỉnh heading sai số bị từ chối, lý do từ chối.
+- `idempotency.test.ts` (14): vân tay ổn định, ngày kiểm tra không đổi khóa, dữ liệu/KB/prompt/model đổi khóa; bấm đúp đồng thời chỉ một lần gọi AI; tải lại không gọi AI; lỗi mạng và cửa sổ 10 phút; hết cửa sổ thì thử lại được; job treo trước và sau khi giữ chỗ được phục hồi, giữ chỗ không bị giải phóng; giữ chỗ ngân sách đồng thời; nghiên cứu lại thủ công bấm đúp không tạo bản lưu trữ thừa; dữ liệu đổi cho phép nghiên cứu lại ngay.
 - `topic-input.test.ts` (5): kiểm tra form thêm chủ đề.
 - `analytics.test.ts` (5): consent, thuộc tính cho phép, chống trùng, generate_lead một lần, kiểm kê ảnh.
 - Các bộ Phase 3A (logic 11, brief 13 gồm ca 08 #10–#18, ai-mock 10, kb, freshness, models-pricing) vẫn đạt.

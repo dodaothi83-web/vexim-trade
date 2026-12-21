@@ -1,8 +1,11 @@
 import "server-only";
 
-import { randomUUID } from "node:crypto";
 
-import { runStudioAi } from "@/lib/ai/studio-openai";
+import { configuredModel, runStudioAi } from "@/lib/ai/studio-openai";
+import {
+  researchFingerprint, researchJobKey, researchOperationPrefix, isSameOperation,
+  SAME_OPERATION_WINDOW_MS, STALE_JOB_MS,
+} from "@/lib/content-opportunities/idempotency";
 import { getStore } from "@/lib/db";
 import type { DataStore } from "@/lib/db/types";
 import { buyerVisibleProduct } from "@/lib/public/catalog";
@@ -43,7 +46,6 @@ export type ServiceResult<T = undefined> = ({ ok: true } & (T extends undefined 
 const ORIGIN = PUBLIC_SITE_ORIGIN;
 const MAX_NEW_TOPICS_PER_RUN = 30;
 const MAX_FAILED_JOBS_PER_DAY = 3;
-const RECENT_SUCCESS_WINDOW_MS = 10 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface OpportunityContext {
@@ -316,7 +318,30 @@ function sanitizeError(text: string): string {
   return text.replace(/\s+/g, " ").slice(0, 200);
 }
 
-export async function researchBrief(topicId: string, actor: Actor, deps: { store?: DataStore; now?: Date; kb?: KnowledgeSnapshot; apiKey?: string | null; fetchImpl?: typeof fetch } = {}): Promise<ServiceResult<ResearchOutcome>> {
+interface ResearchDeps {
+  store?: DataStore;
+  now?: Date;
+  kb?: KnowledgeSnapshot;
+  apiKey?: string | null;
+  fetchImpl?: typeof fetch;
+  sleep?: (ms: number) => Promise<void>;
+  /** true khi người dùng bấm "Nghiên cứu lại" (yêu cầu mới có chủ ý, không phải bấm lặp). */
+  manual?: boolean;
+  /** Đề cương cũ sẽ được lưu trữ khi (và chỉ khi) tác vụ mới được tạo. */
+  replaceBriefId?: string;
+}
+
+/** Lưu trữ đề cương cũ khi nghiên cứu lại. Trả false nếu đề cương vừa thay đổi. */
+async function archiveReplacedBrief(store: DataStore, briefId: string, actor: Actor): Promise<boolean> {
+  const brief = await store.getSeoBrief(briefId);
+  if (!brief || brief.status === "APPROVED" || brief.status === "ARCHIVED") return false;
+  const archived = await store.updateSeoBrief(brief.id, { status: "ARCHIVED", updated_by: actor.email }, brief.revision);
+  if (!archived.ok) return false;
+  await store.addSeoBriefRevision({ brief_id: brief.id, revision: archived.brief.revision, created_by: actor.email, reason: "archived", status: "ARCHIVED", research_decision: brief.research_decision, payload: brief.payload });
+  return true;
+}
+
+export async function researchBrief(topicId: string, actor: Actor, deps: ResearchDeps = {}): Promise<ServiceResult<ResearchOutcome>> {
   const store = deps.store ?? getStore();
   const now = deps.now ?? new Date();
   const topic = await store.getSeoTopic(topicId);
@@ -325,7 +350,7 @@ export async function researchBrief(topicId: string, actor: Actor, deps: { store
   if (!topic.category_id) return fail("Chọn ngành hàng cho chủ đề trước khi tạo đề cương.");
 
   const ctx = await loadOpportunityContext(store);
-  if (ctx.briefs.some((b) => b.topic_id === topic.id && ["DRAFT", "PENDING_REVIEW", "APPROVED"].includes(b.status))) {
+  if (ctx.briefs.some((b) => b.topic_id === topic.id && b.id !== deps.replaceBriefId && ["DRAFT", "PENDING_REVIEW", "APPROVED"].includes(b.status))) {
     return fail("Chủ đề này đã có đề cương. Mở đề cương để xem, hoặc nghiên cứu lại.");
   }
   const settings = await store.getStudioSettings();
@@ -374,6 +399,7 @@ export async function researchBrief(topicId: string, actor: Actor, deps: { store
   if (duplicate.decision === "HOLD" || (duplicate.decision === "UPDATE" && !duplicate.existingUrl)) {
     // Trùng rõ hoặc chưa chắc: không gọi AI (tiết kiệm chi phí), lưu đề cương ở trạng thái cần bổ sung.
     const payload = { version: "1.0", topic_id: topicCode, status: "HOLD", existing_url: null, category_url: categoryUrl, query: topic.query, related_queries: [], buyer: topic.buyer_question ?? "", decision: topic.buyer_question ?? "", h1: topic.query, outline: [], sources: [], claims: [], cta: { label: topic.cta_label ?? "Compare listings", url: categoryUrl }, blockers: [duplicate.reason] };
+    if (deps.replaceBriefId && !(await archiveReplacedBrief(store, deps.replaceBriefId, actor))) return fail("Đề cương vừa thay đổi. Tải lại trang.");
     return saveBrief(store, topic, actor, now, payload as unknown as BriefContract, "HOLD", kb, null, null, { duplicate, reason: "duplicate_hold" }, packet.evidence);
   }
 
@@ -384,19 +410,60 @@ export async function researchBrief(topicId: string, actor: Actor, deps: { store
     existingUrls: [...packet.publishedUrls], allowedCtaUrls: [...packet.allowedCtaUrls], today: now.toISOString().slice(0, 10),
   });
 
-  // Chống gọi trả phí trùng: không có tác vụ đang chạy, không vừa thành công, không thử quá nhiều lần trong ngày.
-  const jobs = await store.listSeoJobs({ topicId: topic.id, since: new Date(now.getTime() - DAY_MS).toISOString() });
-  if (jobs.some((j) => j.status === "running" || j.status === "queued")) return fail("Đang có tác vụ nghiên cứu cho chủ đề này. Chờ kết thúc rồi thử lại.");
-  if (jobs.some((j) => j.status === "succeeded" && Date.parse(j.created_at) > now.getTime() - RECENT_SUCCESS_WINDOW_MS)) {
-    return fail("Vừa có một lần nghiên cứu thành công cho chủ đề này. Đợi vài phút rồi thử lại nếu cần.");
+  // Chống gọi trả phí trùng (xem lib/content-opportunities/idempotency.ts).
+  const fingerprint = researchFingerprint({
+    topicId: topic.id,
+    briefRevision: Math.max(0, ...ctx.briefs.filter((b) => b.topic_id === topic.id).map((b) => b.revision)),
+    evidence: packet.evidence,
+    kbVersion: kb.version,
+    kbHash: kb.kbHash,
+    promptVersion: prompt.promptVersion,
+    promptHash: prompt.promptHash,
+    model: configuredModel(settings?.ai_model).id,
+  });
+  const prefix = researchOperationPrefix(topic.id, fingerprint);
+  const allJobs = await store.listSeoJobs({ topicId: topic.id });
+  // Tác vụ treo quá lâu (tiến trình bị dừng giữa chừng) được đánh dấu gián đoạn.
+  // Ngân sách đã giữ chỗ KHÔNG được giải phóng: chi phí thực chưa xác định nên vẫn tính như đã chi.
+  const stale = allJobs.filter((j) => (j.status === "running" || j.status === "queued")
+    && now.getTime() - Date.parse(j.started_at ?? j.created_at) > STALE_JOB_MS);
+  for (const j of stale) {
+    await store.updateSeoJob(j.id, { status: "failed", error_code: "interrupted", finished_at: now.toISOString() });
   }
-  if (jobs.filter((j) => j.status === "failed").length >= MAX_FAILED_JOBS_PER_DAY) {
+  const staleIds = new Set(stale.map((j) => j.id));
+  const live = allJobs.filter((j) => !staleIds.has(j.id));
+  if (live.some((j) => j.status === "running" || j.status === "queued")) {
+    return fail("Đang có tác vụ nghiên cứu cho chủ đề này. Chờ kết thúc rồi thử lại.");
+  }
+  // Số lần đã yêu cầu cùng dữ liệu tính trên TẤT CẢ job (kể cả job vừa bị đánh dấu gián đoạn),
+  // để khóa mới không trùng khóa cũ. Cửa sổ chống trùng chỉ xét job còn sống.
+  const sameOp = allJobs.filter((j) => isSameOperation(j.idempotency_key, prefix));
+  const recent = live.filter((j) => isSameOperation(j.idempotency_key, prefix) && Date.parse(j.created_at) > now.getTime() - SAME_OPERATION_WINDOW_MS);
+  if (recent.some((j) => j.status === "succeeded")) {
+    return fail("Vừa có một lần nghiên cứu thành công cho dữ liệu này. Đợi vài phút rồi thử lại nếu cần.");
+  }
+  if (recent.length > 0) return fail("Yêu cầu nghiên cứu này vừa được thử. Đợi vài phút rồi thử lại.");
+  // Tự động (không phải nghiên cứu lại thủ công): đã có kết quả thành công cho cùng dữ liệu thì trả lại, không gọi AI.
+  if (!deps.manual) {
+    const done = sameOp.find((j) => j.status === "succeeded" && j.brief_id);
+    const existing = done?.brief_id ? await store.getSeoBrief(done.brief_id) : null;
+    if (existing && existing.status !== "ARCHIVED") {
+      return { ok: true, value: { briefId: existing.id, status: existing.status, decision: existing.research_decision as ResearchDecisionStatus, blockers: existing.blockers ?? [] } };
+    }
+  }
+  const failedToday = live.filter((j) => j.status === "failed" && Date.parse(j.created_at) > now.getTime() - DAY_MS).length;
+  if (failedToday >= MAX_FAILED_JOBS_PER_DAY) {
     return fail("Chủ đề đã thử lại nhiều lần trong ngày. Báo người phụ trách kỹ thuật kiểm tra trước khi thử tiếp.");
   }
 
-  const job = await store.createSeoJob({ ...base, kind: "research_brief", idempotency_key: `research:${topic.id}:${randomUUID()}` });
-  if (!job.ok) return fail(job.reason === "active_job" ? "Đang có tác vụ nghiên cứu cho chủ đề này." : "Yêu cầu bị trùng. Tải lại trang rồi thử lại.");
+  // Khóa duy nhất trong cơ sở dữ liệu chặn hai yêu cầu đồng thời cùng khóa (cùng số n).
+  const job = await store.createSeoJob({ ...base, kind: "research_brief", idempotency_key: researchJobKey(topic.id, fingerprint, sameOp.length) });
+  if (!job.ok) return fail(job.reason === "active_job" ? "Đang có tác vụ nghiên cứu cho chủ đề này." : "Yêu cầu này đã được gửi. Tải lại trang để xem kết quả.");
   await store.updateSeoJob(job.job.id, { status: "running", started_at: now.toISOString(), attempts: 1 });
+  if (deps.replaceBriefId && !(await archiveReplacedBrief(store, deps.replaceBriefId, actor))) {
+    await store.updateSeoJob(job.job.id, { status: "failed", error_code: "conflict", finished_at: new Date().toISOString() });
+    return fail("Đề cương vừa thay đổi. Tải lại trang.");
+  }
 
   const ai = await runStudioAi({
     feature: "research",
@@ -407,7 +474,7 @@ export async function researchBrief(topicId: string, actor: Actor, deps: { store
     maxOutputTokens: RESEARCH_LIMITS.maxOutputTokens,
     postId: null,
     actorName: actor.name,
-  }, { store, apiKey: deps.apiKey, fetchImpl: deps.fetchImpl });
+  }, { store, apiKey: deps.apiKey, fetchImpl: deps.fetchImpl, sleep: deps.sleep });
 
   if (!ai.ok) {
     await store.updateSeoJob(job.job.id, { status: "failed", error_code: ai.code, finished_at: new Date().toISOString() });
@@ -600,10 +667,10 @@ export async function researchBriefAgain(briefId: string, actor: Actor, deps: { 
   const brief = await store.getSeoBrief(briefId);
   if (!brief) return fail("Không tìm thấy đề cương.");
   if (brief.status === "APPROVED") return fail("Đề cương đã duyệt. Bỏ duyệt hoặc tạo phiên bản mới trước khi nghiên cứu lại.");
-  const archived = await store.updateSeoBrief(brief.id, { status: "ARCHIVED", updated_by: actor.email }, brief.revision);
-  if (!archived.ok) return fail("Đề cương vừa thay đổi. Tải lại trang.");
-  await store.addSeoBriefRevision({ brief_id: brief.id, revision: archived.brief.revision, created_by: actor.email, reason: "archived", status: "ARCHIVED", research_decision: brief.research_decision, payload: brief.payload });
-  return researchBrief(brief.topic_id, actor, { ...deps, store });
+  // Bấm lần hai khi bản này đã được lưu trữ: không tạo thêm bản lưu trữ, mở đề cương mới nhất.
+  if (brief.status === "ARCHIVED") return fail("Đề cương này đã được thay thế. Tải lại trang để xem đề cương mới nhất.");
+  // Lưu trữ bản cũ chỉ khi tác vụ mới được tạo (xem researchBrief).
+  return researchBrief(brief.topic_id, actor, { ...deps, store, manual: true, replaceBriefId: brief.id });
 }
 
 /** Đặt trạng thái cơ hội (duyệt hoặc lưu trữ) và ghi lý do nếu ưu tiên bị chỉnh tay. */

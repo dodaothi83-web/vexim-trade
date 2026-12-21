@@ -10,8 +10,12 @@ let store: DataStore;
 let service: typeof import("@/lib/content-opportunities/service");
 const actor = { email: "qa@vexim.test", name: "QA" };
 
+let kb: ReturnType<typeof import("@/lib/seo-kb/kb-loader").loadKnowledgeBase>;
+
 before(async () => {
+  const repoRoot = process.cwd();
   process.chdir(fs.mkdtempSync(path.join(os.tmpdir(), "co-service-")));
+  kb = (await import("@/lib/seo-kb/kb-loader")).loadKnowledgeBase(path.join(repoRoot, "docs/seo-knowledge-base"));
   store = (await import("@/lib/db/local")).localStore;
   service = await import("@/lib/content-opportunities/service");
 });
@@ -58,8 +62,10 @@ test("Chủ đề đã duyệt: AI trả JSON sai cấu trúc thì không tạo 
   assert.equal((await service.setTopicStatus(id, "approved", actor, store)).ok, true);
   const badFetch = (async () => new Response(JSON.stringify({ output_text: "{\"not\":\"a brief\"}", output: [], usage: { input_tokens: 10, output_tokens: 5 } }), { status: 200, headers: { "content-type": "application/json" } })) as unknown as typeof fetch;
   const before = (await store.listSeoBriefs()).length;
-  const r = await service.researchBrief(id, actor, { store, apiKey: "test-key", fetchImpl: badFetch });
+  const r = await service.researchBrief(id, actor, { store, apiKey: "test-key", fetchImpl: badFetch, kb });
   assert.equal(r.ok, false);
+  // Phải bị chặn ở kiểm tra nội bộ (không phải do thiếu KB), để test có ý nghĩa.
+  if (!r.ok) assert.match(r.message, /kiểm tra nội bộ/);
   assert.equal((await store.listSeoBriefs()).length, before);
 });
 
