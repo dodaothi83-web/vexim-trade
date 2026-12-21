@@ -85,7 +85,7 @@ Tóm tắt:
 |---|---|---|---|
 | 1 | Kiểm toán và lập kế hoạch | Đọc kiến trúc, đề xuất, rủi ro | Hoàn thành (chỉ đọc) |
 | 2 | Nền tảng và giao diện quản trị | Migration, lớp AI dùng chung, dừng khẩn cấp, nhật ký, lịch sử bài, Tổng quan, Cài đặt, quyền `seo.manage` | Hoàn thành về mã; chờ duyệt giao diện và chạy migration |
-| 3 | Cơ hội nội dung | Quản lý từ khóa, nhóm chủ đề, bảng cơ hội, đề cương | Chưa bắt đầu |
+| 3 | Cơ hội nội dung | Nhập CSV, phân loại, chấm ưu tiên, kiểm kê chỉ đọc, nhóm chủ đề, đề cương có kiểm tra, duyệt, analytics readiness | Hoàn thành trong mã (3A–3D); chờ migration Supabase, kiểm thử trình duyệt, kiểm thử OpenAI thật. Chi tiết: `docs/content-studio-phase-3.md` |
 | 4 | Nghiên cứu và viết bản nháp có nguồn | Research có trích dẫn, viết bản nháp, panel rà soát biên tập | Chưa bắt đầu |
 | 5 | Tự động hóa | Cron theo lịch, lịch đăng, vận hành ngân sách, bật tự động tạo bài | Chưa bắt đầu; cron chưa kích hoạt |
 | 6 | Liên kết nội bộ, thư viện ảnh, phân tích | Gợi ý liên kết sản phẩm/NCC, thư viện ảnh có quyền sử dụng, hiệu quả bài viết | Chưa bắt đầu |
@@ -114,7 +114,8 @@ Tóm tắt:
 
 | File | Nội dung | Trạng thái |
 |---|---|---|
-| `supabase/migrations/20270120_content_studio_foundation.sql` | Mở rộng `posts` (`origin`, `created_by`, `updated_by`, `published_by`, `ai_review`); bảng `seo_agent_settings`, `ai_usage_log`, `post_revisions`; RPC `ai_budget_reserve`; RLS và thu quyền | Chờ chạy trên Supabase |
+| `supabase/migrations/20270120_content_studio_foundation.sql` | Mở rộng `posts` (`origin`, `created_by`, `updated_by`, `published_by`, `ai_review`); bảng `seo_agent_settings`, `ai_usage_log`, `post_revisions`; RPC `ai_budget_reserve`; RLS và thu quyền | Chờ chạy trên Supabase. Đã chạy thử trên PostgreSQL 16 cục bộ |
+| `supabase/migrations/20270121_content_opportunities.sql` | `seo_agent_settings.ai_model` (mặc định `gpt-6-luna`); bảng `seo_topics`, `seo_briefs`, `seo_brief_revisions`, `seo_jobs`; RLS, không policy công khai | Chờ chạy trên Supabase, sau 20270120. Đã chạy thử trên PostgreSQL 16 cục bộ (12 kiểm tra đạt) |
 
 **Thứ tự triển khai bắt buộc:** chạy migration trước, rồi mới đưa mã giai đoạn 2 lên production. Mã mới ghi các cột `origin`, `created_by`, `updated_by`, `published_by` trên bảng `posts`; nếu thiếu cột, lưu bài sẽ lỗi.
 
@@ -124,7 +125,20 @@ Migration không được chạy trên production trong phiên lập trình; ch�
 
 ## 9. Trạng thái kiểm thử và xác minh
 
-Đã chạy trong phiên giai đoạn 2 (18/12/2026):
+**Giai đoạn 3 (cập nhật sau 3D):**
+
+| Kiểm tra | Kết quả |
+|---|---|
+| `npx tsc --noEmit` | Đạt |
+| `npm run test:content-opportunities` | 84/84 đạt (gồm logic, brief, ai-mock, kb, freshness, models-pricing, topic-input, store, service, analytics) |
+| `npm run check:content-studio` | 31/31 đạt |
+| `npm run check:copy` | Đạt (6727 chuỗi) |
+| `npx tsx scripts/kb-manifest.ts --check` | KB 1.0 khớp manifest (10 tệp) |
+| Migration 20270120 + 20270121 trên PostgreSQL 16 cục bộ | Đạt; chạy lại idempotent; RLS bật, không policy, anon không quyền; ràng buộc 23505 hoạt động |
+
+**Chưa kiểm thử giai đoạn 3:** Supabase thật; trình duyệt (chưa có ảnh chụp); gọi OpenAI thật (không gọi API trả phí trong test); `ai_budget_reserve` đồng thời; `check-navigation-priority` vẫn lỗi có sẵn trên `main`.
+
+**Giai đoạn 2 (18/12/2026):**
 
 | Kiểm tra | Kết quả |
 |---|---|
@@ -148,8 +162,10 @@ Migration không được chạy trên production trong phiên lập trình; ch�
 
 | Rủi ro | Mức | Xử lý |
 |---|---|---|
-| Model gpt-4.1-mini được trang OpenAI ghi là "Deprecated" | Cao | Kiểm tra lịch ngừng hỗ trợ trước khi bật AI; cấu hình qua `OPENAI_CONTENT_STUDIO_MODEL` |
+| Model gpt-4.1-mini được trang OpenAI ghi là "Deprecated" | Cao | Content Studio đã dùng `gpt-6-luna`. Các chức năng AI khác vẫn dùng gpt-4.1-mini, xem mục 13 (không sửa trong Phase 3) |
 | Giả định về API chưa kiểm chứng trên tài khoản thật (mục 11) | Cao | Thử một lệnh nhỏ trước khi mở tính năng; không chạy trong phiên này để tránh phát sinh chi phí |
+| Quyền tài khoản OpenAI cho `gpt-6-luna` chưa xác minh | Cao | Chỉ dùng sau khi xác minh; chưa xác minh thì báo rõ, không đổi âm thầm sang model khác |
+| Lệnh tạo đề cương tốn chi phí thật, chưa đo | Trung bình | Giữ chỗ ngân sách trước mỗi lượt; chống gọi trùng; không retry vô hạn |
 | Bản ghi `reserved` bị treo (tiến trình chết giữa chừng) vẫn tính vào ngân sách | Trung bình | Chấp nhận có chủ ý (an toàn cho ngân sách). Cần job dọn trong giai đoạn 5 |
 | `loadMonthlyAiSpend` đọc tối đa 1000 dòng/tháng | Thấp | Đủ cho lịch hiện tại; cần tổng hợp SQL khi tăng lượng |
 | Lịch sử bài lưu toàn bộ nội dung mỗi lần lưu, chưa có chính sách dọn | Thấp | Thêm giới hạn số phiên bản ở giai đoạn 6 |
@@ -161,9 +177,10 @@ Migration không được chạy trên production trong phiên lập trình; ch�
 - Endpoint `POST https://api.openai.com/v1/responses`, xác thực `Authorization: Bearer`.
 - `text.format` với `type: "json_schema"` và `strict: true` (Structured Outputs).
 - `store: false` để không lưu phía OpenAI.
-- Web search: `tools: [{ type: "web_search_preview" }]` và `max_tool_calls` để giới hạn số lượt. Cần xác nhận tên tham số và tên công cụ trên tài khoản thật trước khi bật.
-- Phản hồi có `usage.input_tokens` và `usage.output_tokens` để tính chi phí.
-- Chi phí gpt-4.1-mini: 0.40 USD/1M token đầu vào, 1.60 USD/1M token đầu ra (đối chiếu trang model của OpenAI, ghi nhận 17/10/2026).
+- Web search: `tools: [{ type: "web_search" }]` (công cụ hiện hành; `web_search_preview` chỉ là bản cũ). Số lượt tính từ các mục `web_search_call` trong phản hồi. Chưa xác nhận trên tài khoản thật.
+- Phản hồi có `usage.input_tokens`, `usage.output_tokens`, và chi tiết cached tokens để tính chi phí.
+- `gpt-6-luna` (Standard, đối chiếu trang model và bảng giá OpenAI, ghi nhận 18/12/2026): 0.10 USD/1M đầu vào, 0.01 cached, 0.50 USD/1M đầu ra; cửa sổ ngữ cảnh 1.05M; hỗ trợ Structured outputs, web search, function calling.
+- Chi phí gpt-4.1-mini (đã cũ, chỉ còn dùng ở chức năng khác): 0.40 USD/1M đầu vào, 1.60 USD/1M đầu ra.
 
 ## 12. Quyết định cần giữ cho các phiên sau
 
@@ -180,3 +197,33 @@ Migration không được chạy trên production trong phiên lập trình; ch�
 2. Chạy `npm run check:content-studio` và `npm run typecheck` để xác nhận trạng thái.
 3. Không chạy migration hay gọi API thật khi chưa có chỉ đạo rõ ràng.
 4. Cập nhật mục 7 và mục 9 của file này sau mỗi giai đoạn.
+
+## 13. Phase 3 – quyết định và danh sách chức năng AI cũ
+
+**Quyết định Phase 3 (giữ cho các phiên sau):**
+- Model Content Studio: `gpt-6-luna` làm mặc định; chỉ dùng sau khi xác minh tương thích và quyền tài khoản; không hardcode ngoài `lib/content-studio/models.ts`; không fallback sang model đắt hơn; người dùng đổi trong Cài đặt nâng cao (chỉ model đã có giá và tương thích).
+- KB 1.0 là chuẩn chính thức; không tự sửa nội dung nghiệp vụ khi chưa có yêu cầu.
+- Đề cương lưu KB version, băm KB, phiên bản prompt (`co-1`) và băm prompt.
+- Phase 3 không tự tạo hay đăng bài; liên kết nội bộ chỉ tới đích công khai hợp lệ.
+- Analytics: chỉ sẵn sàng (hợp đồng sự kiện), chưa ghi dữ liệu.
+
+**Chức năng AI khác còn dùng model cũ (liệt kê, chưa sửa theo yêu cầu):**
+
+| Chức năng | Tệp | Model trong mã |
+|---|---|---|
+| Dịch nội dung nhà cung cấp | `lib/ai/translate-supplier.ts` | gpt-4.1-mini |
+| Dịch nội dung chung | `lib/ai/translate-content.ts` | gpt-4.1-mini |
+| Dịch A+ | `lib/ai/translate-aplus.ts`, `lib/ai/aplus-alt.ts` | gpt-4.1-mini |
+| Dịch tin nhắn chat | `lib/chat/translate.ts` | gpt-4.1-mini |
+| Dịch bảng RFQ | `lib/rfq/board-translate.ts` | gpt-4.1-mini |
+| Trích xuất RFQ | `lib/rfq/ai-extract.ts` | gpt-4o-mini |
+| Nghiên cứu thu hoạch | `lib/ai/harvest-research.ts` | gpt-4.1-mini |
+| Rà soát bằng chứng xác thực | `lib/ai/evidence-review.ts`, `app/api/verifications/[id]/ai-review/route.ts` | gpt-4.1-mini |
+| Sản phẩm và giới thiệu công ty | `lib/ai/company-products.ts`, `lib/ai/company-introduction.ts` | gpt-4.1-mini |
+| Quét chứng chỉ | `lib/ai/certificate-scan.ts` | gpt-4.1-mini |
+| Soạn thảo biên tập | `app/api/ai/editor-draft/route.ts` | gpt-4.1-mini |
+
+Trạng thái ngừng hỗ trợ của `gpt-4o-mini` chưa được kiểm tra trong phiên này. Việc nâng cấp các chức năng trên cần đề xuất và duyệt riêng.
+
+**Đề xuất Phase 4 (chưa triển khai):** Nghiên cứu và viết bản nháp có nguồn, kèm panel rà soát biên tập; thư viện ảnh (kiểm kê đã có ở 3D, còn lại là quản lý và quyền sử dụng); chỉ bắt đầu sau khi duyệt migration 20270121 và kiểm thử trình duyệt Phase 3.
+
