@@ -2,11 +2,13 @@ import { forwardRef } from "react";
 import type { LucideProps } from "lucide-react";
 
 /** Approved direction 02. See docs/brand-identity.md before modifying these shapes. */
-export type VeximIconName = "factory" | "trade" | "cooperative" | "document" | "inspection" | "delivery" | "minimum-order" | "export-port" | "lead-time" | "capacity" | "payment" | "markets" | "oem" | "odm" | "samples" | "messages" | "sourcing-request" | "platform-support" | "language" | "account";
+export type VeximIconName = "home" | "factory" | "trade" | "cooperative" | "document" | "inspection" | "delivery" | "minimum-order" | "export-port" | "lead-time" | "capacity" | "payment" | "markets" | "oem" | "odm" | "samples" | "messages" | "sourcing-request" | "platform-support" | "language" | "account";
 export type VeximIconProps = LucideProps & { name: VeximIconName; approved?: boolean };
 
 function Artwork({ name, approved }: { name: VeximIconName; approved: boolean }) {
   switch (name) {
+    case "home": return <><path d="M12 22.5 24 13l12 9.5V36a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4Z" fill="currentColor" fillOpacity="0.09" stroke="none"/>
+<path d="M12 22.5 24 13l12 9.5V36a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4Z"/><path d="M20.5 40v-7a3.5 3.5 0 0 1 7 0v7"/></>;
     case "factory": return <><path d="M8 24c0-2.2 1.8-4 4-4h21c3.9 0 7 3.1 7 7v9c0 2.2-1.8 4-4 4H12c-2.2 0-4-1.8-4-4Z" fill="currentColor" fillOpacity="0.09" stroke="none"/>
 <path d="M10 25v-4a3 3 0 0 1 1.7-2.7l6.4-3.1c1.3-.6 2.9.3 2.9 1.8v6l7.1-3.6c1.3-.7 2.9.3 2.9 1.8V37H14a4 4 0 0 1-4-4Z"/>
 <path d="M31 23V11a3 3 0 0 1 3-3h1a3 3 0 0 1 3 3v22a4 4 0 0 1-4 4h-3M16 29h2m6 0h2"/>
@@ -85,6 +87,7 @@ function namedIcon(name: VeximIconName, approved = false) {
   Icon.displayName = `Vexim${name}${approved ? "Approved" : ""}`;
   return Icon;
 }
+export const VeximHomeIcon = namedIcon("home");
 export const VeximFactoryIcon = namedIcon("factory");
 export const VeximTradeIcon = namedIcon("trade");
 export const VeximCooperativeIcon = namedIcon("cooperative");

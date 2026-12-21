@@ -224,3 +224,7 @@ Phases 3 and 4 apply the same model outside public pages. Data, routes and appro
 - **PDF** (`components/print/print-parts.tsx`): "Verified" with a tick when Business Verified; otherwise "Business not verified yet" or "No Vexim check completed yet". The check list keeps one row per attribute.
 - **Signup copy** says the profile is reviewed ("duyệt hồ sơ") within one working day, not verified: account approval is not verification.
 - Removed: `VerifiedBadge`, `TierShield`, `CARD_BADGE_TONES`, `VerificationTierBadge` and the tier labels. Internal code comments, the `VX-L…` code format and data keys may still mention levels.
+
+## Trang chủ trên thanh menu điện thoại (approved 2026-12-21)
+
+`VeximHomeIcon` (`name="home"`, export `public/brand/vexim/home.svg`) thay icon Home của Lucide trên `components/public/mobile-tab-bar.tsx`, để bốn nút còn lại cùng bộ icon thương hiệu. Bản xem trước: `docs/brand-preview/home-icon-preview.html`. Thanh menu dùng 24px với nét 2.2, giống các icon thương hiệu khác trên thanh.
