@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   Boxes,
+  Lightbulb,
   BriefcaseBusiness,
   Crown,
   FileCheck2,
@@ -73,9 +74,10 @@ const NAV: {
   { href: "/crm/traffic", label: "Lưu lượng truy cập", icon: ChartNoAxesColumn, perm: "traffic.view", group: "reports" },
   { href: "/crm/team", label: "KPI cá nhân", icon: BarChart3, perm: "kpi.view", group: "reports" },
   // Ít dùng hằng ngày: thu gọn mặc định.
-  // Quản lý nội dung (Content Studio): chỉ hiện mục đã hoạt động. Cơ hội nội dung và thư viện ảnh chưa có.
+  // Quản lý nội dung (Content Studio): chỉ hiện mục đã hoạt động. Thư viện ảnh (Phase 4) chưa có.
   { href: "/crm/content-studio", label: "Tổng quan", icon: LayoutGrid, perm: "blog.manage", group: "studio" },
   { href: "/crm/posts", label: "Bài viết", icon: Newspaper, perm: "blog.manage", group: "studio" },
+  { href: "/crm/content-studio/opportunities", label: "Cơ hội nội dung", icon: Lightbulb, perm: "blog.manage", group: "studio" },
   { href: "/crm/content-studio/settings", label: "Cài đặt nội dung", icon: SlidersHorizontal, perm: "seo.manage", group: "studio" },
   { href: "/crm/guides", label: "Hướng dẫn nhà cung cấp", icon: BookOpen, perm: "blog.manage", group: "content" },
   { href: "/crm/categories", label: "Danh mục sản phẩm", icon: FolderTree, perm: "categories.view", group: "content" },

@@ -104,3 +104,18 @@ export async function adjustPriorityAction(_prev: OpportunityActionResult, formD
   if (level !== "high" && level !== "medium" && level !== "low") return { ok: false, message: "Mức ưu tiên không hợp lệ." };
   return run((actor) => adjustTopicPriority(text(formData, "topicId"), level, text(formData, "reason"), actor), "Đã cập nhật ưu tiên.");
 }
+
+/** Xem trước tệp CSV (không ghi dữ liệu). Trả về từng dòng để người dùng chọn. */
+export async function previewCsvAction(text: string): Promise<{ ok: boolean; message: string; preview?: import("@/lib/content-opportunities/csv-import").CsvPreview }> {
+  const gate = await guard("seo.manage");
+  if (gate) return { ok: false, message: DENIED };
+  if (typeof text !== "string" || text.length === 0 || text.length > 500_000) {
+    return { ok: false, message: "Tệp rỗng hoặc quá lớn (tối đa 500 KB)." };
+  }
+  const { getStore } = await import("@/lib/db");
+  const { loadOpportunityContext, previewTopicImport } = await import("@/lib/content-opportunities/service");
+  const ctx = await loadOpportunityContext(getStore());
+  const preview = previewTopicImport(text, ctx);
+  if (preview.fatal) return { ok: false, message: preview.fatal };
+  return { ok: true, message: "", preview };
+}
