@@ -185,7 +185,7 @@ export default async function DashboardPage() {
           {canRfqs && <Card className="p-5">
             <div className="flex items-center gap-2"><FileQuestion className="h-4 w-4 text-brand-700" /><h2 className="text-base font-bold text-ink-900">Nhu cầu từ người mua</h2></div>
             <p className="mt-2 text-sm text-ink-600">{newSourcingRfqs.length} RFQ chung chờ duyệt đăng. {directOnlyRfqs.length} RFQ trực tiếp mới chỉ để xem. Vexim không tham gia giao dịch giữa hai bên.</p>
-            <Link href="/crm/sourcing" className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-brand-700 hover:underline">Mở RFQ chung <ArrowRight className="h-4 w-4" /></Link>
+            <Link href="/crm/sourcing" className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-brand-700 hover:underline">Mở RFQ công khai <ArrowRight className="h-4 w-4" /></Link>
           </Card>}
         </div>
       </div>
