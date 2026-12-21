@@ -1,0 +1,115 @@
+import { RETRY_CONFIG } from "./constants";
+
+/**
+ * Lõi thuần của lớp gọi AI: dựng yêu cầu, đọc kết quả, quyết định thử lại.
+ * Không gọi mạng ở đây; phần gọi thật nằm ở lib/ai/studio-openai.ts.
+ */
+
+export type StudioAiErrorCode =
+  | "emergency_stop"
+  | "budget_exhausted"
+  | "not_configured"
+  | "price_unknown"
+  | "timeout"
+  | "upstream"
+  | "rejected"
+  | "invalid_response"
+  | "database";
+
+/** Thông báo cho người dùng: nói chuyện gì đã xảy ra và họ làm gì tiếp. Không lộ lỗi API. */
+export const STUDIO_AI_MESSAGES: Record<StudioAiErrorCode, string> = {
+  emergency_stop: "Content Studio đang dừng khẩn cấp. Vào Cài đặt nội dung để mở lại khi đã sẵn sàng.",
+  budget_exhausted: "Đã dùng hết ngân sách AI của tháng này. Tăng ngân sách trong Cài đặt nội dung để tiếp tục.",
+  not_configured: "Chưa kết nối dịch vụ AI. Báo người phụ trách kỹ thuật kiểm tra cấu hình.",
+  price_unknown: "Chưa có bảng giá cho mô hình này nên chưa thể kiểm soát chi phí. Báo người phụ trách kỹ thuật.",
+  timeout: "AI phản hồi quá chậm. Vui lòng thử lại sau vài phút.",
+  upstream: "Dịch vụ AI đang tạm thời không phản hồi. Vui lòng thử lại sau vài phút.",
+  rejected: "Yêu cầu không được dịch vụ AI chấp nhận. Báo người phụ trách kỹ thuật kiểm tra.",
+  invalid_response: "Kết quả AI chưa đúng định dạng nên không được lưu. Vui lòng thử lại.",
+  database: "Không ghi được nhật ký chi phí. Vui lòng thử lại; nếu vẫn lỗi, báo người phụ trách kỹ thuật.",
+};
+
+export interface ResponsesRequestInput {
+  model: string;
+  instructions: string;
+  input: string;
+  schemaName: string;
+  schema: Record<string, unknown>;
+  maxOutputTokens: number;
+  webSearch?: { maxCalls: number };
+}
+
+/**
+ * Thân yêu cầu cho Responses API: đầu ra theo JSON schema (Structured Outputs),
+ * không lưu phía OpenAI (store: false). Web search chỉ bật khi được yêu cầu và có giới hạn số lần gọi.
+ */
+export function buildResponsesBody(req: ResponsesRequestInput): Record<string, unknown> {
+  const body: Record<string, unknown> = {
+    model: req.model,
+    instructions: req.instructions,
+    input: req.input,
+    max_output_tokens: req.maxOutputTokens,
+    store: false,
+    text: {
+      format: { type: "json_schema", name: req.schemaName, schema: req.schema, strict: true },
+    },
+  };
+  if (req.webSearch) {
+    body.tools = [{ type: "web_search_preview" }];
+    body.max_tool_calls = req.webSearch.maxCalls;
+  }
+  return body;
+}
+
+interface OutputContentPart {
+  type?: string;
+  text?: string;
+}
+
+interface ResponsesPayload {
+  output_text?: string;
+  output?: { type?: string; content?: OutputContentPart[] }[];
+  usage?: { input_tokens?: number; output_tokens?: number };
+  status?: string;
+}
+
+/** Lấy văn bản đầu ra. Trả null nếu không có văn bản nào. */
+export function extractOutputText(data: unknown): string | null {
+  const payload = (data ?? {}) as ResponsesPayload;
+  if (typeof payload.output_text === "string" && payload.output_text.trim()) return payload.output_text;
+  const parts: string[] = [];
+  for (const item of payload.output ?? []) {
+    if (item?.type !== "message") continue;
+    for (const part of item.content ?? []) {
+      if (part?.type === "output_text" && typeof part.text === "string") parts.push(part.text);
+    }
+  }
+  const joined = parts.join("").trim();
+  return joined ? joined : null;
+}
+
+export interface UsageReading {
+  inputTokens: number;
+  outputTokens: number;
+}
+
+/** Số token thực tế từ phản hồi. Null nếu phản hồi không có thông tin dùng token. */
+export function readUsage(data: unknown): UsageReading | null {
+  const usage = (data as ResponsesPayload | null)?.usage;
+  if (!usage || typeof usage.input_tokens !== "number" || typeof usage.output_tokens !== "number") return null;
+  return { inputTokens: Math.max(0, Math.floor(usage.input_tokens)), outputTokens: Math.max(0, Math.floor(usage.output_tokens)) };
+}
+
+/** Lỗi tạm thời nên thử lại: quá tải, lỗi máy chủ, hoặc mạng/timeout. */
+export function isRetryableStatus(status: number): boolean {
+  return status === 408 || status === 409 || status === 429 || status >= 500;
+}
+
+/**
+ * Thời gian chờ trước lần thử lại thứ `attempt` (bắt đầu từ 0).
+ * Trả null khi đã hết số lần thử lại.
+ */
+export function retryDelayMs(attempt: number): number | null {
+  if (attempt < 0 || attempt >= RETRY_CONFIG.maxRetries) return null;
+  return RETRY_CONFIG.backoffMs[attempt] ?? RETRY_CONFIG.backoffMs[RETRY_CONFIG.backoffMs.length - 1];
+}

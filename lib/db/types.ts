@@ -65,6 +65,11 @@ import type {
   Post,
   PostInput,
   PostStatus,
+  PostRevision,
+  SeoAgentSettings,
+  AiUsageLog,
+  AiFeature,
+  AiUsageStatus,
   SupplierGuide,
   SupplierGuideInput,
   Verification,
@@ -77,6 +82,54 @@ export type SupplierDraftDeleteResult =
 export type SupplierMediaDeleteResult =
   | { status: "deleted"; paths: string[]; kind: MediaAsset["kind"] }
   | { status: "forbidden" | "state_changed" | "last_file" | "has_links" };
+
+/** Các trường Content Studio được phép ghi qua giao diện. Không gồm id, thời gian, người cập nhật. */
+export type StudioSettingsPatch = Partial<{
+  automation_paused: boolean;
+  emergency_stopped: boolean;
+  emergency_stopped_at: string | null;
+  emergency_stopped_by: string | null;
+  weekly_post_target: number;
+  publish_weekdays: number[];
+  run_hour: number;
+  monthly_budget_usd: number;
+}>;
+
+export interface AiBudgetReserveInput {
+  feature: AiFeature;
+  model: string;
+  estimateUsd: number;
+  limitUsd: number;
+  /** Mốc đầu tháng theo giờ Việt Nam (ISO). */
+  monthStart: string;
+  postId: string | null;
+  actorName: string | null;
+  priceVersion: string;
+  promptVersion: string;
+}
+
+export type AiBudgetReserveResult =
+  | { ok: true; id: string; spentUsd: number }
+  | { ok: false; spentUsd: number };
+
+export interface AiUsageSettlePatch {
+  status: Exclude<AiUsageStatus, "reserved">;
+  errorCode?: string | null;
+  inputTokens?: number | null;
+  outputTokens?: number | null;
+  costUsd?: number | null;
+  durationMs?: number | null;
+}
+
+export interface AiBlockedInput {
+  feature: AiFeature;
+  model: string;
+  errorCode: string;
+  postId: string | null;
+  actorName: string | null;
+  priceVersion: string | null;
+  promptVersion: string | null;
+}
 
 export interface DataStore {
   mode: "supabase" | "local";
@@ -384,6 +437,20 @@ export interface DataStore {
   createPost(input: PostInput): Promise<Post>;
   updatePost(id: string, patch: Partial<PostInput>): Promise<Post>;
   deletePost(id: string): Promise<void>;
+
+  /* ------------------------------ Content Studio ----------------------------- */
+  /** Cấu hình một dòng; null nếu chưa có dòng nào (dùng giá trị mặc định). */
+  getStudioSettings(): Promise<SeoAgentSettings | null>;
+  saveStudioSettings(patch: StudioSettingsPatch, actor: string | null): Promise<SeoAgentSettings>;
+  listAiUsage(options?: { since?: string; limit?: number }): Promise<AiUsageLog[]>;
+  /** Giữ chỗ ngân sách trước khi gọi AI; kiểm tra và ghi trong cùng một khóa để không vượt ngân sách khi chạy song song. */
+  reserveAiBudget(input: AiBudgetReserveInput): Promise<AiBudgetReserveResult>;
+  /** Quyết toán sau khi gọi AI: chi phí thật (hoặc 0 nếu chắc chắn không bị tính phí). */
+  settleAiUsage(id: string, patch: AiUsageSettlePatch): Promise<void>;
+  /** Ghi nhật ký một lần gọi bị chặn (dừng khẩn cấp). */
+  recordBlockedAiUsage(input: AiBlockedInput): Promise<void>;
+  listPostRevisions(postId: string, limit?: number): Promise<PostRevision[]>;
+  createPostRevision(input: Omit<PostRevision, "id" | "created_at">): Promise<PostRevision>;
 
   /* ------------------------ hướng dẫn cho nhà cung cấp ------------------------ */
   listSupplierGuides(options?: { status?: PostStatus }): Promise<SupplierGuide[]>;

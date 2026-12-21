@@ -2,7 +2,9 @@
 
 Tài liệu này là đặc tả thường trực cho mọi giai đoạn của dự án AI SEO trong CRM Vexim Trade. Mọi giai đoạn triển khai phải tuân theo tài liệu này, `docs/brand-identity.md`, `docs/ux-writing.md`, `docs/copy-style.md` và hệ thống thiết kế hiện có của CRM.
 
-Trạng thái: **đặc tả, chưa triển khai**. Không tài liệu nào trong này mô tả tính năng đã chạy. Khi một tính năng được triển khai, cập nhật mục "Trạng thái triển khai" ở cuối.
+Trạng thái: **tiêu chuẩn chính thức** của dự án Content Studio, đã được chủ dự án duyệt. Các điểm chưa thống nhất của bản đặc tả đầu tiên đã được chốt tại mục 16. Khi một tính năng được triển khai, cập nhật mục "Trạng thái triển khai" ở cuối.
+
+Tiến độ và quyết định kỹ thuật theo giai đoạn: `docs/AI_SEO_MASTER_PLAN.md`. Phiên sau đọc file đó trước khi triển khai tiếp.
 
 ## 1. Nguyên tắc thiết kế
 
@@ -23,8 +25,9 @@ Trạng thái: **đặc tả, chưa triển khai**. Không tài liệu nào tron
 | 1 | Tổng quan | Việc cần làm hôm nay, bài chờ duyệt, tình trạng hệ thống |
 | 2 | Bài viết | Danh sách bài, trình soạn, kiểm tra nội dung, lịch đăng, lịch sử |
 | 3 | Cơ hội nội dung | Bảng chủ đề, từ khóa (ẩn sau nhãn nghiệp vụ), nhóm chủ đề, đề cương |
+| | | *Giai đoạn 2 chưa hiển thị mục này và mục Thư viện hình ảnh (chưa có chức năng).* |
 | 4 | Thư viện hình ảnh | Lưới ảnh, tìm kiếm, gắn sản phẩm/NCC, quyền sử dụng |
-| 5 | Cài đặt | Chung, chi phí AI, nâng cao |
+| 5 | Cài đặt | Chung, chi phí AI, nâng cao (trong thanh bên: "Cài đặt nội dung") |
 
 Ánh xạ tính năng kỹ thuật vào mục:
 
@@ -38,6 +41,8 @@ Trạng thái: **đặc tả, chưa triển khai**. Không tài liệu nào tron
 - Nhật ký kỹ thuật → Cài đặt › Nâng cao
 
 **Quy tắc điều hướng:** chỉ hiển thị tính năng đã triển khai trong giai đoạn hiện tại. Không tạo liên kết không hoạt động. Không tạo mục "sắp có".
+
+**Nhãn trong thanh bên (đã chốt):** nhóm "QUẢN LÝ NỘI DUNG" gồm "Tổng quan", "Bài viết" và "Cài đặt nội dung". Nhãn "Cài đặt nội dung" tránh trùng với mục "Cài đặt" của toàn CRM.
 
 **Tái sử dụng:** dùng lại CMS và quản lý ảnh có sẵn (`app/crm/posts/`, `app/crm/guides/`, `app/blog-actions.ts`, `lib/blog/`, quản lý media hiện có). Không tạo hệ thống quản lý bài viết thứ hai.
 
@@ -72,6 +77,10 @@ Trang trả lời năm câu hỏi theo thứ tự:
 5. Nội dung có tạo được quan tâm từ người mua đủ điều kiện không?
 
 **Thứ tự hiển thị:** việc cần làm → bài chờ duyệt → cơ hội nội dung → trạng thái bài đã đăng → RFQ gắn với nội dung → tình trạng hệ thống và thống kê kỹ thuật.
+
+**Số 0 và chưa đo được khác nhau:** số 0 là kết quả đo thật (ví dụ: 0 bài chờ duyệt). Khi không đọc được dữ liệu, hiện "Chưa có dữ liệu", không hiện 0.
+
+**Chờ duyệt** = bản nháp do AI soạn đang đợi người duyệt. Bài viết tay đang soạn nằm ở mục Bản nháp.
 
 **Số liệu:** chỉ hiển thị khi có dữ liệu thật:
 - Bài đã đăng.
@@ -149,29 +158,28 @@ Không hiển thị thuật ngữ SEO (ví dụ "search intent", "keyword diffic
 
 ## 9. Cài đặt
 
-**Chung:**
-- Trạng thái hoạt động (tạm dừng lịch tự động)
-- Ngôn ngữ nội dung (mặc định tiếng Anh)
-- Lịch tạo bài
-- Số bài mỗi tuần (mặc định 1 bài mỗi ngày theo yêu cầu thiết kế; hiển thị theo tuần cho người dùng)
-- Ngân sách tháng
-- Chế độ kiểm duyệt (mặc định: người duyệt bắt buộc)
+**Chung** (giá trị mặc định xem mục 16):
+- Trạng thái hoạt động (tạm dừng tự động hóa)
+- Ngôn ngữ nội dung (tiếng Anh; cố định trong giai đoạn này)
+- Số bài mỗi tuần (1–7) và ngày tạo bài (số ngày chọn phải khớp số bài; mỗi ngày tối đa một bài)
+- Giờ tạo bài (theo Asia/Ho_Chi_Minh)
+- Ngân sách tháng (USD)
+- Chế độ kiểm duyệt (cố định: bắt buộc có người duyệt)
 
-**Nâng cao:**
-- Mô hình AI
-- Mức tiêu thụ token và chi phí (mục "Chi phí sử dụng AI")
-- Trạng thái cấu hình API (chỉ hiện đã cấu hình hay chưa, không hiện khóa)
-- Giới hạn nghiên cứu
-- Cấu hình thử lại (nhãn "Thử lại")
-- Phiên bản prompt
-- Nhật ký kỹ thuật
+**Nâng cao** (thu gọn mặc định):
+- Mô hình AI và trạng thái kết nối (chỉ "Đã cấu hình" hoặc "Chưa cấu hình", không hiện khóa)
+- Quản lý chi phí (mục "Chi phí sử dụng AI")
+- Giới hạn nghiên cứu (chỉ đọc)
+- Nhật ký hoạt động
+- Cấu hình kỹ thuật (thử lại, thời gian chờ, phiên bản prompt)
 
 **Quy tắc:**
 - Không bao giờ hiển thị API key, dù một phần.
-- Có nút **Dừng khẩn cấp** rõ ràng ở đầu trang Cài đặt.
+- Có khối **Dừng khẩn cấp toàn bộ Content Studio** ở đầu trang Cài đặt. Mở lại phải tích xác nhận.
 - Phân biệt hai hành động:
-  - **Tạm dừng tác vụ theo lịch**: không chạy tác vụ tự động mới, các yêu cầu đang làm vẫn kết thúc.
-  - **Dừng mọi yêu cầu AI**: chặn toàn bộ yêu cầu AI từ module, bao gồm thao tác thủ công.
+  - **Tạm dừng tự động hóa**: không chạy tác vụ theo lịch mới, các yêu cầu đang làm vẫn kết thúc, thao tác thủ công vẫn dùng được.
+  - **Dừng khẩn cấp**: chặn mọi yêu cầu AI của Content Studio, kể cả thao tác thủ công.
+- Không ảnh hưởng dịch thuật, tin nhắn và kiểm tra chứng nhận.
 
 ## 10. Ngôn ngữ và UX writing
 
@@ -249,11 +257,30 @@ Lệnh tối thiểu: `npm run typecheck`, `npm run check:copy`, `npm run check:
 
 | Mục | Trạng thái |
 |---|---|
-| Đặc tả này | Đã viết, chờ duyệt |
-| Điều hướng Quản lý nội dung | Chưa triển khai |
-| Trang Tổng quan | Chưa triển khai |
-| Cơ hội nội dung | Chưa triển khai |
-| Quy trình ba bước | Chưa triển khai |
-| Panel rà soát biên tập | Chưa triển khai |
+| Đặc tả này | Được duyệt là tiêu chuẩn chính thức |
+| Điều hướng Quản lý nội dung (3 mục đang hoạt động) | Giai đoạn 2 đã triển khai |
+| Trang Tổng quan | Giai đoạn 2 đã triển khai (số liệu thật, không có số giả) |
+| Bài viết (tái sử dụng CMS, lịch sử chỉnh sửa) | Giai đoạn 2 đã triển khai |
+| Cài đặt nội dung (chung, nâng cao, dừng khẩn cấp, nhật ký) | Giai đoạn 2 đã triển khai |
+| Cơ hội nội dung (từ khóa, nhóm chủ đề, đề cương) | Chưa triển khai |
 | Thư viện hình ảnh | Chưa triển khai |
-| Cài đặt | Chưa triển khai |
+| Quy trình ba bước (chọn chủ đề → đề cương → duyệt) | Chưa triển khai |
+| Panel rà soát biên tập trong trình soạn | Chưa triển khai |
+| AI viết bài, tạo đề cương, tự động tạo bài theo lịch | Chưa triển khai (cron chưa kích hoạt) |
+
+## 16. Quyết định đã chốt (sau bản đặc tả đầu tiên)
+
+| Điểm | Quyết định |
+|---|---|
+| Tần suất Agent và số bài | Tách hai khái niệm. Agent có thể hoạt động hằng ngày khi được bật; số bài được tạo bị giới hạn bởi "số bài mỗi tuần". Mỗi ngày tối đa một bài. |
+| Số bài mỗi tuần | Mặc định 3, cho phép 1–7. |
+| Ngày tạo bài | Mặc định Thứ Hai, Thứ Tư, Thứ Sáu. Số ngày chọn phải bằng số bài mỗi tuần. |
+| Giờ tạo bài | Mặc định 07:00, theo Asia/Ho_Chi_Minh. |
+| Ngôn ngữ nội dung | Mặc định tiếng Anh (cố định trong giai đoạn này). |
+| Ngân sách AI | Mặc định 20 USD/tháng. Tháng tính theo giờ Việt Nam. |
+| Tự động tạo bài | Tắt. Chưa mở trong giai đoạn 2. |
+| Tự động đăng | Tắt. Ràng buộc ở mức CSDL: AI không thể tự xuất bản. |
+| Duyệt | Bắt buộc có người duyệt trước khi đăng. |
+| Tên mục "Blog" | Đổi thành "Bài viết" trong module. |
+| Dừng khẩn cấp | Chặn mọi yêu cầu AI của Content Studio. Không ảnh hưởng dịch thuật, tin nhắn, chứng nhận. |
+| Trạng thái "sẵn sàng" | Ghi rõ "Chưa tự động chạy" vì giai đoạn 2 chưa có lịch chạy. Không giả lập trạng thái đang chạy. |

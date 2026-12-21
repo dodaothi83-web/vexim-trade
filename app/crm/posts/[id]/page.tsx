@@ -5,6 +5,7 @@ import { requirePagePermission } from "@/lib/auth/session";
 import { PageHeader } from "@/components/page-header";
 import { PostEditor } from "@/components/blog/post-editor";
 import { listNewsRefsForSeo } from "@/lib/blog/queries";
+import { RevisionHistory } from "@/components/content-studio/revision-history";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,7 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
     <div>
       <PageHeader title="Sửa bài viết" sub={`Cập nhật lần cuối: ${new Date(post.updated_at).toLocaleString("vi-VN")}`} />
       <PostEditor post={post} otherPosts={otherPosts} productCategories={productCategories} />
+      <RevisionHistory postId={post.id} />
     </div>
   );
 }

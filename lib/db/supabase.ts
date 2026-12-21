@@ -1,3 +1,8 @@
+import type {
+  SeoAgentSettings,
+  AiUsageLog,
+  PostRevision,
+} from "@/lib/types";
 import type { ChatAttachment, ChatConversation, ChatMessage, SupplierServiceRequest, SupportConversation, SupportMessage } from "@/lib/types";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { PRODUCT_EXTRAS_COLUMNS, type ProductExtrasColumn } from "@/lib/products/product-extras";
@@ -1647,6 +1652,90 @@ export const supabaseStore: DataStore = {
   async deletePost(id) {
     const { error } = await must().from("posts").delete().eq("id", id);
     if (error) fail("deletePost", error);
+  },
+
+  /* ------------------------------ Content Studio ----------------------------- */
+  async getStudioSettings() {
+    const { data, error } = await must().from("seo_agent_settings").select("*").eq("id", "default").maybeSingle();
+    if (error) fail("getStudioSettings", error);
+    return (data as SeoAgentSettings | null) ?? null;
+  },
+  async saveStudioSettings(patch, actor) {
+    const { data, error } = await must()
+      .from("seo_agent_settings")
+      .upsert({ ...patch, id: "default", updated_at: new Date().toISOString(), updated_by: actor }, { onConflict: "id" })
+      .select("*")
+      .single();
+    if (error) fail("saveStudioSettings", error);
+    return data as SeoAgentSettings;
+  },
+  async listAiUsage(options) {
+    let query = must().from("ai_usage_log").select("*").order("created_at", { ascending: false }).limit(options?.limit ?? 200);
+    if (options?.since) query = query.gte("created_at", options.since);
+    const { data, error } = await query;
+    if (error) fail("listAiUsage", error);
+    return (data ?? []) as AiUsageLog[];
+  },
+  async reserveAiBudget(input) {
+    const { data, error } = await must().rpc("ai_budget_reserve", {
+      p_feature: input.feature,
+      p_model: input.model,
+      p_estimate: input.estimateUsd,
+      p_limit: input.limitUsd,
+      p_month_start: input.monthStart,
+      p_post_id: input.postId,
+      p_actor: input.actorName,
+      p_price_version: input.priceVersion,
+      p_prompt_version: input.promptVersion,
+    });
+    if (error) fail("reserveAiBudget", error);
+    const result = (data ?? {}) as { ok?: boolean; id?: string; spent?: number };
+    const spentUsd = Number(result.spent ?? 0);
+    if (result.ok && result.id) return { ok: true, id: String(result.id), spentUsd };
+    return { ok: false, spentUsd };
+  },
+  async settleAiUsage(id, patch) {
+    const { error } = await must()
+      .from("ai_usage_log")
+      .update({
+        status: patch.status,
+        error_code: patch.errorCode ?? null,
+        input_tokens: patch.inputTokens ?? null,
+        output_tokens: patch.outputTokens ?? null,
+        cost_usd: patch.costUsd ?? null,
+        reserved_usd: null,
+        duration_ms: patch.durationMs ?? null,
+      })
+      .eq("id", id);
+    if (error) fail("settleAiUsage", error);
+  },
+  async recordBlockedAiUsage(input) {
+    const { error } = await must().from("ai_usage_log").insert({
+      feature: input.feature,
+      model: input.model,
+      status: "blocked",
+      error_code: input.errorCode,
+      post_id: input.postId,
+      actor_name: input.actorName,
+      price_version: input.priceVersion,
+      prompt_version: input.promptVersion,
+    });
+    if (error) fail("recordBlockedAiUsage", error);
+  },
+  async listPostRevisions(postId, limit = 30) {
+    const { data, error } = await must()
+      .from("post_revisions")
+      .select("*")
+      .eq("post_id", postId)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+    if (error) fail("listPostRevisions", error);
+    return (data ?? []) as PostRevision[];
+  },
+  async createPostRevision(input) {
+    const { data, error } = await must().from("post_revisions").insert(input).select("*").single();
+    if (error) fail("createPostRevision", error);
+    return data as PostRevision;
   },
 
   /* ------------------------ hướng dẫn cho nhà cung cấp ------------------------ */

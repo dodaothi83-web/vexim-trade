@@ -1899,6 +1899,81 @@ export interface Post {
   published_at: string | null;
   created_at: string;
   updated_at: string;
+  /** Nguồn tạo bài: thủ công (mặc định, bài cũ) hoặc do AI soạn nháp. AI không tự đăng. */
+  origin?: PostOrigin;
+  /** Tên người tạo / sửa / đăng gần nhất (ghi ở máy chủ, không nhận từ form). */
+  created_by?: string | null;
+  updated_by?: string | null;
+  published_by?: string | null;
+  /** Kết quả kiểm tra biên tập do AI đưa ra (nếu có). Không thay thế người duyệt. */
+  ai_review?: Record<string, unknown> | null;
+}
+
+export type PostOrigin = "manual" | "ai";
+
+/** Cấu hình Content Studio: một dòng duy nhất (id = 'default'). */
+export interface SeoAgentSettings {
+  id: string;
+  /** Tạm dừng tác vụ theo lịch. Yêu cầu đang chạy vẫn hoàn tất. */
+  automation_paused: boolean;
+  /** Dừng khẩn cấp: chặn mọi yêu cầu AI của Content Studio, kể cả thao tác thủ công. */
+  emergency_stopped: boolean;
+  emergency_stopped_at: string | null;
+  emergency_stopped_by: string | null;
+  /** Chưa mở trong giai đoạn này. Luôn false. */
+  auto_generate_enabled: boolean;
+  /** Không bao giờ bật: AI không tự xuất bản. Ràng buộc bằng CHECK trong CSDL. */
+  auto_publish_enabled: boolean;
+  /** Luôn true: bắt buộc người duyệt trước khi đăng. */
+  review_required: boolean;
+  /** Số bài mỗi tuần, 1 đến 7. */
+  weekly_post_target: number;
+  /** Ngày trong tuần theo ISO: 1 = Thứ Hai … 7 = Chủ Nhật. Mỗi ngày tối đa một bài. */
+  publish_weekdays: number[];
+  /** Giờ tạo bài (0–23), theo múi giờ Asia/Ho_Chi_Minh. */
+  run_hour: number;
+  timezone: string;
+  /** Ngôn ngữ nội dung, hiện chỉ tiếng Anh. */
+  content_language: string;
+  monthly_budget_usd: number;
+  updated_at: string;
+  updated_by: string | null;
+}
+
+export type AiUsageStatus = "reserved" | "ok" | "error" | "blocked";
+export type AiFeature = "research" | "writing" | "review" | "test";
+
+/** Một lần gọi AI của Content Studio, dùng để tính chi phí và làm nhật ký. */
+export interface AiUsageLog {
+  id: string;
+  created_at: string;
+  feature: AiFeature;
+  model: string;
+  status: AiUsageStatus;
+  error_code: string | null;
+  input_tokens: number | null;
+  output_tokens: number | null;
+  reserved_usd: number | null;
+  cost_usd: number | null;
+  price_version: string | null;
+  prompt_version: string | null;
+  duration_ms: number | null;
+  post_id: string | null;
+  actor_name: string | null;
+}
+
+/** Ảnh chụp bài viết sau mỗi lần lưu, để xem lại lịch sử chỉnh sửa. */
+export interface PostRevision {
+  id: string;
+  post_id: string;
+  created_at: string;
+  created_by: string | null;
+  reason: "create" | "update" | "publish";
+  status: PostStatus;
+  title: string;
+  excerpt: string | null;
+  content: string;
+  category: string | null;
 }
 
 /**

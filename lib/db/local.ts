@@ -63,8 +63,13 @@ import type {
   SponsoredPushDaily,
   SponsoredRequest,
   Verification,
+  PostRevision,
+  SeoAgentSettings,
+  AiUsageLog,
 } from "@/lib/types";
 import { SEED_BUYERS, SEED_PRODUCTS, SEED_SUPPLIERS } from "@/lib/db/seed";
+import { DEFAULT_STUDIO_VALUES } from "@/lib/content-studio/settings-core";
+import { STUDIO_TIMEZONE } from "@/lib/content-studio/constants";
 import { PREVIEW_PEPPER_HARVEST, previewCategories, previewSeedRows } from "@/lib/db/preview-seed";
 import { DEMO_SUPPLIERS } from "@/lib/db/demo-suppliers";
 import { isTestOnlyProduct, productBelongsToCategory, productReviewApproved, withoutDirectContacts } from "@/lib/public/product-selection";
@@ -119,6 +124,9 @@ interface LocalShape {
   template_overrides: TemplateOverride[];
   prospect_outreach_template_overrides: ProspectOutreachTemplate[];
   posts: Post[];
+  seo_agent_settings?: SeoAgentSettings;
+  ai_usage_log?: AiUsageLog[];
+  post_revisions?: PostRevision[];
   supplier_guides?: SupplierGuide[];
   attachments: EmailAttachment[];
   mail_blocked_senders?: MailBlockedSender[];
@@ -2295,6 +2303,87 @@ export const localStore: DataStore = {
     mutate((db) => {
       db.posts = (db.posts ?? []).filter((p) => p.id !== id);
     });
+  },
+
+  /* ------------------------------ Content Studio ----------------------------- */
+  async getStudioSettings() {
+    return load().seo_agent_settings ?? null;
+  },
+  async saveStudioSettings(patch, actor) {
+    return mutate((db) => {
+      const now = new Date().toISOString();
+      const current: SeoAgentSettings = db.seo_agent_settings ?? {
+        id: "default",
+        automation_paused: DEFAULT_STUDIO_VALUES.automation_paused,
+        emergency_stopped: false,
+        emergency_stopped_at: null,
+        emergency_stopped_by: null,
+        auto_generate_enabled: false,
+        auto_publish_enabled: false,
+        review_required: true,
+        weekly_post_target: DEFAULT_STUDIO_VALUES.weekly_post_target,
+        publish_weekdays: [...DEFAULT_STUDIO_VALUES.publish_weekdays],
+        run_hour: DEFAULT_STUDIO_VALUES.run_hour,
+        timezone: STUDIO_TIMEZONE,
+        content_language: "en",
+        monthly_budget_usd: DEFAULT_STUDIO_VALUES.monthly_budget_usd,
+        updated_at: now,
+        updated_by: null,
+      };
+      const next: SeoAgentSettings = { ...current, ...patch, auto_publish_enabled: false, review_required: true, updated_at: now, updated_by: actor };
+      db.seo_agent_settings = next;
+      return next;
+    });
+  },
+  async listAiUsage(options) {
+    const rows = (load().ai_usage_log ?? []).filter((r) => !options?.since || r.created_at >= options.since);
+    return [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, options?.limit ?? 200);
+  },
+  async reserveAiBudget(input) {
+    return mutate((db) => {
+      const rows = db.ai_usage_log ?? [];
+      const spentUsd = rows
+        .filter((r) => r.created_at >= input.monthStart && (r.status === "reserved" || r.status === "ok" || r.status === "error"))
+        .reduce((sum, r) => sum + (r.status === "reserved" ? r.reserved_usd ?? 0 : r.cost_usd ?? 0), 0);
+      const base = { feature: input.feature, model: input.model, post_id: input.postId, actor_name: input.actorName,
+        price_version: input.priceVersion, prompt_version: input.promptVersion, created_at: new Date().toISOString(),
+        input_tokens: null, output_tokens: null, cost_usd: null, duration_ms: null, error_code: null };
+      if (spentUsd + input.estimateUsd > input.limitUsd) {
+        db.ai_usage_log = [...rows, { ...base, id: randomUUID(), status: "blocked", error_code: "budget_exhausted", reserved_usd: null }];
+        return { ok: false, spentUsd: Math.round(spentUsd * 1e6) / 1e6 } as const;
+      }
+      const id = randomUUID();
+      db.ai_usage_log = [...rows, { ...base, id, status: "reserved", reserved_usd: input.estimateUsd }];
+      return { ok: true, id, spentUsd: Math.round(spentUsd * 1e6) / 1e6 } as const;
+    });
+  },
+  async settleAiUsage(id, patch) {
+    mutate((db) => {
+      db.ai_usage_log = (db.ai_usage_log ?? []).map((r) => r.id === id ? {
+        ...r, status: patch.status, error_code: patch.errorCode ?? null, input_tokens: patch.inputTokens ?? null,
+        output_tokens: patch.outputTokens ?? null, cost_usd: patch.costUsd ?? null, reserved_usd: null, duration_ms: patch.durationMs ?? null,
+      } : r);
+    });
+  },
+  async recordBlockedAiUsage(input) {
+    mutate((db) => {
+      db.ai_usage_log = [...(db.ai_usage_log ?? []), {
+        id: randomUUID(), created_at: new Date().toISOString(), feature: input.feature, model: input.model, status: "blocked",
+        error_code: input.errorCode, input_tokens: null, output_tokens: null, reserved_usd: null, cost_usd: null,
+        price_version: input.priceVersion, prompt_version: input.promptVersion, duration_ms: null, post_id: input.postId, actor_name: input.actorName,
+      }];
+    });
+  },
+  async listPostRevisions(postId, limit = 30) {
+    return (load().post_revisions ?? []).filter((r) => r.post_id === postId)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, limit);
+  },
+  async createPostRevision(input) {
+    const row: PostRevision = { ...input, id: randomUUID(), created_at: new Date().toISOString() };
+    mutate((db) => {
+      db.post_revisions = [...(db.post_revisions ?? []), row];
+    });
+    return row;
   },
 
   /* ------------------------ hướng dẫn cho nhà cung cấp ------------------------ */

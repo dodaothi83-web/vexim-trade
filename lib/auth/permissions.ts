@@ -31,6 +31,8 @@ export type Permission =
   | "users.manage"
   | "kpi.view"
   | "blog.manage"
+  /** Cấu hình Content Studio: lịch, ngân sách, dừng khẩn cấp, nhật ký AI (chỉ admin). */
+  | "seo.manage"
   /** Xem báo cáo lượt xem toàn website (chỉ admin). */
   | "traffic.view"
   /** Quản lý categories công khai */
@@ -148,6 +150,7 @@ const MATRIX: Record<UserRole, Permission[]> = {
     "users.manage",
     "kpi.view",
     "blog.manage",
+    "seo.manage",
     "traffic.view",
     "categories.manage",
     "categories.publish",

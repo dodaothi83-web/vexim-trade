@@ -14,8 +14,10 @@ assert.deepEqual(hrefs, [
   '/crm/suppliers', '/crm/products', '/crm/verifications', '/crm/verifications/submissions', '/crm/certificates',
   '/crm/plans', '/crm/service-requests', '/crm/sponsored',
   '/crm/traffic', '/crm/team',
-  '/crm/posts', '/crm/guides', '/crm/categories', '/crm/settings',
-], 'Chats and mail first, then buyers, suppliers, revenue and reports; content and settings last');
+  // Quản lý nội dung (Content Studio) đứng sau báo cáo, trước nhóm nội dung & cài đặt.
+  '/crm/content-studio', '/crm/posts', '/crm/content-studio/settings',
+  '/crm/guides', '/crm/categories', '/crm/settings',
+], 'Chats and mail first, then buyers, suppliers, revenue and reports; content studio next; content and settings last');
 assert.match(sidebar, /\{ key: "content", label: "NỘI DUNG & CÀI ĐẶT", collapsible: true \}/, 'Rarely used group is collapsible');
 assert.equal((sidebar.match(/collapsible: true/g) ?? []).length, 1, 'Only the content group collapses, so no badge is ever hidden');
 assert.match(sidebar, /visibleGroups\.length === 1 \|\| openGroups\.includes\(group\.key\) \|\| items\.some\(\(item\) => item\.href === activeHref\)/, 'Active page or single-group roles keep the group open');

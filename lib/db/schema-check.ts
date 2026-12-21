@@ -34,10 +34,15 @@ const TABLES = [
   "email_messages",
   "media_assets",
   "app_users",
+  "seo_agent_settings",
+  "ai_usage_log",
+  "post_revisions",
 ];
 
 const REQUIRED_COLUMNS: { table: string; column: string }[] = [
   { table: "supplier_products", column: "ready_for_buyer" },
+  { table: "posts", column: "origin" },
+  { table: "seo_agent_settings", column: "automation_paused" },
 ];
 
 function isMissingTable(error: { code?: string; message?: string } | null): boolean {
