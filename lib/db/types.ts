@@ -1,4 +1,4 @@
-import type { ChatAttachment, ChatConversation, ChatMessage, SupplierServiceRequest, SupportConversation, SupportMessage } from "@/lib/types";
+import type { ChatAttachment, ChatConversation, ChatMessage, SeoBrief, SeoBriefInput, SeoBriefRevision, SeoJob, SeoTopic, SeoTopicInput, SupplierServiceRequest, SupportConversation, SupportMessage } from "@/lib/types";
 import type {
   Activity,
   ActivityType,
@@ -450,6 +450,25 @@ export interface DataStore {
   settleAiUsage(id: string, patch: AiUsageSettlePatch): Promise<void>;
   /** Ghi nhật ký một lần gọi bị chặn (dừng khẩn cấp). */
   recordBlockedAiUsage(input: AiBlockedInput): Promise<void>;
+  // Content Opportunities (Phase 3). Ghi có điều kiện để chống trùng và xung đột phiên bản.
+  listSeoTopics(): Promise<SeoTopic[]>;
+  getSeoTopic(id: string): Promise<SeoTopic | null>;
+  /** Thêm nhiều chủ đề; dòng trùng khóa nguồn hoặc khóa ý định đang hoạt động bị bỏ qua và trả về trong conflicts. */
+  insertSeoTopics(rows: SeoTopicInput[]): Promise<{ inserted: SeoTopic[]; conflicts: { index: number; reason: "source_key" | "active_key" }[] }>;
+  /** Cập nhật chủ đề. Nếu expectedUpdatedAt được truyền mà không khớp, trả null (có người khác đã sửa). */
+  updateSeoTopic(id: string, patch: Partial<SeoTopicInput>, expectedUpdatedAt?: string | null): Promise<SeoTopic | null>;
+  listSeoBriefs(): Promise<SeoBrief[]>;
+  getSeoBrief(id: string): Promise<SeoBrief | null>;
+  /** Thêm đề cương mới. Thất bại (live_exists) nếu chủ đề đã có đề cương đang sống. */
+  insertSeoBrief(input: SeoBriefInput, revision: Omit<SeoBriefRevision, "id" | "brief_id" | "created_at">): Promise<{ ok: true; brief: SeoBrief } | { ok: false; reason: "live_exists" }>;
+  /** Cập nhật đề cương theo số revision mong đợi (khóa lạc quan). */
+  updateSeoBrief(id: string, patch: Partial<SeoBriefInput>, expectedRevision: number): Promise<{ ok: true; brief: SeoBrief } | { ok: false; reason: "stale" | "not_found" }>;
+  listSeoBriefRevisions(briefId: string): Promise<SeoBriefRevision[]>;
+  addSeoBriefRevision(input: Omit<SeoBriefRevision, "id" | "created_at">): Promise<SeoBriefRevision>;
+  /** Tạo tác vụ nghiên cứu. Từ chối nếu chủ đề đang có tác vụ chạy hoặc trùng khóa idempotency. */
+  createSeoJob(input: { topic_id: string; kind: "research_brief"; idempotency_key: string; created_by: string | null }): Promise<{ ok: true; job: SeoJob } | { ok: false; reason: "active_job" | "duplicate_request" }>;
+  updateSeoJob(id: string, patch: Partial<Pick<SeoJob, "status" | "attempts" | "error_code" | "usage_id" | "brief_id" | "started_at" | "finished_at">>): Promise<void>;
+  listSeoJobs(options?: { topicId?: string; since?: string }): Promise<SeoJob[]>;
   listPostRevisions(postId: string, limit?: number): Promise<PostRevision[]>;
   createPostRevision(input: Omit<PostRevision, "id" | "created_at">): Promise<PostRevision>;
 

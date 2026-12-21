@@ -1,0 +1,106 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+
+import { guard, getSession } from "@/lib/auth/session";
+import {
+  adjustTopicPriority,
+  approveBrief,
+  createManualTopic,
+  discoverOpportunities,
+  editBrief,
+  importSelectedTopics,
+  rejectBrief,
+  researchBrief,
+  researchBriefAgain,
+  setTopicStatus,
+  type ServiceResult,
+} from "@/lib/content-opportunities/service";
+
+export type OpportunityActionResult = { ok: boolean; message: string };
+
+const DENIED = "Bạn chưa có quyền quản lý Cơ hội nội dung.";
+const FAILED = "Không hoàn tất thao tác. Vui lòng thử lại.";
+
+function text(formData: FormData, key: string): string {
+  const v = formData.get(key);
+  return typeof v === "string" ? v : "";
+}
+
+/** Bọc mọi hành động: kiểm quyền seo.manage ở máy chủ, lấy người thao tác từ phiên, không tin dữ liệu từ form. */
+async function run<T>(fn: (actor: { email: string; name: string | null }) => Promise<ServiceResult<T>>, success: string): Promise<OpportunityActionResult> {
+  const gate = await guard("seo.manage");
+  if (gate) return { ok: false, message: DENIED };
+  const session = await getSession();
+  if (!session) return { ok: false, message: DENIED };
+  try {
+    const result = await fn({ email: session.email, name: session.name ?? null });
+    if (!result.ok) return { ok: false, message: result.message };
+    revalidatePath("/crm/content-studio/opportunities");
+    return { ok: true, message: success };
+  } catch {
+    return { ok: false, message: FAILED };
+  }
+}
+
+export async function createTopicAction(_prev: OpportunityActionResult, formData: FormData): Promise<OpportunityActionResult> {
+  return run((actor) => createManualTopic({
+    query: text(formData, "query"),
+    categorySlug: text(formData, "categorySlug"),
+    intent: text(formData, "intent"),
+    format: text(formData, "format"),
+    buyerQuestion: text(formData, "buyerQuestion"),
+    requiredEvidence: text(formData, "requiredEvidence"),
+    ctaLabel: text(formData, "ctaLabel"),
+  }, actor), "Đã thêm chủ đề vào danh sách cơ hội.");
+}
+
+export async function discoverAction(): Promise<OpportunityActionResult> {
+  return run(async (actor) => {
+    const r = await discoverOpportunities(actor);
+    if (!r.ok) return r;
+    return { ok: true, value: r.value } as ServiceResult<unknown>;
+  }, "Đã tìm cơ hội nội dung mới.");
+}
+
+export async function importCsvAction(_prev: OpportunityActionResult, formData: FormData): Promise<OpportunityActionResult> {
+  const lines = formData.getAll("line").map((v) => Number(v)).filter((n) => Number.isInteger(n) && n > 0 && n < 10000);
+  return run((actor) => importSelectedTopics(text(formData, "csv"), lines, actor), "Đã nhập các dòng đã chọn.");
+}
+
+export async function researchAction(topicId: string): Promise<OpportunityActionResult> {
+  return run((actor) => researchBrief(topicId, actor), "Đã tạo đề cương. Mở để xem chi tiết.");
+}
+
+export async function researchAgainAction(briefId: string): Promise<OpportunityActionResult> {
+  return run((actor) => researchBriefAgain(briefId, actor), "Đã nghiên cứu lại. Đề cương mới đang chờ xem.");
+}
+
+export async function approveBriefAction(briefId: string): Promise<OpportunityActionResult> {
+  return run((actor) => approveBrief(briefId, actor), "Đã duyệt đề cương.");
+}
+
+export async function editBriefAction(_prev: OpportunityActionResult, formData: FormData): Promise<OpportunityActionResult> {
+  const briefId = text(formData, "briefId");
+  const headings = formData.getAll("heading").map((v) => String(v));
+  const related = text(formData, "relatedQueries").split("\n").map((s) => s.trim()).filter(Boolean);
+  return run((actor) => editBrief(briefId, {
+    h1: text(formData, "h1"),
+    outlineHeadings: headings.length > 0 ? headings : undefined,
+    relatedQueries: related,
+  }, actor), "Đã lưu chỉnh sửa. Đề cương cần duyệt lại.");
+}
+
+export async function rejectBriefAction(_prev: OpportunityActionResult, formData: FormData): Promise<OpportunityActionResult> {
+  return run((actor) => rejectBrief(text(formData, "briefId"), text(formData, "reason"), actor), "Đã từ chối đề cương.");
+}
+
+export async function setTopicStatusAction(topicId: string, status: "candidate" | "approved" | "archived"): Promise<OpportunityActionResult> {
+  return run((actor) => setTopicStatus(topicId, status, actor), "Đã cập nhật cơ hội.");
+}
+
+export async function adjustPriorityAction(_prev: OpportunityActionResult, formData: FormData): Promise<OpportunityActionResult> {
+  const level = text(formData, "level");
+  if (level !== "high" && level !== "medium" && level !== "low") return { ok: false, message: "Mức ưu tiên không hợp lệ." };
+  return run((actor) => adjustTopicPriority(text(formData, "topicId"), level, text(formData, "reason"), actor), "Đã cập nhật ưu tiên.");
+}

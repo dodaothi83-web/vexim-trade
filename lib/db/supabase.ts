@@ -69,6 +69,7 @@ import type {
   Verification,
 } from "@/lib/types";
 import type { DataStore } from "@/lib/db/types";
+import type { SeoBrief, SeoBriefInput, SeoBriefRevision, SeoJob, SeoTopic, SeoTopicInput } from "@/lib/types";
 import { isTestOnlyProduct, publicProductCategorySlug, productReviewApproved } from "@/lib/public/product-selection";
 
 /** Bỏ các khoá undefined khỏi patch để không vô tình ghi đè mất dữ liệu cũ. */
@@ -1721,6 +1722,111 @@ export const supabaseStore: DataStore = {
       prompt_version: input.promptVersion,
     });
     if (error) fail("recordBlockedAiUsage", error);
+  },
+  async listSeoTopics() {
+    const { data, error } = await must().from("seo_topics").select("*").order("created_at", { ascending: false }).limit(2000);
+    if (error) fail("listSeoTopics", error);
+    return (data ?? []) as SeoTopic[];
+  },
+  async getSeoTopic(id) {
+    const { data, error } = await must().from("seo_topics").select("*").eq("id", id).maybeSingle();
+    if (error) fail("getSeoTopic", error);
+    return (data as SeoTopic | null) ?? null;
+  },
+  async insertSeoTopics(rows) {
+    // Kiểm tra trước để trả lý do theo dòng; ràng buộc unique trong CSDL vẫn là lớp chặn cuối cùng.
+    const existing = await must().from("seo_topics").select("source_key, normalized_key, status").limit(5000);
+    if (existing.error) fail("insertSeoTopics:check", existing.error);
+    const sourceKeys = new Set((existing.data ?? []).map((r) => r.source_key).filter(Boolean));
+    const activeKeys = new Set((existing.data ?? []).filter((r) => r.status !== "archived").map((r) => r.normalized_key));
+    const conflicts: { index: number; reason: "source_key" | "active_key" }[] = [];
+    const toInsert: SeoTopicInput[] = [];
+    rows.forEach((row, index) => {
+      if (row.source_key && sourceKeys.has(row.source_key)) return conflicts.push({ index, reason: "source_key" });
+      if (row.status !== "archived" && activeKeys.has(row.normalized_key)) return conflicts.push({ index, reason: "active_key" });
+      sourceKeys.add(row.source_key ?? "");
+      activeKeys.add(row.normalized_key);
+      toInsert.push(row);
+    });
+    if (toInsert.length === 0) return { inserted: [], conflicts };
+    const { data, error } = await must().from("seo_topics").insert(toInsert).select("*");
+    if (error) fail("insertSeoTopics", error);
+    return { inserted: (data ?? []) as SeoTopic[], conflicts };
+  },
+  async updateSeoTopic(id, patch, expectedUpdatedAt) {
+    let query = must().from("seo_topics").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id);
+    if (expectedUpdatedAt !== undefined && expectedUpdatedAt !== null) query = query.eq("updated_at", expectedUpdatedAt);
+    const { data, error } = await query.select("*").maybeSingle();
+    if (error) fail("updateSeoTopic", error);
+    return (data as SeoTopic | null) ?? null;
+  },
+  async listSeoBriefs() {
+    const { data, error } = await must().from("seo_briefs").select("*").order("created_at", { ascending: false }).limit(2000);
+    if (error) fail("listSeoBriefs", error);
+    return (data ?? []) as SeoBrief[];
+  },
+  async getSeoBrief(id) {
+    const { data, error } = await must().from("seo_briefs").select("*").eq("id", id).maybeSingle();
+    if (error) fail("getSeoBrief", error);
+    return (data as SeoBrief | null) ?? null;
+  },
+  async insertSeoBrief(input, revision) {
+    const { data, error } = await must().from("seo_briefs").insert(input).select("*").single();
+    if (error) {
+      if (error.code === "23505") return { ok: false, reason: "live_exists" } as const;
+      fail("insertSeoBrief", error);
+    }
+    const brief = data as SeoBrief;
+    const { error: revError } = await must().from("seo_brief_revisions").insert({ ...revision, brief_id: brief.id });
+    if (revError) fail("insertSeoBrief:revision", revError);
+    return { ok: true, brief } as const;
+  },
+  async updateSeoBrief(id, patch, expectedRevision) {
+    const { data, error } = await must()
+      .from("seo_briefs")
+      .update({ ...patch, revision: expectedRevision + 1, updated_at: new Date().toISOString() })
+      .eq("id", id)
+      .eq("revision", expectedRevision)
+      .select("*")
+      .maybeSingle();
+    if (error) fail("updateSeoBrief", error);
+    if (!data) {
+      const exists = await must().from("seo_briefs").select("id").eq("id", id).maybeSingle();
+      return { ok: false, reason: exists.data ? "stale" : "not_found" } as const;
+    }
+    return { ok: true, brief: data as SeoBrief } as const;
+  },
+  async listSeoBriefRevisions(briefId) {
+    const { data, error } = await must().from("seo_brief_revisions").select("*").eq("brief_id", briefId).order("revision", { ascending: false }).limit(200);
+    if (error) fail("listSeoBriefRevisions", error);
+    return (data ?? []) as SeoBriefRevision[];
+  },
+  async addSeoBriefRevision(input) {
+    const { data, error } = await must().from("seo_brief_revisions").insert(input).select("*").single();
+    if (error) fail("addSeoBriefRevision", error);
+    return data as SeoBriefRevision;
+  },
+  async createSeoJob(input) {
+    const { data, error } = await must().from("seo_jobs").insert({ ...input, status: "queued", attempts: 0 }).select("*").single();
+    if (error) {
+      if (error.code === "23505") {
+        return { ok: false, reason: /idempotency/i.test(error.message) ? "duplicate_request" : "active_job" } as const;
+      }
+      fail("createSeoJob", error);
+    }
+    return { ok: true, job: data as SeoJob } as const;
+  },
+  async updateSeoJob(id, patch) {
+    const { error } = await must().from("seo_jobs").update(patch).eq("id", id);
+    if (error) fail("updateSeoJob", error);
+  },
+  async listSeoJobs(options) {
+    let query = must().from("seo_jobs").select("*").order("created_at", { ascending: false }).limit(500);
+    if (options?.topicId) query = query.eq("topic_id", options.topicId);
+    if (options?.since) query = query.gte("created_at", options.since);
+    const { data, error } = await query;
+    if (error) fail("listSeoJobs", error);
+    return (data ?? []) as SeoJob[];
   },
   async listPostRevisions(postId, limit = 30) {
     const { data, error } = await must()

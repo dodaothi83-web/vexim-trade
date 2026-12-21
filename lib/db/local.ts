@@ -1,4 +1,4 @@
-import type { ChatAttachment, ChatConversation, ChatMessage, SupplierServiceRequest, SupportConversation, SupportMessage } from "@/lib/types";
+import type { ChatAttachment, ChatConversation, ChatMessage, SeoBrief, SeoBriefInput, SeoBriefRevision, SeoJob, SeoTopic, SeoTopicInput, SupplierServiceRequest, SupportConversation, SupportMessage } from "@/lib/types";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -126,6 +126,10 @@ interface LocalShape {
   posts: Post[];
   seo_agent_settings?: SeoAgentSettings;
   ai_usage_log?: AiUsageLog[];
+  seo_topics?: SeoTopic[];
+  seo_briefs?: SeoBrief[];
+  seo_brief_revisions?: SeoBriefRevision[];
+  seo_jobs?: SeoJob[];
   post_revisions?: PostRevision[];
   supplier_guides?: SupplierGuide[];
   attachments: EmailAttachment[];
@@ -2374,6 +2378,107 @@ export const localStore: DataStore = {
         price_version: input.priceVersion, prompt_version: input.promptVersion, duration_ms: null, post_id: input.postId, actor_name: input.actorName,
       }];
     });
+  },
+  async listSeoTopics() {
+    return [...(load().seo_topics ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  },
+  async getSeoTopic(id) {
+    return (load().seo_topics ?? []).find((t) => t.id === id) ?? null;
+  },
+  async insertSeoTopics(rows) {
+    return mutate((db) => {
+      const topics = db.seo_topics ?? [];
+      const inserted: SeoTopic[] = [];
+      const conflicts: { index: number; reason: "source_key" | "active_key" }[] = [];
+      rows.forEach((row, index) => {
+        if (row.source_key && topics.some((t) => t.source_key === row.source_key)) return conflicts.push({ index, reason: "source_key" });
+        if (row.status !== "archived" && topics.some((t) => t.status !== "archived" && t.normalized_key === row.normalized_key)) {
+          return conflicts.push({ index, reason: "active_key" });
+        }
+        const now = new Date().toISOString();
+        const topic: SeoTopic = { ...row, id: randomUUID(), created_at: now, updated_at: now };
+        topics.push(topic);
+        inserted.push(topic);
+      });
+      db.seo_topics = topics;
+      return { inserted, conflicts };
+    });
+  },
+  async updateSeoTopic(id, patch, expectedUpdatedAt) {
+    return mutate((db) => {
+      const topics = db.seo_topics ?? [];
+      const current = topics.find((t) => t.id === id);
+      if (!current) return null;
+      if (expectedUpdatedAt !== undefined && expectedUpdatedAt !== null && current.updated_at !== expectedUpdatedAt) return null;
+      const next = { ...current, ...patch, updated_at: new Date().toISOString() };
+      db.seo_topics = topics.map((t) => (t.id === id ? next : t));
+      return next;
+    });
+  },
+  async listSeoBriefs() {
+    return [...(load().seo_briefs ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  },
+  async getSeoBrief(id) {
+    return (load().seo_briefs ?? []).find((b) => b.id === id) ?? null;
+  },
+  async insertSeoBrief(input, revision) {
+    return mutate((db) => {
+      const briefs = db.seo_briefs ?? [];
+      if (briefs.some((b) => b.topic_id === input.topic_id && ["DRAFT", "PENDING_REVIEW", "APPROVED"].includes(b.status))) {
+        return { ok: false, reason: "live_exists" } as const;
+      }
+      const now = new Date().toISOString();
+      const brief: SeoBrief = { ...input, id: randomUUID(), created_at: now, updated_at: now };
+      db.seo_briefs = [...briefs, brief];
+      db.seo_brief_revisions = [...(db.seo_brief_revisions ?? []), { ...revision, id: randomUUID(), brief_id: brief.id, created_at: now }];
+      return { ok: true, brief } as const;
+    });
+  },
+  async updateSeoBrief(id, patch, expectedRevision) {
+    return mutate((db) => {
+      const briefs = db.seo_briefs ?? [];
+      const current = briefs.find((b) => b.id === id);
+      if (!current) return { ok: false, reason: "not_found" } as const;
+      if (current.revision !== expectedRevision) return { ok: false, reason: "stale" } as const;
+      const next: SeoBrief = { ...current, ...patch, revision: current.revision + 1, updated_at: new Date().toISOString() };
+      db.seo_briefs = briefs.map((b) => (b.id === id ? next : b));
+      return { ok: true, brief: next } as const;
+    });
+  },
+  async listSeoBriefRevisions(briefId) {
+    return (load().seo_brief_revisions ?? []).filter((r) => r.brief_id === briefId).sort((a, b) => b.revision - a.revision);
+  },
+  async addSeoBriefRevision(input) {
+    return mutate((db) => {
+      const row: SeoBriefRevision = { ...input, id: randomUUID(), created_at: new Date().toISOString() };
+      db.seo_brief_revisions = [...(db.seo_brief_revisions ?? []), row];
+      return row;
+    });
+  },
+  async createSeoJob(input) {
+    return mutate((db) => {
+      const jobs = db.seo_jobs ?? [];
+      if (jobs.some((j) => j.idempotency_key === input.idempotency_key)) return { ok: false, reason: "duplicate_request" } as const;
+      if (jobs.some((j) => j.topic_id === input.topic_id && (j.status === "queued" || j.status === "running"))) {
+        return { ok: false, reason: "active_job" } as const;
+      }
+      const job: SeoJob = {
+        id: randomUUID(), created_at: new Date().toISOString(), started_at: null, finished_at: null, created_by: input.created_by,
+        topic_id: input.topic_id, brief_id: null, kind: input.kind, status: "queued", idempotency_key: input.idempotency_key,
+        attempts: 0, error_code: null, usage_id: null,
+      };
+      db.seo_jobs = [...jobs, job];
+      return { ok: true, job } as const;
+    });
+  },
+  async updateSeoJob(id, patch) {
+    mutate((db) => {
+      db.seo_jobs = (db.seo_jobs ?? []).map((j) => (j.id === id ? { ...j, ...patch } : j));
+    });
+  },
+  async listSeoJobs(options) {
+    return (load().seo_jobs ?? []).filter((j) =>
+      (!options?.topicId || j.topic_id === options.topicId) && (!options?.since || j.created_at >= options.since));
   },
   async listPostRevisions(postId, limit = 30) {
     return (load().post_revisions ?? []).filter((r) => r.post_id === postId)
