@@ -392,8 +392,11 @@ export interface Category {
    * Giữ lại để các thành phần cũ (thẻ trang chủ) không phải query riêng.
    */
   public_page_ready?: boolean;
-  /** Trạng thái biên tập: draft | published. published mới hiện cho buyer. */
-  status?: "draft" | "published";
+  /**
+   * Trạng thái biên tập: draft | published | archived (cột categories.status, không có CHECK ở DB).
+   * Chỉ published + is_published mới hiện cho buyer. archived: đã lưu trữ (chưa có thao tác trong UI).
+   */
+  status?: "draft" | "published" | "archived";
   /** Cho Google index trang này. Mặc định false trong giai đoạn đầu. */
   seo_indexable?: boolean;
   /** Slug cũ dùng để tự 301 redirect (khi đổi slug). */

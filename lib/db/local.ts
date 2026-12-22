@@ -82,7 +82,7 @@ import {
   DEFAULT_CATEGORY_CONFIG,
   PEPPER_CATEGORY_CONFIG,
 } from "./category-seed";
-import { DuplicateOperationError, type CategoryKnowledgeVersionRow, type DataStore } from "@/lib/db/types";
+import { DuplicateOperationError, type CategoryKnowledgeEventRow, type CategoryKnowledgeVersionRow, type DataStore } from "@/lib/db/types";
 import { L2_FACTORY_PHOTO_ITEMS, L3_EXPORT_ITEMS } from "@/lib/types";
 import { effectiveL2Scope, isPartnerL2, l2ScopeMatchesSupplier } from "@/lib/l2-scope";
 import { MAX_ITEMS_PER_KEY } from "@/lib/verification-submission";
@@ -130,6 +130,7 @@ interface LocalShape {
   seo_briefs?: SeoBrief[];
   seo_brief_revisions?: SeoBriefRevision[];
   category_knowledge_versions?: CategoryKnowledgeVersionRow[];
+  category_knowledge_events?: CategoryKnowledgeEventRow[];
   seo_jobs?: SeoJob[];
   post_revisions?: PostRevision[];
   supplier_guides?: SupplierGuide[];
@@ -2497,6 +2498,39 @@ export const localStore: DataStore = {
       db.category_knowledge_versions = rows.map((r) => (r.id === id ? next : r));
       return { ok: true, row: next } as const;
     });
+  },
+  async approveCategoryKnowledgeAtomic(input) {
+    // Toàn bộ thao tác nằm trong một mutate: nếu ném lỗi giữa chừng thì không có gì được ghi xuống đĩa.
+    return mutate((db) => {
+      const rows = db.category_knowledge_versions ?? [];
+      const target = rows.find((r) => r.id === input.id);
+      if (!target) return { ok: false, reason: "not_found" } as const;
+      if (target.revision !== input.expectedRevision) return { ok: false, reason: "stale" } as const;
+      if (target.state !== "PENDING_REVIEW") return { ok: false, reason: "bad_state" } as const;
+      if (target.content_hash !== input.expectedHash) return { ok: false, reason: "hash_mismatch" } as const;
+      const active = rows.find((r) => r.category_id === target.category_id && r.state === "APPROVED") ?? null;
+      if ((active?.id ?? null) !== input.expectedActiveId) return { ok: false, reason: "active_changed" } as const;
+      const now = new Date().toISOString();
+      const events = db.category_knowledge_events ?? [];
+      let next = rows;
+      if (active) {
+        const old: CategoryKnowledgeVersionRow = { ...active, state: "SUPERSEDED", revision: active.revision + 1, updated_at: now, updated_by: input.actor };
+        next = next.map((r) => (r.id === active.id ? old : r));
+        events.push({ id: randomUUID(), category_id: target.category_id, version_id: active.id, action: "superseded", actor: input.actor, detail: { by_version_id: target.id }, created_at: now });
+      }
+      const approved: CategoryKnowledgeVersionRow = {
+        ...target, state: "APPROVED", revision: target.revision + 1, approved_by: input.actor, approved_at: now,
+        approved_hash: target.content_hash, approval_scope: input.scope, updated_by: input.actor, updated_at: now,
+      };
+      next = next.map((r) => (r.id === target.id ? approved : r));
+      events.push({ id: randomUUID(), category_id: target.category_id, version_id: target.id, action: "approved", actor: input.actor, detail: { scope: input.scope, content_hash: target.content_hash }, created_at: now });
+      db.category_knowledge_versions = next;
+      db.category_knowledge_events = events;
+      return { ok: true, row: approved, supersededId: active?.id ?? null } as const;
+    });
+  },
+  async listCategoryKnowledgeEvents(categoryId) {
+    return (load().category_knowledge_events ?? []).filter((e) => e.category_id === categoryId).sort((a, b) => b.created_at.localeCompare(a.created_at));
   },
   async listSeoBriefRevisions(briefId) {
     return (load().seo_brief_revisions ?? []).filter((r) => r.brief_id === briefId).sort((a, b) => b.revision - a.revision);

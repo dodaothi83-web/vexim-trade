@@ -24,7 +24,7 @@ function nameOf(c: Category): string {
 /** Danh mục lưu trữ = status 'archived'. Cột status không có CHECK nên không cần đổi schema. */
 export function toCategoryRecords(categories: readonly Category[]): CategoryRecord[] {
   return categories.map((c) => {
-    const status = (c as { status?: string }).status;
+    const status = c.status;
     return {
       id: c.id,
       slug: c.slug,

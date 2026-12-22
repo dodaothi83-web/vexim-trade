@@ -22,7 +22,13 @@ export function contentHash(payload: CategoryKnowledgePayload): string {
   return createHash("sha256").update(JSON.stringify(canonicalPayload(payload))).digest("hex");
 }
 
-const EDIT_PERMS = ["seo.manage", "blog.manage"] as const;
+/**
+ * Quyền dùng lại có sẵn, không thêm quyền mới:
+ * - Quản lý kiến thức (tạo, sửa, gửi duyệt, lưu trữ bản nháp): seo.manage. Biên tập bài (blog.manage) KHÔNG đủ.
+ * - Duyệt / từ chối kiến thức: blog.expert_review. Hiện đây cũng là quyền xác nhận chuyên môn,
+ *   nên chưa tách được "duyệt biên tập" và "xác nhận chuyên môn" (xem báo cáo).
+ */
+const EDIT_PERMS = ["seo.manage"] as const;
 const REVIEW_PERMS = ["blog.expert_review"] as const;
 
 function can(actor: KnowledgeActor, perms: readonly string[]): boolean {
@@ -102,22 +108,23 @@ export async function approveKnowledgeVersion(
   if (!checked.ok || contentHash(checked.value) !== current.content_hash) {
     return { ok: false, code: "invalid", message: "Nội dung bản này không khớp dấu vết lưu. Không thể duyệt." };
   }
-  // Bản duyệt cũ của danh mục được chuyển sang SUPERSEDED trước (ràng buộc DB: chỉ một bản APPROVED).
+  // Một thao tác nguyên tử: thay bản đang hoạt động và duyệt bản mới, hoặc không đổi gì.
   const rows = await store.listCategoryKnowledgeVersions();
-  const previous = rows.find((r) => r.category_id === current.category_id && r.state === "APPROVED");
-  if (previous) {
-    const s = await store.updateCategoryKnowledgeVersion(previous.id, { state: "SUPERSEDED", updated_by: actor.email }, previous.revision);
-    if (!s.ok) return { ok: false, code: "stale", message: "Bản duyệt cũ vừa thay đổi. Tải lại trang." };
-  }
-  const now = new Date().toISOString();
-  const r = await store.updateCategoryKnowledgeVersion(input.id, {
-    state: "APPROVED", approved_by: actor.email, approved_at: now, approved_hash: current.content_hash,
-    approval_scope: input.scope, updated_by: actor.email,
-  }, input.expectedRevision);
-  if (!r.ok) {
-    return r.reason === "stale" ? { ok: false, code: "stale", message: "Bản này vừa thay đổi. Tải lại trang." } : { ok: false, code: "approved_conflict", message: "Không duyệt được. Tải lại trang." };
-  }
-  return { ok: true, value: r.row };
+  const active = rows.find((r) => r.category_id === current.category_id && r.state === "APPROVED");
+  const r = await store.approveCategoryKnowledgeAtomic({
+    id: input.id, expectedRevision: input.expectedRevision, expectedActiveId: active?.id ?? null,
+    expectedHash: current.content_hash, scope: input.scope, actor: actor.email,
+  });
+  if (r.ok) return { ok: true, value: r.row };
+  type Code = Extract<WorkflowResult, { ok: false }>["code"];
+  const messages: Record<typeof r.reason, { code: Code; message: string }> = {
+    not_found: { code: "not_found", message: "Không tìm thấy bản tri thức." },
+    stale: { code: "stale", message: "Bản này vừa thay đổi. Tải lại trang." },
+    bad_state: { code: "bad_state", message: "Chỉ duyệt được bản đang chờ duyệt." },
+    hash_mismatch: { code: "invalid", message: "Nội dung bản này không khớp dấu vết lưu. Không thể duyệt." },
+    active_changed: { code: "approved_conflict", message: "Bản đang hoạt động vừa được thay đổi bởi người khác. Tải lại trang để xem trước khi duyệt." },
+  };
+  return { ok: false, ...messages[r.reason] } as WorkflowResult<CategoryKnowledgeVersionRow>;
 }
 
 export async function rejectKnowledgeVersion(store: DataStore, actor: KnowledgeActor, id: string, expectedRevision: number, reason: string): Promise<WorkflowResult<CategoryKnowledgeVersionRow>> {

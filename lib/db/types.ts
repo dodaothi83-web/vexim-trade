@@ -140,6 +140,17 @@ export class DuplicateOperationError extends Error {
   }
 }
 
+/** Nhật ký thao tác tri thức ngành (bảng category_knowledge_events). */
+export interface CategoryKnowledgeEventRow {
+  id: string;
+  category_id: string;
+  version_id: string | null;
+  action: "created" | "edited" | "submitted" | "approved" | "rejected" | "superseded" | "archived" | "restored" | "ai_proposed";
+  actor: string | null;
+  detail: Record<string, unknown>;
+  created_at: string;
+}
+
 /** Một phiên bản tri thức ngành hàng (bảng category_knowledge_versions). Payload được kiểm ở lib/content-knowledge/schema.ts. */
 export interface CategoryKnowledgeVersionRow {
   id: string;
@@ -503,6 +514,12 @@ export interface DataStore {
   listCategoryKnowledgeVersions(): Promise<CategoryKnowledgeVersionRow[]>;
   insertCategoryKnowledgeVersion(row: Omit<CategoryKnowledgeVersionRow, "id" | "created_at" | "updated_at">): Promise<{ ok: true; row: CategoryKnowledgeVersionRow } | { ok: false; reason: "open_exists" | "version_exists" }>;
   updateCategoryKnowledgeVersion(id: string, patch: Partial<CategoryKnowledgeVersionRow>, expectedRevision: number): Promise<{ ok: true; row: CategoryKnowledgeVersionRow } | { ok: false; reason: "stale" | "not_found" | "approved_exists" }>;
+  /** Duyệt nguyên tử: thay bản đang hoạt động và duyệt bản mới trong MỘT giao dịch, kèm nhật ký. */
+  approveCategoryKnowledgeAtomic(input: {
+    id: string; expectedRevision: number; expectedActiveId: string | null; expectedHash: string;
+    scope: "general" | "specialist"; actor: string;
+  }): Promise<{ ok: true; row: CategoryKnowledgeVersionRow; supersededId: string | null } | { ok: false; reason: "not_found" | "stale" | "bad_state" | "hash_mismatch" | "active_changed" }>;
+  listCategoryKnowledgeEvents(categoryId: string): Promise<CategoryKnowledgeEventRow[]>;
   addSeoBriefRevision(input: Omit<SeoBriefRevision, "id" | "created_at">): Promise<SeoBriefRevision>;
   /** Tạo tác vụ nghiên cứu. Từ chối nếu chủ đề đang có tác vụ chạy hoặc trùng khóa idempotency. */
   createSeoJob(input: { topic_id: string; kind: "research_brief"; idempotency_key: string; created_by: string | null }): Promise<{ ok: true; job: SeoJob } | { ok: false; reason: "active_job" | "duplicate_request" }>;

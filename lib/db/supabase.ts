@@ -68,7 +68,7 @@ import type {
   PostStatus,
   Verification,
 } from "@/lib/types";
-import { DuplicateOperationError, type CategoryKnowledgeVersionRow, type DataStore } from "@/lib/db/types";
+import { DuplicateOperationError, type CategoryKnowledgeEventRow, type CategoryKnowledgeVersionRow, type DataStore } from "@/lib/db/types";
 import type { SeoBrief, SeoBriefInput, SeoBriefRevision, SeoJob, SeoTopic, SeoTopicInput } from "@/lib/types";
 import { isTestOnlyProduct, publicProductCategorySlug, productReviewApproved } from "@/lib/public/product-selection";
 
@@ -1848,6 +1848,22 @@ export const supabaseStore: DataStore = {
       return { ok: false, reason: exists.data ? "stale" : "not_found" } as const;
     }
     return { ok: true, row: data as CategoryKnowledgeVersionRow } as const;
+  },
+  async approveCategoryKnowledgeAtomic(input) {
+    // Hàm Postgres chạy trong một transaction (xem migration 20270124). Lỗi giữa chừng được hoàn tác toàn bộ.
+    const { data, error } = await must().rpc("approve_category_knowledge_version", {
+      p_id: input.id, p_expected_revision: input.expectedRevision, p_expected_active_id: input.expectedActiveId,
+      p_expected_hash: input.expectedHash, p_scope: input.scope, p_actor: input.actor,
+    });
+    if (error) fail("approveCategoryKnowledgeAtomic", error);
+    const out = data as { ok: boolean; reason?: string; row?: CategoryKnowledgeVersionRow; superseded_id?: string | null };
+    if (!out.ok) return { ok: false, reason: out.reason as "stale" } as const;
+    return { ok: true, row: out.row as CategoryKnowledgeVersionRow, supersededId: out.superseded_id ?? null } as const;
+  },
+  async listCategoryKnowledgeEvents(categoryId) {
+    const { data, error } = await must().from("category_knowledge_events").select("*").eq("category_id", categoryId).order("created_at", { ascending: false });
+    if (error) fail("listCategoryKnowledgeEvents", error);
+    return (data ?? []) as CategoryKnowledgeEventRow[];
   },
   async listSeoBriefRevisions(briefId) {
     const { data, error } = await must().from("seo_brief_revisions").select("*").eq("brief_id", briefId).order("revision", { ascending: false }).limit(200);

@@ -8,7 +8,8 @@ import { EMPTY_PAYLOAD } from "@/lib/content-knowledge/schema";
 import * as wf from "@/lib/content-knowledge/workflow";
 
 let store: DataStore;
-const editor = { email: "editor@vexim.test", role: "editor" as const };
+const editor = { email: "kb-manager@vexim.test", role: "admin" as const };
+const blogEditor = { email: "editor@vexim.test", role: "editor" as const };
 const reviewer = { email: "reviewer@vexim.test", role: "reviewer" as const };
 const reviewer2 = { email: "reviewer2@vexim.test", role: "reviewer" as const };
 const sales = { email: "sourcing@vexim.test", role: "sourcing" as const };
@@ -41,6 +42,13 @@ test("Vai trò không có quyền biên tập không tạo được bản nháp"
   assert.equal(!r.ok && r.code, "forbidden");
 });
 
+test("Biên tập viên bài viết (blog.manage) KHÔNG quản lý được tri thức ngành", async () => {
+  const r = await wf.createKnowledgeDraft(store, blogEditor, { categoryId: await catId("pepper"), payload: payload("x"), changeReason: "y" });
+  assert.equal(!r.ok && r.code, "forbidden");
+  const sale = await wf.createKnowledgeDraft(store, { email: "sale@vexim.test", role: "sale" }, { categoryId: await catId("pepper"), payload: payload("x"), changeReason: "y" });
+  assert.equal(!sale.ok && sale.code, "forbidden");
+});
+
 test("Một danh mục chỉ có một bản nháp/chờ duyệt cùng lúc", async () => {
   await draft("pepper", "Bản một");
   const again = await wf.createKnowledgeDraft(store, editor, { categoryId: await catId("pepper"), payload: payload("Bản hai"), changeReason: "y" });
@@ -65,8 +73,8 @@ test("Người gửi duyệt không tự duyệt được; người duyệt khá
   const sub = await wf.submitKnowledgeDraft(store, editor, d.id, d.revision);
   assert.equal(sub.ok, true);
   const rev = (sub as { ok: true; value: { revision: number } }).value.revision;
-  const self = await wf.approveKnowledgeVersion(store, editor, { id: d.id, expectedRevision: rev, scope: "general" });
-  assert.equal(!self.ok && self.code, "forbidden", "editor không có blog.expert_review");
+  const notReviewer = await wf.approveKnowledgeVersion(store, blogEditor, { id: d.id, expectedRevision: rev, scope: "general" });
+  assert.equal(!notReviewer.ok && notReviewer.code, "forbidden", "biên tập viên bài không có blog.expert_review");
   const selfReviewer = await wf.approveKnowledgeVersion(store, { ...reviewer, email: editor.email, role: "reviewer" }, { id: d.id, expectedRevision: rev, scope: "general" });
   assert.equal(!selfReviewer.ok && selfReviewer.code, "self_approval");
   const ok = await wf.approveKnowledgeVersion(store, reviewer, { id: d.id, expectedRevision: rev, scope: "general" });
@@ -121,4 +129,54 @@ test("Lưu trữ không xóa dữ liệu: bản lưu trữ vẫn còn trong kho"
   const a = await wf.archiveKnowledgeVersion(store, editor, d.id, d.revision);
   assert.equal(a.ok, true);
   assert.ok((await store.listCategoryKnowledgeVersions()).some((r) => r.id === d.id && r.state === "ARCHIVED"));
+});
+
+test("Hai người duyệt đua nhau cùng một bản: chỉ một thắng, đúng một bản APPROVED", async () => {
+  const d = await draft("pepper", "Đua duyệt");
+  const s = await wf.submitKnowledgeDraft(store, editor, d.id, d.revision);
+  const rev = (s as { value: { revision: number } }).value.revision;
+  const [a, b] = await Promise.all([
+    wf.approveKnowledgeVersion(store, reviewer, { id: d.id, expectedRevision: rev, scope: "general" }),
+    wf.approveKnowledgeVersion(store, reviewer2, { id: d.id, expectedRevision: rev, scope: "general" }),
+  ]);
+  assert.equal([a, b].filter((r) => r.ok).length, 1);
+  const cid = await catId("pepper");
+  assert.equal((await store.listCategoryKnowledgeVersions()).filter((r) => r.category_id === cid && r.state === "APPROVED").length, 1);
+});
+
+test("Bản hiện hành đổi giữa lúc đọc và lúc ghi: không thay thế, không đổi trạng thái, không ghi nhật ký", async () => {
+  const slug = "seafood";
+  const cid = await catId(slug);
+  const d1 = await draft(slug, "Bản hiện hành");
+  const s1 = await wf.submitKnowledgeDraft(store, editor, d1.id, d1.revision);
+  await wf.approveKnowledgeVersion(store, reviewer, { id: d1.id, expectedRevision: (s1 as { value: { revision: number } }).value.revision, scope: "general" });
+  const d2 = await wf.createKnowledgeDraft(store, editor, { categoryId: cid, payload: payload("Bản mới"), changeReason: "cập nhật" });
+  const d2v = (d2 as { value: { id: string } }).value;
+  const s2 = await wf.submitKnowledgeDraft(store, editor, d2v.id, 1);
+  const rev2 = (s2 as { value: { revision: number } }).value.revision;
+  // Người duyệt đọc khi bản hiện hành còn là d1, nhưng trước khi ghi có người khác thay đổi nó.
+  const staleView = {
+    ...store,
+    listCategoryKnowledgeVersions: async () => (await store.listCategoryKnowledgeVersions()).filter((r) => r.state !== "APPROVED"),
+  } as typeof store;
+  const eventsBefore = (await store.listCategoryKnowledgeEvents(cid)).length;
+  const r = await wf.approveKnowledgeVersion(staleView, reviewer2, { id: d2v.id, expectedRevision: rev2, scope: "general" });
+  assert.equal(!r.ok && r.code, "approved_conflict");
+  const after = await store.listCategoryKnowledgeVersions();
+  assert.equal(after.find((x) => x.id === d1.id)?.state, "APPROVED", "bản hiện hành vẫn được giữ");
+  assert.equal(after.find((x) => x.id === d2v.id)?.state, "PENDING_REVIEW", "bản mới không được duyệt");
+  assert.equal((await store.listCategoryKnowledgeEvents(cid)).length, eventsBefore, "không ghi nhật ký cho thao tác thất bại");
+});
+
+test("Duyệt thành công ghi nhật ký nhất quán: có sự kiện duyệt và sự kiện thay thế", async () => {
+  const slug = "coffee";
+  const cid = await catId(slug);
+  const d1 = await draft(slug, "Một");
+  const s1 = await wf.submitKnowledgeDraft(store, editor, d1.id, d1.revision);
+  await wf.approveKnowledgeVersion(store, reviewer, { id: d1.id, expectedRevision: (s1 as { value: { revision: number } }).value.revision, scope: "general" });
+  const d2 = (await wf.createKnowledgeDraft(store, editor, { categoryId: cid, payload: payload("Hai"), changeReason: "x" })) as { value: { id: string } };
+  const s2 = await wf.submitKnowledgeDraft(store, editor, d2.value.id, 1);
+  await wf.approveKnowledgeVersion(store, reviewer, { id: d2.value.id, expectedRevision: (s2 as { value: { revision: number } }).value.revision, scope: "general" });
+  const actions = (await store.listCategoryKnowledgeEvents(cid)).map((e) => e.action).sort();
+  assert.deepEqual(actions, ["approved", "approved", "superseded"]);
 });
