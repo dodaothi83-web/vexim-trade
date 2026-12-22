@@ -237,4 +237,5 @@ Trạng thái ngừng hỗ trợ của `gpt-4o-mini` chưa được kiểm tra t
 ## Cập nhật Phase 4B
 - Engine kiểm duyệt biên tập: lớp 1 xác định, lớp 2 AI có budget, quyết định BLOCK/REVISE/HUMAN_REVIEW, không có trạng thái xuất bản.
 - Chống trùng bản nháp ở tầng dữ liệu; UPDATE không ghi đè bài công khai.
+- 4B.1: chiều sâu theo mục đích được tính trong pipeline kiểm duyệt; AI Reviewer chạy qua `runStudioAi` có ngân sách và chỉ được gọi khi lớp xác định không có lỗi chặn. 4B.2 và 4B.3 chưa làm; 4C chưa làm.
 - Chi tiết: `docs/content-studio-phase-4.md`. Kiến trúc tri thức: `docs/content-studio-knowledge-architecture.md`.

@@ -61,14 +61,47 @@ async function approvedBrief(query: string, over: Partial<BriefContract> = {}, d
   return r.brief;
 }
 
+/** Bản nông: chỉ nêu lại một khẳng định, không có phân tích cho người mua. Dùng để kiểm chiều sâu. */
+const SHALLOW_DRAFT = JSON.stringify({
+  title: "W320 cashew MOQ: check the minimum order",
+  excerpt: "Check whether a minimum applies per pack size before a trial order.",
+  meta_title: "W320 cashew MOQ check",
+  meta_description: "Check whether a W320 cashew minimum applies to the full order or each pack size before you order.",
+  sections: [
+    { heading: "What the listing states", paragraphs: ["The W320 listing states a MOQ of 1000 kg."] },
+    { heading: "Ask before ordering", paragraphs: ["Ask whether the minimum applies per pack size.", "Limit: this covers one listing only."] },
+  ],
+  source_ids: ["P1"],
+});
+
+/** Bản có đủ tín hiệu chiều sâu cho mục đích chung: quyết định, bối cảnh, thông số, hệ quả thương mại, so sánh, rủi ro, phép tính, câu hỏi, hành động. */
 const DRAFT = JSON.stringify({
   title: "W320 cashew MOQ: check the minimum order",
   excerpt: "Check whether a minimum applies per pack size before a trial order.",
   meta_title: "W320 cashew MOQ check",
-  meta_description: "Check whether a W320 cashew minimum applies to the full order or each pack size.",
+  meta_description: "Check whether a W320 cashew minimum applies to the full order or each pack size before a trial order.",
   sections: [
-    { heading: "What the listing states", paragraphs: ["The W320 listing states a MOQ of 1000 kg."] },
-    { heading: "Ask before ordering", paragraphs: ["Ask whether the minimum applies per pack size.", "Limit: this covers one listing only."] },
+    { heading: "Decide the trial order size first", paragraphs: [
+      "Before you decide the size of a trial order, confirm how the supplier applies the minimum: per order, per pack size, or per SKU.",
+      "The listing states a MOQ of 1000 kg per order. That figure does not tell you whether a 250 g pack and a 500 g pack can each meet the minimum on their own.",
+    ] },
+    { heading: "Compare the terms each supplier states", paragraphs: [
+      "Compare each supplier on the same specification: W320 grade, a 1000 kg order, and the same delivery basis.",
+      "Ask each supplier three questions before you request a quote: does the minimum apply per pack size? What is the lead time in working days? Which packaging is included in the price?",
+    ] },
+    { heading: "Price the split with a simple calculation", paragraphs: [
+      "Example, assumed for illustration: 2,400 bags x 250 g = 600 kg, and 800 bags x 500 g = 400 kg, so the split totals 1,000 kg.",
+      "Check the same arithmetic against each supplier's pack list before you assume the split is allowed.",
+    ] },
+    { heading: "Commercial and inventory risks", paragraphs: [
+      "Risk to check: a split order can leave you with stock in two pack sizes, which raises inventory cost if one size sells slowly.",
+      "Printing and setup costs for private label packaging are usually charged per format. Confirm these costs in writing before you approve a sample.",
+    ] },
+    { heading: "Sample approval and next step", paragraphs: [
+      "Ask for a sample of each pack size and confirm the approval basis in writing. Lot consistency is a separate question from the sample.",
+      "Next step: send the three questions above to the shortlisted suppliers, then compare their written quotes on the same basis.",
+      "Limitation: this covers one listing and one date. Confirm the current terms before you place an order.",
+    ] },
   ],
   source_ids: ["P1"],
 });
@@ -310,4 +343,71 @@ test("Kiểm duyệt từ chối bài không phải AI và bản đang sinh", as
   });
   const r = await editorial.runEditorialReview(manual.id, who, { store, runAi: async () => okAi(SCORES_OK) });
   assert.equal(r.ok, false);
+});
+
+test("Chiều sâu trong pipeline: bài nông bị hạ điểm, quyết định đổi, điểm AI gốc vẫn được lưu", async () => {
+  const b = await approvedBrief("w320 depth shallow pipeline check");
+  const gen = await draft.createAiDraftFromBrief(b.id, who, { store, kb, runAi: async () => okAi(SHALLOW_DRAFT), now: new Date(Date.now() + 90 * DAY) });
+  assert.equal(gen.ok, true, JSON.stringify(gen));
+  if (!gen.ok) return;
+  let aiCalls = 0;
+  const r = await editorial.runEditorialReview(gen.postId, who, { store, runAi: async () => { aiCalls += 1; return okAi(SCORES_OK); } });
+  assert.equal(aiCalls, 1, "AI vẫn chạy vì không có lỗi chặn");
+  assert.equal(r.ok && r.decision, "REVISE", JSON.stringify(r.ok ? r.issues : r));
+  if (!r.ok) return;
+  // Điểm cuối cùng đã bị hạ; điểm AI gốc là 2/2 và vẫn được lưu để đối chiếu.
+  assert.equal(r.scores?.buyer_decision, 1);
+  assert.equal(r.scores?.practical_value, 1);
+  assert.equal(r.scores?.industry_knowledge, 1);
+  assert.equal(r.scores?.evidence_quality, 2);
+  const depthIssue = r.issues.find((i) => i.code === "DEPTH_SHALLOW");
+  assert.ok(depthIssue, "phải có lỗi chiều sâu");
+  assert.match(depthIssue!.explanation, /Nội dung mới đạt/);
+  assert.match(depthIssue!.correction, /[À-ỹ]/, "gợi ý phải bằng tiếng Việt");
+
+  const stored = (await postById(gen.postId)).ai_review as { editorial: Record<string, unknown> };
+  assert.deepEqual(stored.editorial.scores_raw, { buyer_decision: 2, evidence_quality: 2, industry_knowledge: 2, practical_value: 2, reading_experience: 2 });
+  assert.equal((stored.editorial.depth as { shallow: boolean }).shallow, true);
+  assert.equal(stored.editorial.reviewer_policy, "editorial-policy-4b-1.1");
+
+  // Không ghi nhận duyệt được khi quyết định là REVISE.
+  const approval = await editorial.recordHumanApproval(gen.postId, who, { store });
+  assert.equal(approval.ok, false);
+
+  // Xác nhận chuyên gia (nếu có) không được làm mất lỗi chiều sâu và đổi quyết định sai.
+  const expert = await editorial.recordExpertApproval(gen.postId, who, { store });
+  assert.equal(expert.ok && expert.decision, "REVISE");
+});
+
+test("Chiều sâu theo mục đích: intent của chủ đề được truyền vào pipeline", async () => {
+  const b = await approvedBrief("w320 moq split trial order");
+  const topic = await store.getSeoTopic(b.topic_id);
+  assert.equal(topic?.intent, "PURCHASE_PREPARATION");
+  const gen = await draft.createAiDraftFromBrief(b.id, who, { store, kb, runAi: async () => okAi(DRAFT), now: new Date(Date.now() + 95 * DAY) });
+  assert.equal(gen.ok, true, JSON.stringify(gen));
+  if (!gen.ok) return;
+  const r = await editorial.runEditorialReview(gen.postId, who, { store, runAi: async () => okAi(SCORES_OK) });
+  assert.equal(r.ok, true, JSON.stringify(r));
+  const stored = (await postById(gen.postId)).ai_review as { editorial: { depth: { profile: string; minimum: number } } };
+  assert.equal(stored.editorial.depth.profile, "PURCHASE_PREPARATION");
+  assert.equal(stored.editorial.depth.minimum, 4);
+});
+
+test("Panel CRM đọc đúng kết quả chiều sâu và trạng thái ảnh chưa kiểm tra", async () => {
+  const panel = await import("@/lib/content-studio/editorial-panel-data");
+  const b = await approvedBrief("w320 depth panel display check");
+  const gen = await draft.createAiDraftFromBrief(b.id, who, { store, kb, runAi: async () => okAi(SHALLOW_DRAFT), now: new Date(Date.now() + 100 * DAY) });
+  assert.equal(gen.ok, true);
+  if (!gen.ok) return;
+  await editorial.runEditorialReview(gen.postId, who, { store, runAi: async () => okAi(SCORES_OK) });
+  const data = await panel.buildEditorialPanelData(await postById(gen.postId), store);
+  assert.equal(data.decisionTone, "revise");
+  assert.equal(data.depth?.shallow, true);
+  assert.equal(data.depth?.label, "B2B chung");
+  assert.ok((data.depth?.cappedLabels ?? []).length === 3);
+  assert.equal(data.visualPending, true);
+  // Không lộ khóa nội bộ hay vân tay ra giao diện.
+  const text = JSON.stringify(data);
+  assert.equal(text.includes("fingerprint"), false);
+  assert.equal(text.includes("DEPTH_SHALLOW"), false);
 });

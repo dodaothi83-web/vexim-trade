@@ -9,7 +9,7 @@
  */
 import { createHash } from "node:crypto";
 
-export const EDITORIAL_POLICY_VERSION = "editorial-policy-4b-1.0";
+export const EDITORIAL_POLICY_VERSION = "editorial-policy-4b-1.1";
 export const REVIEWER_PROMPT_VERSION = "reviewer-4b-1.0";
 
 export type ReviewDecision = "BLOCK" | "REVISE" | "HUMAN_REVIEW";

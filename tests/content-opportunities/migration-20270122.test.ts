@@ -11,7 +11,7 @@ import path from "node:path";
 
 const MIG = path.join(process.cwd(), "supabase", "migrations");
 
-async function open() {
+async function open(seed?: (db: any) => Promise<void>) {
   let PGlite: any;
   try { ({ PGlite } = await import("@electric-sql/pglite" as string)); } catch { return null; }
   const db = await PGlite.create();
@@ -26,6 +26,7 @@ async function open() {
     CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT NULL::uuid $$;
     CREATE OR REPLACE FUNCTION auth.role() RETURNS text LANGUAGE sql AS $$ SELECT NULL::text $$;
   `);
+  if (seed) await seed(db);
   for (const f of ["20270120_content_studio_foundation.sql", "20270121_content_opportunities.sql", "20270122_content_studio_editorial_review.sql"]) {
     await db.exec(readFileSync(path.join(MIG, f), "utf8"));
   }
@@ -89,4 +90,20 @@ test("Publication guard: migration không tạo ràng buộc DB nào cho việc 
   await db.query(`UPDATE posts SET status='published' WHERE ai_operation_key='op-pub'`);
   const r = await db.query(`SELECT status FROM posts WHERE ai_operation_key='op-pub'`);
   assert.equal(r.rows[0].status, "published");
+});
+
+test("Bài thủ công có sẵn trước migration: giữ nguyên nguồn, không có khóa AI, không bị chỉ mục duy nhất chặn", async (t) => {
+  const db = await open(async (d) => {
+    await d.exec(`INSERT INTO public.posts (title, slug, status, content) VALUES ('Bài cũ viết tay', 'bai-cu-viet-tay', 'published', '[]')`);
+  });
+  if (!db) return t.skip("chưa cài @electric-sql/pglite");
+  const old = await db.query(`SELECT origin, ai_review, ai_operation_key, status FROM public.posts WHERE slug = 'bai-cu-viet-tay'`);
+  assert.equal(old.rows[0].origin, "manual");
+  assert.equal(old.rows[0].ai_review, null);
+  assert.equal(old.rows[0].ai_operation_key, null);
+  assert.equal(old.rows[0].status, "published", "bài đã đăng không bị đổi trạng thái");
+  // Nhiều bài thủ công cùng NULL khóa vẫn được phép (chỉ mục chỉ áp dụng khi khóa khác NULL).
+  await db.exec(`INSERT INTO public.posts (title, slug, status, content) VALUES ('Bài mới viết tay 1', 'moi-1', 'draft', '[]'), ('Bài mới viết tay 2', 'moi-2', 'draft', '[]')`);
+  const n = await db.query(`SELECT count(*)::int AS n FROM public.posts WHERE origin = 'manual' AND ai_operation_key IS NULL`);
+  assert.equal(n.rows[0].n, 3);
 });

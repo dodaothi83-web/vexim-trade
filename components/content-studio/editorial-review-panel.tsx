@@ -35,6 +35,11 @@ export interface EditorialPanelData {
   needsExpert: boolean;
   expertDone: boolean;
   approvedCurrent: boolean;
+  /** Chiều sâu theo mục đích tìm kiếm (null khi chưa kiểm tra). */
+  depth: { label: string; shallow: boolean; present: number; minimum: number; cappedLabels: string[] } | null;
+  guidanceVi: string | null;
+  /** Hình ảnh chưa kiểm tra (giai đoạn 4C). */
+  visualPending: boolean;
 }
 
 const SCORE_LABELS: Record<keyof PanelScores, string> = {
@@ -140,8 +145,26 @@ export function EditorialReviewPanel({ data, canExpert }: { data: EditorialPanel
               <p className="font-semibold">{data.decisionLabel}</p>
               {data.reviewedAt && <p className="mt-1 text-xs opacity-80">Kiểm tra lúc {new Date(data.reviewedAt).toLocaleString("vi-VN")}</p>}
               {data.stale && <p className="mt-1 text-xs">Nội dung đã thay đổi sau lần kiểm tra. Hãy kiểm tra lại.</p>}
+              {data.guidanceVi && <p className="mt-2 text-xs">{data.guidanceVi}</p>}
             </div>
           )}
+
+          <div className="rounded-md bg-neutral-50 px-4 py-3 text-sm">
+            {data.depth && (
+              <p>
+                <span className="font-medium">Chiều sâu theo mục đích “{data.depth.label}”:</span>{" "}
+                {data.depth.shallow
+                  ? "Nội dung cần phân tích sâu hơn trước khi chuyển người duyệt."
+                  : "Đạt mức chiều sâu cho mục đích này."}
+                {data.depth.cappedLabels.length > 0 && (
+                  <span className="block text-xs text-neutral-600">Điểm đã được hạ theo chiều sâu: {data.depth.cappedLabels.join(", ")}.</span>
+                )}
+              </p>
+            )}
+            {data.visualPending && (
+              <p className="mt-1 text-neutral-600">Hình ảnh: chưa kiểm tra (chờ giai đoạn 4C). Đây không phải lỗi ảnh.</p>
+            )}
+          </div>
 
           {data.scores && (
             <div>

@@ -26,6 +26,9 @@ import {
   type StoredEditorialReview,
 } from "@/lib/content-studio/editorial-rules";
 import { blogPostPath } from "@/lib/blog/blog-categories";
+import { applyDepthCaps, type DepthApplied } from "@/lib/content-studio/depth";
+import { SCORE_CRITERIA } from "@/lib/content-studio/editorial-rules";
+import type { SearchIntent } from "@/lib/content-opportunities/intent";
 
 export type ReviewResult =
   | { ok: true; decision: ReviewDecision; issues: ReviewIssue[]; scores: Scores | null; aiRan: boolean; fingerprint: string }
@@ -44,6 +47,30 @@ const VISUAL_PENDING: ReviewIssue = {
   original: "", explanation: "Kiểm tra hình ảnh chưa thực hiện. Thư viện ảnh và bước kiểm tra ảnh thuộc giai đoạn 4C.",
   correction: "Chờ giai đoạn 4C. Không suy ra kết quả kiểm tra ảnh.", source: "rules",
 };
+
+/** Mục đích tìm kiếm của bài: brief → chủ đề (Phase 3). Không có thì null, và chiều sâu dùng fallback B2B chung. */
+export async function intentForPost(post: Post, store: DataStore): Promise<SearchIntent | null> {
+  const review = reviewOf(post);
+  if (typeof review.brief_id !== "string") return null;
+  const brief = await store.getSeoBrief(review.brief_id);
+  if (!brief) return null;
+  const topic = await store.getSeoTopic(brief.topic_id);
+  return topic?.intent ?? null;
+}
+
+/** Lỗi hiển thị khi nội dung dưới ngưỡng chiều sâu. Giải thích và gợi ý bằng tiếng Việt, không lộ tên trường nội bộ. */
+function depthIssue(depth: DepthApplied): ReviewIssue {
+  const criteria = depth.capped.map((k) => SCORE_CRITERIA.find((c) => c.key === k)?.label ?? k);
+  const a = depth.assessment;
+  const explanation = `Nội dung mới đạt ${a.present.length}/${a.minimum} tín hiệu chiều sâu cần có cho mục đích "${a.label}".`
+    + (criteria.length ? ` Đã hạ điểm: ${criteria.join(", ")}.` : "");
+  return {
+    id: "DEPTH-SHALLOW", severity: "REVISE", code: "DEPTH_SHALLOW", location: "Toàn bài",
+    original: "", explanation,
+    correction: depth.hintsVi.length ? depth.hintsVi.join(" ") : "Bổ sung phân tích cho người mua.",
+    source: "rules",
+  };
+}
 
 function reviewOf(post: Post): Record<string, unknown> {
   return (post.ai_review ?? {}) as Record<string, unknown>;
@@ -94,6 +121,8 @@ export async function runEditorialReview(postId: string, actor: { email: string;
   let scores: Scores | null = null;
   let aiRan = false;
   let claimNotes: string[] = [];
+  let scoresRaw: Scores | null = null;
+  let depth: DepthApplied | null = null;
 
   if (!hasRuleBlock) {
     const aiInput = JSON.stringify({
@@ -115,7 +144,11 @@ export async function runEditorialReview(postId: string, actor: { email: string;
     if (!ai.ok) return { ok: false, message: ai.message };
     const parsed = parseAiReview(ai.text);
     if (!parsed.ok) return { ok: false, message: `Kết quả kiểm duyệt không đạt kiểm tra nội bộ: ${parsed.reason}` };
-    scores = parsed.value.scores;
+    // Điểm AI là đầu vào. Chiều sâu theo mục đích hạ điểm trước khi quyết định; điểm AI gốc vẫn được lưu để đối chiếu.
+    scoresRaw = parsed.value.scores;
+    depth = applyDepthCaps(scoresRaw, input.blocks.map((b) => b.text).join(" "), await intentForPost(post, store));
+    scores = depth.scores;
+    if (depth.assessment.shallow) issues = [...issues, depthIssue(depth)];
     issues = [...issues, ...parsed.value.issues];
     claimNotes = parsed.value.claimNotes;
     aiRan = true;
@@ -123,7 +156,7 @@ export async function runEditorialReview(postId: string, actor: { email: string;
 
   const decision = decideReview(issues, scores);
   await persistReview(post, store, {
-    decision, fingerprint, scores, issues, claimNotes, claims, now, aiRan,
+    decision, fingerprint, scores, scoresRaw, depth, issues, claimNotes, claims, now, aiRan,
     expertApproved: input.expertApproved,
     expert: reviewOf(post).expert as { by?: string; at?: string; fingerprint?: string } | undefined,
   });
@@ -137,13 +170,24 @@ export async function runEditorialReview(postId: string, actor: { email: string;
 async function persistReview(
   post: Post,
   store: DataStore,
-  args: { decision: ReviewDecision; fingerprint: string; scores: Scores | null; issues: ReviewIssue[]; claimNotes: string[]; claims: ClaimRecord[]; now: Date; aiRan: boolean; expertApproved: boolean; expert?: { by?: string; at?: string; fingerprint?: string } },
+  args: { decision: ReviewDecision; fingerprint: string; scores: Scores | null; scoresRaw: Scores | null; depth: DepthApplied | null; issues: ReviewIssue[]; claimNotes: string[]; claims: ClaimRecord[]; now: Date; aiRan: boolean; expertApproved: boolean; expert?: { by?: string; at?: string; fingerprint?: string } },
 ) {
   const review = reviewOf(post);
   const editorial = {
     decision: args.decision,
     fingerprint: args.fingerprint,
     scores: args.scores,
+    scores_raw: args.scoresRaw,
+    depth: args.depth
+      ? {
+        profile: args.depth.assessment.profile,
+        label: args.depth.assessment.label,
+        shallow: args.depth.assessment.shallow,
+        present: args.depth.assessment.present.length,
+        minimum: args.depth.assessment.minimum,
+        capped: args.depth.capped,
+      }
+      : null,
     issues: args.issues,
     claim_notes: args.claimNotes,
     ai_ran: args.aiRan,
@@ -172,7 +216,8 @@ export async function recordExpertApproval(postId: string, actor: { email: strin
   const expertNow = { by: actor.email, at: now.toISOString(), fingerprint };
   const merged = { ...input, expertApproved: true };
   const rules = runDeterministicChecks(merged);
-  const aiIssues = (stored.issues ?? []).filter((i) => i.source === "ai");
+  // Giữ lỗi do AI và lỗi chiều sâu: nếu bỏ, xác nhận chuyên gia có thể đổi quyết định sai.
+  const aiIssues = (stored.issues ?? []).filter((i) => i.source === "ai" || i.code === "DEPTH_SHALLOW");
   const issues = [...rules, ...aiIssues, VISUAL_PENDING];
   const decision = decideReview(issues, stored.scores ?? null);
   await store.updatePost(post.id, {

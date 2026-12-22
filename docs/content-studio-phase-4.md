@@ -75,7 +75,7 @@ Mọi action kiểm duyệt đều gọi `guard("blog.manage")` ở máy chủ v
 - `08-Evaluation.json` có 18 ca (không phải 24). Các ca 1–9, 13–15 và 18 có kiểm thử trực tiếp. Ca 10–12, 16, 17 cần lớp dịch vụ (trạng thái đề cương, trùng ý định, vi phạm trạng thái) và được bảo vệ bởi luồng đề cương/bản nháp; chưa có kiểm thử riêng cho từng ca này.
 
 ### Demo W320
-`docs/content-studio-phase-4/09-W320-demo.md` là bản mô phỏng, không gọi AI thật. Kết quả: HUMAN_REVIEW, không xuất bản.
+`docs/content-studio-phase-4/09-W320-demo.md` là bản mô phỏng, không gọi AI thật. Ba bản độc lập: A BLOCK, B REVISE, C HUMAN_REVIEW (điểm AI giả lập). Không xuất bản.
 
 ### Chưa làm / cần xác minh
 - Hàm RPC `ai_budget_reserve` trên Supabase thật chưa được kiểm chứng. Migration `20270122_content_studio_editorial_review.sql` chưa chạy ở bất kỳ môi trường nào.
@@ -91,6 +91,8 @@ Tài liệu đối chiếu đầy đủ: `docs/content-studio-phase-4/10-Phase4B
 - **Gợi ý liên kết nội bộ.** Ứng viên chỉ là bài đã đăng và danh mục đã công khai, URL lấy từ dữ liệu thật. Anchor tiếng Anh phải có sẵn trong đoạn. Tối đa ba gợi ý, một liên kết mỗi đoạn. Chưa có sản phẩm, nhà cung cấp, mùa vụ, xác minh, RFQ làm ứng viên.
 - **CTA theo mục đích.** Ba CTA, đều trỏ tới trang có thật (`/compare`, `/rfq`, `/buying-requests`).
 - **Migration 20270122 chạy trên PGlite** (PostgreSQL biên dịch WASM). Kiểm unique index, budget RPC, quyền thực thi. Chưa kiểm tranh chấp đồng thời thật và chưa chạy trên staging.
-- **Demo W320** (`09-W320-demo.md`): bản A bị BLOCK, bản B HUMAN_REVIEW. Mock.
+- **Demo W320** (`09-W320-demo.md`): bản A BLOCK, bản B REVISE (chiều sâu 3/4), bản C HUMAN_REVIEW (chiều sâu 5/4). Điểm AI là giả lập.
+
+Phase 4B.1 (lượt này) đã nối `applyDepthCaps` vào pipeline, đã kiểm mã AI Reviewer và quyền server action, cập nhật `12-Progress.md`. Dừng sau 4B.1; chưa làm 4B.2, 4B.3, 4C.
 
 Chưa làm trong lượt này: Related Products, Related Suppliers, Product Comparison block, Request a Quote block trong trình soạn; tri thức theo ngành và thông số động; kiểm trình duyệt (360 px, trang công khai không lộ nháp); Media (4C).

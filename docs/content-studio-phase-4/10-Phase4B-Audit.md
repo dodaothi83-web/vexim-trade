@@ -15,7 +15,7 @@ Quy ước trạng thái:
 | 6. Quyền xác nhận chuyên môn | Đã lập trình và kiểm thử | Thêm blog.expert_review (admin, reviewer) và blog.publish (admin, sale, editor). Biên tập viên không xác nhận được chuyên môn. Kiểm tại máy chủ. Chưa kiểm được qua trình duyệt |
 | 7. Đa ngành | Một phần | Kiểm thử quy tắc chung với fixture cashew, pepper, seafood, furniture, textile. Chưa có: tri thức kế thừa theo ngành, thông số động, đơn vị động theo danh mục |
 | 8. Kiểm thử | Đã làm, có khoảng trống | 192 ca đạt; migration chạy trên PGlite; bảng đối chiếu 08 và 06 (xem 11-Test-Traceability.md) |
-| 9. Demo W320 | Đã lập trình (mock) | 09-W320-demo.md: bản A bị BLOCK, bản B HUMAN_REVIEW |
+| 9. Demo W320 | Đã lập trình (mock), 4B.1 | 09-W320-demo.md: bản A BLOCK, bản B REVISE (chiều sâu), bản C HUMAN_REVIEW |
 | 10. Giao diện | Một phần | Panel "Kiểm tra bài viết" ở dưới trình soạn; khu vực chỉnh sửa từng đoạn và gợi ý liên kết gập lại. Chưa kiểm 360 px |
 | Phân quyền server-side | Đã lập trình và kiểm thử | Mọi action mới gọi guard hoặc kiểm hasPermission |
 

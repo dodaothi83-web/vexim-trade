@@ -1,6 +1,6 @@
 # Bảng đối chiếu kiểm thử — Phase 4B
 
-Kết quả: `npm run test:content-opportunities` = **192/192 đạt** (không skip). Các ca ghi "Đạt (mức luật)" được kiểm ở tầng quy tắc thuần; chưa có kiểm thử trình duyệt.
+Kết quả: `npm run test:content-opportunities` = **221/221 đạt** (không skip) sau lượt 4B.1. Trước đó 192/192. Các ca ghi "Đạt (mức luật)" được kiểm ở tầng quy tắc thuần; chưa có kiểm thử trình duyệt.
 
 Cột **Covered**: Có = có test trực tiếp; Một phần = có nhưng thiếu một phần yêu cầu; Hoãn = chuyển sang phase sau hoặc cần môi trường chưa có.
 
@@ -50,8 +50,8 @@ Cột **Covered**: Có = có test trực tiếp; Một phần = có nhưng thi�
 | 17 | Alt ghi hạng không chứng minh được | Hoãn | — | — | Chưa | Phase 4C |
 | 18 | Đồ họa có số sai | Hoãn | — | — | Chưa | Phase 4C |
 | 19 | Không có ảnh phụ phù hợp: bỏ ảnh | Hoãn | — | — | Chưa | Phase 4C |
-| 20 | Hết ngân sách hoặc dừng khẩn cấp: không gọi API | Có | editorial-service.test.ts; block-edit.test.ts | Dừng khẩn cấp: không gọi AI; Ngân sách hết: không lưu đề xuất và thông báo rõ | Đạt | Ảnh (4C) chưa có |
-| 21 | Tự đăng bằng payload giả: từ chối, giữ nháp | Một phần | editorial-service.test.ts; permissions.test.ts | Không có bước nào tự chuyển trạng thái; Quyền xuất bản | Đạt | Chặn ở blog-actions (guard blog.publish) chưa có test cấp action |
+| 20 | Hết ngân sách hoặc dừng khẩn cấp: không gọi API | Có | editorial-service.test.ts; block-edit.test.ts; review-ai-wiring.test.ts | Dừng khẩn cấp: không gọi AI; Ngân sách hết: không lưu đề xuất và thông báo rõ; đường kiểm duyệt thật: không gọi API khi hết ngân sách hoặc dừng khẩn cấp (4B.1) | Đạt | Ảnh (4C) chưa có |
+| 21 | Tự đăng bằng payload giả: từ chối, giữ nháp | Có | action-permissions.test.ts; editorial-service.test.ts | Client không đổi origin, ai_review hay trạng thái qua payload; vai trò không có blog.manage/blog.publish không đăng được; bài chưa duyệt không đăng được (4B.1) | Đạt | |
 | 22 | Màn hình 360 px không tràn | Chưa | — | — | Chưa kiểm | Cần kiểm thử trình duyệt; sandbox không có trình duyệt trong lượt này |
 | 23 | Nguồn quy định chưa chuyên gia duyệt: chặn xuất bản | Có | editorial-service.test.ts; permissions.test.ts | Biên tập viên soạn và đăng bài nhưng không xác nhận chuyên môn | Đạt | |
 | 24 | Lưu nháp rồi xem trang công khai: không lộ nháp/ghi chú/nguồn riêng | Chưa | — | — | Chưa kiểm | Cần kiểm thử trang công khai thật; chưa có trong lượt này |
@@ -63,8 +63,29 @@ Cột **Covered**: Có = có test trực tiếp; Một phần = có nhưng thi�
 | Chạy được và lặp lại an toàn | Có | migration-20270122.test.ts | Đạt | Chạy sau 20270120 và 20270121 |
 | Unique ai_operation_key | Có | migration-20270122.test.ts | Đạt | NULL vẫn được lặp |
 | Budget reservation (trần, vượt trần, nhật ký blocked) | Có | migration-20270122.test.ts | Đạt | Tuần tự |
+| Bài thủ công có sẵn trước migration | Có | migration-20270122.test.ts | Đạt | Giữ origin manual, không có khóa AI, nhiều NULL không bị chặn (4B.1) |
 | Quyền thực thi RPC (authenticated/anon bị từ chối) | Có | migration-20270122.test.ts | Đạt | |
 | Concurrent jobs thật | Một phần | — | Chưa | PGlite là một kết nối; advisory lock chưa được kiểm dưới tranh chấp thật |
 | Publication guard ở DB | Không có | migration-20270122.test.ts (ghi nhận khoảng trống) | Khoảng trống | Không có trigger DB; chặn ở tầng ứng dụng (blog-actions) |
 
 Môi trường: PGlite là PostgreSQL biên dịch WASM, đã là dependency của dự án. Không phải PostgreSQL server; chưa chạy trên staging.
+
+## D. Phase 4B.1 — bổ sung trong lượt này
+
+| Kiểm tra | Covered | Test file | Result | Ghi chú |
+|---|---|---|---|---|
+| Chiều sâu theo mục đích: ngưỡng riêng, fallback, không tăng điểm, không hạ điểm 0 | Có | depth.test.ts | Đạt (7 ca) | Tín hiệu bằng mẫu từ khóa (heuristic) |
+| Depth nối vào pipeline: bài nông bị hạ điểm, quyết định đổi, điểm AI gốc lưu | Có | editorial-service.test.ts | Đạt | Integration, dùng store cục bộ và AI mock |
+| Intent của chủ đề được truyền vào chiều sâu (PURCHASE_PREPARATION) | Có | editorial-service.test.ts | Đạt | |
+| Xác nhận chuyên gia không làm mất lỗi chiều sâu | Có | editorial-service.test.ts | Đạt | |
+| Panel CRM đọc chiều sâu, không lộ khóa nội bộ hay vân tay | Có | editorial-service.test.ts | Đạt | Kiểm dữ liệu panel, chưa kiểm trình duyệt |
+| Đường AI thật: giữ chỗ, gọi một lần, quyết toán, nhật ký review | Có | review-ai-wiring.test.ts | Đạt | fetch giả lập, không gọi mạng |
+| Hết ngân sách / dừng khẩn cấp / đầu ra sai cấu trúc | Có | review-ai-wiring.test.ts | Đạt | |
+| Kiểm quyền server action (11 ca) | Có | action-permissions.test.ts | Đạt | Phiên giả lập qua mock.module; logic action thật |
+| W320 bản A: BLOCK bằng luật, không gọi AI | Có | w320-demo.test.ts | Đạt | Engine thật |
+| W320 bản B: REVISE do chiều sâu 3/4 | Có | w320-demo.test.ts | Đạt | Điểm AI giả lập 2/2 |
+| W320 bản C: HUMAN_REVIEW, chiều sâu 5/4, claim SUPPORTED cần người đối chiếu | Có | w320-demo.test.ts | Đạt | Điểm AI giả lập; không phải chất lượng AI thật |
+| Migration: bài thủ công có sẵn không bị ảnh hưởng | Có | migration-20270122.test.ts | Đạt | PGlite cục bộ |
+| Chạy test cần cờ `--experimental-test-module-mocks` | — | package.json | — | Đã thêm vào script test:content-opportunities |
+| Kiểm trên trình duyệt (360 px, trang công khai) | Chưa | — | Chưa kiểm | Sandbox không có trình duyệt |
+| Đánh giá AI thật trên bản W320 | Chưa | — | Chưa kiểm | Không gọi API trong lượt này |
