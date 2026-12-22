@@ -129,11 +129,12 @@ const { SupplierAccountForm } = load("app/(auth)/supplier/register/supplier-acco
   ...common,
   "next/link": { default: ({ href, children, ...props }) => React.createElement("a", { href, ...props }, children) },
   "@/components/google-g-icon": { GoogleGIcon },
+  "next/navigation": { useRouter: () => ({ push() {} }) },
+  "./verify-storage": { VERIFY_EMAIL_KEY: "vexim.supplierSignupEmail" },
 });
 const supplierHtml = renderToStaticMarkup(React.createElement(SupplierAccountForm, {
   messages: { email: "Email", password: "Password", consent: "I agree", submit: "Create", submitting: "Creating",
-    goToLogin: "Sign in", or: "or", google: "Continue with Google", googleNoteBefore: "", googleNotePrivacy: "Privacy",
-    googleNoteBetween: "", googleNoteTerms: "Terms", googleNoteAfter: ".", challengeMissing: "", genericError: "",
+    goToLogin: "Sign in", or: "or", google: "Continue with Google", googleNote: "See {privacy} and {terms}.", consentTerms: "Terms", consentPrivacy: "Privacy", challengeMissing: "", genericError: "",
     passwordHint: "", hidePassword: "", showPassword: "" },
   lang: "en",
 }));

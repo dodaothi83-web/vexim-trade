@@ -4,7 +4,7 @@ import { ArrowRight, Clock } from "lucide-react";
 
 import { getStore } from "@/lib/db";
 import { listOpenBoardPosts, type BoardFeedPost } from "@/lib/rfq/board-feed";
-import { boardDaysLeft, redactBoardText } from "@/lib/rfq/board";
+import { boardDaysLeft, boardQuantityLabelEn, redactBoardText } from "@/lib/rfq/board";
 import { countryShortEn } from "@/lib/public/country";
 import { CountryFlag } from "@/components/public/country-flag";
 import { SlotStatus } from "@/components/public/slot-status";
@@ -29,8 +29,8 @@ const COPY = {
     buyerIn: (c: string) => `Buyer in ${c}`,
     buyer: "Buyer",
     slots: (left: number, total: number) => ({
-      open: `${left} of ${total} opens left`,
-      few: left === 1 ? "Only 1 open left" : `Only ${left} opens left`,
+      open: `${left} of ${total} quotes left`,
+      few: left === 1 ? "Only 1 quote left" : `Only ${left} quotes left`,
       full: `Opened by ${total} suppliers`,
     }),
     daysLeft: (n: number) => (n <= 1 ? "Last day" : `${n} days left`),
@@ -50,8 +50,8 @@ const COPY = {
     buyerIn: (c: string) => `Người mua tại ${c}`,
     buyer: "Người mua",
     slots: (left: number, total: number) => ({
-      open: `Còn ${left}/${total} lượt mở`,
-      few: `Chỉ còn ${left} lượt mở`,
+      open: `Còn ${left}/${total} lượt báo giá`,
+      few: `Chỉ còn ${left} lượt báo giá`,
       full: `Đã đủ ${total} nhà cung cấp`,
     }),
     daysLeft: (n: number) => (n <= 1 ? "Ngày cuối" : `Còn ${n} ngày`),
@@ -108,7 +108,7 @@ export async function HomeBoardHeroLink({ lang }: { lang: Lang }) {
   return (
     <HideForViewer hideFor={["buyer"]}><p className="text-sm text-white/75">
       {t.heroLead}
-      <a href="#home-requests" className="whitespace-nowrap font-semibold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white">
+      <a href="/buying-requests" className="whitespace-nowrap font-semibold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white">
         {count.kind === "week" ? t.heroWeek(count.n) : t.heroOpen(count.n)} <span aria-hidden="true">→</span>
       </a>
     </p></HideForViewer>
@@ -165,7 +165,7 @@ export async function HomeBuyingRequests({ lang, categoryName }: { lang: Lang; c
                   className="flex h-full flex-col rounded-xl border border-ink-200 bg-white p-4 shadow-sm transition hover:border-brand-300">
                   <span className="flex items-start gap-1.5 text-[12px] leading-[18px] text-ink-500"><CountryFlag country={post.destination_country} className="mt-[3px]" /><span>{country ? t.buyerIn(country) : t.buyer} · {t.posted(posted)}</span></span>
                   <span className="mt-1.5 line-clamp-2 text-[15px] font-semibold leading-6 text-ink-900">{category || post.title}</span>
-                  {post.quantity_label && <span className="mt-0.5 text-[13px] text-ink-700">{post.quantity_label}</span>}
+                  {post.quantity_label && <span className="mt-0.5 text-[13px] text-ink-700">{vi ? post.quantity_label : boardQuantityLabelEn(post.quantity_label)}</span>}
                   {facts && <span className="mt-1.5 text-[12.5px] font-semibold text-brand-800">{facts}</span>}
                   {teaser && <span className="mb-3 mt-2 line-clamp-2 text-[13px] leading-5 text-ink-600">{teaser}</span>}
                   <span className="mt-auto flex flex-wrap gap-x-3 gap-y-1 border-t border-ink-100 pt-3 text-[12px] text-ink-600">

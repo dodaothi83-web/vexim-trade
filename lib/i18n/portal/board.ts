@@ -47,6 +47,11 @@ const en = {
   },
   monthYear: "{month}/{year}",
   clarified: "Note:",
+  translation: {
+    auto: "Auto-translated",
+    seeOriginal: "See original",
+    seeTranslation: "See translation",
+  },
   daysLeft: "{count} days left",
   lastDay: "Last day",
   slots: {
@@ -75,6 +80,8 @@ const en = {
   notice: {
     closed: "This request is closed.",
     followSaved: "Email alerts updated.",
+    instantSaved: "Instant email setting saved.",
+    instantLocked: "Your current plan does not include instant emails. Upgrade to turn this on.",
     slotsFull: "8 suppliers have already opened this request.",
     slotQuota: "You have used all your RFQ opens for this month.",
     slotUsed: "You already opened this request.",
@@ -95,6 +102,13 @@ const en = {
     none: "Add business categories to your profile to get alerts.",
     save: "Save alerts",
     on: "On",
+  },
+  instant: {
+    title: "Instant email for new buying requests",
+    hint: "When Vexim publishes a buying request in your categories, we email you right away. Up to {perDay} emails a day on your plan. The daily digest is separate.",
+    locked: "Your current plan does not include instant emails. The daily digest still applies.",
+    on: "Send me instant emails",
+    save: "Save",
   },
   dashboard: {
     label: "New buying requests",
@@ -153,6 +167,11 @@ const vi: BoardMessages = {
   },
   monthYear: "Tháng {month}/{year}",
   clarified: "Ghi chú:",
+  translation: {
+    auto: "Đã dịch tự động",
+    seeOriginal: "Xem bản gốc",
+    seeTranslation: "Xem bản dịch",
+  },
   daysLeft: "Còn {count} ngày",
   lastDay: "Ngày cuối",
   slots: {
@@ -181,6 +200,8 @@ const vi: BoardMessages = {
   notice: {
     closed: "Yêu cầu này đã đóng.",
     followSaved: "Đã cập nhật email thông báo.",
+    instantSaved: "Đã lưu cài đặt email ngay.",
+    instantLocked: "Gói hiện tại không có email thông báo ngay. Nâng cấp gói để bật.",
     slotsFull: "Yêu cầu này đã đủ 8 nhà cung cấp mở.",
     slotQuota: "Bạn đã dùng hết lượt mở RFQ của tháng này.",
     slotUsed: "Bạn đã mở yêu cầu này.",
@@ -197,10 +218,17 @@ const vi: BoardMessages = {
   },
   follow: {
     title: "Nhận email khi có yêu cầu mới",
-    hint: "Theo ngành hàng trong hồ sơ. Tối đa một email mỗi ngày.",
+    hint: "Theo ngành hàng trong hồ sơ. Bản tổng hợp tối đa một email mỗi ngày; khi Vexim bật thông báo ngay, yêu cầu mới có thể gửi riêng theo hạn mức.",
     none: "Thêm ngành hàng vào hồ sơ để nhận thông báo.",
     save: "Lưu thông báo",
     on: "Bật",
+  },
+  instant: {
+    title: "Email ngay khi có yêu cầu mua mới",
+    hint: "Khi Vexim duyệt đăng yêu cầu đúng ngành hàng trong hồ sơ, chúng tôi gửi email ngay. Gói của bạn nhận tối đa {perDay} email mỗi ngày. Bản tổng hợp hằng ngày là riêng.",
+    locked: "Gói hiện tại không có email thông báo ngay. Bản tổng hợp hằng ngày vẫn được gửi.",
+    on: "Gửi email ngay cho tôi",
+    save: "Lưu",
   },
   dashboard: {
     label: "Yêu cầu mua hàng mới",

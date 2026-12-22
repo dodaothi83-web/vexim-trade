@@ -281,7 +281,8 @@ export default async function RfqDetailPage({
                 {[rfq.wants_samples && "gửi mẫu", rfq.wants_inspection && "kiểm định", rfq.wants_video_call && "video call"]
                   .filter(Boolean).join(", ") || "—"}
               </Field>
-              <Field icon={<CalendarClock className="h-4 w-4" />} label="Nhận lúc">{fmtDate(rfq.created_at)}</Field>
+              <Field icon={<CalendarClock className="h-4 w-4" />} label="Người mua gửi lúc">{fmtDate(rfq.created_at)}</Field>
+              {post?.published_at && <Field icon={<CalendarClock className="h-4 w-4" />} label="Đăng lên bảng lúc">{fmtDate(post.published_at)}</Field>}
               {String(specs.notes ?? "") && (
                 <div className="sm:col-span-2">
                   <dt className="text-[11px] uppercase tracking-wider text-ink-400">Ghi chú của người mua cho Vexim</dt>

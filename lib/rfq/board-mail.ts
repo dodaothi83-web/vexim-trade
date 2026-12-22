@@ -9,6 +9,7 @@ import { SITE_URL } from "@/lib/site";
 import { boardAccess } from "@/lib/supplier-portal/onboarding";
 import { listOpenBoardPosts, followedCategories, type BoardFeedPost } from "./board-feed";
 import { boardDaysLeft } from "./board";
+import { instantAlertedPostIds } from "./instant-alert";
 
 const BOARD_URL = `${SITE_URL}/supplier/portal/board`;
 export const BOARD_DIGEST_MAX_POSTS = 5;
@@ -48,7 +49,7 @@ export function buildBoardDigestMail(supplierName: string, to: string[], posts: 
     <p style="margin:6px 0 0;font-size:14px;color:#141C2E;">Vexim vừa duyệt yêu cầu mua hàng mới trong ngành hàng bạn theo dõi. Mỗi yêu cầu có tối đa 8 nhà cung cấp mở; bấm "Mở RFQ" trong cổng để xem liên hệ và chat với người mua.</p>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:12px 0 0;">${items}</table>
     <p style="margin:20px 0 0;"><a href="${escapeHtml(BOARD_URL)}" style="display:inline-block;padding:11px 20px;background:${brandColors.primary};color:#ffffff;border-radius:8px;font-weight:700;text-decoration:none;">Xem yêu cầu mua hàng</a></p>
-    <p style="margin:18px 0 0;font-size:12px;color:${brandColors.muted};">Tối đa một email mỗi ngày. Tắt hoặc đổi ngành hàng trong cổng, mục Yêu cầu mua hàng.</p>`;
+    <p style="margin:18px 0 0;font-size:12px;color:${brandColors.muted};">Bản tổng hợp tối đa một email mỗi ngày. Tắt hoặc đổi ngành hàng trong cổng, mục Yêu cầu mua hàng.</p>`;
   const text = [`Chào ${supplierName},`, "", ...posts.map((p) => `- ${p.title} (${[p.quantity_label, p.incoterm, p.destination_country].filter(Boolean).join(", ")})`),
     "", `Xem yêu cầu mua hàng: ${BOARD_URL}`].join("\n");
   return { to, from: FROM_ADDRESS, subject, html: wrapPlainEmail({ title: subject, body, preheader: subject }), text };
@@ -73,7 +74,9 @@ export async function runBoardDigest(store: DataStore, now = new Date()) {
     const follows = await store.listSupplierBoardFollows(supplier.id).catch(() => []);
     const categories = followedCategories(supplier.requested_category_slugs ?? [], follows);
     const claimed = new Set((await store.listRfqMatchesBySupplier(supplier.id).catch(() => [])).map((m) => m.rfq_id));
-    const picked = pickDigestPosts(posts, categories, claimed, now);
+    // Bài đã gửi thông báo ngay cho nhà cung cấp này thì không đưa vào bản tổng hợp, tránh trùng.
+    const alerted = await instantAlertedPostIds(supplier.id);
+    const picked = pickDigestPosts(posts.filter((p) => !alerted.has(p.id)), categories, claimed, now);
     if (!picked.length) { result.skipped++; continue; }
     if (!(await store.claimRfqBoardDigest(supplier.id, day, picked.map((p) => p.id)))) { result.skipped++; continue; }
     const sent = await transport(buildBoardDigestMail(supplier.display_name || supplier.name, to, picked, now.getTime())).catch(() => null);

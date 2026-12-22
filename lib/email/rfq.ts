@@ -76,9 +76,12 @@ export async function sendRfqNewInternal({ rfq }: { rfq: Rfq; buyer: Buyer }): P
     `<p>Có RFQ chung mới chờ duyệt đăng lên bảng.</p><p><a href="${escapeHtml(link)}">Mở RFQ trong CRM</a></p><p>Thư chỉ để báo tin.</p>` });
   const to = await rfqStaffInbox();
   const result = await transport({ to, from: FROM_ADDRESS, subject, html, text: `${subject}\n${link}` });
-  if (!result.ok || result.status !== "sent") {
-    console.error(`[rfq] thư báo RFQ chung mới ${rfq.code} chưa gửi được: ${result.error ?? result.status}`);
-  }
+  // Ghi kết quả để biết thư nội bộ có đi không (trước đây lỗi bị nuốt, không ai biết).
+  await getStore().addAuditLog({ actor_id: null, actor_email: null, entity: "rfq", entity_id: rfq.id,
+    action: result.ok ? "internal_notice_sent" : "internal_notice_failed",
+    after: { to, status: result.status, provider: result.provider, error: result.error } })
+    .catch((error) => console.error("[rfq] không ghi được nhật ký thư nội bộ", error));
+  if (!result.ok) throw new Error(`Thư nội bộ RFQ chưa gửi được: ${result.error ?? "không rõ lỗi"}`);
 }
 
 /** Báo nhân viên: RFQ chung chờ duyệt đăng quá lâu (việc duy nhất của Vexim với RFQ chung). */

@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { VERIFY_EMAIL_KEY } from "./verify-storage";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 
 import { FormChallenge } from "@/components/form-challenge";
@@ -10,6 +12,19 @@ import type { AuthMessages } from "@/lib/i18n/auth";
 import type { Locale } from "@/lib/i18n/config";
 
 /** Chuỗi hiển thị do trang truyền xuống: client không tự chứa bản dịch. */
+/** Đoạn đồng ý có hai liên kết: {terms} và {privacy} được thay bằng link tới trang pháp lý đúng ngôn ngữ. */
+function consentParts(text: string, m: { consentTerms: string; consentPrivacy: string }, lang: Locale) {
+  const links = lang === "en"
+    ? { "{terms}": ["/terms-of-service", m.consentTerms], "{privacy}": ["/privacy-policy", m.consentPrivacy] }
+    : { "{terms}": ["/dieu-khoan-su-dung", m.consentTerms], "{privacy}": ["/chinh-sach-bao-mat", m.consentPrivacy] };
+  return text.split(/(\{terms\}|\{privacy\})/).map((part, i) => {
+    const link = links[part as "{terms}" | "{privacy}"];
+    return link
+      ? <Link key={i} href={link[0]} className="font-semibold text-brand-700 underline">{link[1]}</Link>
+      : <span key={i}>{part}</span>;
+  });
+}
+
 export function SupplierAccountForm({
   messages: m,
   lang,
@@ -20,6 +35,7 @@ export function SupplierAccountForm({
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const router = useRouter();
   const [challengeToken, setChallengeToken] = useState("");
   const [challengeVersion, setChallengeVersion] = useState(0);
 
@@ -37,14 +53,26 @@ export function SupplierAccountForm({
       return;
     }
     form.set("challenge_token", challengeToken);
+    const email = String(form.get("email") ?? "").trim();
     setBusy(true);
     setMessage(null);
     try {
       const response = await fetch("/api/supplier-signup", { method: "POST", body: form });
-      const result = await response.json() as { ok: boolean; message: string };
-      setMessage({ ok: result.ok, text: result.message });
-      if (result.ok) element.reset();
-      else resetChallenge();
+      const result = await response.json() as { ok: boolean; status?: "verify_email" | "sign_in"; message: string };
+      if (result.ok) {
+        // Thành công: thay hẳn form bằng màn của trạng thái tiếp theo, không giữ khung đăng ký cũ.
+        if (result.status === "verify_email") {
+          // Email chỉ được lưu khi hệ thống báo đã gửi thư xác nhận; màn sau dùng để hiển thị và gửi lại.
+          window.sessionStorage.setItem(VERIFY_EMAIL_KEY, email);
+          router.push("/supplier/register/verify");
+        } else {
+          router.push("/login?next=%2Fsupplier%2Fportal&ctx=onboarding");
+        }
+        return;
+      } else {
+        setMessage({ ok: false, text: result.message });
+        resetChallenge();
+      }
     } catch {
       setMessage({ ok: false, text: m.genericError });
       resetChallenge();
@@ -71,7 +99,7 @@ export function SupplierAccountForm({
       </label>
       <label className="flex items-start gap-2 text-xs text-ink-700">
         <input name="consent" type="checkbox" value="yes" required className="mt-0.5" />
-        {m.consent}
+        <span>{consentParts(m.consent, m, lang)}</span>
       </label>
       <div aria-hidden className="pointer-events-none absolute left-[-9999px] top-auto h-0 w-0 overflow-hidden">
         <label>Leave empty <input name="website_hp" tabIndex={-1} autoComplete="off" /></label>
@@ -86,7 +114,7 @@ export function SupplierAccountForm({
       </button>
       {message && (
         <p role="status" className={`rounded-lg border p-3 text-sm ${message.ok ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-rose-200 bg-rose-50 text-rose-900"}`}>
-          {message.text}{message.ok && <> <Link href="/login" className="font-bold underline">{m.goToLogin}</Link></>}
+          {message.text}
         </p>
       )}
       <div className="flex items-center gap-3 text-xs text-ink-500"><span className="h-px flex-1 bg-ink-200" />{m.or}<span className="h-px flex-1 bg-ink-200" /></div>
@@ -94,7 +122,7 @@ export function SupplierAccountForm({
         <GoogleGIcon />
         {m.google}
       </a>
-      <p className="text-center text-xs leading-5 text-ink-500">{m.googleNoteBefore} <Link href="/chinh-sach-bao-mat" className="font-semibold text-brand-700 underline">{m.googleNotePrivacy}</Link> {m.googleNoteBetween} <Link href="/dieu-khoan-su-dung" className="font-semibold text-brand-700 underline">{m.googleNoteTerms}</Link>{m.googleNoteAfter}</p>
+      <p className="text-center text-xs leading-5 text-ink-500">{consentParts(m.googleNote, m, lang)}</p>
     </form>
   );
 }

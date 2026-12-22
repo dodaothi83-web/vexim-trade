@@ -98,8 +98,8 @@ const STEP_COPY = {
   1: {
     title: "Xác thực doanh nghiệp",
     titleEn: "Business verification",
-    description: "Đối chiếu giấy đăng ký kinh doanh. Có mục này, hồ sơ của bạn hiện nhãn Verified.",
-    descriptionEn: "We check your business registration. Once done, your profile shows the Verified label.",
+    description: "Vexim kiểm tra thông tin pháp nhân của doanh nghiệp. Khi xong, hồ sơ hiện nhãn Verified.",
+    descriptionEn: "Vexim verifies your company's legal identity. Once done, your profile shows the Verified label.",
     href: "/supplier/portal/documents#xac-thuc-doanh-nghiep",
   },
   /** Mã level 2 = nhà máy (hiển thị cuối). */
@@ -245,8 +245,8 @@ export function buildVerificationProgress(input: VerificationProgressInput): Ver
     status: pick(...STATUS.missing),
     statusEn: STATUS.missing[1],
     note: pick(
-      "Tải giấy đăng ký kinh doanh. Chứng nhận chất lượng không thay được giấy này.",
-      "Upload your business registration. A quality certificate cannot replace it.",
+      "Không cần giấy tờ để bắt đầu.",
+      "No documents are needed to start.",
     ),
     metric: hasBusinessLicense ? pick("Đã tải giấy ĐKKD", "Business registration uploaded") : "",
     metricEn: hasBusinessLicense ? "Business registration uploaded" : "",
@@ -278,10 +278,10 @@ export function buildVerificationProgress(input: VerificationProgressInput): Ver
       note: pick("Không cần gửi lại. Kết quả sẽ hiện ở đây.", "No need to resend. The result will show here."),
       action: pick("Xem giấy tờ", "View documents"), actionEn: "View documents",
     } satisfies Partial<VerificationProgressStep>);
-  } else if (l1 || hasBusinessLicense) {
+  } else if (l1) {
     Object.assign(step1, {
       state: "action", tone: "amber",
-      note: pick("Đã nhận giấy tờ. Chúng tôi sẽ kiểm tra, bạn không cần làm thêm.", "We have your documents and will start the check. Nothing else to do."),
+      note: pick("Đã nhận hồ sơ. Chúng tôi sẽ kiểm tra, bạn không cần làm thêm.", "We have your profile and will start the check. Nothing else to do."),
     } satisfies Partial<VerificationProgressStep>);
   }
 

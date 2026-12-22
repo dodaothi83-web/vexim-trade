@@ -154,6 +154,7 @@ const LoginPage = load('../app/(auth)/login/page.tsx', {
   '@/components/login-form': { LoginForm: () => React.createElement('form', { 'data-login-form': true }) },
   '@/lib/auth/supplier-next': load('../lib/auth/supplier-next.ts', { '@/lib/buyer/next-path': load('../lib/buyer/next-path.ts', {}) }),
   '@/components/auth-split-shell': { AuthSplitShell: ({ children }) => React.createElement('div', null, children) },
+  './confirm-link-notice': { ConfirmLinkNotice: () => null },
   '@/components/auth-role-tabs': { AuthRoleTabs: ({ active }) => React.createElement('nav', { 'data-role-tabs': active }) },
   '@/lib/i18n/server': { getAuthMessages: async () => ({ locale: 'en', m: authMessages.en }) },
 }).default;

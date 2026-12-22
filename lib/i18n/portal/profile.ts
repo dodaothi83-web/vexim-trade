@@ -94,7 +94,7 @@ const en = {
       export: "Export history verification",
       here: "Next",
       cta: {
-        documents: "Upload the business registration",
+        documents: "Add the business registration",
         factory: "Book a video call",
         partner: "Upload the partner contract",
         export: "Upload export documents",
@@ -275,7 +275,7 @@ const vi: ProfileMessages = {
       export: "Xác thực lịch sử xuất khẩu",
       here: "Nên làm tiếp",
       cta: {
-        documents: "Tải giấy đăng ký kinh doanh",
+        documents: "Thêm giấy đăng ký kinh doanh",
         factory: "Đặt lịch gọi video",
         partner: "Tải hợp đồng đối tác",
         export: "Tải chứng từ xuất khẩu",

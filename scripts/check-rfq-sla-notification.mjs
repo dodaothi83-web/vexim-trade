@@ -30,7 +30,7 @@ const { sendSlaAlert, sendRfqNewInternal, rfqStaffAlertRecipients } = load('../l
   '@/lib/site': { SITE_URL: 'https://example.com' },
   '@/lib/rfq/channel': load('../lib/rfq/channel.ts', {}),
   '@/lib/email/threading': { mailTopic: () => 'rfq.rfq-q-001', openThread: async () => ({ messageId: '<rfq.rfq-q-001.1@example.com>', headers: {}, seq: 1 }) },
-  '@/lib/db': { getStore: () => ({ addMessage: async () => ({}), listUsers: async () => staffUsers }) },
+  '@/lib/db': { getStore: () => ({ addMessage: async () => ({}), addAuditLog: async () => ({}), listUsers: async () => staffUsers }) },
   '@/lib/rfq/reply-routing': { buyerReplyAddress: (code) => `buyer+${String(code).toLowerCase()}@veximtrade.com`, supplierReplyAddress: (code, matchId) => `rfq+${String(code).toLowerCase()}-m${String(matchId).replace(/-/g, '')}@veximtrade.com` },
   '@/lib/auth/permissions': { hasPermission: (role, p) => p === 'rfq.manage' && (role === 'admin' || role === 'sale') },
   './sender': { isOwnMailAddress: (a) => /@example\.com>?$/i.test(String(a ?? '').trim()) },
@@ -88,6 +88,7 @@ const { GET } = load('../app/api/cron/rfq-sla/route.ts', {
   '@/lib/email/rfq': { sendSlaAlert },
   '@/lib/rfq/channel': load('../lib/rfq/channel.ts', {}),
   '@/lib/rfq/buyer-contact': load('../lib/rfq/buyer-contact.ts', {}),
+  '@/lib/rfq/board-queue': load('../lib/rfq/board-queue.ts', {}),
   '@/lib/rfq/direct-followup': { runDirectRfqFollowUps: async (used) => { assert.equal(used, store); directSweeps += 1;
     return { checked: 0, reminded: 0, noResponse: 0, buyerNotified: 0, failed: 0 }; } },
   '@/lib/certificate-service': { sendCertificateExpiryReminders: async () => ({ checked: 0, reminded: 0, alreadyNotified: 0, failed: 0, details: [] }) },

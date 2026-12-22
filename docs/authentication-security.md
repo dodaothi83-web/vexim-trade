@@ -79,7 +79,7 @@ Các bucket dùng fixed window và chỉ gửi SHA-256 fingerprint tới Redis, 
 | Flow | IP | IP + email |
 | --- | --- | --- |
 | Login | 30 lượt / 15 phút | 5 lượt / 15 phút |
-| Supplier signup | 3 lượt / giờ | 3 lượt / 24 giờ |
+| Supplier signup | 10 lượt / giờ | 5 lượt / 15 phút |
 | Admin setup | 3 lượt / giờ | 3 lượt / 24 giờ |
 | Service inquiry | 5 lượt / giờ | 3 lượt / 24 giờ |
 

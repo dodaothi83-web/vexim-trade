@@ -24,6 +24,10 @@ export const COMPANY = {
    * cần đúng tên đăng ký chứ không phải thương hiệu "Vexim Trade". Đổi qua COMPANY_LEGAL_NAME.
    */
   legalName: env.COMPANY_LEGAL_NAME?.trim() || "VEXIM GLOBAL CO., LTD",
+  /** Công ty mẹ vận hành Vexim Trade và có dịch vụ tư vấn tuân thủ xuất khẩu. Chỉ hiện để nhận diện, không bán chéo. */
+  parentName: "Vexim Global",
+  parentWebsite: "https://www.veximglobal.com",
+  parentWebsiteLabel: "veximglobal.com",
   /** Email liên hệ công khai, gồm phản ánh, khiếu nại và yêu cầu về dữ liệu cá nhân. */
   contactEmail: env.COMPANY_CONTACT_EMAIL?.trim() || "contact@veximglobal.com",
   /** Người đại diện theo pháp luật, công khai trên trang thông tin chủ quản nền tảng */

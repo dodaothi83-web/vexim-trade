@@ -96,7 +96,7 @@ const mocks = {
     auditHref: () => '/crm/suppliers/supplier-1/audit/deliveries',
     auditItems: (level, scope) => level === 2 && scope === 'partner_contract' ? realTypes.L2_PARTNER_REVIEW_ITEMS : level === 3 ? ['order_matched', 'shipping_proof', 'delivery_proof'].map((key) => ({ key })) : level === 2 ? ['factory_gate', 'pest_control'].map((key) => ({ key })) : docItems.filter((item) => ['business_license', 'tax_certificate', 'bank_letter'].includes(item.key)),
     requiredAuditItems: (level) => level === 1 ? docItems.filter((item) => item.key === 'tax_certificate') : [],
-    businessLicenseVerified: (checklist) => checklist?.business_license === true,
+    identityVerified: (v) => v?.checklist?.legal_identity === true && !!v?.identity_check?.method,
     auditUploadKind: (level, key, scope) => level === 2 && scope === 'partner_contract' ? key === 'partner_factory_contract' ? 'file' : key === 'partner_factory_photos' ? 'image' : null : level === 1 ? (key === 'business_license' ? 'file' : null) : level === 2 ? (['factory_gate', 'raw_material_warehouse', 'production_line_running', 'packing_area', 'finished_goods_warehouse', 'open_carton_lot_label', 'hygiene_station', 'worker_ppe', 'pest_control'].includes(key) ? 'image' : null) : (['shipping_proof', 'delivery_proof'].includes(key) ? 'file' : null),
     inVnBounds: (lat, lng) => lat >= 8 && lat <= 24 && lng >= 102 && lng <= 110,
   },

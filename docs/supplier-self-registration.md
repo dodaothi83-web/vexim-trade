@@ -195,9 +195,15 @@ qua RFQ. Sản phẩm mới staff tạo mặc định `samples=false`, không ng
 
 - Nhân viên: `/crm/suppliers` → khối *Ngành nhà cung cấp đề nghị mở*, gom theo ngành, kèm số NCC, các cách gọi khác và gợi ý danh mục. Nút *Đã mở, báo nhà cung cấp* (chọn danh mục **đã xuất bản**) hoặc *Chưa mở, gửi lý do* (lý do bắt buộc).
 - NCC: thấy trạng thái ngay trong form hồ sơ và ở trang tổng quan khi hồ sơ đang chờ; nhận email `notifyCategoryRequestDecision()` (mở kèm danh mục tương ứng, từ chối kèm lý do).
-- Nhân viên nhận email `notifyStaffCategoryRequest()` ngay khi NCC khai ngành, vì việc này có hạn 3 ngày làm việc.
+- Nhân viên nhận email `notifyStaffCategoryRequest()` ngay khi NCC khai ngành. Form không hứa thời hạn xử lý; NCC chỉ được hứa sẽ báo kết quả qua email khi có kết quả.
 - Audit: `supplier.category_request_opened` / `supplier.category_request_rejected`.
 
 **Migration.** `supabase/migrations/20261106_supplier_category_requests.sql` (chạy trước khi deploy mã mới; `notify pgrst, 'reload schema'`). Migration chuyển các giá trị `suppliers.requested_category_other` cũ thành yêu cầu `pending` để hồ sơ đang treo không mất dữ liệu.
 
 **Kiểm tra offline.** `npm run check:category-requests` (nằm trong `check:supplier-verification`): chặn ghi ngành đã mở bằng chữ, chặn `supplier_categories`/`setSupplierCategories` trong đường nộp hồ sơ, đòi lý do khi từ chối, đòi danh mục đã xuất bản khi mở, và chặn yêu cầu ngành lọt sang trang buyer.
+
+## Cập nhật 20/12/2026: giấy ĐKKD không còn bắt buộc
+
+- Hồ sơ doanh nghiệp được lưu và gửi duyệt mà không cần tải Giấy chứng nhận đăng ký kinh doanh. Ô tải giấy vẫn có, nhưng là tùy chọn.
+- Nhân viên xác minh pháp nhân bằng mã số thuế và căn cứ đã ghi (cổng đăng ký doanh nghiệp quốc gia hoặc bản scan). Điều kiện duyệt và huy hiệu Verified chỉ đạt khi có căn cứ đó; không tự duyệt chỉ dựa trên mã số thuế.
+- Các đợt đang dừng ở bước tải giấy vẫn gửi tiếp được, không phải đăng ký lại.

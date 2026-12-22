@@ -496,6 +496,8 @@ export interface DataStore {
   saveRfqBoardPost(rfqId: string, patch: Partial<RfqBoardPost>): Promise<RfqBoardPost>;
   listSupplierBoardFollows(supplierId: string): Promise<SupplierBoardFollow[]>;
   setSupplierBoardFollow(supplierId: string, categorySlug: string, enabled: boolean): Promise<void>;
+  /** Nhà cung cấp tự bật/tắt email RFQ chung ngay (chỉ đổi cờ này). */
+  setSupplierRfqInstantAlertsOff(supplierId: string, off: boolean): Promise<void>;
   /** Giữ chỗ email bài mới trong ngày; false nếu ngày đó đã có (không gửi trùng). */
   claimRfqBoardDigest(supplierId: string, day: string, postIds: string[]): Promise<boolean>;
   finishRfqBoardDigest(supplierId: string, day: string, status: "sent" | "failed"): Promise<void>;

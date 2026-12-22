@@ -9,8 +9,13 @@ import { getStore } from "@/lib/db";
 import { canonicalCountryName } from "@/lib/countries";
 import { revalidatePublicBoard } from "@/lib/public/revalidate-board";
 import { assertStaffMayProcessRfq } from "@/lib/rfq/staff-access";
+import { boardInQueue } from "@/lib/rfq/board-queue";
 import { BOARD_POST_DAYS, boardTextLeaks, draftBoardPost, rfqBoardEligible, rfqBuyerIdentity } from "@/lib/rfq/board";
 import { buyerCompanyCheck } from "@/lib/rfq/board-display";
+import { afterResponse } from "@/lib/rfq/background";
+import { sendInstantBoardAlerts } from "@/lib/rfq/instant-alert";
+import { translateBoardPost } from "@/lib/rfq/board-translate";
+import { saveBoardTranslation } from "@/lib/rfq/board-translate-backfill";
 import type { RfqBoardPost } from "@/lib/types";
 
 async function enforce() {
@@ -38,6 +43,10 @@ export async function saveBoardPostAction(fd: FormData) {
   // Đã đăng hoặc đã quyết định không đăng: Vexim không sửa nữa.
   if (existing && existing.status !== "draft") back("locked");
   if (!rfqBoardEligible(rfq)) back("not_eligible");
+  // RFQ từ hàng chờ: lúc nhân viên vào xét duyệt là lúc bắt đầu tính thời gian.
+  if (boardInQueue(rfq)) {
+    await store.updateRfq(rfqId, { specs: { ...((rfq.specs ?? {}) as Record<string, unknown>), board_review_started_at: new Date().toISOString() } });
+  }
 
   if (intent === "reject") {
     await store.saveRfqBoardPost(rfqId, { ...(existing ? {} : draftFields(rfq)), status: "rejected", reviewed_by: session?.uid ?? null });
@@ -76,7 +85,7 @@ export async function saveBoardPostAction(fd: FormData) {
   // Bài không có ngành hàng thì không lọc được và không vào email theo ngành.
   if (publish && !patch.category_slug) back("missing_category");
   const now = new Date();
-  await store.saveRfqBoardPost(rfqId, {
+  const saved = await store.saveRfqBoardPost(rfqId, {
     ...patch,
     ...(publish ? {
       status: "published" as const,
@@ -89,6 +98,13 @@ export async function saveBoardPostAction(fd: FormData) {
   if (publish && ["new", "needs_review", "in_progress"].includes(rfq.status)) await store.updateRfq(rfqId, { status: "matching" });
   // Bài lên bảng là RFQ đã tới nhà cung cấp: hồ sơ người mua rời "Khách mới".
   if (publish) await markRfqBuyerContacted(store, rfq.buyer_id);
+  // Bản dịch tự động cho nhà cung cấp đọc bằng ngôn ngữ kia. Chạy sau khi trả kết quả; lỗi thì bài vẫn hiện bằng bản gốc.
+  if (publish || existing?.status === "published") await afterResponse("board translation", async () => {
+    const translated = await translateBoardPost(saved, rfqBuyerIdentity(rfq));
+    if (translated) await saveBoardTranslation(store, rfqId, translated);
+  });
+  // Thông báo ngay cho nhà cung cấp theo ngành (chỉ khi Vexim bật trong CRM). Chạy sau khi trả kết quả.
+  if (publish) await afterResponse("instant board alert", () => sendInstantBoardAlerts(store, rfqId));
   await store.addAuditLog({ actor_id: session?.uid ?? null, actor_email: session?.email ?? null, entity: "rfq", entity_id: rfqId,
     action: publish ? "board_post_published" : "board_post_saved",
     before: { status: existing?.status ?? null }, after: { status: publish ? "published" : existing?.status ?? "draft" } });

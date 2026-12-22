@@ -141,6 +141,33 @@ chối" khi mọi NCC được chọn đều từ chối, hoặc "Nhà cung cấ
 NCC nào đang trong hạn. Chỉ quét RFQ `portal_direct_v2` tạo trong 45 ngày gần nhất; thư
 lỗi được thử lại trong 14 ngày. Cron chạy theo ngày thì các mốc trên trễ tối đa một ngày.
 
+### 5a. Thông báo ngay khi duyệt đăng RFQ chung (tắt mặc định)
+
+- Admin bật/tắt tại `/crm/settings/rfq-alerts` (cài đặt: `rfq_alert_settings`, một dòng). Mặc định **tắt**;
+  không đọc được cấu hình thì coi như tắt.
+- Chỉ gửi khi Vexim bấm "Duyệt và đăng" (`saveBoardPostAction`), sau khi trả kết quả cho nhân viên
+  (`afterResponse`). Không gửi khi người mua vừa gửi RFQ.
+- Người nhận: nhà cung cấp có quyền vào bảng, có email, theo dõi đúng ngành của bài (kể cả ngành
+  trong hồ sơ, trừ ngành đã tắt trong cổng), chưa mở RFQ đó. RFQ demo bị bỏ qua.
+- Quyền theo gói: chỉnh tại `/crm/plans/catalog`, ô "Email RFQ chung ngay mỗi ngày" (cột
+  `supplier_plan_catalog.instant_alerts_per_day`, migration `20270116`). Mặc định: Basic 0 (không nhận
+  ngay, chỉ có bản tổng hợp), Premium 3, Pro 10. Gói hết hạn tính như Basic. Trần 50.
+- Hạn mức: tối đa N thông báo ngay mỗi nhà cung cấp mỗi ngày, N lấy theo gói đang hiệu lực (giờ Việt Nam),
+  mỗi bài một lần (`rfq_instant_alerts`, khoá chính chặn gửi trùng). Gửi lỗi thì xoá ghi nhận để
+  không chiếm hạn mức.
+- Nhà cung cấp tự tắt trong cổng: mục "Email ngay khi có yêu cầu mua mới" ở `/supplier/portal/board`
+  (cột `suppliers.rfq_instant_alerts_off`, mặc định đang nhận). Gói có hạn mức 0 thì khoá, chỉ hiện thông báo nâng cấp.
+  Tắt riêng công tắc này không ảnh hưởng bản tổng hợp hằng ngày.
+- Bản tổng hợp hằng ngày (`runBoardDigest`) bỏ các bài đã gửi ngay cho nhà cung cấp đó. Vì vậy một
+  nhà cung cấp có thể nhận tối đa N thông báo ngay **cộng** một bản tổng hợp mỗi ngày.
+- Nhật ký: `audit_log` action `board_instant_alert` (số gửi/bỏ qua/lỗi) cho mỗi lần duyệt đăng.
+- Thư nội bộ "[RFQ chung chờ duyệt]" nay được ghi nhật ký `internal_notice_sent` /
+  `internal_notice_failed`; gửi lỗi không còn bị nuốt âm thầm.
+- Migration: `20270115_rfq_instant_alerts.sql` (bảng và công tắc) và `20270116_plan_instant_rfq_alerts.sql`
+  (cột hạn mức theo gói; xoá cột `max_per_supplier_per_day` cũ), và `20270117_supplier_instant_alert_opt_out.sql`
+  (cột tắt của nhà cung cấp). Áp dụng đúng thứ tự trước khi bật.
+  Chưa có migration thì tính năng vẫn tắt và digest vẫn chạy (lỗi đọc được ghi vào log).
+
 ## 6. Migration, kiểm thử và sự cố
 
 1. **Áp dụng migration trước khi deploy code mới**, đúng thứ tự:

@@ -17,6 +17,7 @@ import { getStore } from "@/lib/db";
 import { sendSlaAlert } from "@/lib/email/rfq";
 import { rfqChannel } from "@/lib/rfq/channel";
 import { isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
+import { boardReviewClockStart } from "@/lib/rfq/board-queue";
 import { runDirectRfqFollowUps } from "@/lib/rfq/direct-followup";
 import { sendCertificateExpiryReminders } from "@/lib/certificate-service";
 import { sendSupplierProgressReminders } from "@/lib/supplier-portal/reminders";
@@ -66,7 +67,10 @@ export async function GET(req: Request) {
     // Chỉ RFQ chung chờ duyệt đăng. RFQ trực tiếp thuộc người mua và nhà cung cấp.
     if (closed.has(rfq.status) || rfqChannel(rfq) !== "sourcing" || !isOpenPolicyRfq(rfq)) continue;
     const specs = (rfq.specs as Record<string, unknown>) ?? {};
-    const ageHours = (now - new Date(rfq.created_at).getTime()) / 3_600_000;
+    // RFQ trong hàng chờ chưa tính thời gian; tính từ lúc vào xét duyệt.
+    const clockStart = boardReviewClockStart(rfq);
+    if (!clockStart) continue;
+    const ageHours = (now - new Date(clockStart).getTime()) / 3_600_000;
     if (ageHours < 4 || specs.sla_review_alerted_at) continue;
     const post = await store.getRfqBoardPostByRfq(rfq.id).catch(() => null);
     if (post && post.status !== "draft") continue;

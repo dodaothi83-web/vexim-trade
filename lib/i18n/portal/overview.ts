@@ -7,6 +7,7 @@
 const en = {
   eyebrow: "Supplier portal · private",
   title: "Overview",
+  onboardingTitle: "Complete your company profile",
   actions: {
     addProduct: "Add product",
   },
@@ -127,6 +128,7 @@ export type OverviewMessages = DeepStrings<typeof en>;
 const vi: OverviewMessages = {
   eyebrow: "Cổng nhà cung cấp · riêng tư",
   title: "Tổng quan",
+  onboardingTitle: "Hoàn thiện hồ sơ doanh nghiệp",
   actions: {
     addProduct: "Thêm sản phẩm",
   },

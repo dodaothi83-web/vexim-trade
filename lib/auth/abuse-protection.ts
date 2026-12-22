@@ -10,6 +10,8 @@ import { verifyFormChallenge } from "@/lib/security/challenge";
 export type ProtectedFlow =
   | "login"
   | "supplier-signup"
+  /** Gửi lại email xác nhận đăng ký nhà cung cấp. */
+  | "supplier-resend"
   | "admin-setup"
   | "password-reset"
   | "service-inquiry"
@@ -28,9 +30,16 @@ const POLICIES: Record<ProtectedFlow, Policy[]> = {
     { name: "ip", limit: 30, windowMs: 15 * 60_000, window: "15 m" },
     { name: "account", limit: 5, windowMs: 15 * 60_000, window: "15 m" },
   ],
+  // Khóa theo email ngắn (15 phút, như đăng nhập) để người đăng ký nhầm không bị chờ cả ngày.
+  // Mạng dùng chung văn phòng có nhiều nhà cung cấp nên trần theo IP cao hơn.
   "supplier-signup": [
-    { name: "ip", limit: 3, windowMs: 60 * 60_000, window: "1 h" },
-    { name: "account", limit: 3, windowMs: 24 * 60 * 60_000, window: "24 h" },
+    { name: "ip", limit: 10, windowMs: 60 * 60_000, window: "1 h" },
+    { name: "account", limit: 5, windowMs: 15 * 60_000, window: "15 m" },
+  ],
+  // Supabase cũng có trần gửi email; đây là lớp chặn của app để không bắn thư liên tục.
+  "supplier-resend": [
+    { name: "ip", limit: 6, windowMs: 60 * 60_000, window: "1 h" },
+    { name: "account", limit: 4, windowMs: 60 * 60_000, window: "1 h" },
   ],
   "admin-setup": [
     { name: "ip", limit: 3, windowMs: 60 * 60_000, window: "1 h" },
@@ -179,13 +188,13 @@ export async function checkAuthRateLimit({
 
 export type AuthProtectionResult =
   | { ok: true }
-  | { ok: false; status: number; message: string };
+  | { ok: false; status: number; message: string; retryAfterSeconds?: number };
 
 /**
  * Luồng có form challenge riêng. `buyer-rfq` không nằm ở đây vì form gửi yêu cầu đã
  * mang challenge purpose `"rfq"`; nó chỉ dùng `checkAuthRateLimit()`.
  */
-export type ChallengeFlow = Exclude<ProtectedFlow, "buyer-rfq">;
+export type ChallengeFlow = Exclude<ProtectedFlow, "buyer-rfq" | "supplier-resend">;
 
 /** Shared server-side challenge and throttling for public account and enquiry forms. */
 export async function protectPublicRequest({
@@ -204,6 +213,7 @@ export async function protectPublicRequest({
     ok: false,
     status: 429,
     message: "Bạn đã thử quá nhiều lần. Vui lòng thử lại sau.",
+    retryAfterSeconds: rate.retryAfterSeconds,
   };
   if (rate.status === "degraded") {
     // The form challenge and the local limiter still apply. Unlike supplier

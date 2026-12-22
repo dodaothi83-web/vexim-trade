@@ -23,12 +23,12 @@ const policy = {};
 vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../lib/verification.ts', import.meta.url), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText, { exports: policy, require: (path) => path === './types' ? types : null });
-assert.equal(policy.auditItems(1).map((item) => item.key).join(','), 'business_license,tax_certificate,bank_letter');
+assert.equal(policy.auditItems(1).map((item) => item.key).join(','), 'legal_identity,business_license,tax_certificate,bank_letter');
 assert.equal(policy.auditUploadKind(1, 'business_license'), 'file');
 for (const key of ['food_safety', 'haccp_or_brc', 'product_certs', 'export_license']) {
   assert.equal(policy.auditUploadKind(1, key), null, `${key} stays in the separate certificate flow`);
 }
-assert.equal(policy.requiredAuditItems(1).map((item) => item.key).join(','), 'tax_certificate');
+assert.equal(policy.requiredAuditItems(1).map((item) => item.key).join(','), 'legal_identity,tax_certificate');
 assert.equal(policy.requiredAuditItems(2).length, 0);
 assert.equal(policy.requiredAuditItems(3).length, 0);
 for (const [level, key, expected] of [[2, 'factory_gate', 'image'], [2, 'pest_control', 'image'], [3, 'shipping_proof', 'file'], [3, 'delivery_proof', 'file'], [2, 'photos_taken', null], [2, 'documents_original', null], [3, 'order_matched', null], [3, 'factory_gate', null]]) {

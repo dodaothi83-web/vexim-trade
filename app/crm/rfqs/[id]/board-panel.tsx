@@ -3,19 +3,21 @@ import { CountryInput } from "@/components/country-input";
 import type { Category, Rfq, RfqBoardPost } from "@/lib/types";
 import { boardDaysLeft, boardPostOpen, draftBoardPost, maskedBuyerContact, rfqBoardEligible } from "@/lib/rfq/board";
 import { buyerCompanyCheck, buyerVolumeNote } from "@/lib/rfq/board-display";
+import { boardInQueue } from "@/lib/rfq/board-queue";
 import { boardBuyerSettingsAction, saveBoardPostAction } from "./board-actions";
+import { BoardSubmitButton } from "./board-submit";
 
 const NOTICES: Record<string, { tone: "ok" | "warn"; text: string }> = {
-  saved: { tone: "ok", text: "Đã lưu bản nháp. Bài chưa hiện cho nhà cung cấp." },
-  published: { tone: "ok", text: "Đã đăng. Nhà cung cấp cùng ngành nhận email và tự nhận chỗ báo giá." },
-  rejected: { tone: "ok", text: "Đã chọn không đăng yêu cầu này." },
+  saved: { tone: "ok", text: "Đã lưu bản nháp." },
+  published: { tone: "ok", text: "Đã đăng lên bảng." },
+  rejected: { tone: "ok", text: "Đã chọn không đăng." },
   locked: { tone: "warn", text: "Bài đã đăng hoặc đã chọn không đăng, nên không sửa được nữa." },
   leak: { tone: "warn", text: "Nội dung còn email, website, số điện thoại hoặc tên người mua. Sửa rồi đăng lại." },
   missing_category: { tone: "warn", text: "Chọn ngành hàng trước khi đăng để nhà cung cấp đúng ngành nhận email." },
   missing_title: { tone: "warn", text: "Cần tên hiển thị và tiêu đề trước khi lưu." },
   bad_country: { tone: "warn", text: "Thị trường phải là một nước trong danh sách (tên tiếng Anh)." },
   not_eligible: { tone: "warn", text: "Yêu cầu này không đăng được: RFQ đã đóng hoặc đang cách ly spam." },
-  buyer_saved: { tone: "ok", text: "Đã lưu phần người mua trên bảng." },
+  buyer_saved: { tone: "ok", text: "Đã lưu." },
 };
 
 const STATUS_LABEL: Record<string, string> = { draft: "Bản nháp", published: "Đang đăng", rejected: "Không đăng", closed: "Đã đóng" };
@@ -51,7 +53,7 @@ export function RfqBoardPanel({ rfq, post, categories, canManage, notice }: {
         ? "Nội dung dưới đây là bài nhà cung cấp sẽ thấy. Hệ thống đã gạch email, website, số điện thoại và tên người mua tìm thấy; đọc lại trước khi đăng. Đăng rồi thì không sửa được."
         : post?.status === "published" ? "Bài đã đăng. Vexim không sửa hay đóng bài: bài tự đóng khi hết hạn hoặc khi người mua chọn báo giá." : "Nội dung bài trên bảng (chỉ xem)."}
     </p>
-    {message && <p role="status" className={`mt-3 rounded-md border px-3 py-2 text-[12.5px] ${message.tone === "ok" ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-amber-200 bg-amber-50 text-amber-900"}`}>{message.text}</p>}
+    {canManage && boardInQueue(rfq) && <p className="mt-3 rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-[12.5px] text-sky-900">Yêu cầu đang trong hàng chờ, thời gian xét duyệt chưa được tính. Lưu nháp hoặc duyệt đăng khi bắt đầu xét duyệt.</p>}
 
     <div className="mt-4 rounded-lg border border-ink-200 bg-ink-50/60 p-3 text-[12.5px] text-ink-700">
       <h3 className="text-[13px] font-semibold text-ink-900">Người mua trên bảng</h3>
@@ -68,7 +70,8 @@ export function RfqBoardPanel({ rfq, post, categories, canManage, notice }: {
             <input type="checkbox" name="company_checked" defaultChecked={!!check} className="h-4 w-4 rounded border-ink-300 text-brand-600 focus:ring-brand-500" />
             Đã kiểm tra công ty
           </label>
-          <button type="submit" className="btn btn-ghost min-h-9 text-[12.5px]">Lưu</button>
+          <BoardSubmitButton intent="buyer_save" name="buyer_action" className="btn btn-ghost min-h-9 text-[12.5px]" pendingLabel="Đang lưu…">Lưu</BoardSubmitButton>
+          {message && message.tone === "ok" && notice === "buyer_saved" && <span role="status" className="font-semibold text-emerald-700">{message.text}</span>}
           {check && <span className="text-ink-500">Kiểm tra lúc {new Date(check.at).toLocaleString("vi-VN")}{check.by ? ` · ${check.by}` : ""}</span>}
         </form>
       ) : check ? <p className="mt-1 text-emerald-700">Đã kiểm tra công ty</p> : null}
@@ -104,10 +107,11 @@ export function RfqBoardPanel({ rfq, post, categories, canManage, notice }: {
           <textarea name="clarification" rows={2} className={input} defaultValue={values.clarification ?? ""} maxLength={1000} placeholder="Thông tin người mua đã nêu nhưng chưa có trong các ô trên." />
         </label>
         <p className="rounded-md bg-ink-50 px-3 py-2 text-[12px] text-ink-600">Không đăng: tên công ty, người liên hệ, email, điện thoại, website, tệp đính kèm, cảng cụ thể.</p>
-        <div className="flex flex-wrap justify-end gap-2">
-          <button type="submit" name="intent" value="reject" className="btn btn-ghost">Không đăng</button>
-          <button type="submit" name="intent" value="save" className="btn btn-ghost">Lưu nháp</button>
-          {eligible && <button type="submit" name="intent" value="publish" className="btn btn-primary">Duyệt và đăng</button>}
+        {message && notice !== "buyer_saved" && <p role="status" className={`rounded-md border px-3 py-2 text-[12.5px] ${message.tone === "ok" ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-amber-200 bg-amber-50 text-amber-900"}`}>{message.text}</p>}
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <BoardSubmitButton intent="reject" className="btn btn-ghost" pendingLabel="Đang xử lý…">Không đăng</BoardSubmitButton>
+          <BoardSubmitButton intent="save" className="btn btn-ghost" pendingLabel="Đang lưu…">Lưu nháp</BoardSubmitButton>
+          {eligible && <BoardSubmitButton intent="publish" className="btn btn-primary" pendingLabel="Đang đăng…">Duyệt và đăng</BoardSubmitButton>}
         </div>
       </form>
     ) : (

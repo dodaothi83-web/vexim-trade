@@ -13,6 +13,7 @@ import {
 } from "@/lib/supplier-services";
 import type { SupplierServiceRequest } from "@/lib/types";
 import { updateServiceRequestStatusAction } from "./actions";
+import { FormSubmitButton } from "@/components/form-submit-button";
 import { filterBySupplierIds, filterOwnedSuppliers, supplierOwnerScope } from "@/lib/auth/supplier-scope";
 
 export const dynamic = "force-dynamic";
@@ -92,7 +93,7 @@ export default async function ServiceRequestsPage({ searchParams }: { searchPara
                   <select id={`status-${request.id}`} name="status" defaultValue={request.status} className="input py-1.5 text-sm">
                     {manualServiceStatuses(request.service_key).map((value) => <option key={value} value={value}>{SUPPLIER_SERVICE_STATUS_LABELS_VI[value]}</option>)}
                   </select>
-                  <button type="submit" className="rounded-lg border border-ink-200 bg-white px-3 py-1.5 text-sm font-semibold text-ink-800 hover:bg-ink-50">Lưu</button>
+                  <FormSubmitButton className="rounded-lg border border-ink-200 bg-white px-3 py-1.5 text-sm font-semibold text-ink-800 hover:bg-ink-50" pendingLabel="Đang lưu…">Lưu</FormSubmitButton>
                   {request.service_key === "plan_upgrade" && supplier && (
                     <Link href={`/crm/suppliers/${encodeURIComponent(supplier.slug || supplier.id)}#plan`}
                       className="rounded-lg bg-brand-800 px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-900">Mở gói</Link>

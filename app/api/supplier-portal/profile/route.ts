@@ -64,20 +64,8 @@ export async function POST(request: Request) {
       return fail("Chưa kiểm tra được lịch sử hồ sơ. Vui lòng thử lại hoặc liên hệ Vexim.", 503);
     }
   }
-  // Bước xác thực doanh nghiệp cần Giấy chứng nhận đăng ký kinh doanh. Giấy đã nộp ở
-  // đợt kiểm trước vẫn tính khi NCC bổ sung hồ sơ; giấy chất lượng đi qua luồng chứng nhận riêng.
-  if (!documents.some((document) => isL1BusinessLicense(document.key))) {
-    let existingCore = false;
-    try {
-      const prior = freshUser.supplier_id ? await store.listVerifications(freshUser.supplier_id) : [];
-      const open = prior.find((item) => item.target_level === 1 && (item.status === "in_progress" || item.status === "returned"));
-      const media = open ? await store.listMedia("verification", open.id) : [];
-      existingCore = media.some((asset) => asset.storage_path && isL1BusinessLicense(asset.checklist_key));
-    } catch (error) { console.error("[supplier-profile] cannot read prior documents", error); }
-    if (!existingCore) {
-      return fail("Cần tải Giấy chứng nhận đăng ký kinh doanh đứng tên doanh nghiệp bạn đã đăng ký.");
-    }
-  }
+  // Giấy chứng nhận ĐKKD không còn là điều kiện gửi hồ sơ: nhân viên xác minh pháp nhân qua mã số thuế
+  // và nguồn đối chiếu. Tệp nếu có vẫn được nhận ở bước lưu giấy tờ.
   let created = false;
   if (!supplier) {
     const patch = parsed.patch;
@@ -87,7 +75,7 @@ export async function POST(request: Request) {
       email: user.email, phone: patch.phone!, zalo: patch.zalo ?? null, website: patch.website ?? null,
       country: patch.country ?? "Vietnam", address: patch.address ?? null, province: patch.province ?? null,
       role: patch.role!, supplier_type: patch.supplier_type,
-      markets: patch.markets ?? null, products: patch.products ?? null,
+      markets: patch.markets ?? null, products: null,
       requested_category_slugs: proposals.requested_category_slugs, requested_category_other: proposals.requested_category_other,
       tax_id: patch.tax_id ?? null, payment_terms: patch.payment_terms ?? null,
       lead_time_days: patch.lead_time_days ?? null, rating: null, notes: null,

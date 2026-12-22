@@ -32,7 +32,7 @@ assert.equal(routing.sourcingThreadId('old-request'), 'sourcing-old-request', 'O
 
 const buyer = { id: 'b1', email: 'buyer@example.com', contact_name: 'Buyer' };
 const supplier = { id: 's1', email: 'supplier@example.com' };
-const messages = [], mails = [];
+const messages = [], mails = [], audits = [];
 let mailWorks = true;
 const store = {
   listMessages: async () => messages,
@@ -41,6 +41,7 @@ const store = {
   updateMessage: async (id, patch) => { const row = messages.find((m) => m.id === id); Object.assign(row, patch); return row; },
   listUsers: async () => [], listBuyers: async () => [buyer], listSuppliers: async () => [supplier], listProspects: async () => [],
   getBuyer: async (id) => id === buyer.id ? buyer : null,
+  addAuditLog: async (entry) => { audits.push(entry); },
 };
 const mail = async (m) => { mails.push(m); return { ok: mailWorks, status: mailWorks ? 'sent' : 'failed', provider: 'resend', error: mailWorks ? null : 'down' }; };
 const escapeHtml = (s) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -67,11 +68,15 @@ await rfqMail.sendRfqAckBuyer({ rfq: sourcing, buyer });
 await rfqMail.sendRfqNewInternal({ rfq: sourcing, buyer });
 assert.equal(mails.length, 3);
 assert.match(mails.at(-1).html, /\/crm\/rfqs\/rfq-sourcing/);
+assert.equal(audits.at(-1).action, 'internal_notice_sent', 'Thư nội bộ thành công được ghi nhật ký');
 const lifecycle = load('../lib/rfq/buyer-notify.ts', { ...common, '@/lib/rfq/channel': channel });
 assert.equal((await lifecycle.notifyBuyerRfqStatus(direct, 'lost')).sent, false, 'Staff cannot notify a direct transaction as mediated sourcing');
 assert.equal((await lifecycle.notifyBuyerRfqStatus(sourcing, 'sampling')).sent, true);
 assert.equal((await lifecycle.notifyBuyerRfqStatus(sourcing, 'sampling')).reason, 'already_sent');
 assert.match(mails.at(-1).html, /\/buyer\/account\/requests\/rfq-sourcing/);
+mailWorks = false;
+await assert.rejects(() => rfqMail.sendRfqNewInternal({ rfq: { ...sourcing, id: 'rfq-internal-fail' }, buyer }), /chưa gửi được/);
+assert.equal(audits.at(-1).action, 'internal_notice_failed', 'Thư nội bộ lỗi được ghi nhật ký');
 mailWorks = false;
 const lost = { ...sourcing, id: 'rfq-lost', status: 'lost', lost_reason: 'price', closed_reason: 'SECRET INTERNAL' };
 assert.equal((await lifecycle.notifyBuyerRfqStatus(lost, 'lost')).reason, 'transport_failed');

@@ -294,8 +294,8 @@ const ATTRIBUTE_LABELS_VI: Record<string, string> = {
 
 /** Dòng mô tả của từng thuộc tính (lib/verification-attributes.ts), bản tiếng Việt theo đúng câu tiếng Anh. */
 const ATTRIBUTE_DETAILS_VI: Record<string, string> = {
-  "Business licence and registration checked by Vexim.": "Vexim đã kiểm tra giấy phép và đăng ký kinh doanh.",
-  "Vexim has not checked business registration documents yet.": "Vexim chưa kiểm tra giấy tờ đăng ký kinh doanh.",
+  "Vexim has verified the company's legal identity.": "Vexim đã xác minh thông tin pháp nhân của doanh nghiệp.",
+  "Vexim has not verified the company's legal identity yet.": "Vexim chưa xác minh thông tin pháp nhân của doanh nghiệp.",
   "Export shipment documents checked for a stated scope.": "Vexim đã kiểm tra chứng từ xuất khẩu trong phạm vi đã nêu.",
   "Vexim has not checked export shipment documents yet.": "Vexim chưa kiểm tra chứng từ xuất khẩu.",
   "A facility review was approved. Ask the supplier for its scope.": "Đã duyệt kiểm tra một cơ sở. Hãy hỏi nhà cung cấp về phạm vi.",

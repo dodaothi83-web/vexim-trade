@@ -20,6 +20,10 @@ const en = {
   login: {
     title: "Sign in",
     subtitle: "Manage your company profile, products and buyer requests.",
+    onboardingSubtitle: "Sign in to complete your company profile. Vexim reviews it after you submit.",
+    confirmedNotice: "Your email is confirmed. Sign in to complete your company profile.",
+    linkExpiredNotice: "This confirmation link has expired. You can request a new one.",
+    requestNewLink: "Request a new link",
     email: "Email",
     emailPlaceholder: "name@company.com",
     password: "Password",
@@ -102,10 +106,10 @@ const en = {
     buyerSignInHint: "after signing in with an email code, or",
     changeType: "change the account type",
     shellCaption: "Sell to international buyers",
-    shellLede: "Sign up free in a few minutes. Complete your profile and you can list products and receive quote requests.",
+    shellLede: "Sign up free in a few minutes. Once your profile is approved, you can list products and receive quote requests.",
     shellPoints: [
       "Sign up quickly with email or Google",
-      "Add your business details and upload your business licence",
+      "Add your business details and tax number",
       "Your profile is reviewed within one working day, so you can list products sooner",
     ],
     oauth: {
@@ -122,20 +126,29 @@ const en = {
       passwordHint: "8 to 128 characters, with both letters and numbers.",
       showPassword: "Show password",
       hidePassword: "Hide password",
-      consent: "I agree to create an account and submit a company profile for review.",
-      submit: "Create account with email",
+      consent: "I agree to the {terms} and {privacy} of Vexim Trade.",
+      consentTerms: "Terms of Service",
+      consentPrivacy: "Privacy Policy",
+      submit: "Create account",
       submitting: "Creating the account…",
       goToLogin: "Go to the sign-in page",
       challengeMissing: "Please complete the security check.",
       genericError: "Could not reach the server. Please try again.",
       or: "or",
       google: "Continue with Google",
-      googleNoteBefore:
-        "Continuing with Google means you agree to create a supplier account and submit a company profile. Google only confirms the email; you still complete the company profile and wait for access to open. See the",
-      googleNotePrivacy: "Privacy Policy",
-      googleNoteBetween: "and the",
-      googleNoteTerms: "Terms of Service",
-      googleNoteAfter: ".",
+      googleNote: "Continuing with Google creates your supplier account. See our {privacy} and {terms}.",
+      verify: {
+        title: "Confirm your email address",
+        body: "We sent a confirmation link to {email}. Check your inbox to finish signing up.",
+        emailLabel: "Sign-up email",
+        enterEmail: "Enter the email you signed up with. We will send a new confirmation link to it.",
+        resend: "Resend confirmation email",
+        resendWait: "Resend in {seconds}s",
+        resent: "We sent the confirmation email again. Check your inbox.",
+        failed: "The email could not be sent. Please try again shortly.",
+        spam: "Didn't get the email? Check your spam folder.",
+        changeEmail: "Change email address",
+      },
     },
   },
   forgot: {
@@ -179,6 +192,10 @@ type AuthMessages = {
   login: {
     title: string;
     subtitle: string;
+    onboardingSubtitle: string;
+    confirmedNotice: string;
+    linkExpiredNotice: string;
+    requestNewLink: string;
     email: string;
     emailPlaceholder: string;
     password: string;
@@ -257,6 +274,8 @@ type AuthMessages = {
       showPassword: string;
       hidePassword: string;
       consent: string;
+      consentTerms: string;
+      consentPrivacy: string;
       submit: string;
       submitting: string;
       goToLogin: string;
@@ -264,11 +283,19 @@ type AuthMessages = {
       genericError: string;
       or: string;
       google: string;
-      googleNoteBefore: string;
-      googleNotePrivacy: string;
-      googleNoteBetween: string;
-      googleNoteTerms: string;
-      googleNoteAfter: string;
+      googleNote: string;
+      verify: {
+        title: string;
+        body: string;
+        emailLabel: string;
+        enterEmail: string;
+        resend: string;
+        resendWait: string;
+        resent: string;
+        failed: string;
+        spam: string;
+        changeEmail: string;
+      };
     };
   };
   forgot: {
@@ -312,6 +339,10 @@ const vi: AuthMessages = {
   login: {
     title: "Đăng nhập",
     subtitle: "Quản lý hồ sơ doanh nghiệp, sản phẩm và yêu cầu báo giá từ người mua.",
+    onboardingSubtitle: "Đăng nhập để hoàn thiện hồ sơ doanh nghiệp. Vexim duyệt sau khi bạn gửi hồ sơ.",
+    confirmedNotice: "Email đã được xác nhận. Đăng nhập để hoàn thiện hồ sơ doanh nghiệp.",
+    linkExpiredNotice: "Liên kết xác nhận đã hết hạn. Bạn có thể yêu cầu liên kết mới.",
+    requestNewLink: "Yêu cầu liên kết mới",
     email: "Email",
     emailPlaceholder: "email@congty.com",
     password: "Mật khẩu",
@@ -393,10 +424,10 @@ const vi: AuthMessages = {
     buyerSignInHint: "sau khi đăng nhập bằng mã email, hoặc",
     changeType: "đổi loại tài khoản",
     shellCaption: "Bán hàng cho người mua quốc tế",
-    shellLede: "Đăng ký miễn phí trong vài phút. Hoàn thiện hồ sơ là bạn có thể đăng sản phẩm và nhận yêu cầu báo giá.",
+    shellLede: "Đăng ký miễn phí trong vài phút. Sau khi hồ sơ được duyệt, bạn đăng sản phẩm và nhận yêu cầu báo giá.",
     shellPoints: [
       "Đăng ký nhanh bằng email hoặc Google",
-      "Điền thông tin doanh nghiệp và tải giấy đăng ký kinh doanh",
+      "Điền thông tin doanh nghiệp và mã số thuế",
       "Hồ sơ được duyệt trong 1 ngày làm việc để bạn sớm đăng sản phẩm",
     ],
     oauth: {
@@ -410,23 +441,33 @@ const vi: AuthMessages = {
     form: {
       email: "Email đăng nhập",
       password: "Mật khẩu",
-      passwordHint: "8-128 ký tự, gồm cả chữ và số.",
+      passwordHint: "8 đến 128 ký tự, gồm chữ và số.",
       showPassword: "Hiện mật khẩu",
       hidePassword: "Ẩn mật khẩu",
-      consent: "Tôi đồng ý tạo tài khoản để gửi hồ sơ doanh nghiệp đi duyệt.",
-      submit: "Tạo tài khoản bằng email",
+      consent: "Tôi đồng ý với {terms} và {privacy} của Vexim Trade.",
+      consentTerms: "Điều khoản sử dụng",
+      consentPrivacy: "Chính sách bảo mật",
+      submit: "Tạo tài khoản",
       submitting: "Đang tạo tài khoản…",
       goToLogin: "Đến trang đăng nhập",
       challengeMissing: "Vui lòng hoàn tất bước kiểm tra bảo mật.",
       genericError: "Không kết nối được máy chủ. Vui lòng thử lại.",
       or: "hoặc",
       google: "Tiếp tục với Google",
-      googleNoteBefore:
-        "Tiếp tục với Google đồng nghĩa bạn đồng ý tạo tài khoản nhà cung cấp để gửi hồ sơ doanh nghiệp. Google chỉ xác thực email; bạn vẫn phải khai hồ sơ doanh nghiệp và chờ được mở quyền. Xem", // copy-allow: đoạn giải thích dài, hiển thị thành khối riêng
-      googleNotePrivacy: "Chính sách bảo mật",
-      googleNoteBetween: "và",
-      googleNoteTerms: "Điều khoản sử dụng",
-      googleNoteAfter: ".",
+      googleNote:
+        "Tiếp tục với Google để tạo tài khoản nhà cung cấp. Xem {privacy} và {terms} của Vexim Trade.",
+      verify: {
+        title: "Xác nhận địa chỉ email",
+        body: "Chúng tôi đã gửi liên kết xác nhận đến {email}. Vui lòng kiểm tra hộp thư để hoàn tất đăng ký.",
+        emailLabel: "Email đã đăng ký",
+        enterEmail: "Nhập email bạn đã dùng để đăng ký. Chúng tôi sẽ gửi liên kết xác nhận mới tới email đó.",
+        resend: "Gửi lại email xác nhận",
+        resendWait: "Gửi lại sau {seconds} giây",
+        resent: "Đã gửi lại email xác nhận. Vui lòng kiểm tra hộp thư.",
+        failed: "Chưa gửi được email. Vui lòng thử lại sau.",
+        spam: "Chưa nhận được email? Hãy kiểm tra thư mục Spam.",
+        changeEmail: "Thay đổi địa chỉ email",
+      },
     },
   },
   forgot: {

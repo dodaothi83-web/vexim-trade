@@ -6,7 +6,7 @@ import { ArrowRight, ChevronDown, Clock } from "lucide-react";
 import { Breadcrumbs } from "@/components/ui";
 import { getStore } from "@/lib/db";
 import { listOpenBoardPosts, type BoardFeedPost } from "@/lib/rfq/board-feed";
-import { boardDaysLeft, redactBoardText } from "@/lib/rfq/board";
+import { boardDaysLeft, boardQuantityLabelEn, redactBoardText } from "@/lib/rfq/board";
 import { countryShortEn } from "@/lib/public/country";
 import { FREQUENCY_VI } from "@/lib/rfq/buyer-labels";
 import { CountryFlag } from "@/components/public/country-flag";
@@ -14,6 +14,8 @@ import { SlotStatus } from "@/components/public/slot-status";
 import { MaskedBuyerLine } from "@/components/public/masked-buyer";
 import { HideForViewer, SupplierAwareLink } from "@/components/public/supplier-aware-link";
 import { isPrebuiltBoardRender } from "@/lib/public/board-render-mode";
+import { TranslatedFields } from "@/components/public/translated-fields";
+import { pickBoardTranslation } from "@/lib/rfq/board-translate-core";
 import type { Category } from "@/lib/types";
 
 // Không còn "force-dynamic": lượt xem không lọc được middleware viết lại sang bản dựng sẵn
@@ -86,14 +88,15 @@ const COPY = {
     quote: "Sign in to open RFQ", openRfq: "Open RFQ", similar: "Post a similar request",
     notStated: "Not stated", more: "More details", less: "Hide details",
     slots: (left: number, total: number) => ({
-      open: `${left} of ${total} opens left`,
-      few: left === 1 ? "Only 1 open left" : `Only ${left} opens left`,
+      open: `${left} of ${total} quotes left`,
+      few: left === 1 ? "Only 1 quote left" : `Only ${left} quotes left`,
       full: `Opened by ${total} suppliers`,
     }),
     daysLeft: (n: number) => n <= 1 ? "Last day" : `${n} days left`,
     posted: (d: number) => d <= 0 ? "Posted today" : d === 1 ? "Posted yesterday" : `Posted ${d} days ago`,
     month: (m: number, y: string) => new Date(Date.UTC(Number(y), m - 1, 1)).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }),
     order: "Newest first. Supplier plans and verification do not change the order.",
+    translation: { auto: "Auto-translated", seeOriginal: "See original", seeTranslation: "See translation" },
   },
   vi: {
     home: "Trang chủ", crumb: "Yêu cầu mua hàng",
@@ -112,14 +115,15 @@ const COPY = {
     quote: "Đăng nhập để mở RFQ", openRfq: "Mở RFQ", similar: "Đăng yêu cầu tương tự",
     notStated: "Chưa ghi", more: "Xem thêm chi tiết", less: "Thu gọn",
     slots: (left: number, total: number) => ({
-      open: `Còn ${left}/${total} lượt mở`,
-      few: `Chỉ còn ${left} lượt mở`,
+      open: `Còn ${left}/${total} lượt báo giá`,
+      few: `Chỉ còn ${left} lượt báo giá`,
       full: `Đã đủ ${total} nhà cung cấp`,
     }),
     daysLeft: (n: number) => n <= 1 ? "Ngày cuối" : `Còn ${n} ngày`,
     posted: (d: number) => d <= 0 ? "Đăng hôm nay" : d === 1 ? "Đăng hôm qua" : `Đăng ${d} ngày trước`,
     month: (m: number, y: string) => `Tháng ${m}/${y}`,
     order: "Mới nhất ở trên. Gói dịch vụ hay xác thực của nhà cung cấp không đổi thứ tự.",
+    translation: { auto: "Đã dịch tự động", seeOriginal: "Xem bản gốc", seeTranslation: "Xem bản dịch" },
   },
 } as const;
 
@@ -230,26 +234,18 @@ function PublicPostCard({ post, lang, categoryName }: { post: BoardFeedPost; lan
   ];
   // Phần ít dùng khi lướt, chỉ hiện khi mở "Xem thêm".
   const moreFacts: Array<[string, string | null]> = [
-    [t.quantity, post.quantity_label],
+    [t.quantity, lang === "en" ? boardQuantityLabelEn(post.quantity_label) : post.quantity_label],
     [t.market, country],
     [t.frequency, lang === "en" ? frequencyEn(clean(post.frequency)) : clean(post.frequency)],
   ];
   const description = boardDescription(clean(post.description), post.title, lang);
   const clarification = clean(post.clarification);
   // Tiêu đề chính dựng từ dữ liệu có cấu trúc để đọc được ở cả hai ngôn ngữ; tiêu đề Vexim viết (tiếng Việt) để bên dưới.
-  const headline = [categoryName, post.quantity_label, country].filter(Boolean).join(" · ") || post.title;
-  return (
-    <article data-testid="board-row" className="group/row rounded-xl border border-ink-200 bg-white p-4 shadow-sm transition-colors hover:border-brand-200 sm:p-5">
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_400px_200px] lg:gap-6">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-500">
-            <CountryFlag country={post.destination_country} />
-            <span className="font-semibold text-ink-800">{lang === "vi" ? post.buyer_label : country ? t.buyerIn(country) : t.buyer}</span>
-            <span aria-hidden>·</span><span>{t.posted(posted)}</span>
-          </div>
-          <h2 className="mt-1.5 text-[16px] font-semibold leading-6 text-ink-900">{headline}</h2>
-          {headline !== post.title && <p className="mt-0.5 text-[13px] text-ink-600">{post.title}</p>}
-          {description && <p className="mt-2 line-clamp-2 whitespace-pre-line text-[13.5px] leading-6 text-ink-700 group-has-[details[open]]/row:line-clamp-none">{description}</p>}
+  const headline = [categoryName, lang === "en" ? boardQuantityLabelEn(post.quantity_label) : post.quantity_label, country].filter(Boolean).join(" · ") || post.title;
+  // Thân thẻ (tiêu đề phụ, mô tả, khối "Xem thêm"), dựng cho bản gốc và bản dịch.
+  const bodyFor = (title: string, desc: string | null, clar: string | null) => <>
+          {headline !== post.title && <p className="mt-0.5 text-[13px] text-ink-600">{title}</p>}
+          {desc && <p className="mt-2 line-clamp-2 whitespace-pre-line text-[13.5px] leading-6 text-ink-700 group-has-[details[open]]/row:line-clamp-none">{desc}</p>}
           <details className="group mt-2">
             <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded text-[12.5px] font-semibold text-brand-700 hover:underline [&::-webkit-details-marker]:hidden">
               <span className="group-open:hidden">{t.more}</span><span className="hidden group-open:inline">{t.less}</span>
@@ -262,11 +258,25 @@ function PublicPostCard({ post, lang, categoryName }: { post: BoardFeedPost; lan
                 </div>)}
               </dl>
               <MaskedBuyerLine buyer={post.buyer_masked} label={t.buyerContact} />
-              {clarification && <p className="rounded-lg border border-brand-100 bg-brand-50 p-3 text-[13px] leading-5 text-ink-800">
-                <b className="font-semibold text-brand-800">{t.clarified}</b> {clarification}</p>}
+              {clar && <p className="rounded-lg border border-brand-100 bg-brand-50 p-3 text-[13px] leading-5 text-ink-800">
+                <b className="font-semibold text-brand-800">{t.clarified}</b> {clar}</p>}
               <p className="text-[12px] leading-5 text-ink-500">{t.contactHidden}</p>
             </div>
           </details>
+  </>;
+  const translation = pickBoardTranslation(post, lang);
+  const translated = translation ? bodyFor(translation.title, boardDescription(clean(translation.description), translation.title, lang), clean(translation.clarification)) : null;
+  return (
+    <article data-testid="board-row" className="group/row rounded-xl border border-ink-200 bg-white p-4 shadow-sm transition-colors hover:border-brand-200 sm:p-5">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_400px_200px] lg:gap-6">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-500">
+            <CountryFlag country={post.destination_country} />
+            <span className="font-semibold text-ink-800">{lang === "vi" ? post.buyer_label : country ? t.buyerIn(country) : t.buyer}</span>
+            <span aria-hidden>·</span><span>{t.posted(posted)}</span>
+          </div>
+          <h2 className="mt-1.5 text-[16px] font-semibold leading-6 text-ink-900">{headline}</h2>
+          <TranslatedFields translated={translated} original={bodyFor(post.title, description, clarification)} labels={t.translation} />
         </div>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 self-start sm:grid-cols-4 lg:pt-6">
           {keyFacts.map(([label, value]) => <div key={label} className="min-w-0">
