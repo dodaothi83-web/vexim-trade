@@ -151,7 +151,7 @@ Chưa hoàn thành 4B.2. Các mục dưới đây là trạng thái thực tế,
 | Mục | Trạng thái | Ghi chú |
 |---|---|---|
 | 4B.2A lõi thuần (phân cấp, kế thừa, hợp nhất, resolver) | Đã commit `6f60fc1`, đã test | Thuần, chưa nối DB |
-| 4B.2A migration bảng phiên bản | Đã commit `9e72ca0` (commit migration), chưa chạy production | Kiểm trên PGlite với khung tối thiểu: 7/7 ràng buộc |
+| 4B.2A migration bảng phiên bản | Đã commit `3095dc8`, chưa chạy production | Kiểm trên PGlite với khung tối thiểu: 7/7 ràng buộc |
 | 4B.2B thuộc tính, đo lường, băm | Đã test (trong `rules.test.ts`) | |
 | 4B.2B vòng đời duyệt | Đã commit `9dd8b3b`, đã test 9/9 | Kiểm quyền server-side |
 | 4B.2D tích hợp Content Brief Engine | Đã commit `9e72ca0`, đã test 3/3 | Chỉ dùng bản đã duyệt |
