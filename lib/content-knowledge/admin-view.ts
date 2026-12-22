@@ -227,11 +227,51 @@ export interface EditorValues {
   industry_overview: string;
   terminology: string;
   lists: Record<ListFieldKey, string>;
+  /** Các nhóm nhập dạng hàng. Không có = giữ nguyên dữ liệu hiện có (không làm mất dữ liệu). */
+  specs?: Record<string, string>[];
+  sources?: Record<string, string>[];
+  experiences?: Record<string, string>[];
+}
+
+export const SPEC_FIELDS = ["name", "name_en", "unit", "description", "buyer_meaning", "how_to_check", "risk_if_unmet", "source_ids", "reviewed_on"] as const;
+export const SOURCE_FIELDS = ["title", "publisher", "url", "kind", "scope_note", "note", "published_at", "last_verified_at", "review_due_at", "verification"] as const;
+export const EXPERIENCE_FIELDS = ["title", "usage", "context", "buyer_problem", "cause", "experience", "buyer_impact", "recommendation", "supplier_questions", "evidence_basis", "scope", "reviewed_on", "confirmation", "is_sample", "id"] as const;
+
+/**
+ * Đọc các hàng nhập dạng `prefix__i__field` từ form. Không dùng JSON trên giao diện.
+ * Hàng trống hoàn toàn bị bỏ qua. Mã hàng thiếu được tạo theo thứ tự, không trùng.
+ */
+export function parseRows(entries: [string, string][], prefix: string, fields: readonly string[], max = 40): Record<string, string>[] {
+  const byIndex = new Map<number, Record<string, string>>();
+  const re = new RegExp(`^${prefix}__(\\d{1,3})__([a-z_]+)$`);
+  for (const [name, value] of entries) {
+    const m = re.exec(name);
+    if (!m || (m[2] !== "id" && !fields.includes(m[2]))) continue;
+    const i = Number(m[1]);
+    if (!byIndex.has(i)) byIndex.set(i, {});
+    byIndex.get(i)![m[2]] = String(value ?? "");
+  }
+  const rows = [...byIndex.entries()].sort((a, b) => a[0] - b[0]).map(([, r]) => r)
+    .filter((r) => fields.some((f) => f !== "id" && (r[f] ?? "").trim() !== "" && r[f] !== "off"));
+  const seen = new Set<string>();
+  return rows.slice(0, max).map((r, i) => {
+    let id = (r.id ?? "").trim() || `${prefix}-${i + 1}`;
+    while (seen.has(id)) id = `${id}-x`;
+    seen.add(id);
+    return { ...r, id };
+  });
 }
 
 export function valuesFromPayload(p: CategoryKnowledgePayload): EditorValues {
   const lists = Object.fromEntries(LIST_FIELDS.map((f) => [f.key, formatLines(p[f.key] as string[])])) as Record<ListFieldKey, string>;
-  return { industry_overview: p.industry_overview, terminology: formatTerminology(p.terminology), lists };
+  return {
+    industry_overview: p.industry_overview,
+    terminology: formatTerminology(p.terminology),
+    lists,
+    specs: p.knowledge_specs.map((k) => ({ id: k.id, name: k.name, name_en: k.name_en, unit: k.unit, description: k.description, buyer_meaning: k.buyer_meaning, how_to_check: k.how_to_check, risk_if_unmet: k.risk_if_unmet, source_ids: k.source_ids.join(", "), reviewed_on: k.reviewed_on ?? "" })),
+    sources: p.approved_sources.map((s) => ({ id: s.id, title: s.title, publisher: s.publisher, url: s.url ?? "", kind: s.kind, scope_note: s.scope_note ?? "", note: s.note ?? "", published_at: s.published_at ?? "", last_verified_at: s.last_verified_at ?? "", review_due_at: s.review_due_at ?? "", verification: s.verification ?? "unverified" })),
+    experiences: p.commercial_experiences.map((e) => ({ id: e.id, title: e.title, usage: e.usage, context: e.context, buyer_problem: e.buyer_problem, cause: e.cause, experience: e.experience, buyer_impact: e.buyer_impact, recommendation: e.recommendation, supplier_questions: formatLines(e.supplier_questions), evidence_basis: e.evidence_basis, scope: e.scope, reviewed_on: e.reviewed_on ?? "", confirmation: e.confirmation, is_sample: e.is_sample ? "on" : "" })),
+  };
 }
 
 /**
@@ -245,8 +285,56 @@ export function payloadFromValues(current: CategoryKnowledgePayload | null, valu
   for (const f of LIST_FIELDS) {
     (base as unknown as Record<string, unknown>)[f.key] = parseLines(values.lists[f.key] ?? "");
   }
+  if (values.specs) base.knowledge_specs = values.specs.map((r) => ({ ...r, source_ids: splitCsv(r.source_ids ?? "") })) as unknown as CategoryKnowledgePayload["knowledge_specs"];
+  if (values.sources) base.approved_sources = values.sources.map((r) => ({ ...r, url: r.url?.trim() ? r.url.trim() : null, kind: r.kind || "other", verification: r.verification === "verified" ? "verified" : "unverified" })) as unknown as CategoryKnowledgePayload["approved_sources"];
+  if (values.experiences) base.commercial_experiences = values.experiences.map((r) => ({
+    ...r,
+    supplier_questions: parseLines(r.supplier_questions ?? ""),
+    usage: r.usage === "public" || r.usage === "internal" ? r.usage : "unclassified",
+    confirmation: r.confirmation === "confirmed" ? "confirmed" : "unconfirmed",
+    confirmed_by: null,
+    is_sample: r.is_sample === "on" || r.is_sample === "true",
+    reviewed_on: r.reviewed_on || null,
+  })) as unknown as CategoryKnowledgePayload["commercial_experiences"];
   const checked = validatePayload(base);
   return checked.ok ? { ok: true, payload: checked.value } : { ok: false, errors: checked.errors };
+}
+
+export function splitCsv(text: string): string[] {
+  return text.split(",").map((s) => s.trim()).filter(Boolean);
+}
+
+/** Thông số sản phẩm có sẵn của danh mục (chỉ đọc). Kiểu dữ liệu thực tế của catalog: văn bản hoặc danh sách lựa chọn. */
+export function productFieldSummary(fields: readonly { key: string; label: string; type: string; options?: string[]; supplier_added?: boolean }[]): { key: string; label: string; typeLabel: string; optionCount: number; supplierAdded: boolean }[] {
+  return fields.map((f) => ({
+    key: f.key,
+    label: f.label,
+    typeLabel: f.type === "select" ? "Danh sách lựa chọn" : "Văn bản",
+    optionCount: f.options?.length ?? 0,
+    supplierAdded: f.supplier_added === true,
+  }));
+}
+
+/**
+ * Tóm tắt thay đổi chính giữa hai nội dung (dùng để so sánh phiên bản). Chỉ đếm, không hiện mã.
+ */
+export function summarizeChanges(before: CategoryKnowledgePayload, after: CategoryKnowledgePayload): { overviewChanged: boolean; sections: { label: string; added: number; removed: number }[] } {
+  const keyOf = (v: unknown) => JSON.stringify(v);
+  const diff = (a: string[], b: string[]) => {
+    const sa = new Set(a), sb = new Set(b);
+    return { added: [...sb].filter((x) => !sa.has(x)).length, removed: [...sa].filter((x) => !sb.has(x)).length };
+  };
+  const sections: { label: string; added: number; removed: number }[] = [];
+  const push = (label: string, a: string[], b: string[]) => {
+    const d = diff(a, b);
+    if (d.added || d.removed) sections.push({ label, ...d });
+  };
+  for (const f of LIST_FIELDS) push(f.label, (before[f.key] as string[]), (after[f.key] as string[]));
+  push("Thuật ngữ chuyên ngành", before.terminology.map((t) => keyOf(t)), after.terminology.map((t) => keyOf(t)));
+  push("Thông số bổ sung", before.knowledge_specs.map(keyOf), after.knowledge_specs.map(keyOf));
+  push("Nguồn tham khảo", before.approved_sources.map(keyOf), after.approved_sources.map(keyOf));
+  push("Kinh nghiệm thương mại", before.commercial_experiences.map(keyOf), after.commercial_experiences.map(keyOf));
+  return { overviewChanged: before.industry_overview !== after.industry_overview, sections };
 }
 
 /** Đếm mục đã có, dùng cho dòng tóm tắt "Thông tin đang có". Không tính điểm phần trăm. */

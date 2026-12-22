@@ -19,7 +19,10 @@ import {
   type KnowledgeActor,
   type WorkflowResult,
 } from "@/lib/content-knowledge/workflow";
-import { payloadFromValues, type EditorValues, LIST_FIELDS, type ListFieldKey } from "@/lib/content-knowledge/admin-view";
+import {
+  EXPERIENCE_FIELDS, LIST_FIELDS, SOURCE_FIELDS, SPEC_FIELDS, parseRows, payloadFromValues,
+  type EditorValues, type ListFieldKey,
+} from "@/lib/content-knowledge/admin-view";
 import { validatePayload, type ApprovalScope } from "@/lib/content-knowledge/schema";
 
 export type KnowledgeActionResult = {
@@ -51,13 +54,23 @@ function fromWorkflow(r: WorkflowResult<{ id?: string; revision?: number }>, okM
   return { ok: false, message: r.message };
 }
 
-function readValues(formData: FormData): EditorValues {
+/**
+ * Đọc giá trị form. Nhóm hàng chỉ được ghi đè khi form có marker `<prefix>__present`,
+ * để một form không hiển thị nhóm đó không làm mất dữ liệu của nhóm.
+ */
+export function readValues(formData: FormData): EditorValues {
   const lists = Object.fromEntries(LIST_FIELDS.map((f) => [f.key, String(formData.get(f.key) ?? "")])) as Record<ListFieldKey, string>;
-  return {
+  const entries = Array.from(formData.entries()).map(([k, v]) => [k, typeof v === "string" ? v : ""] as [string, string]);
+  const has = (prefix: string) => formData.has(`${prefix}__present`);
+  const values: EditorValues = {
     industry_overview: String(formData.get("industry_overview") ?? ""),
     terminology: String(formData.get("terminology") ?? ""),
     lists,
   };
+  if (has("spec")) values.specs = parseRows(entries, "spec", SPEC_FIELDS);
+  if (has("src")) values.sources = parseRows(entries, "src", SOURCE_FIELDS);
+  if (has("exp")) values.experiences = parseRows(entries, "exp", EXPERIENCE_FIELDS);
+  return values;
 }
 
 /** Ngành hàng phải tồn tại trong DB; không tin categoryId chỉ vì client gửi lên. */
