@@ -16,6 +16,7 @@ import { DEFAULT_STUDIO_MODEL } from "@/lib/content-studio/models";
 import { STUDIO_AI_MESSAGES } from "@/lib/content-studio/ai-core";
 import { loadKnowledgeBase, knowledgeUsability, type KnowledgeSnapshot } from "@/lib/seo-kb/kb-loader";
 import { selectKnowledge } from "@/lib/seo-kb/retrieval";
+import { renderKnowledgeForPrompt, resolveFromStoredData } from "@/lib/content-knowledge/adapter";
 import { keywordKey, PUBLIC_SITE_ORIGIN } from "@/lib/content-opportunities/normalize";
 import { blogPostPath } from "@/lib/blog/blog-categories";
 import { classifyIntent, INTENT_LABELS, type SearchIntent } from "@/lib/content-opportunities/intent";
@@ -404,7 +405,21 @@ export async function researchBrief(topicId: string, actor: Actor, deps: Researc
     return saveBrief(store, topic, actor, now, payload as unknown as BriefContract, "HOLD", kb, null, null, { duplicate, reason: "duplicate_hold" }, packet.evidence);
   }
 
-  const knowledge = selectKnowledge({ texts: kb.texts, categorySlug: category.slug, intent: topic.intent });
+  // KB 1.0 giữ nguyên đường chọn cũ (để không đổi hash). Tri thức riêng của ngành hàng lấy theo categoryId qua resolver.
+  const baseKnowledge = selectKnowledge({ texts: kb.texts, categorySlug: category.slug, intent: topic.intent });
+  const versionRows = await store.listCategoryKnowledgeVersions();
+  const resolved = resolveFromStoredData({
+    categories: ctx.categories,
+    versionRows,
+    products: ctx.products,
+    request: { categoryId: category.id, taskType: "CONTENT_BRIEF", language: "en", searchIntent: topic.intent, audience: "internal" },
+  });
+  const categoryKnowledge = renderKnowledgeForPrompt(resolved.result);
+  const knowledge = {
+    ...baseKnowledge,
+    text: categoryKnowledge.text ? `${baseKnowledge.text}\n\nCategory knowledge (resolved for this category):\n${categoryKnowledge.text}` : baseKnowledge.text,
+    truncated: baseKnowledge.truncated || categoryKnowledge.truncated,
+  };
   const prompt = buildBriefPrompt({
     query: topic.query, buyerQuestion: topic.buyer_question ?? "", format: topic.format ?? "guide", ctaLabel: topic.cta_label ?? "",
     intent: topic.intent, topicId: topicCode, kbVersion: kb.version, knowledge, evidence: packet.evidence, categoryUrl,

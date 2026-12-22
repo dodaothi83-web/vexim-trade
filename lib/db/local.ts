@@ -82,7 +82,7 @@ import {
   DEFAULT_CATEGORY_CONFIG,
   PEPPER_CATEGORY_CONFIG,
 } from "./category-seed";
-import { DuplicateOperationError, type DataStore } from "@/lib/db/types";
+import { DuplicateOperationError, type CategoryKnowledgeVersionRow, type DataStore } from "@/lib/db/types";
 import { L2_FACTORY_PHOTO_ITEMS, L3_EXPORT_ITEMS } from "@/lib/types";
 import { effectiveL2Scope, isPartnerL2, l2ScopeMatchesSupplier } from "@/lib/l2-scope";
 import { MAX_ITEMS_PER_KEY } from "@/lib/verification-submission";
@@ -129,6 +129,7 @@ interface LocalShape {
   seo_topics?: SeoTopic[];
   seo_briefs?: SeoBrief[];
   seo_brief_revisions?: SeoBriefRevision[];
+  category_knowledge_versions?: CategoryKnowledgeVersionRow[];
   seo_jobs?: SeoJob[];
   post_revisions?: PostRevision[];
   supplier_guides?: SupplierGuide[];
@@ -2463,6 +2464,38 @@ export const localStore: DataStore = {
       const next: SeoBrief = { ...current, ...patch, revision: current.revision + 1, updated_at: new Date().toISOString() };
       db.seo_briefs = briefs.map((b) => (b.id === id ? next : b));
       return { ok: true, brief: next } as const;
+    });
+  },
+  async listCategoryKnowledgeVersions() {
+    return [...(load().category_knowledge_versions ?? [])];
+  },
+  async insertCategoryKnowledgeVersion(input) {
+    return mutate((db) => {
+      const rows = db.category_knowledge_versions ?? [];
+      const sameCat = rows.filter((r) => r.category_id === input.category_id);
+      if (sameCat.some((r) => r.version === input.version)) return { ok: false, reason: "version_exists" } as const;
+      if (input.state === "DRAFT" || input.state === "PENDING_REVIEW") {
+        if (sameCat.some((r) => r.state === "DRAFT" || r.state === "PENDING_REVIEW")) return { ok: false, reason: "open_exists" } as const;
+      }
+      if (input.state === "APPROVED" && sameCat.some((r) => r.state === "APPROVED")) return { ok: false, reason: "version_exists" } as const;
+      const now = new Date().toISOString();
+      const row: CategoryKnowledgeVersionRow = { ...input, id: randomUUID(), created_at: now, updated_at: now };
+      db.category_knowledge_versions = [...rows, row];
+      return { ok: true, row } as const;
+    });
+  },
+  async updateCategoryKnowledgeVersion(id, patch, expectedRevision) {
+    return mutate((db) => {
+      const rows = db.category_knowledge_versions ?? [];
+      const current = rows.find((r) => r.id === id);
+      if (!current) return { ok: false, reason: "not_found" } as const;
+      if (current.revision !== expectedRevision) return { ok: false, reason: "stale" } as const;
+      if (patch.state === "APPROVED" && rows.some((r) => r.category_id === current.category_id && r.state === "APPROVED" && r.id !== id)) {
+        return { ok: false, reason: "approved_exists" } as const;
+      }
+      const next: CategoryKnowledgeVersionRow = { ...current, ...patch, revision: current.revision + 1, updated_at: new Date().toISOString() };
+      db.category_knowledge_versions = rows.map((r) => (r.id === id ? next : r));
+      return { ok: true, row: next } as const;
     });
   },
   async listSeoBriefRevisions(briefId) {

@@ -140,6 +140,29 @@ export class DuplicateOperationError extends Error {
   }
 }
 
+/** Một phiên bản tri thức ngành hàng (bảng category_knowledge_versions). Payload được kiểm ở lib/content-knowledge/schema.ts. */
+export interface CategoryKnowledgeVersionRow {
+  id: string;
+  category_id: string;
+  version: number;
+  revision: number;
+  state: "DRAFT" | "PENDING_REVIEW" | "APPROVED" | "REJECTED" | "SUPERSEDED" | "ARCHIVED";
+  origin: "manual" | "ai_proposal";
+  payload: unknown;
+  content_hash: string;
+  change_reason: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_by: string | null;
+  updated_at: string;
+  submitted_by: string | null;
+  submitted_at: string | null;
+  approved_by: string | null;
+  approved_at: string | null;
+  approved_hash: string | null;
+  approval_scope: "general" | "specialist" | null;
+}
+
 export interface DataStore {
   mode: "supabase" | "local";
   listSuppliers(): Promise<Supplier[]>;
@@ -477,6 +500,9 @@ export interface DataStore {
   /** Cập nhật đề cương theo số revision mong đợi (khóa lạc quan). */
   updateSeoBrief(id: string, patch: Partial<SeoBriefInput>, expectedRevision: number): Promise<{ ok: true; brief: SeoBrief } | { ok: false; reason: "stale" | "not_found" }>;
   listSeoBriefRevisions(briefId: string): Promise<SeoBriefRevision[]>;
+  listCategoryKnowledgeVersions(): Promise<CategoryKnowledgeVersionRow[]>;
+  insertCategoryKnowledgeVersion(row: Omit<CategoryKnowledgeVersionRow, "id" | "created_at" | "updated_at">): Promise<{ ok: true; row: CategoryKnowledgeVersionRow } | { ok: false; reason: "open_exists" | "version_exists" }>;
+  updateCategoryKnowledgeVersion(id: string, patch: Partial<CategoryKnowledgeVersionRow>, expectedRevision: number): Promise<{ ok: true; row: CategoryKnowledgeVersionRow } | { ok: false; reason: "stale" | "not_found" | "approved_exists" }>;
   addSeoBriefRevision(input: Omit<SeoBriefRevision, "id" | "created_at">): Promise<SeoBriefRevision>;
   /** Tạo tác vụ nghiên cứu. Từ chối nếu chủ đề đang có tác vụ chạy hoặc trùng khóa idempotency. */
   createSeoJob(input: { topic_id: string; kind: "research_brief"; idempotency_key: string; created_by: string | null }): Promise<{ ok: true; job: SeoJob } | { ok: false; reason: "active_job" | "duplicate_request" }>;

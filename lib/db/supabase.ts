@@ -68,7 +68,7 @@ import type {
   PostStatus,
   Verification,
 } from "@/lib/types";
-import { DuplicateOperationError, type DataStore } from "@/lib/db/types";
+import { DuplicateOperationError, type CategoryKnowledgeVersionRow, type DataStore } from "@/lib/db/types";
 import type { SeoBrief, SeoBriefInput, SeoBriefRevision, SeoJob, SeoTopic, SeoTopicInput } from "@/lib/types";
 import { isTestOnlyProduct, publicProductCategorySlug, productReviewApproved } from "@/lib/public/product-selection";
 
@@ -1817,6 +1817,37 @@ export const supabaseStore: DataStore = {
       return { ok: false, reason: exists.data ? "stale" : "not_found" } as const;
     }
     return { ok: true, brief: data as SeoBrief } as const;
+  },
+  async listCategoryKnowledgeVersions() {
+    const { data, error } = await must().from("category_knowledge_versions").select("*").order("category_id").order("version");
+    if (error) fail("listCategoryKnowledgeVersions", error);
+    return (data ?? []) as CategoryKnowledgeVersionRow[];
+  },
+  async insertCategoryKnowledgeVersion(input) {
+    const { data, error } = await must().from("category_knowledge_versions").insert(input).select("*").single();
+    if (error) {
+      if (error.code === "23505") return { ok: false, reason: /approved/i.test(error.message) ? "version_exists" : "open_exists" } as const;
+      fail("insertCategoryKnowledgeVersion", error);
+    }
+    return { ok: true, row: data as CategoryKnowledgeVersionRow } as const;
+  },
+  async updateCategoryKnowledgeVersion(id, patch, expectedRevision) {
+    const { data, error } = await must()
+      .from("category_knowledge_versions")
+      .update({ ...patch, revision: expectedRevision + 1 })
+      .eq("id", id)
+      .eq("revision", expectedRevision)
+      .select("*")
+      .maybeSingle();
+    if (error) {
+      if (error.code === "23505") return { ok: false, reason: "approved_exists" } as const;
+      fail("updateCategoryKnowledgeVersion", error);
+    }
+    if (!data) {
+      const exists = await must().from("category_knowledge_versions").select("id").eq("id", id).maybeSingle();
+      return { ok: false, reason: exists.data ? "stale" : "not_found" } as const;
+    }
+    return { ok: true, row: data as CategoryKnowledgeVersionRow } as const;
   },
   async listSeoBriefRevisions(briefId) {
     const { data, error } = await must().from("seo_brief_revisions").select("*").eq("brief_id", briefId).order("revision", { ascending: false }).limit(200);
