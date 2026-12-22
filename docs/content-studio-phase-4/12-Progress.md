@@ -155,10 +155,15 @@ Chưa hoàn thành 4B.2. Các mục dưới đây là trạng thái thực tế,
 | 4B.2B thuộc tính, đo lường, băm | Đã test (trong `rules.test.ts`) | |
 | 4B.2B vòng đời duyệt | Đã commit `9dd8b3b`, đã test 9/9 | Kiểm quyền server-side |
 | 4B.2D tích hợp Content Brief Engine | Đã commit `9e72ca0`, đã test 3/3 | Chỉ dùng bản đã duyệt |
-| 4B.2C giao diện CRM, route, đề xuất AI thủ công | Chưa làm | |
+| 4B.2C duyệt nguyên tử (RPC + local) | Đã commit `2ac9898`, đã test | Hàm SQL chạy thật trên PGlite, 5 nhánh |
+| 4B.2C tách quyền quản lý tri thức | Đã commit `2ac9898` | seo.manage; sale không có quyền này; duyệt vẫn dùng chung blog.expert_review |
+| 4B.2C giao diện CRM, route, đề xuất AI thủ công, trình biên tập | Chưa làm | Cần thiết trước khi nghiệm thu UI |
+| 4B.2C theo dõi phiên bản đã dùng trong đề cương; hiển thị "kiến thức được sử dụng" | Chưa làm | |
+| Demo Kraft Paper Bags end-to-end (bước 13–14: đánh dấu đề cương bị ảnh hưởng) | Chưa làm | |
 | 4B.2D AI Writer, AI Reviewer, Contextual Editing | Chưa làm | |
 | 4B.2D nhãn ghi nguồn tri thức trên brief | Chưa làm | |
-| 4B.2E ma trận đa ngành đầy đủ, demo Kraft Paper Bags, check:content-studio, check:copy, build | Chưa làm | |
+| 4B.2E ma trận đa ngành đầy đủ, demo Kraft Paper Bags | Chưa làm | |
+| check:content-studio (31/31), check:copy, KB manifest (khớp 1.0), build (với font giả lập cục bộ) | Đã chạy, đạt | Build không có font giả lập bị lỗi do sandbox không tới Google Fonts |
 | Thay đổi tri thức đánh dấu brief bị ảnh hưởng | Chưa làm | |
 
 Quyết định chờ người dùng từ 4B.1 vẫn chưa được trả lời: (1) prompt kiểm duyệt có đưa KB và nội dung nguồn đầy đủ hay không; (2) có tách quyền xuất bản và quyền duyệt biên tập hay không.

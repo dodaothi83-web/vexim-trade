@@ -15,3 +15,10 @@ Tài liệu này mô tả nơi lưu tri thức dùng cho viết và kiểm duy�
 
 ## Không làm trong phase này
 Media Library và ảnh AI thuộc phase khác. Không thêm nguồn tri thức ngoài manifest KB mà không cập nhật version.
+
+## Duyệt tri thức ngành (cập nhật 4B.2C)
+
+- Vòng đời: nháp → chờ duyệt → đã duyệt (thay bản duyệt cũ, bản cũ thành SUPERSEDED) → từ chối (cần lý do) → lưu trữ. Không ghi đè bản đã duyệt.
+- Duyệt là một thao tác nguyên tử ở cả Local và Supabase (hàm `approve_category_knowledge_version`, migration 20270124). Hàm kiểm revision, trạng thái, băm nội dung và bản hiện hành, rồi ghi nhật ký. Người gửi không tự duyệt được.
+- Quyền dùng lại có sẵn: quản lý tri thức = `seo.manage`; duyệt = `blog.expert_review`. Chưa tách được duyệt biên tập khỏi xác nhận chuyên môn.
+- Bản duyệt chỉ được đưa vào prompt đề cương. Bản nháp và bản bị từ chối không bao giờ được dùng.

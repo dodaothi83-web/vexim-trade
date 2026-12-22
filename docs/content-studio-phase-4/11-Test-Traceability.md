@@ -91,3 +91,15 @@ Môi trường: PGlite là PostgreSQL biên dịch WASM, đã là dependency c�
 | Chạy test cần cờ `--experimental-test-module-mocks` | — | package.json | — | Đã thêm vào script test:content-opportunities |
 | Kiểm trên trình duyệt (360 px, trang công khai) | Chưa | — | Chưa kiểm | Sandbox không có trình duyệt |
 | Đánh giá AI thật trên bản W320 | Chưa | — | Chưa kiểm | Không gọi API trong lượt này |
+
+## Phase 4B.2 — truy vết test (cập nhật 4B.2C)
+
+| Yêu cầu | Test | Lệnh |
+|---|---|---|
+| Duyệt nguyên tử: thay bản cũ và duyệt bản mới trong một transaction; lỗi giữ nguyên bản cũ; không hai bản APPROVED; chống đua | `tests/content-knowledge/atomic-approval.sql.test.ts` (hàm SQL thật trên PGlite) | `npm run test:content-opportunities` |
+| Kiểm quyền, người gửi không tự duyệt, CAS, bản hiện hành đổi giữa chừng, đua duyệt, nhật ký | `tests/content-knowledge/workflow.test.ts` | như trên |
+| Biên tập bài (blog.manage) và sale không quản lý được tri thức | `workflow.test.ts` | như trên |
+| Dịch vụ thật gọi resolver theo categoryId; bản nháp không vào prompt | `tests/content-knowledge/integration.test.ts` | như trên |
+| Manifest KB 1.0 không đổi | `npx tsx scripts/kb-manifest.ts` | khớp 10 tệp |
+
+Chưa có test: giao diện (không có trình duyệt trong phiên này), đề xuất AI thủ công, demo Kraft Paper Bags end-to-end, theo dõi phiên bản đã dùng.

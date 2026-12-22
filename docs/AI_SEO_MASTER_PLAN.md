@@ -238,4 +238,9 @@ Trạng thái ngừng hỗ trợ của `gpt-4o-mini` chưa được kiểm tra t
 - Engine kiểm duyệt biên tập: lớp 1 xác định, lớp 2 AI có budget, quyết định BLOCK/REVISE/HUMAN_REVIEW, không có trạng thái xuất bản.
 - Chống trùng bản nháp ở tầng dữ liệu; UPDATE không ghi đè bài công khai.
 - 4B.1: chiều sâu theo mục đích được tính trong pipeline kiểm duyệt; AI Reviewer chạy qua `runStudioAi` có ngân sách và chỉ được gọi khi lớp xác định không có lỗi chặn. 4B.2 và 4B.3 chưa làm; 4C chưa làm.
+
+Quyết định 4B.1 đã chốt (áp dụng ở 4B.2D):
+- AI Reviewer dùng truy xuất có chọn lọc: quy tắc biên tập toàn cục, quy tắc bằng chứng và quyền riêng tư toàn cục, kiến thức B2B liên quan, kiến thức ngành đã duyệt và kế thừa áp dụng được, thuộc tính kỹ thuật liên quan, nội dung bài, bằng chứng theo từng claim và ngữ cảnh nguồn. Không gửi toàn bộ KB của mọi ngành, không gửi toàn bộ cơ sở dữ liệu sản phẩm. Khi vượt giới hạn ngữ cảnh thì chia nhỏ theo nhóm claim hoặc đánh dấu phần chưa kiểm tra; không tự đánh dấu thông tin đã xác nhận.
+- Tách quyền: biên tập nội dung, duyệt biên tập, xác nhận chuyên môn, xuất bản, quản lý kiến thức, quản trị ngân sách AI. Tái dùng quyền có sẵn. Hiện trạng: quản lý kiến thức = seo.manage; duyệt kiến thức = blog.expert_review (dùng chung với xác nhận chuyên môn, chưa tách được; cần quyền mới nếu muốn tách, chưa thêm). Không bắt buộc hai người cho mọi bài thường; vẫn cần xác nhận chuyên môn riêng cho nội dung có yêu cầu chuyên môn.
+- Trạng thái 4B.2C: duyệt kiến thức nguyên tử đã có ở cả Local và Supabase (RPC, migration 20270124, chưa chạy production). Giao diện quản trị kiến thức, đề xuất AI thủ công và hiển thị "kiến thức được sử dụng" CHƯA làm.
 - Chi tiết: `docs/content-studio-phase-4.md`. Kiến trúc tri thức: `docs/content-studio-knowledge-architecture.md`.
