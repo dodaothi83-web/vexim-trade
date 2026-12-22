@@ -9,7 +9,7 @@ import { INTENT_LABELS } from "@/lib/content-opportunities/intent";
 import type { BriefContract } from "@/lib/content-opportunities/brief-rules";
 import { Badge, Card, formatDateTime } from "@/components/ui";
 import { PageHeader } from "@/components/page-header";
-import { ApproveBriefButton, BriefEditForm, RejectBriefForm, ResearchAgainButton } from "../../forms";
+import { ApproveBriefButton, BriefEditForm, CreateDraftButton, RejectBriefForm, ResearchAgainButton } from "../../forms";
 import { Crumbs } from "../../crumbs";
 
 export const dynamic = "force-dynamic";
@@ -52,6 +52,7 @@ export default async function BriefDetailPage({ params }: { params: Promise<{ id
   const canEdit = canManage && editable;
   const canApprove = canManage && editable;
   const canResearchAgain = canManage && brief.status !== "APPROVED";
+  const canDraft = canManage && brief.status === "APPROVED" && brief.research_decision === "READY";
 
   return (
     <div className="space-y-6">
@@ -85,6 +86,7 @@ export default async function BriefDetailPage({ params }: { params: Promise<{ id
         </dl>
         <div className="flex flex-wrap gap-2 pt-2">
           {canApprove && <ApproveBriefButton briefId={brief.id} />}
+          {canDraft && <CreateDraftButton briefId={brief.id} />}
           {canResearchAgain && <ResearchAgainButton briefId={brief.id} />}
         </div>
       </Section>

@@ -13,6 +13,7 @@ import {
   researchAction,
   researchAgainAction,
   setTopicStatusAction,
+  createDraftAction,
   createTopicAction,
   editBriefAction,
   importCsvAction,
@@ -293,6 +294,10 @@ export function ArchiveTopicButton({ topicId }: { topicId: string }) {
 
 export function ApproveBriefButton({ briefId }: { briefId: string }) {
   return <ActionButton run={() => approveBriefAction(briefId)} label="Duyệt đề cương" variant="primary" size="md" />;
+}
+
+export function CreateDraftButton({ briefId }: { briefId: string }) {
+  return <ActionButton run={() => createDraftAction(briefId)} label="Viết bản nháp" variant="soft" size="md" confirm="Tạo bản nháp bằng AI? Thao tác này tốn ngân sách AI. Bản nháp chỉ lưu ở trạng thái nháp, không xuất bản." />;
 }
 
 export function ResearchAgainButton({ briefId }: { briefId: string }) {

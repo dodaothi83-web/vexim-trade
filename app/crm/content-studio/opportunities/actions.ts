@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { guard, getSession } from "@/lib/auth/session";
+import { createAiDraftFromBrief } from "@/lib/content-opportunities/draft-service";
 import {
   adjustTopicPriority,
   approveBrief,
@@ -78,6 +79,17 @@ export async function researchAgainAction(briefId: string): Promise<OpportunityA
 
 export async function approveBriefAction(briefId: string): Promise<OpportunityActionResult> {
   return run((actor) => approveBrief(briefId, actor), "Đã duyệt đề cương.");
+}
+
+/** Viết bản nháp AI từ đề cương READY đã duyệt. Cần cả quyền quản lý cơ hội và quyền quản lý bài viết. */
+export async function createDraftAction(briefId: string): Promise<OpportunityActionResult> {
+  const gate = await guard("blog.manage");
+  if (gate) return { ok: false, message: DENIED };
+  return run(async (actor) => {
+    const r = await createAiDraftFromBrief(briefId, actor);
+    if (!r.ok) return { ok: false, message: r.message } as ServiceResult;
+    return { ok: true } as ServiceResult;
+  }, "Đã tạo bản nháp AI. Bản nháp nằm trong Bài viết, chưa xuất bản.");
 }
 
 export async function editBriefAction(_prev: OpportunityActionResult, formData: FormData): Promise<OpportunityActionResult> {
