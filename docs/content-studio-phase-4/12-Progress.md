@@ -170,11 +170,28 @@ Quyết định chờ người dùng từ 4B.1 vẫn chưa được trả lời:
 
 ## Phase 4B.2C (Part 2) — tiến độ theo nhóm
 
-- [x] Nhóm 1 — Giao diện danh sách, chi tiết, trình biên tập, duyệt, lưu trữ (`25530d8`). Test: lớp xem 12/12, content-opportunities 302/302. Chưa kiểm thử trên trình duyệt; chưa có ảnh chụp.
-- [ ] Nhóm 2 — Trình biên tập động (thông số tùy ý, bổ sung nguồn, xem và khôi phục phiên bản đầy đủ).
-- [ ] Nhóm 3 — Kinh nghiệm thương mại và phân loại A/B/C (lọc ở máy chủ trước khi tạo AI context).
-- [ ] Nhóm 4 — Đề xuất AI (mock; budget reservation, emergency stop, idempotency, chống gọi trùng).
-- [ ] Nhóm 5 — Kiểm tra quyền và kiểm thử tích hợp server action; theo dõi phiên bản khi lập đề cương; đánh dấu đề cương cần kiểm tra lại.
-- [ ] Nhóm 6 — E2E Kraft Paper Bags (14 bước) và cập nhật tài liệu bắt buộc.
+Mỗi mục chỉ đánh dấu khi đã tích hợp và kiểm thử. Trạng thái trình duyệt được ghi riêng.
 
-Chưa xác nhận: `npm run build` (Turbopack không tải được font Google khi không có mạng).
+- [x] Nhóm 1 — Giao diện danh sách, chi tiết, trình biên tập, duyệt, lưu trữ (`25530d8`). Test: lớp xem 12/12, content-opportunities 302/302.
+- [x] Nhóm 5A — Kiểm thử quyền và server action trực tiếp (`50c6cd8`). Logic tách sang `handlers.ts`, test không qua giao diện. `server-actions.test.ts` 20/20 (chưa đăng nhập, sale, editor, viewer, reviewer, admin tự duyệt, thu hồi quyền, ID không khớp, revision cũ, payload lỗi, sửa bản APPROVED, băm lỗi, khôi phục, ghi đúng một lần). Migration bổ sung `20270125` thu hồi EXECUTE của `anon`/`authenticated` với hàm duyệt; `rpc-grants` 1/1 trên PGlite. Chỉ `service_role` được gọi.
+- [x] Nhóm 2 — Trình biên tập kiến thức động đa ngành (`8e54a7a`). Form theo nhóm thu gọn; thông số có sẵn đọc từ `product_fields` (chỉ đọc); thông số bổ sung, nguồn có tình trạng xác minh, kinh nghiệm thương mại nhập bằng hàng (không JSON); khôi phục phiên bản thành bản nháp; so sánh thay đổi bằng số đếm. `form-rows` 5/5. Chưa kiểm trên trình duyệt thật.
+- [x] Nhóm 3 — Kinh nghiệm thương mại và quyền sử dụng công khai/nội bộ/chưa phân loại (`1d1ba04`). Bộ lọc allowlist `selectAiExperiences` gắn vào `researchBrief`. `ai-filter` 8/8. Integration 4/4 kiểm request gửi đi thật: mục đủ điều kiện có mặt; mục nội bộ, chưa phân loại, chưa xác nhận, mẫu, nháp, nội bộ của cha, bằng chứng và người xác nhận đều vắng mặt. `multi-industry-acceptance` 4/4 (hai ngành fixture mới).
+- [ ] Nhóm 4 — Đề xuất AI thủ công (mock; budget reservation, emergency stop, idempotency, chống gọi trùng). Chưa làm.
+- [ ] Nhóm 5B — Theo dõi phiên bản khi lập đề cương; "kiến thức được sử dụng"; đánh dấu đề cương cần kiểm tra lại. Chưa làm.
+- [ ] Nhóm 6 — E2E Kraft Paper Bags 14 bước trên trình duyệt; cập nhật tài liệu bắt buộc. Chưa làm.
+
+Kiểm chứng ở mức đã có:
+- `tsc --noEmit`: 0 lỗi.
+- `npm run test:content-opportunities`: 341/341.
+- `check:content-studio`: đạt. `check:copy`: đạt.
+- KB 1.0 `kb-manifest --check`: khớp (không ghi lại manifest).
+- `npm run build` với font giả lập cục bộ (ngoài repo, `/tmp/fontmock`): đạt. Build thường không kiểm được vì không tải được font Google.
+- Server production (build font giả lập): admin 200 ở danh sách, chi tiết, chỉnh sửa; sale và editor bị chuyển hướng; chưa đăng nhập về `/login`; reviewer vào được danh sách và chi tiết ở chế độ chỉ xem, không có nút sửa.
+
+Chưa kiểm chứng:
+- Giao diện trên trình duyệt thật: sandbox không tải được trình duyệt, nên chưa có ảnh chụp và chưa kiểm thao tác. Không đánh dấu nghiệm thu giao diện.
+- Người có `blog.expert_review` nhưng không có `seo.manage` chỉ có ở mức phân quyền; hiện không có vai trò nào như vậy trong ma trận. Đường vào khu vực duyệt đã có tại `/crm/content-studio/settings/knowledge` nhưng chưa có liên kết dẫn tới từ giao diện nào người duyệt có thể thấy.
+- Các trường tri thức cũ (rủi ro, câu hỏi người mua, ...) chưa phân loại quyền sử dụng từng mục. Chỉ kinh nghiệm thương mại được lọc bằng allowlist.
+- Chưa tách quyền xác nhận chuyên môn khỏi `blog.expert_review` (quyết định còn mở).
+- Migration `20270123`, `20270124`, `20270125`: chưa áp dụng production. Thứ tự: 20270123 → 20270124 → 20270125.
+

@@ -103,3 +103,22 @@ Môi trường: PGlite là PostgreSQL biên dịch WASM, đã là dependency c�
 | Manifest KB 1.0 không đổi | `npx tsx scripts/kb-manifest.ts` | khớp 10 tệp |
 
 Chưa có test: giao diện (không có trình duyệt trong phiên này), đề xuất AI thủ công, demo Kraft Paper Bags end-to-end, theo dõi phiên bản đã dùng.
+
+## D. Phase 4B.2C (Part 2) — kiểm thử quyền, form, lọc AI, đa ngành
+
+| Requirement | Test file | Test name | Kết quả | Ghi chú |
+|---|---|---|---|---|
+| Server action kiểm quyền tại thời điểm thao tác; không tin role/user từ client | tests/content-knowledge/server-actions.test.ts | Chưa đăng nhập; sale/editor/viewer; quyền do client gửi bị bỏ qua | 20/20 | Gọi trực tiếp handlers.ts, không qua giao diện |
+| Người gửi không tự duyệt | server-actions.test.ts | Admin có cả hai quyền: tự duyệt bị chặn | Đạt | |
+| Người duyệt chỉ duyệt, không sửa nội dung | server-actions.test.ts | Người duyệt không sửa được nội dung | Đạt | |
+| ID danh mục/phiên bản phải khớp | server-actions.test.ts | categoryId không tồn tại hoặc không khớp | Đạt | Không ghi khi không khớp |
+| Revision cũ, payload lỗi, không sửa bản đã duyệt | server-actions.test.ts | Revision cũ; HTML/mẫu biến; sửa APPROVED | Đạt | |
+| Băm không khớp không đổi bản đang dùng | server-actions.test.ts | Duyệt lỗi giữ nguyên bản đang dùng | Đạt | |
+| Khôi phục thành bản nháp, không ghi đè | server-actions.test.ts | Khôi phục tạo bản nháp; bản nháp mở bị giữ | Đạt | |
+| Thu hồi EXECUTE của anon/authenticated | tests/content-knowledge/rpc-grants.sql.test.ts | chỉ service_role được EXECUTE | 1/1 | PGlite; chưa kiểm trên DB thật |
+| Quy tắc xác nhận chuyên môn và nguồn xác minh ở máy chủ | server-actions.test.ts | Chỉ người duyệt đặt xác nhận; nguồn không tự thành đã xác minh | Đạt | |
+| Dữ liệu hàng nhập, mã trùng, khóa lạ | tests/content-knowledge/form-rows.test.ts | parseRows; giữ nguyên nhóm khi form thiếu | 5/5 | |
+| Lọc AI: chỉ kinh nghiệm công khai, đã xác nhận, không mẫu, danh mục công khai | tests/content-knowledge/ai-filter.test.ts | 8 ca gồm lưu trữ, status/is_published không nhất quán, cha lưu trữ | 8/8 | Allowlist ở máy chủ |
+| Request AI gửi đi không chứa dữ liệu không đủ điều kiện | tests/content-knowledge/integration.test.ts | Request gửi đi thật (fetch giả) | 4/4 | Chạy với --conditions=react-server |
+| Ngành mới hoàn toàn và kế thừa không lẫn | tests/content-knowledge/multi-industry-acceptance.test.ts | 4 ca, fixture cô lập | 4/4 | Không có tên ngành cố định trong mã engine |
+| Giao diện trên trình duyệt thật | — | — | Chưa kiểm | Sandbox không tải được trình duyệt |
