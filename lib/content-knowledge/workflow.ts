@@ -29,10 +29,37 @@ export function contentHash(payload: CategoryKnowledgePayload): string {
  *   nên chưa tách được "duyệt biên tập" và "xác nhận chuyên môn" (xem báo cáo).
  */
 const EDIT_PERMS = ["seo.manage"] as const;
+export function canManageKnowledge(actor: KnowledgeActor): boolean { return can(actor, EDIT_PERMS); }
+export function canReviewKnowledge(actor: KnowledgeActor): boolean { return can(actor, REVIEW_PERMS); }
 const REVIEW_PERMS = ["blog.expert_review"] as const;
 
 function can(actor: KnowledgeActor, perms: readonly string[]): boolean {
   return perms.some((p) => hasPermission(actor.role as UserRole, p as never));
+}
+
+/**
+ * Quyền xác nhận chuyên môn = blog.expert_review (người duyệt). Người chỉ có seo.manage không đặt được
+ * xác nhận hay trạng thái "đã xác minh" của nguồn: giá trị đó bị ghi về "chưa xác nhận" dù client gửi gì.
+ * Bản ghi đã xác nhận giữ nguyên khi người không có quyền sửa lại mà không đổi mục đó (xem enforceConfirmation).
+ */
+export function canConfirm(actor: KnowledgeActor): boolean {
+  return can(actor, REVIEW_PERMS);
+}
+
+/** Áp quy tắc xác nhận ở máy chủ. Không tin cờ do client gửi. */
+export function enforceConfirmation(payload: CategoryKnowledgePayload, actor: KnowledgeActor): CategoryKnowledgePayload {
+  const allowed = canConfirm(actor);
+  return {
+    ...payload,
+    commercial_experiences: payload.commercial_experiences.map((e) => {
+      if (allowed) return { ...e, confirmed_by: e.confirmation === "confirmed" ? actor.email : null };
+      return { ...e, confirmation: "unconfirmed", confirmed_by: null };
+    }),
+    approved_sources: payload.approved_sources.map((src) => {
+      if (allowed || src.verification !== "verified") return src;
+      return { ...src, verification: "unverified" as const };
+    }),
+  };
 }
 
 const forbidden = <T>(): WorkflowResult<T> => ({ ok: false, code: "forbidden", message: "Bạn không có quyền thực hiện thao tác này." });
@@ -51,8 +78,9 @@ export async function createKnowledgeDraft(
   input: { categoryId: string; payload: unknown; changeReason: string; origin?: "manual" | "ai_proposal" },
 ): Promise<WorkflowResult<CategoryKnowledgeVersionRow>> {
   if (!can(actor, EDIT_PERMS)) return forbidden();
-  const checked = validatePayload(input.payload);
-  if (!checked.ok) return { ok: false, code: "invalid", message: checked.errors.join("; ") };
+  const checked0 = validatePayload(input.payload);
+  if (!checked0.ok) return { ok: false, code: "invalid", message: checked0.errors.join("; ") };
+  const checked = { ok: true as const, value: enforceConfirmation(checked0.value, actor) };
   if (!input.changeReason.trim()) return { ok: false, code: "reason_required", message: "Ghi lý do thay đổi." };
   const rows = await store.listCategoryKnowledgeVersions();
   const r = await store.insertCategoryKnowledgeVersion({
@@ -67,14 +95,15 @@ export async function createKnowledgeDraft(
 
 export async function updateKnowledgeDraft(
   store: DataStore, actor: KnowledgeActor,
-  input: { id: string; expectedRevision: number; payload: unknown; changeReason: string },
+  input: { id: string; categoryId?: string; expectedRevision: number; payload: unknown; changeReason: string },
 ): Promise<WorkflowResult<CategoryKnowledgeVersionRow>> {
   if (!can(actor, EDIT_PERMS)) return forbidden();
   const current = await load(store, input.id);
-  if (!current) return { ok: false, code: "not_found", message: "Không tìm thấy bản tri thức." };
+  if (!current || (input.categoryId && current.category_id !== input.categoryId)) return { ok: false, code: "not_found", message: "Không tìm thấy bản tri thức." };
   if (current.state !== "DRAFT") return { ok: false, code: "bad_state", message: "Chỉ sửa được bản nháp. Bản đã gửi duyệt hoặc đã duyệt không bị ghi đè." };
-  const checked = validatePayload(input.payload);
-  if (!checked.ok) return { ok: false, code: "invalid", message: checked.errors.join("; ") };
+  const checked0 = validatePayload(input.payload);
+  if (!checked0.ok) return { ok: false, code: "invalid", message: checked0.errors.join("; ") };
+  const checked = { ok: true as const, value: enforceConfirmation(checked0.value, actor) };
   const r = await store.updateCategoryKnowledgeVersion(input.id, {
     payload: checked.value, content_hash: contentHash(checked.value), change_reason: input.changeReason.trim() || current.change_reason, updated_by: actor.email,
   }, input.expectedRevision);
@@ -82,9 +111,10 @@ export async function updateKnowledgeDraft(
   return { ok: true, value: r.row };
 }
 
-export async function submitKnowledgeDraft(store: DataStore, actor: KnowledgeActor, id: string, expectedRevision: number): Promise<WorkflowResult<CategoryKnowledgeVersionRow>> {
+export async function submitKnowledgeDraft(store: DataStore, actor: KnowledgeActor, id: string, expectedRevision: number, categoryId?: string): Promise<WorkflowResult<CategoryKnowledgeVersionRow>> {
   if (!can(actor, EDIT_PERMS)) return forbidden();
   const current = await load(store, id);
+  if (current && categoryId && current.category_id !== categoryId) return { ok: false, code: "not_found", message: "Không tìm thấy bản tri thức." };
   if (!current) return { ok: false, code: "not_found", message: "Không tìm thấy bản tri thức." };
   if (current.state !== "DRAFT") return { ok: false, code: "bad_state", message: "Chỉ gửi duyệt được bản nháp." };
   const r = await store.updateCategoryKnowledgeVersion(id, { state: "PENDING_REVIEW", submitted_by: actor.email, submitted_at: new Date().toISOString(), updated_by: actor.email }, expectedRevision);
@@ -94,10 +124,11 @@ export async function submitKnowledgeDraft(store: DataStore, actor: KnowledgeAct
 
 export async function approveKnowledgeVersion(
   store: DataStore, actor: KnowledgeActor,
-  input: { id: string; expectedRevision: number; scope: ApprovalScope },
+  input: { id: string; expectedRevision: number; scope: ApprovalScope; categoryId?: string },
 ): Promise<WorkflowResult<CategoryKnowledgeVersionRow>> {
   if (!can(actor, REVIEW_PERMS)) return forbidden();
   const current = await load(store, input.id);
+  if (current && input.categoryId && current.category_id !== input.categoryId) return { ok: false, code: "not_found", message: "Không tìm thấy bản tri thức." };
   if (!current) return { ok: false, code: "not_found", message: "Không tìm thấy bản tri thức." };
   if (current.state !== "PENDING_REVIEW") return { ok: false, code: "bad_state", message: "Chỉ duyệt được bản đang chờ duyệt." };
   if (current.submitted_by && current.submitted_by === actor.email) {
@@ -127,10 +158,11 @@ export async function approveKnowledgeVersion(
   return { ok: false, ...messages[r.reason] } as WorkflowResult<CategoryKnowledgeVersionRow>;
 }
 
-export async function rejectKnowledgeVersion(store: DataStore, actor: KnowledgeActor, id: string, expectedRevision: number, reason: string): Promise<WorkflowResult<CategoryKnowledgeVersionRow>> {
+export async function rejectKnowledgeVersion(store: DataStore, actor: KnowledgeActor, id: string, expectedRevision: number, reason: string, categoryId?: string): Promise<WorkflowResult<CategoryKnowledgeVersionRow>> {
   if (!can(actor, REVIEW_PERMS)) return forbidden();
   if (!reason.trim()) return { ok: false, code: "reason_required", message: "Ghi lý do từ chối để người viết sửa." };
   const current = await load(store, id);
+  if (current && categoryId && current.category_id !== categoryId) return { ok: false, code: "not_found", message: "Không tìm thấy bản tri thức." };
   if (!current) return { ok: false, code: "not_found", message: "Không tìm thấy bản tri thức." };
   if (current.state !== "PENDING_REVIEW") return { ok: false, code: "bad_state", message: "Chỉ từ chối được bản đang chờ duyệt." };
   const r = await store.updateCategoryKnowledgeVersion(id, { state: "REJECTED", change_reason: `${current.change_reason ?? ""}\n[Từ chối] ${reason.trim()}`.trim(), updated_by: actor.email }, expectedRevision);
@@ -139,12 +171,31 @@ export async function rejectKnowledgeVersion(store: DataStore, actor: KnowledgeA
 }
 
 /** Lưu trữ bản đã duyệt của danh mục đã lưu trữ hoặc bản nháp bị bỏ. Không xóa dữ liệu. */
-export async function archiveKnowledgeVersion(store: DataStore, actor: KnowledgeActor, id: string, expectedRevision: number): Promise<WorkflowResult<CategoryKnowledgeVersionRow>> {
+export async function archiveKnowledgeVersion(store: DataStore, actor: KnowledgeActor, id: string, expectedRevision: number, categoryId?: string): Promise<WorkflowResult<CategoryKnowledgeVersionRow>> {
   if (!can(actor, EDIT_PERMS)) return forbidden();
   const current = await load(store, id);
+  if (current && categoryId && current.category_id !== categoryId) return { ok: false, code: "not_found", message: "Không tìm thấy bản tri thức." };
   if (!current) return { ok: false, code: "not_found", message: "Không tìm thấy bản tri thức." };
   if (current.state === "ARCHIVED" || current.state === "SUPERSEDED") return { ok: false, code: "bad_state", message: "Bản này đã được lưu trữ." };
   const r = await store.updateCategoryKnowledgeVersion(id, { state: "ARCHIVED", updated_by: actor.email }, expectedRevision);
   if (!r.ok) return r.reason === "stale" ? { ok: false, code: "stale", message: "Bản này vừa thay đổi. Tải lại trang." } : { ok: false, code: "not_found", message: "Không tìm thấy bản tri thức." };
   return { ok: true, value: r.row };
+}
+
+/**
+ * Khôi phục một phiên bản cũ thành BẢN NHÁP MỚI để duyệt lại. Không ghi đè bản đang hoạt động.
+ * Nếu đã có bản nháp hoặc bản chờ duyệt, workflow từ chối (open_exists): không làm mất bản đang mở.
+ */
+export async function restoreKnowledgeVersion(
+  store: DataStore, actor: KnowledgeActor,
+  input: { categoryId: string; sourceId: string; changeReason: string },
+): Promise<WorkflowResult<CategoryKnowledgeVersionRow>> {
+  if (!can(actor, EDIT_PERMS)) return forbidden();
+  const source = await load(store, input.sourceId);
+  if (!source || source.category_id !== input.categoryId) return { ok: false, code: "not_found", message: "Không tìm thấy phiên bản để khôi phục." };
+  if (source.state === "DRAFT" || source.state === "PENDING_REVIEW") {
+    return { ok: false, code: "bad_state", message: "Chỉ khôi phục từ phiên bản đã duyệt hoặc đã thay thế." };
+  }
+  const reason = `Khôi phục từ phiên bản ${source.version}${input.changeReason.trim() ? `: ${input.changeReason.trim()}` : ""}`;
+  return createKnowledgeDraft(store, actor, { categoryId: input.categoryId, payload: source.payload, changeReason: reason });
 }

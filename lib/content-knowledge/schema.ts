@@ -14,7 +14,19 @@ export type Dimension = (typeof DIMENSIONS)[number];
 export const APPROVAL_SCOPES = ["general", "specialist"] as const;
 export type ApprovalScope = (typeof APPROVAL_SCOPES)[number];
 
-export const SOURCE_KINDS = ["standard", "regulation", "association", "supplier_public", "internal_guidance", "other"] as const;
+export const SOURCE_KINDS = ["standard", "regulation", "association", "supplier_public", "internal_guidance", "other", "public_document", "expert_confirmed"] as const;
+export const SOURCE_VERIFICATION = ["verified", "unverified"] as const;
+export type SourceVerification = (typeof SOURCE_VERIFICATION)[number];
+/**
+ * Quyền sử dụng kiến thức (tách với trạng thái duyệt, bằng chứng và phạm vi).
+ * public = được đưa vào nội dung công khai và AI context khi đã duyệt; internal = chỉ nội bộ;
+ * unclassified = mặc định cho dữ liệu chưa phân loại, KHÔNG được dùng công khai.
+ * Mức C (hạn chế) không được lưu: validatePayload từ chối nội dung giao dịch/liên hệ.
+ */
+export const USAGE_LEVELS = ["public", "internal", "unclassified"] as const;
+export type UsageLevel = (typeof USAGE_LEVELS)[number];
+export const CONFIRMATIONS = ["confirmed", "unconfirmed"] as const;
+export type Confirmation = (typeof CONFIRMATIONS)[number];
 export type SourceKind = (typeof SOURCE_KINDS)[number];
 
 export interface KnowledgeTerm { term: string; definition: string; protected: boolean }
@@ -35,6 +47,42 @@ export interface KnowledgeAttributeNote {
   display_priority: number | null;
   public_visible: boolean | null;
 }
+/** Thông số bổ sung do người quản lý thêm khi product_fields chưa đủ. Không đổi schema catalog. */
+export interface KnowledgeSpec {
+  id: string;
+  name: string;
+  name_en: string;
+  description: string;
+  unit: string;
+  buyer_meaning: string;
+  how_to_check: string;
+  risk_if_unmet: string;
+  source_ids: string[];
+  reviewed_on: string | null;
+}
+/**
+ * Kinh nghiệm thương mại thực tế. Không tự gán cho doanh nghiệp; mặc định không công khai.
+ * confirmation và confirmed_by chỉ do người đủ thẩm quyền đặt (xem workflow.enforceConfirmation).
+ */
+export interface CommercialExperience {
+  id: string;
+  title: string;
+  context: string;
+  buyer_problem: string;
+  cause: string;
+  experience: string;
+  buyer_impact: string;
+  recommendation: string;
+  supplier_questions: string[];
+  evidence_basis: string;
+  scope: string;
+  reviewed_on: string | null;
+  usage: UsageLevel;
+  confirmation: Confirmation;
+  confirmed_by: string | null;
+  /** Dữ liệu mẫu để kiểm thử. Không bao giờ đưa vào AI context. */
+  is_sample: boolean;
+}
 export interface KnowledgeMeasurementUnit { code: string; label: string; dimension: Dimension }
 export interface KnowledgeComparisonCriterion { key: string; label: string; attribute_keys: string[]; basis: string }
 export interface KnowledgeEvidenceRequirement { claim_type: string; requirement: string }
@@ -44,6 +92,8 @@ export interface KnowledgeSource {
   publisher: string;
   url: string | null;
   kind: SourceKind;
+  /** Tình trạng xác minh. Thiếu trường này = chưa xác minh. Không tự đánh dấu. */
+  verification?: SourceVerification;
   published_at: string | null;
   effective_at: string | null;
   last_verified_at: string | null;
@@ -78,13 +128,20 @@ export interface CategoryKnowledgePayload {
   excluded_terms: string[];
   editorial_guidance: string[];
   exclude_inherited: KnowledgeExclusion[];
+  /** Tùy chọn (thêm sau 4B.2C): rỗng thì không đưa vào canonical để giữ nguyên hash cũ. */
+  knowledge_specs: KnowledgeSpec[];
+  commercial_experiences: CommercialExperience[];
 }
+
+/** Khóa tùy chọn: bỏ khỏi bản băm khi rỗng, nên bản ghi cũ không đổi hash. */
+export const OPTIONAL_KEYS = ["knowledge_specs", "commercial_experiences"] as const;
 
 export const PAYLOAD_KEYS: readonly (keyof CategoryKnowledgePayload)[] = [
   "industry_overview", "terminology", "product_classifications", "attribute_notes", "measurement_units",
   "procurement_priorities", "buyer_questions", "supplier_evaluation", "comparison_criteria", "commercial_risks",
   "sourcing_checklists", "regulatory_topics", "evidence_requirements", "approved_sources", "image_guidelines",
   "prohibited_assumptions", "excluded_terms", "editorial_guidance", "exclude_inherited",
+  "knowledge_specs", "commercial_experiences",
 ];
 
 export const EMPTY_PAYLOAD: CategoryKnowledgePayload = {
@@ -92,6 +149,7 @@ export const EMPTY_PAYLOAD: CategoryKnowledgePayload = {
   procurement_priorities: [], buyer_questions: [], supplier_evaluation: [], comparison_criteria: [], commercial_risks: [],
   sourcing_checklists: [], regulatory_topics: [], evidence_requirements: [], approved_sources: [], image_guidelines: [],
   prohibited_assumptions: [], excluded_terms: [], editorial_guidance: [], exclude_inherited: [],
+  knowledge_specs: [], commercial_experiences: [],
 };
 
 const LIMITS = { overview: 1500, term: 80, text: 400, list: 40, id: 64, phrase: 120 } as const;
@@ -105,6 +163,17 @@ export function unsafeText(text: string): string | null {
   if (/\b(select|insert|update|delete|drop|alter)\b[\s\S]{0,40}\b(from|into|table|set)\b/i.test(text) && /;/.test(text)) return "không được chứa câu lệnh cơ sở dữ liệu";
   if (/\{\{|\}\}|\$\{/.test(text)) return "không được chứa mẫu biến";
   if (/ignore (all |the |any )?(previous|above|prior) instructions|bỏ qua (mọi|tất cả|các) (chỉ dẫn|hướng dẫn)|^\s*(system|assistant)\s*:/im.test(text)) return "không được chứa chỉ dẫn gửi tới AI";
+  return null;
+}
+
+/**
+ * Nội dung loại C (hạn chế): email, số điện thoại, giá mua, lợi nhuận. Từ chối khi lưu, không lưu rồi lọc sau.
+ * Đây là lớp chặn tối thiểu, không thay thế việc không nhập dữ liệu giao dịch.
+ */
+export function restrictedText(text: string): string | null {
+  if (/[\w.+-]+@[\w-]+\.[\w.-]+/.test(text)) return "có địa chỉ email cá nhân";
+  if (/(\+?84|\b0)[\s.-]?\d{2,3}[\s.-]?\d{3}[\s.-]?\d{3,4}\b/.test(text)) return "có số điện thoại";
+  if (/lợi nhuận|tỷ suất|profit margin|gross margin|giá mua|buy price|cost price|đơn giá nhà máy|unit cost/i.test(text)) return "có giá mua, lợi nhuận hoặc tỷ suất (dữ liệu hạn chế)";
   return null;
 }
 
@@ -206,7 +275,9 @@ export function validatePayload(raw: unknown): ValidationResult {
     const url = typeof s.url === "string" && s.url.trim() ? s.url.trim() : null;
     if (url && !/^https:\/\/[^\s]+$/.test(url)) errors.push("Đường dẫn nguồn phải bắt đầu bằng https://.");
     const kind = typeof s.kind === "string" && (SOURCE_KINDS as readonly string[]).includes(s.kind) ? (s.kind as SourceKind) : "other";
+    const verification = s.verification === "verified" || s.verification === "unverified" ? s.verification : undefined;
     return {
+      ...(verification ? { verification } : {}),
       id: id(s.id, "Mã nguồn"),
       title: text(s.title, "Tên nguồn", LIMITS.text, true),
       publisher: text(s.publisher, "Đơn vị phát hành", LIMITS.term),
@@ -241,7 +312,50 @@ export function validatePayload(raw: unknown): ValidationResult {
     return { kind: kind ?? "editorial_guidance", key: text(e.key, "Khóa loại trừ", LIMITS.id, true) };
   });
 
+  const knowledge_specs = arr(raw.knowledge_specs, "Thông số bổ sung").map((k): KnowledgeSpec => ({
+    id: id(k.id, "Mã thông số"),
+    name: text(k.name, "Tên thông số", LIMITS.term, true),
+    name_en: text(k.name_en, "Tên tiếng Anh", LIMITS.term),
+    description: text(k.description, "Mô tả thông số", LIMITS.text),
+    unit: text(k.unit, "Đơn vị thông số", LIMITS.term),
+    buyer_meaning: text(k.buyer_meaning, "Ý nghĩa với người mua", LIMITS.text),
+    how_to_check: text(k.how_to_check, "Cách kiểm tra", LIMITS.text),
+    risk_if_unmet: text(k.risk_if_unmet, "Rủi ro nếu không đạt", LIMITS.text),
+    source_ids: Array.isArray(k.source_ids) ? k.source_ids.map((x) => id(x, "Mã nguồn tham chiếu")) : [],
+    reviewed_on: date(k.reviewed_on, "Ngày rà soát thông số"),
+  }));
+  const commercial_experiences = arr(raw.commercial_experiences, "Kinh nghiệm thương mại").map((e): CommercialExperience => {
+    const fields = {
+      title: text(e.title, "Tiêu đề kinh nghiệm", LIMITS.term, true),
+      context: text(e.context, "Bối cảnh áp dụng", LIMITS.text),
+      buyer_problem: text(e.buyer_problem, "Vấn đề người mua gặp", LIMITS.text),
+      cause: text(e.cause, "Nguyên nhân", LIMITS.text),
+      experience: text(e.experience, "Kinh nghiệm hoặc nhận định", LIMITS.text, true),
+      buyer_impact: text(e.buyer_impact, "Tác động tới quyết định mua", LIMITS.text),
+      recommendation: text(e.recommendation, "Khuyến nghị", LIMITS.text),
+      evidence_basis: text(e.evidence_basis, "Cơ sở xác nhận", LIMITS.text),
+      scope: text(e.scope, "Phạm vi áp dụng", LIMITS.text),
+    };
+    for (const [label, v] of Object.entries(fields)) {
+      const r = restrictedText(v);
+      if (r) errors.push(`${label} ${r}. Không nhập dữ liệu hạn chế vào Content Studio.`);
+    }
+    const questions = Array.isArray(e.supplier_questions) ? e.supplier_questions.map((q) => text(q, "Câu hỏi nên đặt cho nhà cung cấp", LIMITS.text)).filter(Boolean) : [];
+    return {
+      id: id(e.id, "Mã kinh nghiệm"),
+      ...fields,
+      supplier_questions: questions.slice(0, LIMITS.list),
+      reviewed_on: date(e.reviewed_on, "Ngày rà soát kinh nghiệm"),
+      usage: (USAGE_LEVELS as readonly string[]).includes(String(e.usage)) ? (e.usage as UsageLevel) : "unclassified",
+      confirmation: e.confirmation === "confirmed" ? "confirmed" : "unconfirmed",
+      confirmed_by: typeof e.confirmed_by === "string" && e.confirmed_by.trim() ? e.confirmed_by.trim().slice(0, 200) : null,
+      is_sample: e.is_sample === true,
+    };
+  });
+
   const value: CategoryKnowledgePayload = {
+    knowledge_specs,
+    commercial_experiences,
     industry_overview: text(raw.industry_overview, "Tổng quan ngành hàng", LIMITS.overview),
     terminology,
     product_classifications,
@@ -269,6 +383,10 @@ export function validatePayload(raw: unknown): ValidationResult {
 /** Bản sạch để băm: bỏ khoảng trắng thừa, sắp khóa theo thứ tự cố định. Không chứa metadata không liên quan. */
 export function canonicalPayload(p: CategoryKnowledgePayload): CategoryKnowledgePayload {
   const out: Record<string, unknown> = {};
-  for (const key of PAYLOAD_KEYS) out[key] = p[key];
+  for (const key of PAYLOAD_KEYS) {
+    const v = p[key];
+    if ((OPTIONAL_KEYS as readonly string[]).includes(key) && Array.isArray(v) && v.length === 0) continue;
+    out[key] = v;
+  }
   return JSON.parse(JSON.stringify(out)) as CategoryKnowledgePayload;
 }
