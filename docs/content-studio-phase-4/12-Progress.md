@@ -83,3 +83,61 @@ Mốc:
 
 ## Ràng buộc
 Không merge; không deploy production; không chạy migration production; không gọi API trả phí; không xuất bản bài; không Media Library; không ảnh AI; dừng sau 4B.1.
+
+---
+
+# Phase 4B.2 — Hệ tri thức đa ngành (checklist trước khi làm)
+
+Trạng thái ban đầu của lượt này: tất cả mục chưa làm. Đánh dấu [x] chỉ khi có code, migration (nếu cần), test và đã chạy.
+
+## 4B.2A — Lưu trữ tri thức, phân cấp, kế thừa
+- [ ] Bảng `category_knowledge_versions` (additive) + `category_knowledge_events`; RLS; chỉ mục; khóa ngoại tới `categories(id)`
+- [ ] Hai DataStore (local, Supabase) có cùng phương thức
+- [ ] Phân cấp dùng `categories.parent_id` hiện có; không tạo cây thứ hai
+- [ ] Gốc, trung gian, lá, danh mục không có sản phẩm, không có tri thức
+- [ ] Đổi slug giữ nguyên ID; đổi cha; lưu trữ; khôi phục
+- [ ] Cha bị thiếu; vòng lặp; danh mục lưu trữ
+- [ ] Chính sách hợp nhất: kế thừa thuật ngữ, nối câu hỏi, tinh chỉnh định nghĩa, loại trừ tùy chọn, cờ xung đột
+- [ ] Bảo vệ toàn cục không bị con làm yếu đi
+- [ ] Nguồn gốc của từng mục kế thừa (editor thấy được)
+- [ ] Không dùng slug trong logic nghiệp vụ mới
+
+## 4B.2B — Thuộc tính động, đơn vị, phiên bản, duyệt
+- [ ] Khám phá thuộc tính từ `product_fields` (không đọc `spec_rows` như dữ liệu sản phẩm)
+- [ ] Metadata thuộc tính: mã, nhãn, mô tả, kiểu, đơn vị, khả năng so sánh, ưu tiên, yêu cầu nguồn, liên quan người mua, phạm vi, hiển thị, bản địa hóa
+- [ ] Đơn vị thương mại có cấu hình; quy đổi chỉ khi cùng chiều và đủ căn cứ
+- [ ] Phân biệt: không áp dụng / chưa công bố / chưa biết / bằng 0 / giá trị xác nhận
+- [ ] Phiên bản độc lập; vân tay tất định; không đổi vì metadata không liên quan
+- [ ] Duyệt theo revision; danh tính người duyệt từ phiên; không nhận từ client
+- [ ] Không ghi đè bản đã duyệt; sửa tạo bản nháp mới
+- [ ] Yêu cầu chuyên gia cho thông tin pháp lý/chứng nhận/an toàn
+- [ ] Kiểm tra hết hạn cho nguồn chuyên gia
+
+## 4B.2C — Giao diện CRM và đề xuất AI
+- [ ] Trang "Kiến thức ngành hàng" trong Cài đặt nội dung (không thêm menu)
+- [ ] Bảng/cây: tìm kiếm, lọc theo ngành, lọc theo trạng thái, duyệt theo cây cha
+- [ ] Hành động theo quyền: Xem, Thiết lập, Hoàn thiện, Chỉnh sửa, Gửi duyệt, Duyệt, Xem lịch sử
+- [ ] Biểu mẫu theo 8 mục, tiết lộ dần; không JSON thô
+- [ ] "Đề xuất bằng AI": quyền, dừng khẩn cấp, ngân sách, chi phí tối đa, bấm thủ công; lưu bản nháp
+- [ ] Không tự duyệt tri thức do AI tạo
+
+## 4B.2D — Tích hợp dịch vụ thật
+- [ ] Đề cương (research): đưa tri thức ngành đã duyệt vào chỉ dẫn
+- [ ] AI Writer: tri thức hiệu lực trong input, có vân tay
+- [ ] AI Reviewer: quy tắc theo danh mục (giả định cấm, thuật ngữ không liên quan) trong lớp 1
+- [ ] Chỉnh sửa theo khối: giữ thuật ngữ được bảo vệ
+- [ ] Cơ hội nội dung: tín hiệu thiếu tri thức
+- [ ] Hợp đồng cho 4B.3 (so sánh) và 4C (ảnh): chỉ hợp đồng, không triển khai
+- [ ] Tác động thay đổi: liệt kê đề cương/bản nháp/bài bị ảnh hưởng; không tự gỡ bài
+
+## 4B.2E — Kiểm thử đa ngành và tài liệu
+- [ ] Ma trận 7 ngành (cashew, black pepper, seafood, wooden furniture, textiles, industrial packaging, unknown) với fixture cô lập
+- [ ] Kịch bản A–T
+- [ ] Kiểm tra: furniture không kế thừa harvest; textiles không kế thừa cashew grading; seafood không kế thừa pepper density; industrial packaging dùng đơn vị cấu hình; unknown dùng kiến thức B2B chung và không khẳng định kỹ thuật
+- [ ] Demo Kraft Paper Bags (14 bước)
+- [ ] Migration trên PGlite (nếu có)
+- [ ] Hướng dẫn thêm ngành qua CRM
+- [ ] Tài liệu cập nhật: AI_SEO_MASTER_PLAN, content-studio-phase-4, knowledge-architecture, ui-ux, 12-Progress, 11-Test-Traceability
+
+## Ràng buộc
+Không merge, không deploy, không migration production, không sửa danh mục production, không xuất bản, không cron, không gọi API trả phí trong test, không làm 4B.3/4C, dừng sau 4B.2.
