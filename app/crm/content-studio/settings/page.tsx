@@ -73,6 +73,14 @@ export default async function ContentStudioSettingsPage() {
         }
       />
 
+      <Card className="mb-5 flex flex-wrap items-center justify-between gap-3 p-4">
+        <div>
+          <p className="font-semibold text-ink-900">Kiến thức ngành hàng</p>
+          <p className="text-sm text-ink-600">Kiến thức riêng của từng ngành, dùng để viết đề cương và kiểm tra bài.</p>
+        </div>
+        <Link href="/crm/content-studio/settings/knowledge" className="btn-secondary">Mở kiến thức ngành hàng</Link>
+      </Card>
+
       {needsSetup && (
         <Card className="mb-5 border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
           Cơ sở dữ liệu chưa được cập nhật nên không đọc được cấu hình. Báo người phụ trách kỹ thuật trước khi thay đổi.
