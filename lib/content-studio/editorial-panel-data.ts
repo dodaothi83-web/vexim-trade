@@ -2,6 +2,9 @@ import type { Post } from "@/lib/types";
 import type { DataStore } from "@/lib/db/types";
 import type { EditorialPanelData, PanelClaim, PanelIssue, PanelScores } from "@/components/content-studio/editorial-review-panel";
 import { buildReviewInput } from "@/lib/content-studio/editorial-service";
+import { BLOCK_EDIT_LABELS, editableBlocksFromContent } from "@/lib/content-studio/block-edit";
+import type { BlockEditProposal } from "@/lib/content-studio/block-edit-service";
+import { linkSuggestionsForPost } from "@/lib/content-studio/internal-link-service";
 
 const STATUS_LABEL: Record<string, string> = {
   UNVERIFIED: "Chưa đối chiếu",
@@ -18,8 +21,22 @@ export async function buildEditorialPanelData(post: Post, store: DataStore): Pro
   const review = (post.ai_review ?? {}) as Record<string, unknown>;
   const editorial = (review.editorial ?? null) as Record<string, unknown> | null;
   const isAi = post.origin === "ai";
-  const base = { postId: post.id, reviewed: !!editorial && isAi, decisionLabel: null, decisionTone: null, scores: null, issues: [], claims: [], reviewedAt: null, stale: false, needsExpert: false, expertDone: false, approvedCurrent: false } satisfies EditorialPanelData;
-  if (!isAi) return base;
+  const blocks = editableBlocksFromContent(post.content).map((b, i) => ({
+    id: b.id, label: `${b.type === "heading" ? "Tiêu đề" : "Đoạn"} ${i + 1}`,
+    preview: b.text.replace(/\s+/g, " ").slice(0, 90),
+  }));
+  const proposals = (Array.isArray(review.block_edits) ? (review.block_edits as BlockEditProposal[]) : [])
+    .filter((p) => p.status === "pending")
+    .map((p) => ({
+      id: p.id, label: blocks.find((b) => b.id === p.block_id)?.label ?? "Đoạn", opLabel: BLOCK_EDIT_LABELS[p.op] ?? "Chỉnh sửa",
+      original: p.original, proposed: p.proposed, newFacts: p.new_facts,
+    }));
+  const linkSuggestions = isAi ? (await linkSuggestionsForPost(post, store)).map((g) => ({
+    blockId: g.blockId, blockLabel: blocks.find((b) => b.id === g.blockId)?.label ?? "Đoạn",
+    anchor: g.anchor, url: g.url, targetTitle: g.title, reasonVi: g.reasonVi,
+  })) : [];
+  const base = { postId: post.id, reviewed: !!editorial && isAi, decisionLabel: null, decisionTone: null, scores: null, issues: [], claims: [], reviewedAt: null, stale: false, needsExpert: false, expertDone: false, approvedCurrent: false, blocks, proposals, linkSuggestions } satisfies EditorialPanelData;
+  if (!isAi) return { ...base, blocks: [], proposals: [], linkSuggestions: [] };
 
   const { input, fingerprint } = await buildReviewInput(post, store);
   const approval = (review.human_approval ?? null) as { fingerprint?: string } | null;

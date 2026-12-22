@@ -291,4 +291,6 @@ Lệnh tối thiểu: `npm run typecheck`, `npm run check:copy`, `npm run check:
 - Hiển thị bằng tiếng Việt: quyết định, điểm từng tiêu chí, vấn đề kèm gợi ý, danh sách khẳng định cần đối chiếu.
 - Không hiển thị JSON, vân tay hay tên trường nội bộ.
 - Nút "Kiểm tra bài viết" chạy lớp 1 và lớp 2. Nút "Ghi nhận duyệt biên tập" chỉ hiện khi quyết định là sẵn sàng cho người duyệt.
-- Chưa có: "Áp dụng / Giữ nguyên" cho từng sửa theo ngữ cảnh.
+- "Chỉnh sửa từng đoạn bằng AI" nằm trong khối gập. Người dùng chọn đoạn và thao tác, xem nội dung hiện tại và đề xuất cạnh nhau, rồi chọn Áp dụng hoặc Giữ nguyên.
+- "Gợi ý liên kết nội bộ" chỉ hiện trang đã công khai. Mỗi gợi ý có Chèn hoặc Bỏ qua.
+- Chưa kiểm trên màn hình 360 px.

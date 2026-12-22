@@ -79,5 +79,18 @@ Mọi action kiểm duyệt đều gọi `guard("blog.manage")` ở máy chủ v
 
 ### Chưa làm / cần xác minh
 - Hàm RPC `ai_budget_reserve` trên Supabase thật chưa được kiểm chứng. Migration `20270122_content_studio_editorial_review.sql` chưa chạy ở bất kỳ môi trường nào.
-- Giao diện "Áp dụng / Giữ nguyên" cho từng sửa theo ngữ cảnh chưa làm.
 - Build: `next build` (Turbopack) thành công với font mock; build thật cần mạng để tải Google Fonts.
+
+
+## Phase 4B — Bổ sung (lượt hoàn thiện)
+
+Tài liệu đối chiếu đầy đủ: `docs/content-studio-phase-4/10-Phase4B-Audit.md` (trạng thái từng mục) và `11-Test-Traceability.md` (08 và 06).
+
+- **Quyền chuyên môn tách khỏi biên tập.** `blog.expert_review` (admin, reviewer) để xác nhận pháp lý, chứng nhận, an toàn thực phẩm. `blog.publish` (admin, sale, editor) để đăng bài AI. `blog.manage` giữ nguyên. Kiểm tại máy chủ bằng guard hoặc hasPermission.
+- **Chỉnh sửa từng đoạn bằng AI.** Sáu thao tác. AI chỉ nhận đoạn đang sửa và tiêu đề. Đề xuất lưu riêng, nội dung không đổi cho đến khi bấm Áp dụng. Số liệu thương mại phải còn. Khẳng định mới được đánh dấu UNVERIFIED. Đề xuất gây lỗi chặn mới bị từ chối. Dùng ngân sách và dừng khẩn cấp của runStudioAi.
+- **Gợi ý liên kết nội bộ.** Ứng viên chỉ là bài đã đăng và danh mục đã công khai, URL lấy từ dữ liệu thật. Anchor tiếng Anh phải có sẵn trong đoạn. Tối đa ba gợi ý, một liên kết mỗi đoạn. Chưa có sản phẩm, nhà cung cấp, mùa vụ, xác minh, RFQ làm ứng viên.
+- **CTA theo mục đích.** Ba CTA, đều trỏ tới trang có thật (`/compare`, `/rfq`, `/buying-requests`).
+- **Migration 20270122 chạy trên PGlite** (PostgreSQL biên dịch WASM). Kiểm unique index, budget RPC, quyền thực thi. Chưa kiểm tranh chấp đồng thời thật và chưa chạy trên staging.
+- **Demo W320** (`09-W320-demo.md`): bản A bị BLOCK, bản B HUMAN_REVIEW. Mock.
+
+Chưa làm trong lượt này: Related Products, Related Suppliers, Product Comparison block, Request a Quote block trong trình soạn; tri thức theo ngành và thông số động; kiểm trình duyệt (360 px, trang công khai không lộ nháp); Media (4C).

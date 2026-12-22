@@ -6,6 +6,9 @@ import { guard, getSession } from "@/lib/auth/session";
 import { createAiDraftFromBrief } from "@/lib/content-opportunities/draft-service";
 import { recordClaimVerification, recordExpertApproval, recordHumanApproval, runEditorialReview } from "@/lib/content-studio/editorial-service";
 import type { ReviewDecision } from "@/lib/content-studio/editorial-rules";
+import { hasPermission, type Permission } from "@/lib/auth/permissions";
+import { applyBlockEdit, keepBlockEdit, proposeBlockEdit } from "@/lib/content-studio/block-edit-service";
+import { insertInternalLink } from "@/lib/content-studio/internal-link-service";
 
 export type DraftActionResult = { ok: boolean; message: string; decision?: ReviewDecision };
 
@@ -13,11 +16,11 @@ const DENIED = "Bạn chưa có quyền quản lý bản nháp.";
 const FAILED = "Không hoàn tất thao tác. Vui lòng thử lại.";
 
 /** Mọi thao tác bản nháp: kiểm quyền ở máy chủ và lấy người thao tác từ phiên, không từ form. */
-async function actor() {
-  const gate = await guard("blog.manage");
+async function actor(perm: Permission = "blog.manage") {
+  const gate = await guard(perm);
   if (gate) return null;
   const session = await getSession();
-  if (!session) return null;
+  if (!session || !hasPermission(session.role, perm)) return null;
   return { email: session.email, name: session.name ?? null };
 }
 
@@ -53,7 +56,8 @@ export async function approveDraftAction(postId: string): Promise<DraftActionRes
 }
 
 export async function expertApproveAction(postId: string): Promise<DraftActionResult> {
-  const who = await actor();
+  // Xác nhận chuyên môn cần quyền riêng; biên tập viên không có quyền này.
+  const who = await actor("blog.expert_review");
   if (!who) return { ok: false, message: DENIED };
   try {
     const r = await recordExpertApproval(postId, who);
@@ -87,6 +91,60 @@ export async function retryOrRegenerateAction(briefId: string, mode: "retry" | "
     revalidatePath("/crm/content-studio/opportunities");
     if (!r.ok) return { ok: false, message: r.message };
     return { ok: true, message: r.proposal ? "Bạn đã sửa bản nháp trong lúc AI viết. Kết quả mới được lưu thành đề xuất riêng để so sánh." : "Đã viết lại bản nháp." };
+  } catch {
+    return { ok: false, message: FAILED };
+  }
+}
+
+// ---- Chỉnh sửa từng đoạn bằng AI (Phase 4B) ----
+
+export async function proposeBlockEditAction(postId: string, blockId: string, op: string): Promise<DraftActionResult> {
+  const who = await actor();
+  if (!who) return { ok: false, message: DENIED };
+  try {
+    const r = await proposeBlockEdit(postId, blockId, op, who);
+    revalidate(postId);
+    if (!r.ok) return { ok: false, message: r.message };
+    return { ok: true, message: "Đã có đề xuất. Bạn chọn Áp dụng hoặc Giữ nguyên. Nội dung chưa thay đổi." };
+  } catch {
+    return { ok: false, message: FAILED };
+  }
+}
+
+export async function applyBlockEditAction(postId: string, proposalId: string): Promise<DraftActionResult> {
+  const who = await actor();
+  if (!who) return { ok: false, message: DENIED };
+  try {
+    const r = await applyBlockEdit(postId, proposalId);
+    revalidate(postId);
+    if (!r.ok) return { ok: false, message: r.message };
+    return { ok: true, message: "Đã áp dụng. Các khẳng định mới cần kiểm tra lại trước khi duyệt." };
+  } catch {
+    return { ok: false, message: FAILED };
+  }
+}
+
+export async function keepBlockEditAction(postId: string, proposalId: string): Promise<DraftActionResult> {
+  const who = await actor();
+  if (!who) return { ok: false, message: DENIED };
+  try {
+    const r = await keepBlockEdit(postId, proposalId);
+    revalidate(postId);
+    if (!r.ok) return { ok: false, message: r.message };
+    return { ok: true, message: "Đã giữ nguyên nội dung hiện tại." };
+  } catch {
+    return { ok: false, message: FAILED };
+  }
+}
+
+export async function insertInternalLinkAction(postId: string, blockId: string, anchor: string, url: string): Promise<DraftActionResult> {
+  const who = await actor();
+  if (!who) return { ok: false, message: DENIED };
+  try {
+    const r = await insertInternalLink(postId, blockId, anchor, url);
+    revalidate(postId);
+    if (!r.ok) return { ok: false, message: r.message };
+    return { ok: true, message: "Đã chèn liên kết. Nội dung thay đổi nên cần kiểm tra lại trước khi duyệt." };
   } catch {
     return { ok: false, message: FAILED };
   }

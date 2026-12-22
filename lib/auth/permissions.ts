@@ -31,6 +31,10 @@ export type Permission =
   | "users.manage"
   | "kpi.view"
   | "blog.manage"
+  /** Đăng hoặc gỡ bài công khai (kể cả bài do AI soạn sau khi đã có duyệt biên tập). */
+  | "blog.publish"
+  /** Xác nhận chuyên môn: pháp lý, chứng nhận, an toàn thực phẩm, thuế. Không cấp cho biên tập viên. */
+  | "blog.expert_review"
   /** Cấu hình Content Studio: lịch, ngân sách, dừng khẩn cấp, nhật ký AI (chỉ admin). */
   | "seo.manage"
   /** Xem báo cáo lượt xem toàn website (chỉ admin). */
@@ -150,6 +154,8 @@ const MATRIX: Record<UserRole, Permission[]> = {
     "users.manage",
     "kpi.view",
     "blog.manage",
+    "blog.publish",
+    "blog.expert_review",
     "seo.manage",
     "traffic.view",
     "categories.manage",
@@ -184,6 +190,7 @@ const MATRIX: Record<UserRole, Permission[]> = {
     "mail.send",
     "kpi.view",
     "blog.manage",
+    "blog.publish",
     "rfq.manage",
     "sponsored.view",
     "sponsored.requests.manage",
@@ -192,6 +199,7 @@ const MATRIX: Record<UserRole, Permission[]> = {
   ],
   sourcing: [],
   reviewer: [
+    "blog.expert_review",
     "suppliers.view",
     "suppliers.manage",
     "suppliers.publish",
@@ -210,7 +218,8 @@ const MATRIX: Record<UserRole, Permission[]> = {
     "sponsored.requests.manage",
   ],
   // Biên tập nội dung chỉ làm blog; không nhận nhà cung cấp tự giao (chỉ vai trò sale nhận).
-  editor: ["blog.manage"],
+  // Biên tập viên soạn và đăng bài; không có blog.expert_review nên không tự xác nhận pháp lý/an toàn.
+  editor: ["blog.manage", "blog.publish"],
   viewer: VIEW_ONLY,
   supplier: [],
 };

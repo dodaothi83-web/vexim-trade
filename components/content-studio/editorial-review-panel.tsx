@@ -3,15 +3,27 @@
 import { useState, useTransition } from "react";
 
 import {
-  approveDraftAction, expertApproveAction, reviewDraftAction, verifyClaimAction, type DraftActionResult,
+  applyBlockEditAction, approveDraftAction, expertApproveAction, insertInternalLinkAction, keepBlockEditAction, proposeBlockEditAction,
+  reviewDraftAction, verifyClaimAction, type DraftActionResult,
 } from "@/app/crm/content-studio/drafts/actions";
 
 export type PanelIssue = { severity: "BLOCK" | "REVISE" | "INFO"; location: string; explanation: string; correction: string };
 export type PanelClaim = { index: number; statement: string; statusLabel: string; needsHuman: boolean };
 export type PanelScores = Record<"buyer_decision" | "evidence_quality" | "industry_knowledge" | "practical_value" | "reading_experience", number>;
 
+export interface PanelBlock { id: string; label: string; preview: string }
+export interface PanelProposal { id: string; label: string; opLabel: string; original: string; proposed: string; newFacts: string[] }
+export const PANEL_BLOCK_OPS: { id: string; label: string }[] = [
+  { id: "rewrite", label: "Viết lại đoạn này" }, { id: "shorten", label: "Rút gọn" }, { id: "clarify", label: "Làm rõ nội dung" },
+  { id: "deepen", label: "Phân tích sâu hơn" }, { id: "buyer_angle", label: "Bổ sung góc nhìn người mua" }, { id: "check_facts", label: "Kiểm tra thông tin" },
+];
+
+export interface PanelLink { blockId: string; blockLabel: string; anchor: string; url: string; targetTitle: string; reasonVi: string }
 export interface EditorialPanelData {
   postId: string;
+  linkSuggestions: PanelLink[];
+  blocks: PanelBlock[];
+  proposals: PanelProposal[];
   reviewed: boolean;
   decisionLabel: string | null;
   decisionTone: "block" | "revise" | "human" | null;
@@ -39,11 +51,14 @@ const TONE: Record<NonNullable<EditorialPanelData["decisionTone"]>, string> = {
   human: "border-emerald-300 bg-emerald-50 text-emerald-900",
 };
 
-export function EditorialReviewPanel({ data }: { data: EditorialPanelData }) {
+export function EditorialReviewPanel({ data, canExpert }: { data: EditorialPanelData; canExpert: boolean }) {
   const [pending, start] = useTransition();
   const [message, setMessage] = useState<DraftActionResult | null>(null);
 
   const run = (fn: () => Promise<DraftActionResult>) => start(async () => setMessage(await fn()));
+  const [blockId, setBlockId] = useState(data.blocks[0]?.id ?? "");
+  const [op, setOp] = useState(PANEL_BLOCK_OPS[0].id);
+  const [dismissed, setDismissed] = useState<Set<string>>(new Set());
 
   return (
     <section aria-labelledby="editorial-review-title" className="mt-8 rounded-lg border border-neutral-200 bg-white p-5">
@@ -63,6 +78,60 @@ export function EditorialReviewPanel({ data }: { data: EditorialPanelData }) {
       )}
 
       {!data.reviewed && <p className="mt-4 text-sm text-neutral-600">Chưa có kết quả kiểm tra. Bấm “Kiểm tra bài viết” để bắt đầu.</p>}
+
+      {data.blocks.length > 0 && (
+        <details className="rounded-md border border-neutral-200 p-3 text-sm">
+          <summary className="cursor-pointer font-medium">Chỉnh sửa từng đoạn bằng AI</summary>
+          <p className="mt-2 text-xs text-neutral-600">AI chỉ nhận đúng đoạn bạn chọn. Đề xuất không thay nội dung cho đến khi bạn bấm Áp dụng.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <select aria-label="Chọn đoạn" value={blockId} onChange={(e) => setBlockId(e.target.value)} className="rounded-md border border-neutral-300 px-2 py-1">
+              {data.blocks.map((b) => <option key={b.id} value={b.id}>{b.label}: {b.preview}</option>)}
+            </select>
+            <select aria-label="Chọn thao tác" value={op} onChange={(e) => setOp(e.target.value)} className="rounded-md border border-neutral-300 px-2 py-1">
+              {PANEL_BLOCK_OPS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+            </select>
+            <button type="button" disabled={pending || !blockId} onClick={() => run(() => proposeBlockEditAction(data.postId, blockId, op))}
+              className="rounded-md border border-neutral-300 px-3 py-1 hover:bg-neutral-50 disabled:opacity-60">Tạo đề xuất</button>
+          </div>
+          {data.linkSuggestions.filter((g) => !dismissed.has(`${g.blockId}|${g.url}`)).length > 0 && (
+            <div className="mt-4">
+              <p className="text-xs font-semibold text-neutral-500">Gợi ý liên kết nội bộ (chỉ trang đã công khai)</p>
+              {data.linkSuggestions.filter((g) => !dismissed.has(`${g.blockId}|${g.url}`)).map((g) => (
+                <div key={`${g.blockId}|${g.url}`} className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-neutral-200 p-3">
+                  <div>
+                    <p><span className="font-medium">“{g.anchor}”</span> → {g.targetTitle}</p>
+                    <p className="mt-1 text-xs text-neutral-600">{g.blockLabel}. {g.reasonVi}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <button type="button" disabled={pending} onClick={() => run(() => insertInternalLinkAction(data.postId, g.blockId, g.anchor, g.url))}
+                      className="rounded-md bg-neutral-900 px-3 py-1 text-white hover:bg-neutral-800 disabled:opacity-60">Chèn</button>
+                    <button type="button" onClick={() => setDismissed((d) => new Set(d).add(`${g.blockId}|${g.url}`))}
+                      className="rounded-md border border-neutral-300 px-3 py-1 hover:bg-neutral-50">Bỏ qua</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          {data.proposals.map((p) => (
+            <div key={p.id} className="mt-4 rounded-md border border-neutral-200 p-3">
+              <p className="text-xs font-semibold text-neutral-500">{p.label} · {p.opLabel}</p>
+              <div className="mt-2 grid gap-3 md:grid-cols-2">
+                <div><p className="text-xs text-neutral-500">Nội dung hiện tại</p><p className="mt-1">{p.original}</p></div>
+                <div><p className="text-xs text-neutral-500">Đề xuất</p><p className="mt-1">{p.proposed}</p></div>
+              </div>
+              {p.newFacts.length > 0 && (
+                <p className="mt-2 text-xs text-amber-800">Khẳng định mới cần kiểm tra lại: {p.newFacts.join("; ")}</p>
+              )}
+              <div className="mt-3 flex gap-2">
+                <button type="button" disabled={pending} onClick={() => run(() => applyBlockEditAction(data.postId, p.id))}
+                  className="rounded-md bg-neutral-900 px-3 py-1 text-white hover:bg-neutral-800 disabled:opacity-60">Áp dụng</button>
+                <button type="button" disabled={pending} onClick={() => run(() => keepBlockEditAction(data.postId, p.id))}
+                  className="rounded-md border border-neutral-300 px-3 py-1 hover:bg-neutral-50 disabled:opacity-60">Giữ nguyên</button>
+              </div>
+            </div>
+          ))}
+        </details>
+      )}
 
       {data.reviewed && (
         <div className="mt-4 space-y-5">
@@ -127,7 +196,7 @@ export function EditorialReviewPanel({ data }: { data: EditorialPanelData }) {
           )}
 
           <div className="flex flex-wrap gap-2 border-t border-neutral-100 pt-4">
-            {data.needsExpert && !data.expertDone && (
+            {canExpert && data.needsExpert && !data.expertDone && (
               <button type="button" disabled={pending} onClick={() => run(() => expertApproveAction(data.postId))}
                 className="rounded-md border border-neutral-300 px-3 py-2 text-sm hover:bg-neutral-50 disabled:opacity-60">
                 Chuyên gia đã xác nhận nội dung pháp lý/an toàn

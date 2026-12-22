@@ -117,6 +117,9 @@ export async function savePostAction(
     if (!current) return { ok: false, message: "Không tìm thấy bài viết." };
     // Bài do AI soạn: nội dung sẽ lưu (không phải dữ liệu form) phải khớp lần kiểm duyệt và xác nhận của người.
     if (current.origin === "ai" && (built.payload.status ?? current.status) === "published") {
+      // Đăng bài AI cần quyền xuất bản riêng, ngoài quyền biên tập.
+      const publishGate = await guard("blog.publish");
+      if (publishGate) return { ok: false, message: "Bạn không có quyền đăng bài này. Nhờ người có quyền xuất bản." };
       const gate = await publishGateForSave(current, { ...current, ...(built.payload as Partial<typeof current>) } as typeof current);
       if (gate) return { ok: false, message: gate };
     }

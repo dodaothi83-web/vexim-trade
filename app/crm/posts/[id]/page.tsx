@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import { getStore } from "@/lib/db";
 import { requirePagePermission } from "@/lib/auth/session";
+import { hasPermission } from "@/lib/auth/permissions";
 import { PageHeader } from "@/components/page-header";
 import { PostEditor } from "@/components/blog/post-editor";
 import { listNewsRefsForSeo } from "@/lib/blog/queries";
@@ -21,7 +22,7 @@ async function loadProductCategories() {
 export const metadata = { title: "Sửa bài viết" };
 
 export default async function EditPostPage({ params }: { params: Promise<{ id: string }> }) {
-  await requirePagePermission("blog.manage");
+  const session = await requirePagePermission("blog.manage");
 
   const { id } = await params;
   const post = await getStore().getPost(id);
@@ -36,7 +37,7 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
     <div>
       <PageHeader title="Sửa bài viết" sub={`Cập nhật lần cuối: ${new Date(post.updated_at).toLocaleString("vi-VN")}`} />
       <PostEditor post={post} otherPosts={otherPosts} productCategories={productCategories} />
-      {panel && <EditorialReviewPanel data={panel} />}
+      {panel && <EditorialReviewPanel data={panel} canExpert={hasPermission(session.role, "blog.expert_review")} />}
       <RevisionHistory postId={post.id} />
     </div>
   );
