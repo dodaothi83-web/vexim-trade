@@ -1,6 +1,6 @@
 # Bảng đối chiếu kiểm thử — Phase 4B
 
-Kết quả: `npm run test:content-opportunities` = **221/221 đạt** (không skip) sau lượt 4B.1. Trước đó 192/192. Các ca ghi "Đạt (mức luật)" được kiểm ở tầng quy tắc thuần; chưa có kiểm thử trình duyệt.
+Kết quả: `npm run test:content-opportunities` = **222/222 đạt** (không skip) sau lượt 4B.1. Trước đó 192/192. Các ca ghi "Đạt (mức luật)" được kiểm ở tầng quy tắc thuần; chưa có kiểm thử trình duyệt.
 
 Cột **Covered**: Có = có test trực tiếp; Một phần = có nhưng thiếu một phần yêu cầu; Hoãn = chuyển sang phase sau hoặc cần môi trường chưa có.
 
@@ -84,6 +84,8 @@ Môi trường: PGlite là PostgreSQL biên dịch WASM, đã là dependency c�
 | Kiểm quyền server action (11 ca) | Có | action-permissions.test.ts | Đạt | Phiên giả lập qua mock.module; logic action thật |
 | W320 bản A: BLOCK bằng luật, không gọi AI | Có | w320-demo.test.ts | Đạt | Engine thật |
 | W320 bản B: REVISE do chiều sâu 3/4 | Có | w320-demo.test.ts | Đạt | Điểm AI giả lập 2/2 |
+| W320 bản C: H1 không có "Buying"; CTA /rfq ra CTA_NOT_ELIGIBLE ở mức REVISE | Có | w320-demo.test.ts | Đạt | Engine thật (ca bổ sung) |
+| Thông báo tiếng Việt theo trạng thái (BLOCK, chiều sâu, HUMAN_REVIEW) | Có | w320-demo.test.ts | Đạt | guidanceVi, mẫu có sẵn |
 | W320 bản C: HUMAN_REVIEW, chiều sâu 5/4, claim SUPPORTED cần người đối chiếu | Có | w320-demo.test.ts | Đạt | Điểm AI giả lập; không phải chất lượng AI thật |
 | Migration: bài thủ công có sẵn không bị ảnh hưởng | Có | migration-20270122.test.ts | Đạt | PGlite cục bộ |
 | Chạy test cần cờ `--experimental-test-module-mocks` | — | package.json | — | Đã thêm vào script test:content-opportunities |

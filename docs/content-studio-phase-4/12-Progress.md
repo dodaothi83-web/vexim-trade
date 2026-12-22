@@ -65,7 +65,7 @@ Mốc:
 
 ### 9. Kiểm thử và giao nhận
 - [x] `tsc --noEmit` sạch.
-- [x] `npm run test:content-opportunities`: 221/221 (trước lượt này 192).
+- [x] `npm run test:content-opportunities`: 222/222 (trước lượt này 192).
 - [x] `npm run check:content-studio`: 31/0.
 - [x] `npm run check:copy`: đạt.
 - [x] `npm run build`: thành công (cần font mock cục bộ vì sandbox không tải được Google Fonts).
