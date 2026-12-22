@@ -167,3 +167,14 @@ Chưa hoàn thành 4B.2. Các mục dưới đây là trạng thái thực tế,
 | Thay đổi tri thức đánh dấu brief bị ảnh hưởng | Chưa làm | |
 
 Quyết định chờ người dùng từ 4B.1 vẫn chưa được trả lời: (1) prompt kiểm duyệt có đưa KB và nội dung nguồn đầy đủ hay không; (2) có tách quyền xuất bản và quyền duyệt biên tập hay không.
+
+## Phase 4B.2C (Part 2) — tiến độ theo nhóm
+
+- [x] Nhóm 1 — Giao diện danh sách, chi tiết, trình biên tập, duyệt, lưu trữ (`25530d8`). Test: lớp xem 12/12, content-opportunities 302/302. Chưa kiểm thử trên trình duyệt; chưa có ảnh chụp.
+- [ ] Nhóm 2 — Trình biên tập động (thông số tùy ý, bổ sung nguồn, xem và khôi phục phiên bản đầy đủ).
+- [ ] Nhóm 3 — Kinh nghiệm thương mại và phân loại A/B/C (lọc ở máy chủ trước khi tạo AI context).
+- [ ] Nhóm 4 — Đề xuất AI (mock; budget reservation, emergency stop, idempotency, chống gọi trùng).
+- [ ] Nhóm 5 — Kiểm tra quyền và kiểm thử tích hợp server action; theo dõi phiên bản khi lập đề cương; đánh dấu đề cương cần kiểm tra lại.
+- [ ] Nhóm 6 — E2E Kraft Paper Bags (14 bước) và cập nhật tài liệu bắt buộc.
+
+Chưa xác nhận: `npm run build` (Turbopack không tải được font Google khi không có mạng).
