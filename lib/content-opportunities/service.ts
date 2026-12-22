@@ -414,7 +414,8 @@ export async function researchBrief(topicId: string, actor: Actor, deps: Researc
     products: ctx.products,
     request: { categoryId: category.id, taskType: "CONTENT_BRIEF", language: "en", searchIntent: topic.intent, audience: "internal" },
   });
-  const categoryKnowledge = renderKnowledgeForPrompt(resolved.result);
+  // Kinh nghiệm thương mại chỉ đi qua bộ lọc allowlist (selectAiExperiences) trong resolveFromStoredData.
+  const categoryKnowledge = renderKnowledgeForPrompt(resolved.result, undefined, resolved.aiExperiences);
   const knowledge = {
     ...baseKnowledge,
     text: categoryKnowledge.text ? `${baseKnowledge.text}\n\nCategory knowledge (resolved for this category):\n${categoryKnowledge.text}` : baseKnowledge.text,

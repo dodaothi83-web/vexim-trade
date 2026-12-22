@@ -46,17 +46,33 @@ export function canConfirm(actor: KnowledgeActor): boolean {
   return can(actor, REVIEW_PERMS);
 }
 
-/** Áp quy tắc xác nhận ở máy chủ. Không tin cờ do client gửi. */
-export function enforceConfirmation(payload: CategoryKnowledgePayload, actor: KnowledgeActor): CategoryKnowledgePayload {
+/** Phần nội dung của mục, không tính cờ xác nhận. Dùng để biết mục đã đổi nội dung hay chưa. */
+function contentKey(item: unknown): string {
+  const { confirmation: _c, confirmed_by: _b, verification: _v, usage: _u, ...rest } = item as Record<string, unknown>;
+  return JSON.stringify(rest);
+}
+
+/**
+ * Áp quy tắc xác nhận ở máy chủ. Không tin cờ do client gửi.
+ * - Người có blog.expert_review: đặt được xác nhận; confirmed_by = người lưu.
+ * - Người khác: mục đã xác nhận TRƯỚC ĐÓ giữ xác nhận nếu nội dung không đổi; mục mới hoặc đã sửa nội dung bị ghi về chưa xác nhận.
+ */
+export function enforceConfirmation(payload: CategoryKnowledgePayload, actor: KnowledgeActor, previous?: CategoryKnowledgePayload | null): CategoryKnowledgePayload {
   const allowed = canConfirm(actor);
+  const prevExp = new Map((previous?.commercial_experiences ?? []).map((e) => [e.id, e]));
+  const prevSrc = new Map((previous?.approved_sources ?? []).map((x) => [x.id, x]));
   return {
     ...payload,
     commercial_experiences: payload.commercial_experiences.map((e) => {
       if (allowed) return { ...e, confirmed_by: e.confirmation === "confirmed" ? actor.email : null };
+      const old = prevExp.get(e.id);
+      if (old && old.confirmation === "confirmed" && contentKey(old) === contentKey(e)) return { ...e, confirmation: "confirmed", confirmed_by: old.confirmed_by };
       return { ...e, confirmation: "unconfirmed", confirmed_by: null };
     }),
     approved_sources: payload.approved_sources.map((src) => {
       if (allowed || src.verification !== "verified") return src;
+      const old = prevSrc.get(src.id);
+      if (old && old.verification === "verified" && contentKey(old) === contentKey(src)) return src;
       return { ...src, verification: "unverified" as const };
     }),
   };
@@ -80,7 +96,7 @@ export async function createKnowledgeDraft(
   if (!can(actor, EDIT_PERMS)) return forbidden();
   const checked0 = validatePayload(input.payload);
   if (!checked0.ok) return { ok: false, code: "invalid", message: checked0.errors.join("; ") };
-  const checked = { ok: true as const, value: enforceConfirmation(checked0.value, actor) };
+  const checked = { ok: true as const, value: enforceConfirmation(checked0.value, actor, null) };
   if (!input.changeReason.trim()) return { ok: false, code: "reason_required", message: "Ghi lý do thay đổi." };
   const rows = await store.listCategoryKnowledgeVersions();
   const r = await store.insertCategoryKnowledgeVersion({
@@ -103,7 +119,7 @@ export async function updateKnowledgeDraft(
   if (current.state !== "DRAFT") return { ok: false, code: "bad_state", message: "Chỉ sửa được bản nháp. Bản đã gửi duyệt hoặc đã duyệt không bị ghi đè." };
   const checked0 = validatePayload(input.payload);
   if (!checked0.ok) return { ok: false, code: "invalid", message: checked0.errors.join("; ") };
-  const checked = { ok: true as const, value: enforceConfirmation(checked0.value, actor) };
+  const checked = { ok: true as const, value: enforceConfirmation(checked0.value, actor, current.payload as CategoryKnowledgePayload) };
   const r = await store.updateCategoryKnowledgeVersion(input.id, {
     payload: checked.value, content_hash: contentHash(checked.value), change_reason: input.changeReason.trim() || current.change_reason, updated_by: actor.email,
   }, input.expectedRevision);

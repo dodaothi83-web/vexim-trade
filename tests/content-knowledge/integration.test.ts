@@ -107,3 +107,55 @@ test("Danh mục chưa có tri thức: dùng kiến thức chung, không lấy n
   const body = await promptSentFor("coffee", "coffee grade guide integration three");
   assert.equal(body.includes(APPROVED_MARKER), false, "tri thức hồ tiêu không được lan sang cà phê");
 });
+
+// ---------- Kinh nghiệm thương mại: kiểm tra request gửi đi thật (fetch giả ghi lại body) ----------
+
+function expFixture(id: string, over: Record<string, unknown> = {}) {
+  return {
+    id, title: `Tiêu đề ${id}`, context: "", buyer_problem: "", cause: "", experience: `Nội dung ${id}`, buyer_impact: "",
+    recommendation: `Khuyến nghị ${id}`, supplier_questions: [], evidence_basis: "EVIDENCE-PRIVATE-4B2C", scope: `Phạm vi ${id}`,
+    reviewed_on: null, usage: "public", confirmation: "confirmed", confirmed_by: "confirmer-leak@vexim.test", is_sample: false, ...over,
+  };
+}
+
+async function addExperienceVersion(catId: string, state: "APPROVED" | "DRAFT" | "PENDING_REVIEW" | "SUPERSEDED", version: number, experiences: unknown[]) {
+  const payload = { ...EMPTY_PAYLOAD, industry_overview: `Tổng quan v${version}`, commercial_experiences: experiences };
+  const r = await store.insertCategoryKnowledgeVersion({
+    category_id: catId, version, revision: 1, state, origin: "manual", payload, content_hash: `h-${catId}-${version}-${state}`,
+    change_reason: "test", created_by: actor.email, updated_by: null, submitted_by: null, submitted_at: null,
+    approved_by: state === "APPROVED" ? "reviewer@vexim.test" : null, approved_at: state === "APPROVED" ? new Date().toISOString() : null,
+    approved_hash: state === "APPROVED" ? `h-${catId}-${version}-${state}` : null, approval_scope: state === "APPROVED" ? "general" : null,
+  });
+  assert.equal(r.ok, true);
+}
+
+test("Request gửi AI chỉ chứa kinh nghiệm đủ điều kiện (đã duyệt, công khai, đã xác nhận, không mẫu, không ngoài phạm vi)", async () => {
+  const pepper = await categoryId("pepper");
+  const parent = await categoryId("pepper-spices");
+  // Bản đang dùng của hồ tiêu: một mục đủ điều kiện, các mục khác phải bị chặn.
+  await addExperienceVersion(pepper, "APPROVED", 1, [
+    expFixture("ok", { experience: "PUBLIC-EXP-OK-4B2C" }),
+    expFixture("internal", { usage: "internal", experience: "INTERNAL-EXP-LEAK-4B2C" }),
+    expFixture("unclassified", { usage: "unclassified", experience: "UNCLASSIFIED-EXP-LEAK-4B2C" }),
+    expFixture("unconfirmed", { confirmation: "unconfirmed", experience: "UNCONFIRMED-EXP-LEAK-4B2C" }),
+    expFixture("sample", { is_sample: true, experience: "SAMPLE-EXP-LEAK-4B2C" }),
+  ]);
+  // Các phiên bản không được dùng: nháp, chờ duyệt, đã thay thế.
+  await addExperienceVersion(pepper, "DRAFT", 2, [expFixture("d", { experience: "DRAFT-EXP-LEAK-4B2C" })]);
+  // Cha: kinh nghiệm công khai được kế thừa; kinh nghiệm nội bộ của cha thì không.
+  await addExperienceVersion(parent, "APPROVED", 1, [
+    expFixture("pp", { experience: "PARENT-PUBLIC-OK-4B2C" }),
+    expFixture("pi", { usage: "internal", experience: "PARENT-INTERNAL-LEAK-4B2C" }),
+  ]);
+
+  const body = await promptSentFor("pepper", "pepper experience request filter 4b2c");
+  assert.ok(body.includes("PUBLIC-EXP-OK-4B2C"), "kinh nghiệm đủ điều kiện phải có trong request");
+  assert.ok(body.includes("PARENT-PUBLIC-OK-4B2C"), "kinh nghiệm công khai của cha được kế thừa");
+  assert.ok(body.includes("from parent category"), "nguồn kế thừa được ghi rõ");
+  for (const leak of ["INTERNAL-EXP-LEAK-4B2C", "UNCLASSIFIED-EXP-LEAK-4B2C", "UNCONFIRMED-EXP-LEAK-4B2C", "SAMPLE-EXP-LEAK-4B2C", "DRAFT-EXP-LEAK-4B2C", "PARENT-INTERNAL-LEAK-4B2C"]) {
+    assert.equal(body.includes(leak), false, `không được gửi ${leak}`);
+  }
+  // Trường nội bộ không bao giờ được gửi đi, kể cả khi mục đã được duyệt.
+  assert.equal(body.includes("EVIDENCE-PRIVATE-4B2C"), false, "bằng chứng nội bộ không được gửi");
+  assert.equal(body.includes("confirmer-leak@vexim.test"), false, "người xác nhận không được gửi");
+});

@@ -94,6 +94,9 @@ export interface KnowledgeSource {
   kind: SourceKind;
   /** Tình trạng xác minh. Thiếu trường này = chưa xác minh. Không tự đánh dấu. */
   verification?: SourceVerification;
+  /** Phạm vi áp dụng của nguồn và ghi chú. Chỉ có khóa khi người nhập điền (giữ hash cũ). */
+  scope_note?: string;
+  note?: string;
   published_at: string | null;
   effective_at: string | null;
   last_verified_at: string | null;
@@ -278,6 +281,8 @@ export function validatePayload(raw: unknown): ValidationResult {
     const verification = s.verification === "verified" || s.verification === "unverified" ? s.verification : undefined;
     return {
       ...(verification ? { verification } : {}),
+      ...(typeof s.scope_note === "string" && s.scope_note.trim() ? { scope_note: text(s.scope_note, "Phạm vi áp dụng của nguồn", LIMITS.text) } : {}),
+      ...(typeof s.note === "string" && s.note.trim() ? { note: text(s.note, "Ghi chú nguồn", LIMITS.text) } : {}),
       id: id(s.id, "Mã nguồn"),
       title: text(s.title, "Tên nguồn", LIMITS.text, true),
       publisher: text(s.publisher, "Đơn vị phát hành", LIMITS.term),

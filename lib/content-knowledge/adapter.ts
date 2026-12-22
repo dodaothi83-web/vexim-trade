@@ -92,6 +92,70 @@ export interface KnowledgeRequest extends Omit<ResolveInput, "categories" | "ver
 export interface ResolvedKnowledge {
   result: ResolveResult;
   invalidVersions: VersionAdaptResult["invalid"];
+  /** Chỉ các mục đã lọc theo allowlist. Đây là nguồn duy nhất của kinh nghiệm thương mại trong prompt. */
+  aiExperiences: AiExperienceContext[];
+}
+
+/**
+ * Kinh nghiệm thương mại được phép vào AI context. Allowlist: chỉ khi
+ * (1) phiên bản đang dùng là APPROVED, (2) danh mục đang công khai và chưa lưu trữ,
+ * (3) usage = public, (4) confirmation = confirmed, (5) không phải dữ liệu mẫu.
+ * Chỉ các trường ít nhạy cảm được gửi; bằng chứng nội bộ, người xác nhận, quyền sử dụng và mã không bao giờ gửi đi.
+ */
+export interface AiExperienceContext {
+  title: string;
+  experience: string;
+  recommendation: string;
+  buyerProblem: string;
+  scope: string;
+  reviewedOn: string | null;
+  fromCategory: string;
+  inherited: boolean;
+}
+
+export interface AiExperienceSelection {
+  items: AiExperienceContext[];
+  /** Số mục bị loại theo lý do. Dùng để kiểm thử và báo cáo, không đưa vào prompt. */
+  excluded: Record<"not_approved" | "category_archived" | "category_unpublished" | "not_public_use" | "unconfirmed" | "sample", number>;
+}
+
+export function selectAiExperiences(input: {
+  categories: readonly Category[];
+  versionRows: readonly CategoryKnowledgeVersionRow[];
+  categoryId: string;
+  maxItems?: number;
+}): AiExperienceSelection {
+  const records = toCategoryRecords(input.categories);
+  const byId = new Map(records.map((r) => [r.id, r]));
+  const { versions } = toVersionRecords(input.versionRows);
+  const excluded: AiExperienceSelection["excluded"] = { not_approved: 0, category_archived: 0, category_unpublished: 0, not_public_use: 0, unconfirmed: 0, sample: 0 };
+  const items: AiExperienceContext[] = [];
+  // Chuỗi: danh mục hiện tại, rồi các cha. Dừng nếu gặp vòng lặp.
+  const chain: CategoryRecord[] = [];
+  const seen = new Set<string>();
+  let cur = byId.get(input.categoryId);
+  while (cur && !seen.has(cur.id)) {
+    seen.add(cur.id);
+    chain.push(cur);
+    cur = cur.parent_id ? byId.get(cur.parent_id) : undefined;
+  }
+  for (const node of chain) {
+    const inherited = node.id !== input.categoryId;
+    if (node.archived) { excluded.category_archived++; continue; }
+    if (!node.isPublished) { excluded.category_unpublished++; continue; }
+    const ap = versions.find((v) => v.category_id === node.id && v.state === "APPROVED");
+    if (!ap) { excluded.not_approved++; continue; }
+    for (const e of ap.payload.commercial_experiences) {
+      if (e.usage !== "public") { excluded.not_public_use++; continue; }
+      if (e.confirmation !== "confirmed") { excluded.unconfirmed++; continue; }
+      if (e.is_sample) { excluded.sample++; continue; }
+      items.push({
+        title: e.title, experience: e.experience, recommendation: e.recommendation, buyerProblem: e.buyer_problem,
+        scope: e.scope, reviewedOn: e.reviewed_on, fromCategory: node.name, inherited,
+      });
+    }
+  }
+  return { items: items.slice(0, input.maxItems ?? 6), excluded };
 }
 
 /** Điểm vào duy nhất để các dịch vụ lấy tri thức đã phân giải. */
@@ -109,7 +173,8 @@ export function resolveFromStoredData(input: {
     versions,
     publicProducts: input.products ? toPublicProductRefs(input.products, input.categories) : [],
   });
-  return { result, invalidVersions: invalid };
+  const aiExperiences = selectAiExperiences({ categories: input.categories, versionRows: input.versionRows, categoryId: input.request.categoryId }).items;
+  return { result, invalidVersions: invalid, aiExperiences };
 }
 
 function list(title: string, items: readonly { text: string; from?: string }[]): string[] {
@@ -121,7 +186,7 @@ function list(title: string, items: readonly { text: string; from?: string }[]):
  * Khối văn bản đưa vào prompt. Không có ID, băm, JSON hay tên bảng.
  * Chỉ chứa khẳng định mà bài viết được phép đưa ra (claimScope) và các giới hạn an toàn.
  */
-export function renderKnowledgeForPrompt(result: ResolveResult, budget = DEFAULT_KNOWLEDGE_BUDGET): { text: string; truncated: boolean } {
+export function renderKnowledgeForPrompt(result: ResolveResult, budget = DEFAULT_KNOWLEDGE_BUDGET, experiences: readonly AiExperienceContext[] = []): { text: string; truncated: boolean } {
   const lines: string[] = [];
   lines.push(`Claim scope: ${result.claimScope}. Readiness: ${result.readiness.status}.`);
   if (result.claimScope !== "category_approved") {
@@ -138,6 +203,17 @@ export function renderKnowledgeForPrompt(result: ResolveResult, budget = DEFAULT
   lines.push(...list("Sourcing checklist:", ck?.sourcingChecklists ?? []));
   lines.push(...list("Procurement priorities:", ck?.procurementPriorities ?? []));
   lines.push(...list("Commercial risks:", result.commercialRisks));
+  if (experiences.length) {
+    lines.push("Practical commercial observations (from past orders and sourcing work; NOT industry-wide rules; NOT Vexim Global's own claims unless the text says so; apply only within the stated scope):");
+    for (const e of experiences) {
+      const parts = [`- ${e.title}: ${e.experience}`];
+      if (e.buyerProblem) parts.push(`Buyer issue: ${e.buyerProblem}`);
+      if (e.recommendation) parts.push(`Recommendation: ${e.recommendation}`);
+      if (e.scope) parts.push(`Scope: ${e.scope}`);
+      if (e.inherited) parts.push(`(from parent category ${e.fromCategory})`);
+      lines.push(parts.join(" "));
+    }
+  }
   lines.push(...list("Editorial guidance:", ck?.editorialGuidance ?? []));
   lines.push(...list("Comparable attributes (only these may be compared):", result.comparisonRules.comparableAttributeKeys.map((k) => ({ text: k }))));
   lines.push(...list("Prohibited assumptions:", result.prohibitedAssumptions.map((p) => ({ text: p.label }))));
