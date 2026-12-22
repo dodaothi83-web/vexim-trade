@@ -185,7 +185,7 @@ Kiểm chứng ở mức đã có:
 - `npm run test:content-opportunities`: 341/341.
 - `check:content-studio`: đạt. `check:copy`: đạt.
 - KB 1.0 `kb-manifest --check`: khớp (không ghi lại manifest).
-- `npm run build` với font giả lập cục bộ (ngoài repo, `/tmp/fontmock`): đạt. Build thường không kiểm được vì không tải được font Google.
+- `npm run build` trên `4261523` với font giả lập cục bộ (ngoài repo, `/tmp/fontmock`): đạt (exit 0). Build thường: thất bại do không kết nối được Google Fonts trong sandbox (không liên quan mã mới).
 - Server production (build font giả lập): admin 200 ở danh sách, chi tiết, chỉnh sửa; sale và editor bị chuyển hướng; chưa đăng nhập về `/login`; reviewer vào được danh sách và chi tiết ở chế độ chỉ xem, không có nút sửa.
 
 Chưa kiểm chứng:
