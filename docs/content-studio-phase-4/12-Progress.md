@@ -141,3 +141,24 @@ Trạng thái ban đầu của lượt này: tất cả mục chưa làm. Đánh
 
 ## Ràng buộc
 Không merge, không deploy, không migration production, không sửa danh mục production, không xuất bản, không cron, không gọi API trả phí trong test, không làm 4B.3/4C, dừng sau 4B.2.
+
+---
+
+## Trạng thái thực hiện 4B.2 (cập nhật)
+
+Chưa hoàn thành 4B.2. Các mục dưới đây là trạng thái thực tế, không phải dấu hoàn thành.
+
+| Mục | Trạng thái | Ghi chú |
+|---|---|---|
+| 4B.2A lõi thuần (phân cấp, kế thừa, hợp nhất, resolver) | Đã commit `6f60fc1`, đã test | Thuần, chưa nối DB |
+| 4B.2A migration bảng phiên bản | Đã commit `9e72ca0` (commit migration), chưa chạy production | Kiểm trên PGlite với khung tối thiểu: 7/7 ràng buộc |
+| 4B.2B thuộc tính, đo lường, băm | Đã test (trong `rules.test.ts`) | |
+| 4B.2B vòng đời duyệt | Đã commit `9dd8b3b`, đã test 9/9 | Kiểm quyền server-side |
+| 4B.2D tích hợp Content Brief Engine | Đã commit `9e72ca0`, đã test 3/3 | Chỉ dùng bản đã duyệt |
+| 4B.2C giao diện CRM, route, đề xuất AI thủ công | Chưa làm | |
+| 4B.2D AI Writer, AI Reviewer, Contextual Editing | Chưa làm | |
+| 4B.2D nhãn ghi nguồn tri thức trên brief | Chưa làm | |
+| 4B.2E ma trận đa ngành đầy đủ, demo Kraft Paper Bags, check:content-studio, check:copy, build | Chưa làm | |
+| Thay đổi tri thức đánh dấu brief bị ảnh hưởng | Chưa làm | |
+
+Quyết định chờ người dùng từ 4B.1 vẫn chưa được trả lời: (1) prompt kiểm duyệt có đưa KB và nội dung nguồn đầy đủ hay không; (2) có tách quyền xuất bản và quyền duyệt biên tập hay không.
