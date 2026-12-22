@@ -297,7 +297,7 @@ export function ApproveBriefButton({ briefId }: { briefId: string }) {
 }
 
 export function CreateDraftButton({ briefId }: { briefId: string }) {
-  return <ActionButton run={() => createDraftAction(briefId)} label="Viết bản nháp" variant="soft" size="md" confirm="Tạo bản nháp bằng AI? Thao tác này tốn ngân sách AI. Bản nháp chỉ lưu ở trạng thái nháp, không xuất bản." />;
+  return <ActionButton run={() => createDraftAction(briefId, "generate")} label="Viết bản nháp" variant="soft" size="md" confirm="Tạo bản nháp bằng AI? Thao tác này tốn ngân sách AI. Bản nháp chỉ lưu ở trạng thái nháp, không xuất bản." />;
 }
 
 export function ResearchAgainButton({ briefId }: { briefId: string }) {

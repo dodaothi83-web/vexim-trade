@@ -284,3 +284,11 @@ Lệnh tối thiểu: `npm run typecheck`, `npm run check:copy`, `npm run check:
 | Tên mục "Blog" | Đổi thành "Bài viết" trong module. |
 | Dừng khẩn cấp | Chặn mọi yêu cầu AI của Content Studio. Không ảnh hưởng dịch thuật, tin nhắn, chứng nhận. |
 | Trạng thái "sẵn sàng" | Ghi rõ "Chưa tự động chạy" vì giai đoạn 2 chưa có lịch chạy. Không giả lập trạng thái đang chạy. |
+
+
+## Kiểm tra bài viết (Phase 4B)
+- Khu vực "Kiểm tra bài viết" nằm dưới trình soạn, chỉ hiện với bài do AI soạn.
+- Hiển thị bằng tiếng Việt: quyết định, điểm từng tiêu chí, vấn đề kèm gợi ý, danh sách khẳng định cần đối chiếu.
+- Không hiển thị JSON, vân tay hay tên trường nội bộ.
+- Nút "Kiểm tra bài viết" chạy lớp 1 và lớp 2. Nút "Ghi nhận duyệt biên tập" chỉ hiện khi quyết định là sẵn sàng cho người duyệt.
+- Chưa có: "Áp dụng / Giữ nguyên" cho từng sửa theo ngữ cảnh.

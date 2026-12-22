@@ -81,15 +81,15 @@ export async function approveBriefAction(briefId: string): Promise<OpportunityAc
   return run((actor) => approveBrief(briefId, actor), "Đã duyệt đề cương.");
 }
 
-/** Viết bản nháp AI từ đề cương READY đã duyệt. Cần cả quyền quản lý cơ hội và quyền quản lý bài viết. */
-export async function createDraftAction(briefId: string): Promise<OpportunityActionResult> {
+/** Viết bản nháp AI từ đề cương đã duyệt. mode: generate (lần đầu), retry (sau lỗi), regenerate (viết lại có chủ đích). */
+export async function createDraftAction(briefId: string, mode: "generate" | "retry" | "regenerate" = "generate"): Promise<OpportunityActionResult> {
   const gate = await guard("blog.manage");
   if (gate) return { ok: false, message: DENIED };
   return run(async (actor) => {
-    const r = await createAiDraftFromBrief(briefId, actor);
+    const r = await createAiDraftFromBrief(briefId, actor, { mode });
     if (!r.ok) return { ok: false, message: r.message } as ServiceResult;
     return { ok: true } as ServiceResult;
-  }, "Đã tạo bản nháp AI. Bản nháp nằm trong Bài viết, chưa xuất bản.");
+  }, "Đã cập nhật bản nháp AI. Bản nháp nằm trong Bài viết, chưa xuất bản.");
 }
 
 export async function editBriefAction(_prev: OpportunityActionResult, formData: FormData): Promise<OpportunityActionResult> {

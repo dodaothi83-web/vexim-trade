@@ -42,6 +42,7 @@ const TABLES = [
 const REQUIRED_COLUMNS: { table: string; column: string }[] = [
   { table: "supplier_products", column: "ready_for_buyer" },
   { table: "posts", column: "origin" },
+  { table: "posts", column: "ai_operation_key" },
   { table: "seo_agent_settings", column: "automation_paused" },
 ];
 

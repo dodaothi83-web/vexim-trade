@@ -68,7 +68,7 @@ import type {
   PostStatus,
   Verification,
 } from "@/lib/types";
-import type { DataStore } from "@/lib/db/types";
+import { DuplicateOperationError, type DataStore } from "@/lib/db/types";
 import type { SeoBrief, SeoBriefInput, SeoBriefRevision, SeoJob, SeoTopic, SeoTopicInput } from "@/lib/types";
 import { isTestOnlyProduct, publicProductCategorySlug, productReviewApproved } from "@/lib/public/product-selection";
 
@@ -1637,8 +1637,30 @@ export const supabaseStore: DataStore = {
   },
   async createPost(input) {
     const { data, error } = await must().from("posts").insert(input).select("*").single();
-    if (error) fail("createPost", error);
+    if (error) {
+      // Chỉ coi là trùng thao tác khi đúng chỉ mục khóa AI; trùng slug vẫn báo lỗi thường.
+      if (error.code === "23505" && String(error.message ?? "").includes("uq_posts_ai_operation_key")) throw new DuplicateOperationError();
+      fail("createPost", error);
+    }
     return data as Post;
+  },
+  async claimPostForAi(id, from, aiReviewPatch) {
+    const { data: current, error: readError } = await must().from("posts").select("*").eq("id", id).maybeSingle();
+    if (readError) fail("claimPostForAi", readError);
+    if (!current) return null;
+    const row = current as Post;
+    const state = String((row.ai_review ?? {}).state ?? "none");
+    if (!from.includes(state)) return null;
+    // Cập nhật có điều kiện: chỉ thành công khi trạng thái AI vẫn như lúc đọc.
+    const { data, error } = await must()
+      .from("posts")
+      .update({ ai_review: { ...(row.ai_review ?? {}), ...aiReviewPatch }, updated_at: new Date().toISOString() })
+      .eq("id", id)
+      .filter("ai_review->>state", state === "none" ? "is" : "eq", state === "none" ? null : state)
+      .select("*")
+      .maybeSingle();
+    if (error) fail("claimPostForAi", error);
+    return (data as Post | null) ?? null;
   },
   async updatePost(id, patch) {
     const { data, error } = await must()

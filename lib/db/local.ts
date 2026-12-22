@@ -82,7 +82,7 @@ import {
   DEFAULT_CATEGORY_CONFIG,
   PEPPER_CATEGORY_CONFIG,
 } from "./category-seed";
-import type { DataStore } from "@/lib/db/types";
+import { DuplicateOperationError, type DataStore } from "@/lib/db/types";
 import { L2_FACTORY_PHOTO_ITEMS, L3_EXPORT_ITEMS } from "@/lib/types";
 import { effectiveL2Scope, isPartnerL2, l2ScopeMatchesSupplier } from "@/lib/l2-scope";
 import { MAX_ITEMS_PER_KEY } from "@/lib/verification-submission";
@@ -2289,10 +2289,30 @@ export const localStore: DataStore = {
   async createPost(input) {
     const now = new Date().toISOString();
     const post: Post = { ...input, id: randomUUID(), created_at: now, updated_at: now };
-    mutate((db) => {
+    return mutate((db) => {
+      // Kiểm tra và ghi trong cùng một bước đồng bộ: hai yêu cầu không thể cùng lọt qua.
+      if (input.ai_operation_key && (db.posts ?? []).some((p) => p.ai_operation_key === input.ai_operation_key)) {
+        throw new DuplicateOperationError();
+      }
       db.posts = [...(db.posts ?? []), post];
+      return post;
     });
-    return post;
+  },
+  async claimPostForAi(id, from, aiReviewPatch) {
+    return mutate((db) => {
+      const posts = db.posts ?? [];
+      const current = posts.find((p) => p.id === id);
+      if (!current) return null;
+      const state = String((current.ai_review ?? {}).state ?? "none");
+      if (!from.includes(state)) return null;
+      const updated: Post = {
+        ...current,
+        ai_review: { ...(current.ai_review ?? {}), ...aiReviewPatch },
+        updated_at: new Date().toISOString(),
+      };
+      db.posts = posts.map((p) => (p.id === id ? updated : p));
+      return updated;
+    });
   },
   async updatePost(id, patch) {
     const current = (load().posts ?? []).find((p) => p.id === id);

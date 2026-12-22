@@ -17,6 +17,7 @@ import { STUDIO_AI_MESSAGES } from "@/lib/content-studio/ai-core";
 import { loadKnowledgeBase, knowledgeUsability, type KnowledgeSnapshot } from "@/lib/seo-kb/kb-loader";
 import { selectKnowledge } from "@/lib/seo-kb/retrieval";
 import { keywordKey, PUBLIC_SITE_ORIGIN } from "@/lib/content-opportunities/normalize";
+import { blogPostPath } from "@/lib/blog/blog-categories";
 import { classifyIntent, INTENT_LABELS, type SearchIntent } from "@/lib/content-opportunities/intent";
 import { assessDuplicateIntent, type CorpusItem, type DuplicateAssessment } from "@/lib/content-opportunities/duplicates";
 import { scoreOpportunity, type OpportunityFacts, type OpportunityScore } from "@/lib/content-opportunities/scoring";
@@ -577,7 +578,7 @@ export async function approveBrief(briefId: string, actor: Actor, deps: { store?
   const kb = deps.kb ?? loadKnowledgeBase();
   const payload = brief.payload as unknown as BriefContract;
   const posts = await store.listPosts({ status: "published" });
-  const existingUrlPublished = !brief.existing_url || posts.some((p) => `${ORIGIN}/blog/${p.slug}` === brief.existing_url);
+  const existingUrlPublished = !brief.existing_url || posts.some((p) => `${ORIGIN}${blogPostPath(p)}` === brief.existing_url);
   const block = approvalBlock({
     status: brief.status,
     decision: brief.research_decision === "READY" || brief.research_decision === "UPDATE" || brief.research_decision === "HOLD" ? brief.research_decision : null,

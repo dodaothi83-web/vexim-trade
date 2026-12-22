@@ -232,3 +232,9 @@ Trạng thái ngừng hỗ trợ của `gpt-4o-mini` chưa được kiểm tra t
 
 **Đề xuất Phase 4 (chưa triển khai):** Nghiên cứu và viết bản nháp có nguồn, kèm panel rà soát biên tập; thư viện ảnh (kiểm kê đã có ở 3D, còn lại là quản lý và quyền sử dụng); chỉ bắt đầu sau khi duyệt migration 20270121 và kiểm thử trình duyệt Phase 3.
 
+
+
+## Cập nhật Phase 4B
+- Engine kiểm duyệt biên tập: lớp 1 xác định, lớp 2 AI có budget, quyết định BLOCK/REVISE/HUMAN_REVIEW, không có trạng thái xuất bản.
+- Chống trùng bản nháp ở tầng dữ liệu; UPDATE không ghi đè bài công khai.
+- Chi tiết: `docs/content-studio-phase-4.md`. Kiến trúc tri thức: `docs/content-studio-knowledge-architecture.md`.

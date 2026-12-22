@@ -1907,6 +1907,8 @@ export interface Post {
   published_by?: string | null;
   /** Kết quả kiểm tra biên tập do AI đưa ra (nếu có). Không thay thế người duyệt. */
   ai_review?: Record<string, unknown> | null;
+  /** Khóa thao tác viết bản nháp AI (duy nhất khi có). Chống hai yêu cầu đồng thời tạo cùng một bản. */
+  ai_operation_key?: string | null;
 }
 
 export type PostOrigin = "manual" | "ai";

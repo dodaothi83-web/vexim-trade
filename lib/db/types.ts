@@ -132,6 +132,14 @@ export interface AiBlockedInput {
   promptVersion: string | null;
 }
 
+/** Ném khi tạo bài trùng khóa ai_operation_key. */
+export class DuplicateOperationError extends Error {
+  constructor() {
+    super("duplicate_operation");
+    this.name = "DuplicateOperationError";
+  }
+}
+
 export interface DataStore {
   mode: "supabase" | "local";
   listSuppliers(): Promise<Supplier[]>;
@@ -433,6 +441,11 @@ export interface DataStore {
 
   /* ----------------------------- bài viết blog ----------------------------- */
   listPosts(options?: { status?: PostStatus }): Promise<Post[]>;
+  /**
+   * Chiếm quyền thao tác AI trên bài: chỉ thành công khi `ai_review.state` hiện tại thuộc `from`.
+   * Trả về bài sau cập nhật, hoặc null nếu trạng thái đã đổi (một yêu cầu khác đã chiếm).
+   */
+  claimPostForAi(id: string, from: string[], aiReviewPatch: Record<string, unknown>): Promise<Post | null>;
   getPost(id: string): Promise<Post | null>;
   getPostBySlug(slug: string, options?: { publishedOnly?: boolean }): Promise<Post | null>;
   createPost(input: PostInput): Promise<Post>;

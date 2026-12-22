@@ -45,8 +45,9 @@ export interface DraftEligibilityInput {
 /** Trả về lý do chặn bằng tiếng Việt, hoặc null nếu được phép viết bản nháp. */
 export function draftEligibility(input: DraftEligibilityInput): string | null {
   if (input.status !== "APPROVED") return "Chỉ viết bản nháp từ đề cương đã duyệt.";
-  if (input.research_decision !== "READY") return "Chỉ đề cương READY mới được viết bản nháp. Trang cần cập nhật sẽ làm ở bước sau.";
-  if (input.existing_url) return "Đề cương có trang cũ cần cập nhật. Bước này chưa hỗ trợ.";
+  if (input.research_decision !== "READY" && input.research_decision !== "UPDATE") return "Chỉ đề cương READY hoặc UPDATE mới được viết bản nháp.";
+  if (input.research_decision === "UPDATE" && !input.existing_url) return "Đề cương cập nhật thiếu địa chỉ trang hiện có.";
+  if (input.research_decision === "READY" && input.existing_url) return "Đề cương READY không được có trang cũ. Kiểm tra lại quyết định.";
   if (input.blockers.length > 0) return "Đề cương còn việc chặn. Nghiên cứu lại trước khi viết.";
   if (input.approved_revision !== input.revision) return "Đề cương đã đổi sau lần duyệt. Duyệt lại trước khi viết.";
   if (input.fingerprint !== input.approved_fingerprint || input.fingerprint !== input.currentFingerprint) {

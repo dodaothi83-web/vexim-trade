@@ -128,7 +128,7 @@ test("Tạo bản nháp: origin=ai, status=draft, chưa xuất bản, claim chư
   assert.equal(review.publish_blocked, true);
   assert.equal(review.requires_human_review, true);
   assert.equal(review.prompt_version, WRITER_PROMPT_VERSION);
-  assert.deepEqual((review.claims as { status: string }[]).map((c) => c.status), ["unverified"]);
+  assert.deepEqual((review.claims as { status: string }[]).map((c) => c.status), ["UNVERIFIED"]);
   assert.equal((await store.listPosts({ status: "published" })).length, before);
 });
 
@@ -171,8 +171,9 @@ test("Đầu ra sai cấu trúc hoặc nguồn lạ: không tạo bản nháp", 
 test("Trường status=published trong đầu ra AI bị bỏ qua; bài vẫn là nháp", async () => {
   const b = await approvedBrief("ai says published draft");
   const calls = { n: 0 };
-  const r = await draft.createAiDraftFromBrief(b.id, who, deps(calls, GOOD, new Date(Date.now() + 4 * DAY)));
-  assert.equal(r.ok, true);
+  // Mốc xa để không chạm giới hạn 3 bản nháp/tuần đã dùng ở các ca trước.
+  const r = await draft.createAiDraftFromBrief(b.id, who, deps(calls, GOOD, new Date(Date.now() + 60 * DAY)));
+  assert.equal(r.ok, true, r.ok ? "" : r.message);
   if (r.ok) assert.equal((await store.listPosts()).find((p) => p.id === r.postId)!.status, "draft");
 });
 
