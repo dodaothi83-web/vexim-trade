@@ -173,3 +173,14 @@ Giới hạn: chỉ mock OpenAI. Chưa kiểm hộp xác nhận và khu vực k�
 | Ốc vít công nghiệp thiếu kiến thức: chỉ đề xuất nhóm còn thiếu, không ghi đè tổng quan đã duyệt | ai-demo.test.ts | 1/1 | |
 | Sửa mục trước khi áp dụng: sửa hợp lệ được áp dụng; sửa tự xác nhận/kinh nghiệm Vexim bị chặn, không tạo bản nháp | ai-demo.test.ts | 1/1 | |
 
+
+### Bổ sung nhóm 5B (kiến thức đã dùng trong đề cương)
+
+| Kiểm thử | Tệp | Kết quả | Ghi chú |
+|---|---|---|---|
+| So sánh: không đổi thì không báo; đổi bản đang dùng là quan trọng; đổi thuộc tính, cấu trúc, nguồn hết hạn, chính sách là quan trọng; fingerprint đổi đơn thuần là nhỏ; đề cương cũ là chưa ghi nhận | tests/content-opportunities/knowledge-usage.test.ts | 6/6 | Thuần |
+| Hiển thị không lộ hash, fingerprint, ID, tên trường nội bộ; nguồn ghi "Kế thừa từ …" | knowledge-usage.test.ts | 1/1 | |
+| Store Local + resolver thật: snapshot bản cha (kế thừa); bản nháp chờ duyệt không báo; duyệt nguyên tử bản mới của cha thì báo quan trọng | knowledge-usage.test.ts | 1/1 | Chỉ kiểm đường đọc, không gọi AI |
+| Đề cương đã lưu trữ không báo; đề cương cũ không snapshot không báo | knowledge-usage.test.ts | 1/1 | |
+
+Giới hạn: chưa có kiểm thử đi qua luồng AI đầy đủ (ghi snapshot khi AI trả đề cương) và chưa kiểm trên trình duyệt.

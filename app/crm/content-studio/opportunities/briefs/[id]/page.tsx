@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { getStore } from "@/lib/db";
 import { requirePagePermission } from "@/lib/auth/session";
 import { hasPermission } from "@/lib/auth/permissions";
-import { categoryName, loadOpportunityContext } from "@/lib/content-opportunities/service";
+import { briefKnowledgeChange, categoryName, loadOpportunityContext } from "@/lib/content-opportunities/service";
+import { knowledgeUsageView } from "@/lib/content-opportunities/knowledge-usage";
 import { BRIEF_STATUS_LABELS, researchLabel, SOURCE_STATE_LABELS } from "@/lib/content-opportunities/labels";
 import { INTENT_LABELS } from "@/lib/content-opportunities/intent";
 import type { BriefContract } from "@/lib/content-opportunities/brief-rules";
@@ -53,6 +54,8 @@ export default async function BriefDetailPage({ params }: { params: Promise<{ id
   const canApprove = canManage && editable;
   const canResearchAgain = canManage && brief.status !== "APPROVED";
   const canDraft = canManage && brief.status === "APPROVED" && brief.research_decision === "READY";
+  const knowledge = await briefKnowledgeChange(store, brief, topic ?? { category_id: null, intent: null }, ctx);
+  const usage = knowledgeUsageView(knowledge.stored, (iso) => formatDateTime(iso));
 
   return (
     <div className="space-y-6">
@@ -73,6 +76,12 @@ export default async function BriefDetailPage({ params }: { params: Promise<{ id
       {brief.status === "APPROVED" && (
         <Card className="p-4 text-sm text-emerald-800">
           Đề cương đã duyệt. Nếu nội dung hoặc bằng chứng thay đổi, đề cương sẽ cần duyệt lại.
+        </Card>
+      )}
+
+      {knowledge.change.level === "important" && (
+        <Card className="border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          Kiến thức ngành hàng đã thay đổi. Vui lòng kiểm tra lại đề cương.
         </Card>
       )}
 
@@ -113,6 +122,44 @@ export default async function BriefDetailPage({ params }: { params: Promise<{ id
             </li>
           ))}
         </ol>
+
+        <details className="rounded-lg border border-slate-200 p-3 text-sm">
+          <summary className="cursor-pointer font-medium text-[#1F3E74]">Kiến thức được sử dụng</summary>
+          {!usage ? (
+            <p className="pt-2 text-slate-600">Đề cương này được tạo trước khi ghi nhận kiến thức đã dùng.</p>
+          ) : (
+            <div className="space-y-3 pt-3">
+              <dl className="grid gap-2 md:grid-cols-2">
+                <div><dt className="text-slate-500">Ngành gốc</dt><dd>{usage.industryName ?? "—"}</dd></div>
+                <div><dt className="text-slate-500">Ngành hàng</dt><dd>{usage.categoryName ?? "—"}</dd></div>
+                <div><dt className="text-slate-500">Thời điểm đối chiếu</dt><dd>{usage.resolvedAtLabel ?? "—"}</dd></div>
+              </dl>
+              <div>
+                <p className="text-slate-500">Nguồn tri thức ngành</p>
+                {usage.sources.length === 0 ? (
+                  <p className="text-slate-600">Chưa có tri thức ngành được duyệt. Đề cương chỉ dùng hướng dẫn chung.</p>
+                ) : (
+                  <ul className="list-disc pl-5">
+                    {usage.sources.map((x, i) => <li key={i}>{x.label} · phiên bản {x.version}</li>)}
+                  </ul>
+                )}
+              </div>
+              <div>
+                <p className="text-slate-500">Thuộc tính sản phẩm đã dùng</p>
+                {usage.attributes.length === 0 ? (
+                  <p className="text-slate-600">Chưa có thuộc tính công khai.</p>
+                ) : (
+                  <ul className="list-disc pl-5">
+                    {usage.attributes.map((a, i) => <li key={i}>{a.label}{a.unit ? ` (${a.unit})` : ""}</li>)}
+                  </ul>
+                )}
+              </div>
+              {knowledge.change.level === "minor" && (
+                <p className="text-xs text-slate-600">Có thay đổi nhỏ trong bộ tri thức. Không thuộc nhóm cần kiểm tra lại đề cương.</p>
+              )}
+            </div>
+          )}
+        </details>
       </Section>
 
       <Section n={4} title="Nguồn">

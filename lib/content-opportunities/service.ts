@@ -17,6 +17,7 @@ import { STUDIO_AI_MESSAGES } from "@/lib/content-studio/ai-core";
 import { loadKnowledgeBase, knowledgeUsability, type KnowledgeSnapshot } from "@/lib/seo-kb/kb-loader";
 import { selectKnowledge } from "@/lib/seo-kb/retrieval";
 import { renderKnowledgeForPrompt, resolveFromStoredData } from "@/lib/content-knowledge/adapter";
+import { buildKnowledgeUsage, compareKnowledgeUsage, readKnowledgeUsage, type KnowledgeChange, type KnowledgeUsage } from "@/lib/content-opportunities/knowledge-usage";
 import { keywordKey, PUBLIC_SITE_ORIGIN } from "@/lib/content-opportunities/normalize";
 import { blogPostPath } from "@/lib/blog/blog-categories";
 import { classifyIntent, INTENT_LABELS, type SearchIntent } from "@/lib/content-opportunities/intent";
@@ -416,6 +417,8 @@ export async function researchBrief(topicId: string, actor: Actor, deps: Researc
   });
   // Kinh nghiệm thương mại chỉ đi qua bộ lọc allowlist (selectAiExperiences) trong resolveFromStoredData.
   const categoryKnowledge = renderKnowledgeForPrompt(resolved.result, undefined, resolved.aiExperiences, resolved.catalogFields);
+  // Snapshot tri thức đã dùng (chụp trước khi gọi AI) để sau này so sánh khi tri thức đổi.
+  const knowledgeUsage = localizeUsage(buildKnowledgeUsage(resolved.result, now), ctx);
   const knowledge = {
     ...baseKnowledge,
     text: categoryKnowledge.text ? `${baseKnowledge.text}\n\nCategory knowledge (resolved for this category):\n${categoryKnowledge.text}` : baseKnowledge.text,
@@ -515,7 +518,7 @@ export async function researchBrief(topicId: string, actor: Actor, deps: Researc
     return fail(`Kết quả nghiên cứu chưa đạt kiểm tra nội bộ (${sanitizeError(checked.ok ? "" : checked.errors.join("; "))}). Thử lại hoặc bổ sung thông tin nguồn.`);
   }
 
-  const saved = await saveBrief(store, topic, actor, now, checked.brief, checked.status, kb, ai.usageId, prompt, { duplicate, reason: "researched" }, packet.evidence);
+  const saved = await saveBrief(store, topic, actor, now, checked.brief, checked.status, kb, ai.usageId, prompt, { duplicate, reason: "researched", knowledgeUsage }, packet.evidence);
   if (!saved.ok) {
     await store.updateSeoJob(job.job.id, { status: "failed", error_code: "conflict", finished_at: new Date().toISOString(), usage_id: ai.usageId });
     return saved;
@@ -527,6 +530,7 @@ export async function researchBrief(topicId: string, actor: Actor, deps: Researc
 interface SaveMeta {
   duplicate: DuplicateAssessment;
   reason: string;
+  knowledgeUsage?: KnowledgeUsage | null;
 }
 
 async function saveBrief(
@@ -561,6 +565,7 @@ async function saveBrief(
       generated_at: now.toISOString(),
       studio_prompt_version: PROMPT_VERSION,
       opportunity_prompt_version: OPPORTUNITY_PROMPT_VERSION,
+      knowledge_usage: meta.knowledgeUsage ?? null,
     },
     blockers: payload.blockers ?? [],
     fingerprint,
@@ -582,6 +587,47 @@ async function saveBrief(
     before: null, after: { decision, status, kb_version: kb.version },
   }).catch(() => undefined);
   return { ok: true, value: { briefId: inserted.brief.id, status, decision, blockers: input.blockers } } as ServiceResult<ResearchOutcome>;
+}
+
+/** Tên hiển thị trong snapshot theo đúng quy tắc của giao diện (categoryName). */
+export function localizeUsage(usage: KnowledgeUsage | null, ctx: OpportunityContext): KnowledgeUsage | null {
+  if (!usage) return usage;
+  const nameOf = (id: string, fallback: string) => {
+    const c = ctx.categories.find((x) => x.id === id);
+    return c ? categoryName(c) : fallback;
+  };
+  return {
+    ...usage,
+    industry: usage.industry ? { ...usage.industry, name: nameOf(usage.industry.categoryId, usage.industry.name) } : null,
+    category: usage.category ? { ...usage.category, name: nameOf(usage.category.categoryId, usage.category.name) } : null,
+    path: usage.path.map((p) => ({ ...p, name: nameOf(p.categoryId, p.name) })),
+    versions: usage.versions.map((v) => ({ ...v, name: nameOf(v.categoryId, v.name) })),
+  };
+}
+
+/**
+ * Trạng thái "kiến thức đã dùng" của một đề cương so với tri thức hiện tại.
+ * Chỉ đọc: resolve lại bằng đúng yêu cầu lúc lập đề cương; không gọi AI, không ghi dữ liệu.
+ */
+export async function briefKnowledgeChange(
+  store: DataStore,
+  brief: { meta: Record<string, unknown>; status: string },
+  topic: { category_id: string | null; intent: SearchIntent | null },
+  ctx: OpportunityContext,
+  now: Date = new Date(),
+): Promise<{ stored: KnowledgeUsage | null; current: KnowledgeUsage | null; change: KnowledgeChange }> {
+  const stored = readKnowledgeUsage(brief.meta);
+  if (brief.status === "ARCHIVED") return { stored, current: null, change: { level: "none", reasons: [] } };
+  if (!topic.category_id) return { stored, current: null, change: { level: "unrecorded", reasons: [] } };
+  const versionRows = await store.listCategoryKnowledgeVersions();
+  const resolved = resolveFromStoredData({
+    categories: ctx.categories,
+    versionRows,
+    products: ctx.products,
+    request: { categoryId: topic.category_id, taskType: "CONTENT_BRIEF", language: "en", searchIntent: topic.intent, audience: "internal" },
+  });
+  const current = localizeUsage(buildKnowledgeUsage(resolved.result, now), ctx);
+  return { stored, current, change: compareKnowledgeUsage(stored, current) };
 }
 
 /* ----------------------------- Duyệt, sửa, từ chối, nghiên cứu lại ----------------------------- */

@@ -233,3 +233,13 @@ Chưa kiểm chứng:
 - Chưa kiểm trên trình duyệt: hộp xác nhận, khu vực kết quả, chỉnh sửa, desktop và mobile. Không báo nghiệm thu giao diện.
 - Chưa làm: đề xuất nhóm thông số, nguồn và kinh nghiệm; ảnh chụp giao diện.
 
+### Trạng thái cuối lượt (nhóm 5B — kiến thức đã dùng trong đề cương)
+
+- Đã có: khi lập đề cương, hệ thống chụp snapshot tri thức đã dùng (phiên bản tri thức của ngành và tổ tiên, chuỗi kế thừa, đường dẫn danh mục, định nghĩa thuộc tính công khai, nguồn hết hạn, phiên bản chính sách/resolver, fingerprint, thời điểm resolve). Snapshot lưu trong `meta` của đề cương, không cần migration mới.
+- So sánh với tri thức hiện tại bằng resolver thật (chỉ đọc, không gọi AI). Thay đổi quan trọng (phiên bản đang dùng, kế thừa, cấu trúc danh mục, thuộc tính, nguồn hết hạn, chính sách) hiện thông báo "Kiến thức ngành hàng đã thay đổi. Vui lòng kiểm tra lại đề cương." Thay đổi nhỏ chỉ ghi nhận trong khối chi tiết. Đề cương cũ không có snapshot được ghi là "chưa ghi nhận", không báo.
+- Khối "Kiến thức được sử dụng" nằm trong mục Dàn ý, thu gọn: ngành gốc, ngành hàng, nguồn (riêng hoặc kế thừa từ cha, kèm số phiên bản), thuộc tính công khai đã dùng, thời điểm đối chiếu. Không hiện hash, fingerprint, ID hay tên bảng.
+- Không tự xóa, viết lại, gỡ bài hay sửa lịch sử đề cương khi tri thức đổi.
+- Kiểm chứng: `test:content-opportunities` 426/0 (gồm `knowledge-usage.test.ts` 7/7); `tsc --noEmit` 0 lỗi; `check:copy` đạt; `check:i18n` đạt; `check:content-studio` 31/31.
+- Giới hạn: chưa kiểm trên trình duyệt (khối thu gọn, thông báo, desktop/mobile). Kiểm thử chưa đi qua luồng AI đầy đủ để xác nhận snapshot được ghi khi AI trả đề cương; chỉ kiểm qua store và resolver thật. Chưa đưa "kiến thức đã dùng" vào đề cương dạng khác ngoài trang chi tiết. Chưa thay đổi quy trình duyệt đề cương (không chặn duyệt khi tri thức đổi, chỉ thông báo).
+- Không chạy migration nào trong nhóm 5B. Thứ tự migration chờ áp dụng vẫn là 20270122 → 20270126 (xem các mục trước).
+
