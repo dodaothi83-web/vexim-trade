@@ -153,7 +153,7 @@ export const vi: DocumentsMessages = {
   eyebrow: "Cổng nhà cung cấp · Trung tâm xác thực",
   title: "Giấy tờ và chứng nhận",
   views: {
-    business: { title: "Xác thực doanh nghiệp", sub: "Vexim xác thực doanh nghiệp qua mã số thuế và thông tin đăng ký." },
+    business: { title: "Xác thực doanh nghiệp", sub: "Vexim kiểm tra doanh nghiệp qua mã số thuế và thông tin đăng ký." },
     certificates: { title: "Xác thực chứng nhận", sub: "Tải chứng nhận chất lượng như HACCP, ISO. Chứng nhận được duyệt hiện trên sản phẩm phù hợp." },
   },
   sub: "Cung cấp giấy tờ doanh nghiệp và bổ sung chứng nhận để người mua có thêm thông tin khi lựa chọn nhà cung cấp.",
