@@ -81,6 +81,24 @@ const topics = load('lib/guides/topics');
 assert.equal(topics.GUIDE_TOPICS.map((t) => t.slug).join(), 'bat-dau,ho-so-xac-minh,san-pham,bao-gia,goi-dich-vu');
 for (const t of topics.GUIDE_TOPICS) assert.ok(t.label.vi && t.label.en && t.description.vi && t.description.en);
 
+// Trang người mua "Nhờ Vexim tìm": cùng bảng, chủ đề và đường dẫn riêng, luôn có nội dung mặc định.
+const buyer = load('lib/guides/buyer-pages');
+assert.ok(!topics.GUIDE_TOPIC_SLUGS.includes(buyer.BUYER_GUIDE_TOPIC), 'Buyer pages never list in the supplier guide centre');
+for (const lang of ['en', 'vi']) {
+  const page = buyer.MANAGED_GUIDE[lang];
+  const kept = payload.buildGuideInput({ ...page, content: page.content, status: 'published' });
+  assert.equal(kept.errors.length, 0, `${lang} default content can be published as is`);
+  assert.equal(kept.input.slug, page.slug);
+  const text = payload.guideBlocksPlainText(JSON.parse(kept.input.content));
+  assert.doesNotMatch(text, /[$₫€]|USD|VND|refund|hoàn tiền|\d+\s*(days|ngày|hours|giờ)/i, 'Fee, deadline and refund terms are not decided, so the page must not state them');
+  assert.ok(payload.buildGuideInput({ ...page, topic: 'san-pham' }).errors.length, 'A supplier guide cannot take a buyer page address');
+  assert.ok(payload.buildGuideInput({ ...page, slug: 'khac' }).errors.length, 'A buyer page keeps its fixed address');
+}
+assert.match(read('app/supplier/portal/huong-dan/[slug]/page.tsx'), /guide\?\.topic === BUYER_GUIDE_TOPIC \? null : guide/, 'Buyer pages do not open inside the supplier portal');
+assert.match(read('app/(public)/how-it-works/vexim-sourcing/page.tsx'), /if \(!open\) \{[\s\S]{0,160}hasPermission\(session\.role, "blog\.manage"\)\) notFound\(\)/, 'Closed service: staff preview only');
+assert.match(read('lib/guides/buyer-page-server.ts'), /publishedOnly: true/, 'A draft never reaches buyers');
+assert.match(read('app/crm/guides/buyer/[lang]/page.tsx'), /requirePagePermission\("blog\.manage"\)/);
+
 // Wiring: private to suppliers, never public.
 const migration = read('supabase/migrations/20261231_supplier_guides.sql');
 assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.supplier_guides/);

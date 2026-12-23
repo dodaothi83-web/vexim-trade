@@ -26,7 +26,9 @@ import {
   scoreSpam,
 } from ".";
 import { releaseTargetedQuoteToPortal } from "./targeted-portal";
-import { buyerContactConsentSpec } from "./buyer-contact";
+import { buyerContactConsentSpec, managedContactConsentSpec } from "./buyer-contact";
+import { MANAGED_RFQ_ROUTE } from "./channel";
+import { managedSourcingEnabled } from "./managed";
 import { canInviteSupplier } from "@/lib/supplier-portal/onboarding";
 import { createPreferredSupplierMatches } from "./auto-match";
 import { scheduleRfqEnrichment } from "./enrich";
@@ -97,6 +99,8 @@ export interface SubmitRfqInput {
   share_contact_consent?: boolean;
   /** Cách hiện trên bảng: ẩn danh (mặc định) hoặc tên công ty, chỉ sau khi Vexim kiểm tra công ty. */
   board_display?: "anonymous" | "named";
+  /** "vexim": nhờ Vexim tìm nguồn, không lên bảng (lib/rfq/managed.ts). Bỏ trống là đăng công khai. */
+  route?: "public" | "vexim";
   /** Khối lượng tham khảo người mua tự nhập, hiện cho nhà cung cấp trên bảng. */
   buyer_volume_note?: string | null;
   source_page?: string | null;
@@ -201,6 +205,14 @@ async function submitRfqChecked(input: SubmitRfqInput): Promise<SubmitRfqResult>
   // form RFQ không còn gửi câu hỏi qua email.
   if (raw.inquiry_kind === "supplier_question") {
     return { ok: false, message: "Questions to suppliers now use Vexim chat. Open the product page and click Chat with supplier." };
+  }
+  // Chặn trước khi lưu, không âm thầm chuyển sang công khai: người mua đã chọn không đăng bảng.
+  const managed = raw.route === MANAGED_RFQ_ROUTE;
+  if (managed && !managedSourcingEnabled()) {
+    return { ok: false, message: "Vexim sourcing is not available right now. Please post a buying request instead." };
+  }
+  if (managed && (raw.preferred_supplier_ids?.length || raw.source_product_id)) {
+    return { ok: false, message: "A request to a chosen supplier goes straight to that supplier. Please send a new request for Vexim sourcing." };
   }
   // Phần người mua tự viết (có thể rỗng khi họ vào từ trang sản phẩm).
   const extraText = typeof raw.product_text === "string" ? raw.product_text.trim() : "";
@@ -475,6 +487,12 @@ async function submitRfqChecked(input: SubmitRfqInput): Promise<SubmitRfqResult>
     ...(raw.utm_campaign ? { campaign: raw.utm_campaign } : {}),
   };
 
+  const consentAt = new Date().toISOString();
+  const contact = {
+    company: raw.company, contact_name: raw.contact_name, email: session.email,
+    phone: raw.phone ?? null, country: raw.country ?? null, website: web,
+    business_type: raw.business_type ?? null,
+  };
   const rfqInput: Parameters<typeof store.createRfq>[0] = {
     code,
     buyer_id: buyer.id,
@@ -496,15 +514,12 @@ async function submitRfqChecked(input: SubmitRfqInput): Promise<SubmitRfqResult>
       marketing_opt_in: raw.marketing_opt_in === true,
       ...(direct ? { direct_delivery_version: "portal_direct_v2" } : {}),
       // RFQ chung luôn lên bảng sau khi Vexim duyệt; RFQ gửi thẳng nhà cung cấp luôn riêng tư.
-      ...(!direct ? {
+      // Nhờ Vexim tìm nguồn: không bao giờ lên bảng.
+      ...(managed ? { rfq_route: MANAGED_RFQ_ROUTE } : !direct ? {
         ...boardDisplaySpec(parseBoardDisplay(raw.board_display), "buyer_form"),
         ...(cleanVolumeNote(raw.buyer_volume_note) ? { buyer_volume_note: cleanVolumeNote(raw.buyer_volume_note) } : {}),
       } : {}),
-      ...buyerContactConsentSpec({
-        company: raw.company, contact_name: raw.contact_name, email: session.email,
-        phone: raw.phone ?? null, country: raw.country ?? null, website: web,
-        business_type: raw.business_type ?? null,
-      }, new Date().toISOString(), "rfq_form", !direct),
+      ...(managed ? managedContactConsentSpec(contact, consentAt) : buyerContactConsentSpec(contact, consentAt, "rfq_form", !direct)),
     },
     quantity: raw.quantity ?? null,
     unit: raw.unit ?? null,
@@ -587,6 +602,7 @@ async function submitRfqChecked(input: SubmitRfqInput): Promise<SubmitRfqResult>
   let message = direct
     ? portalReleased === preferredIds.length ? "Your request is available to the selected supplier(s) in their portals."
       : "Your direct request is saved; portal delivery is pending an automatic retry."
+    : managed ? "Your request is with Vexim. We contact you to agree on the scope and fee before the search starts."
     : "Your buying request is saved in your account. After Vexim reviews it, suppliers can quote you directly.";
   if (rfqStatus === "needs_review") message = "Your buying request is saved and under review in your account.";
   if (rfqStatus === "spam") message = "Your request has been received and is under review.";

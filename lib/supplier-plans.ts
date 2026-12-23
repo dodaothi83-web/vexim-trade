@@ -93,6 +93,11 @@ export const DEFAULT_PLAN_CATALOG: SupplierPlanCatalog = {
       ARTICLE_TERMS] },
 };
 
+/** Dòng CRM ghi điều gói KHÔNG có ("Không bao gồm …"): hiện dấu gạch thay vì dấu tích. */
+export function isExcludedPlanFeature(line: string): boolean {
+  return /^không bao gồm/i.test(line.trim());
+}
+
 /** "1.399.000₫" */
 export function formatVnd(value: number): string {
   return `${Math.round(value).toLocaleString("vi-VN")}₫`;

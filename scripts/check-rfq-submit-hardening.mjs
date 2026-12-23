@@ -124,6 +124,8 @@ function makeSubmit({ afterImpl }) {
   };
   const background = load('lib/rfq/background.ts', { 'next/server': { after: afterImpl(state) } });
   const submit = load('lib/rfq/submit.ts', {
+    './channel': load('lib/rfq/channel.ts'),
+    './managed': { managedSourcingEnabled: () => state.managedOn === true },
     './buyer-contact': load('lib/rfq/buyer-contact.ts'),
     '@/lib/auth/buyer-session': { getBuyerSession: async () => ({ uid: 'u', email: 'jane@buyer.com' }) },
     'next/headers': { headers: async () => ({ get: () => null }) },
@@ -197,6 +199,22 @@ function makeSubmit({ afterImpl }) {
   assert.equal(letterRow.specs.buyer_contact.company, '', 'The RFQ contact keeps what the buyer typed: nothing yet');
   assert.equal(letterRow.product_text, 'Cashew kernels\nCashew W320', 'Product name on the first line, requirements below');
   assert.equal(letter.status, 'new', 'A missing company alone does not hold the inquiry');
+
+  // Nhờ Vexim tìm: tắt thì từ chối (không âm thầm đăng công khai); bật thì lưu riêng, không có dấu đăng bảng.
+  const before = state.created.length;
+  const off = await submit.submitRfq({ ...raw, route: 'vexim', challenge_token: await solve() });
+  assert.equal(off.ok, false);
+  assert.equal(state.created.length, before, 'Nothing is saved while the option is off');
+  state.managedOn = true;
+  const named = await submit.submitRfq({ ...raw, route: 'vexim', preferred_supplier_ids: ['s1'], challenge_token: await solve() });
+  assert.equal(named.ok, false, 'A managed request never carries a named supplier');
+  const viaVexim = await submit.submitRfq({ ...raw, route: 'vexim', challenge_token: await solve() });
+  assert.equal(viaVexim.ok, true);
+  const managedRow = state.created.at(-1);
+  assert.equal(managedRow.specs.rfq_route, 'vexim');
+  assert.equal(managedRow.specs.buyer_contact_policy_version, 'rfq_managed_v1');
+  assert.equal('board_display' in managedRow.specs, false);
+  assert.equal(letterRow.specs.rfq_route, undefined, 'Default stays public');
   const huge = await submit.submitRfq({ ...raw, phone: '9'.repeat(10_000) });
   assert.equal(huge.ok, false);
 }

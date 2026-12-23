@@ -77,5 +77,7 @@ export async function savePlanCatalogAction(_previous: PlanCatalogResult, form: 
   revalidatePath("/crm/plans");
   revalidatePath("/crm/plans/catalog");
   revalidatePath("/supplier/portal", "layout");
+  // Trang so sánh gói công khai (bản dựng sẵn vi và en).
+  revalidatePath("/for-suppliers/plans/render/[lang]", "page");
   return { ok: true, message: `Đã lưu gói ${name}.` };
 }

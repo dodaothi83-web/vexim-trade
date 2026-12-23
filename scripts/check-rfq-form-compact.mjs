@@ -91,7 +91,7 @@ assert.match(buyerFiles, /RFQ_MAX_FILE_BYTES = 2 \* 1024 \* 1024/);
 /* 7. Gọn thật: số ô <Field> trên form */
 const fields = (form.match(/<Field\b/g) ?? []).length;
 assert.ok(fields <= 7, `Form tối đa 7 ô (tên, tệp, số lượng, nơi giao, tháng, Incoterm, email); đang có ${fields}`);
-assert.match(form, /lg:grid-cols-\[minmax\(0,1fr\)_290px\]/);
+assert.doesNotMatch(form, /<aside|requiredChecks/, 'Một cột: bỏ thẻ tiến độ cạnh form (chủ sàn 23/12/2026)');
 assert.match(form, /@min-\[640px\]:grid-cols-2/);
 
 /* 8. Danh mục tự đoán, đổi tại chỗ */

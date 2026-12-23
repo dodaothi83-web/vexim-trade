@@ -7,6 +7,7 @@ import { buyerRfqChatHref } from "@/lib/rfq/chat-link";
 import { supplierChatAvailable } from "@/lib/chat/service";
 import { rfqChannel } from "@/lib/rfq/channel";
 import { buyerContactAction } from "./actions";
+import { ManagedEnquiryDetail } from "@/components/managed-enquiry-detail";
 import { BuyerContactPrompt } from "@/components/buyer-contact-prompt";
 import { BuyerBoardDisplay } from "@/components/buyer-board-display";
 import { maskedBuyerContact, rfqBoardEligible } from "@/lib/rfq/board";
@@ -34,6 +35,7 @@ export default async function BuyerEnquiryPage({ params, searchParams }: {
   const store = getStore();
   const locale = await getLocale();
   const sourcing = rfqChannel(rfq) === "sourcing";
+  const managed = rfqChannel(rfq) === "managed";
   // RFQ chung theo chính sách mở: không có bàn Vexim; người mua thao tác trên từng báo giá.
   const openRfq = isOpenPolicyRfq(rfq);
   let open: { quoted: number; total: number } | null = null;
@@ -90,7 +92,7 @@ export default async function BuyerEnquiryPage({ params, searchParams }: {
   }
   // Người mua chưa nhận giới thiệu: mời nhận nhà cung cấp cùng ngành với yêu cầu (một bấm).
   let introPrompt: React.ReactNode = null;
-  try {
+  if (!managed) try {
     const session = await getBuyerSession();
     const account = session ? await store.getBuyerUserByEmail(session.email) : null;
     const category = account && canPromptIntroductions(account, new Date()) ? await topCategoryOf(rfq.category_id) : null;
@@ -106,10 +108,11 @@ export default async function BuyerEnquiryPage({ params, searchParams }: {
   const contactStatus = query?.contact === "saved" ? "saved" : query?.contact === "error" ? "error" : null;
   const contactPrompt = rfq.specs?.buyer_contact_consent_source === "rfq_form" && !["won", "lost", "spam"].includes(rfq.status) &&
     (contactMissing || contactStatus)
-    ? <BuyerContactPrompt rfqId={rfq.id} direct={rfqChannel(rfq) === "direct"} sent={query?.sent === "1"} status={contactStatus} locale={locale}
+    ? <BuyerContactPrompt rfqId={rfq.id} direct={rfqChannel(rfq) === "direct"} managed={managed} sent={query?.sent === "1"} status={contactStatus} locale={locale}
       action={buyerContactAction} initial={{ company: str(contact.company), contact_name: str(contact.contact_name), country: str(contact.country),
         phone: str(contact.phone), website: str(contact.website), business_type: str(contact.business_type) }} />
     : null;
+  if (managed) return <ManagedEnquiryDetail rfq={rfq} locale={locale} contactPrompt={contactPrompt} />;
   return <BuyerEnquiryDetail rfq={rfq} contactPrompt={contactPrompt} boardDisplay={boardDisplay} buyer={buyer} quotes={quotes} preQuoteSuppliers={preQuoteSuppliers}
     declined={declined} directOutcome={directOutcome} introPrompt={introPrompt}
     quotesUnavailable={quotesUnavailable} locale={locale} open={openRfq ? open ?? { quoted: 0, total: openRfqSummary([], new Date()).total } : null} />;

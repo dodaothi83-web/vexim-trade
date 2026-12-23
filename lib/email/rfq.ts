@@ -48,11 +48,13 @@ const buyerUrl = (id: string) => `${SITE_URL}/buyer/account/requests/${encodeURI
 
 export async function sendRfqAckBuyer({ rfq, buyer }: { rfq: Rfq; buyer: Buyer }): Promise<void> {
   const direct = rfqChannel(rfq) === "direct";
-  const title = `${direct ? "Quote request saved" : "Buying request received"} (Ref ${rfq.code})`;
+  const managed = rfqChannel(rfq) === "managed";
+  const title = `${direct ? "Quote request saved" : managed ? "Sourcing request received" : "Buying request received"} (Ref ${rfq.code})`;
   const link = buyerUrl(rfq.id);
   const body = `<p>${direct ? (rfq.status === "new" ? "Your quote request is saved; delivery to the supplier will retry automatically." : "Your quote request is now with the supplier(s) you selected. You and the suppliers manage these transactions directly; Vexim Trade is not the intermediary.") :
+    managed ? "We have received your sourcing request. Vexim contacts you to agree on the scope and fee before the search starts. Your request is not posted publicly." :
     "We have received your buying request. Vexim reviews it, then suppliers in your product category quote you directly. Quotes appear in your account."}</p>
-    <p><a href="${escapeHtml(link)}">Sign in to view your request, quotes and conversations</a></p>
+    <p><a href="${escapeHtml(link)}">${managed ? "Sign in to follow your request" : "Sign in to view your request, quotes and conversations"}</a></p>
     <p>${direct ? "If no supplier fits, post a buying request instead. " : ""}Do not reply to this notification: email replies do not update your request.</p>`;
   const html = wrapPlainEmail({ title: escapeHtml(title), body });
   const result = await transport({ to: buyer.email ? [buyer.email] : [], from: FROM_ADDRESS,
@@ -67,13 +69,15 @@ export async function sendRfqAckBuyer({ rfq, buyer }: { rfq: Rfq; buyer: Buyer }
   }).catch((error) => console.error("[rfq] buyer notice not logged", error));
 }
 
-/** RFQ chung only: direct RFQs must not enter the staff review queue. */
+/** RFQ chung only: direct RFQs must not enter the staff review queue. RFQ nhờ Vexim tìm cũng báo ở đây, với link riêng. */
 export async function sendRfqNewInternal({ rfq }: { rfq: Rfq; buyer: Buyer }): Promise<void> {
-  if (rfqChannel(rfq) !== "sourcing") return;
-  const subject = `${rfq.status === "spam" ? "[SPAM]" : rfq.status === "needs_review" ? "[REVIEW]" : "[RFQ chung chờ duyệt]"} ${rfq.code}`;
-  const link = `${SITE_URL}/crm/rfqs/${encodeURIComponent(rfq.id)}`;
+  const channel = rfqChannel(rfq);
+  if (channel !== "sourcing" && channel !== "managed") return;
+  const managed = channel === "managed";
+  const subject = `${rfq.status === "spam" ? "[SPAM]" : rfq.status === "needs_review" ? "[REVIEW]" : managed ? "[Nhờ Vexim tìm]" : "[RFQ chung chờ duyệt]"} ${rfq.code}`;
+  const link = `${SITE_URL}/crm/${managed ? "managed-rfqs" : "rfqs"}/${encodeURIComponent(rfq.id)}`;
   const html = wrapPlainEmail({ title: escapeHtml(subject), body:
-    `<p>Có RFQ chung mới chờ duyệt đăng lên bảng.</p><p><a href="${escapeHtml(link)}">Mở RFQ trong CRM</a></p><p>Thư chỉ để báo tin.</p>` });
+    `<p>${managed ? "Có người mua nhờ Vexim tìm nguồn hàng. Bước tiếp theo: liên hệ tư vấn phạm vi và mức phí." : "Có RFQ chung mới chờ duyệt đăng lên bảng."}</p><p><a href="${escapeHtml(link)}">Mở RFQ trong CRM</a></p><p>Thư chỉ để báo tin.</p>` });
   const to = await rfqStaffInbox();
   const result = await transport({ to, from: FROM_ADDRESS, subject, html, text: `${subject}\n${link}` });
   // Ghi kết quả để biết thư nội bộ có đi không (trước đây lỗi bị nuốt, không ai biết).

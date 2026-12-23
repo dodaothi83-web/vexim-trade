@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, ImagePlus, Lock, Pencil, Trash2 } from "lucide-react";
 
+import { ComparePlansLink } from "@/components/supplier-portal/compare-plans-link";
 import { fill } from "@/lib/i18n/format";
 import type { ShowcaseMessages } from "@/lib/i18n/portal/showcase";
 import { SHOWCASE_BODY_MAX, SHOWCASE_MAX_BLOCKS, SHOWCASE_TITLE_MAX } from "@/lib/supplier-showcase";
@@ -48,6 +49,7 @@ export function ShowcaseEditor({ blocks, enabled, copy }: { blocks: Block[]; ena
             <p className="text-sm font-semibold text-ink-900">{copy.lockedTitle}</p>
             <p className="mt-1 text-xs leading-5 text-ink-600">{copy.lockedBody}</p>
             <Link href="/supplier/portal/services" className="mt-2 inline-block text-xs font-bold text-brand-700 underline">{copy.lockedCta}</Link>
+            <ComparePlansLink copy={copy} className="ml-4 text-xs" />
           </div>
         </div>
       )}

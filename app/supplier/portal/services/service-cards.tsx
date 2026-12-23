@@ -4,6 +4,7 @@ import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, CheckCircle2, Clock3, Crown, Globe2, Megaphone, Send, ShieldCheck } from "lucide-react";
 
+import { ComparePlansLink } from "@/components/supplier-portal/compare-plans-link";
 import { fill } from "@/lib/i18n/format";
 import type { ServicesMessages } from "@/lib/i18n/portal/services";
 import type { StorefrontMessages } from "@/lib/i18n/portal/storefront";
@@ -149,6 +150,7 @@ function ServiceCard({ serviceKey, expanded, hasOpen, onToggle, email, copy, pla
           requestOpen={hasOpen} renewable={planPicker.renewable} email={email} copy={planPicker.copy}
           label={planPicker.plan === "pro" ? planPicker.copy.viewPlans : copy.requestPlan}
           triggerClassName="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-brand-800 px-3.5 py-2.5 text-sm font-semibold text-white hover:bg-brand-900" />
+        <ComparePlansLink copy={planPicker.copy} className="mt-3 w-full justify-center text-sm" />
       </div>
     </section>
   );

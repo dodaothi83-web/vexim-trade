@@ -17,6 +17,7 @@ import {
   Menu,
   Newspaper,
   Package,
+  PackageSearch,
   Settings2,
   ShieldCheck,
   UploadCloud,
@@ -54,6 +55,7 @@ const NAV: {
   { href: "/crm/dashboard", label: "Tổng quan sàn", icon: LayoutDashboard, group: "today" },
   // Phía người mua: nhu cầu, RFQ, trao đổi trên RFQ và danh sách khách.
   { href: "/crm/sourcing", label: "RFQ công khai", icon: FileQuestion, perm: "rfq.view", group: "buyers" },
+  { href: "/crm/managed-rfqs", label: "RFQ qua Vexim", icon: PackageSearch, perm: "rfq.view", group: "buyers" },
   { href: "/crm/rfqs", label: "RFQ trực tiếp", icon: FileText, perm: "rfq.view", group: "buyers" },
   { href: "/crm/messages", label: "Giám sát tin nhắn", icon: MessageCircle, perm: "rfq.view", group: "buyers" },
   { href: "/crm/buyers", label: "Người mua", icon: Globe2, perm: "buyers.view", group: "buyers" },
@@ -72,7 +74,7 @@ const NAV: {
   { href: "/crm/team", label: "KPI cá nhân", icon: BarChart3, perm: "kpi.view", group: "reports" },
   // Ít dùng hằng ngày: thu gọn mặc định.
   { href: "/crm/posts", label: "Blog", icon: Newspaper, perm: "blog.manage", group: "content" },
-  { href: "/crm/guides", label: "Hướng dẫn nhà cung cấp", icon: BookOpen, perm: "blog.manage", group: "content" },
+  { href: "/crm/guides", label: "Hướng dẫn", icon: BookOpen, perm: "blog.manage", group: "content" },
   { href: "/crm/categories", label: "Danh mục sản phẩm", icon: FolderTree, perm: "categories.view", group: "content" },
   { href: "/crm/settings", label: "Cài đặt", icon: Settings2, perm: "settings.view", group: "content" },
 ];
@@ -102,6 +104,7 @@ export function Sidebar({
   pendingCertificates = 0,
   pendingSponsoredRequests = 0,
   pendingSourcing = 0,
+  newManagedRfqs = 0,
   pendingSupport = 0,
   pendingPlanUpgrades = 0,
   pendingServiceRequests = 0,
@@ -128,6 +131,7 @@ export function Sidebar({
   /** Yêu cầu đẩy sản phẩm mới chờ liên hệ; null nếu chưa đếm được. */
   pendingSponsoredRequests?: number | null;
   pendingSourcing?: number | null;
+  newManagedRfqs?: number;
   /** Cuộc chat người mua nhắn Vexim mà nhân viên chưa đọc — badge ở menu Chat với người mua */
   pendingSupport?: number;
   /** Yêu cầu nâng gói mới chưa nhận xử lý — badge ở menu Gói thành viên */
@@ -205,6 +209,7 @@ export function Sidebar({
                   // Badge = số việc đang chờ đúng khu vực đó, chỉ hiện số (như số thư chưa đọc); ý nghĩa nằm ở title.
                   const badge = item.href === "/crm/mail" ? (unreadMail > 0 ? { text: String(unreadMail), title: "Thư đến chưa đọc" } : null)
                     : item.href === "/crm/sourcing" ? (pendingSourcing === null ? { text: "!", title: "Chưa tải được RFQ chung chờ duyệt" } : pendingSourcing > 0 ? { text: String(pendingSourcing), title: "RFQ chung chờ duyệt đăng" } : null)
+                    : item.href === "/crm/managed-rfqs" ? (newManagedRfqs > 0 ? { text: String(newManagedRfqs), title: "Người mua nhờ Vexim tìm, chưa tư vấn" } : null)
                     : item.href === "/crm/support" ? (pendingSupport > 0 ? { text: String(pendingSupport), title: "Người mua đang chờ trả lời" } : null)
                     : item.href === "/crm/buyers" ? (newBuyers > 0 ? { text: String(newBuyers), title: "Người mua mới chưa xử lý" } : null)
                     : item.href === "/crm/suppliers" ? (pendingSuppliers > 0 ? { text: String(pendingSuppliers), title: "Hồ sơ nhà cung cấp chờ xác nhận quyền cổng" } : null)

@@ -79,6 +79,7 @@ function makeHarness({ buyers = [], rfqs = [] } = {}) {
     './buyer-contact': contact,
     '@/lib/site': { SITE_URL: 'https://www.veximtrade.com' },
     './background': { afterResponse: async (_label, task) => { await task(); } },
+  './channel': { rfqChannel: () => 'sourcing', MANAGED_RFQ_ROUTE: 'vexim' }, './managed': { managedSourcingEnabled: () => false },
   './submit-input': { parseSubmitRfqInput: (raw) => ({ ok: true, data: raw }) },
   './shipping': rfqShippingModule,
   './board-display': boardDisplayModule,
