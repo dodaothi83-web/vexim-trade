@@ -1,0 +1,25 @@
+id,query,format,buyer_question,required_evidence,cta,reference,status
+C01,W320 cashew MOQ Vietnam,guide,Can I place a trial order?,Public MOQ and units for two distinct listings,Compare raw cashew listings,https://www.veximtrade.com/products/raw-cashew-kernels,candidate
+C02,W240 vs W320 cashews,compare,Which grade should I sample?,Grade definitions from cited standard and offers for both grades,Request comparable samples,https://www.veximtrade.com/products/raw-cashew-kernels,candidate
+C03,Vietnam cashew suppliers,update,Which suppliers fit my specification?,Published profiles and in-scope attributes,Compare listed suppliers,https://www.veximtrade.com/products/raw-cashew-kernels,candidate
+C04,cashew kernel packaging bulk,guide,How many cartons should I request?,Net pack weight and packaging type,Confirm net weights,https://www.veximtrade.com/products/raw-cashew-kernels,candidate
+C05,cashew splits vs pieces,compare,What form suits my production trial?,Supplier definitions and sample descriptions,Compare sample specifications,https://www.veximtrade.com/products/raw-cashew-kernels,candidate
+C06,cashew nut quotation template,guide,How do I align quotes?,"Grade, location, currency and delivery basis",Prepare an RFQ,https://www.veximtrade.com/products/raw-cashew-kernels,candidate
+C07,cashew sample approval checklist,guide,How do I record the agreed sample?,Public specs and approved sample checklist,Ask for sample references,https://www.veximtrade.com/products/raw-cashew-kernels,candidate
+C08,cashew lead time Vietnam,guide,When could my shipment be ready?,Public lead times and start milestones,Confirm a dispatch window,https://www.veximtrade.com/products/raw-cashew-kernels,candidate
+C09,Vietnam cashew supplier verification,guide,Which checks apply to this processor?,Profile attributes and verification policy,Read verification details,https://www.veximtrade.com/products/raw-cashew-kernels,candidate
+C10,cashew harvest Vietnam,update,How should I plan purchases by season?,Cited regional calendar and scope,Check seasonal information,https://www.veximtrade.com/products/raw-cashew-kernels,candidate
+P01,500 vs 550 g/L black pepper,compare,Which density matches my spec?,Density fields and test method source,Compare black pepper offers,https://www.veximtrade.com/products/black-pepper,candidate
+P02,Vietnam black pepper suppliers,update,Which listings match my buying brief?,Live products and profile checks,Browse black pepper,https://www.veximtrade.com/products/black-pepper,candidate
+P03,black pepper FAQ vs ASTA,compare,What is behind each offer label?,Original definitions and supplier specifications,Ask for written specifications,https://www.veximtrade.com/products/black-pepper,candidate
+P04,black pepper packing export,guide,Will the bags fit our receiving line?,Net weights and bag types,Confirm packing details,https://www.veximtrade.com/products/black-pepper,candidate
+P05,black pepper sample COA,guide,Does the analysis apply to this lot?,Public example and QA review,Request lot-specific evidence,https://www.veximtrade.com/products/black-pepper,candidate
+P06,black pepper price comparison,guide,Which price terms differ?,Comparable quote fields without price benchmarks,Request a like-for-like quote,https://www.veximtrade.com/products/black-pepper,candidate
+P07,Vietnam pepper harvest calendar,update,Which region does the calendar cover?,Regional dated crop sources,Review the crop calendar,https://www.veximtrade.com/products/black-pepper,candidate
+K01,Vietnam cassia suppliers,update,Who offers the required cut?,Cut forms and profiles,Compare cassia listings,https://www.veximtrade.com/products/cassia-cinnamon,candidate
+K02,cassia split vs cut,compare,Which sample should I order?,"Lengths, tolerances and photos with rights",Request matching samples,https://www.veximtrade.com/products/cassia-cinnamon,candidate
+K03,cassia oil content specification,guide,Are these measurements comparable?,Method and basis confirmed by expert,Ask for test details,https://www.veximtrade.com/products/cassia-cinnamon,candidate
+K04,cassia packing requirements,guide,How can I specify acceptable breakage?,Public pack and tolerance fields,Confirm pack limits,https://www.veximtrade.com/products/cassia-cinnamon,candidate
+S01,whole vs broken star anise,compare,Which offer meets my tolerance?,Supplier descriptions and sampling basis,Compare star anise offers,https://www.veximtrade.com/products/star-anise,candidate
+S02,Vietnam star anise suppliers,update,Who offers my required form?,Live profiles and product fields,View star anise listings,https://www.veximtrade.com/products/star-anise,candidate
+S03,star anise harvest Vietnam,update,Which crop is the quote based on?,Regional sources and supplier crop statement,Confirm crop details,https://www.veximtrade.com/products/star-anise,candidate

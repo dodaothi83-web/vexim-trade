@@ -209,6 +209,11 @@ export function PostEditor({ post, otherPosts, productCategories = [] }: PostEdi
 
   return (
     <div className="space-y-5">
+      {post?.origin === "ai" && (
+        <div role="note" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950">
+          <b>Bản nháp do AI tạo.</b> Hãy kiểm tra từng dữ kiện, số liệu và chứng nhận trước khi đăng. Bài chỉ được xuất bản khi một nhân viên bấm đăng.
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href="/crm/posts" className="text-[13px] font-semibold text-ink-500 hover:text-ink-900">
           ← Danh sách bài viết

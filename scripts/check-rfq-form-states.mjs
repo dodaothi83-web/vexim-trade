@@ -43,6 +43,8 @@ const mocks = {
   '@/lib/rfq/category-detect': await import('../lib/rfq/category-detect.ts'),
   '@/lib/i18n/rfq-form': await import('../lib/i18n/rfq-form.ts'),
   '@/lib/rfq/shipping': rfqShippingModule,
+  // Sự kiện GA4 chỉ gửi trong trình duyệt; khi render tĩnh không cần gửi gì.
+  '@/lib/analytics/events': { trackEvent() {}, trackLeadOnce() {} },
 };
 const mod = { exports: {} };
 vm.runInNewContext(output, {

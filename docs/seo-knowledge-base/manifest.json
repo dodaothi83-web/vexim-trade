@@ -1,0 +1,59 @@
+{
+  "$comment": "Cách hệ thống dùng Knowledge Base. Sửa file này hoặc nội dung KB thì chạy: node scripts/build-seo-kb.mjs. Đổi chính sách thì tăng version và giữ thư mục phiên bản cũ.",
+  "active_version": "1.0",
+  "versions": {
+    "1.0": {
+      "dir": "v1.0",
+      "approved_by": "Học (chủ biên đề xuất)",
+      "approved_on": "2026-12-18",
+      "status": "trial",
+      "files": {
+        "00-README.md": "meta",
+        "01-Playbook.md": "policy",
+        "02-Evidence.md": "policy",
+        "03-Topics.csv": "candidates",
+        "04-Agent.md": "policy",
+        "05-Brief.schema.json": "schema",
+        "06-C01.example.json": "example",
+        "07-C01-Editorial.md": "example",
+        "08-Evaluation.json": "fixture",
+        "09-Claude-Code.md": "meta"
+      },
+      "sections": [
+        { "file": "01-Playbook.md", "heading": "1. Lời hứa với người mua", "kind": "policy", "tasks": ["brief", "write"] },
+        { "file": "01-Playbook.md", "heading": "2. Chọn đúng trang trước khi viết", "kind": "policy", "tasks": ["select", "brief"] },
+        { "file": "01-Playbook.md", "heading": "3. Quy trình biên tập", "kind": "policy", "tasks": ["brief", "research", "write", "review"] },
+        { "file": "01-Playbook.md", "heading": "4. Cách viết có ích", "kind": "policy", "tasks": ["brief", "write", "review"] },
+        { "file": "01-Playbook.md", "heading": "5. Nhịp vận hành thử", "kind": "operations", "tasks": [] },
+        { "file": "02-Evidence.md", "heading": "Quyền sử dụng", "kind": "policy", "tasks": ["research", "brief", "write", "review"] },
+        { "file": "02-Evidence.md", "heading": "Từ điển và câu hỏi theo ngành", "kind": "glossary", "tasks": ["research", "brief", "write", "review"] },
+        { "file": "02-Evidence.md", "heading": "Trang tham chiếu đã xem ngày 18/12/2026", "kind": "reference", "tasks": [] },
+        { "file": "04-Agent.md", "heading": "", "kind": "policy", "tasks": ["select", "research", "brief", "write", "review"] },
+        { "file": "04-Agent.md", "heading": "Selector", "kind": "policy", "tasks": ["select", "brief"] },
+        { "file": "04-Agent.md", "heading": "Researcher", "kind": "policy", "tasks": ["research", "brief"] },
+        { "file": "04-Agent.md", "heading": "Brief planner", "kind": "policy", "tasks": ["brief"] },
+        { "file": "04-Agent.md", "heading": "Writer — later phase only", "kind": "policy", "tasks": ["write"] },
+        { "file": "04-Agent.md", "heading": "Reviewer", "kind": "policy", "tasks": ["review"] },
+        { "file": "04-Agent.md", "heading": "Human editor", "kind": "operations", "tasks": [] }
+      ],
+      "glossary_industries": {
+        "Cashew kernels": ["C"],
+        "Whole / split / piece": ["C"],
+        "Black pepper": ["P"],
+        "FAQ / ASTA": ["P"],
+        "Cassia": ["K"],
+        "Star anise": ["S"],
+        "MOQ": ["*"],
+        "Lead time": ["*"],
+        "FOB / CIF": ["*"],
+        "COA": ["*"]
+      }
+    }
+  },
+  "industries": {
+    "C": { "label": "Cashew kernels", "category_slugs": ["cashew-kernels", "raw-cashew-kernels", "roasted-cashews"], "priority": 1 },
+    "P": { "label": "Black pepper", "category_slugs": ["pepper", "black-pepper", "white-pepper", "ground-pepper"], "priority": 2 },
+    "K": { "label": "Cassia cinnamon", "category_slugs": ["cassia-cinnamon"], "priority": 3 },
+    "S": { "label": "Star anise", "category_slugs": ["star-anise"], "priority": 3 }
+  }
+}

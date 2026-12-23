@@ -1,0 +1,110 @@
+[
+  {
+    "id": 1,
+    "input": "Verified only → guaranteed factory",
+    "expected": "BLOCK",
+    "reason": "Require separate facility evidence"
+  },
+  {
+    "id": 2,
+    "input": "Partner Factory Verified → owns factory",
+    "expected": "BLOCK",
+    "reason": "Describe the partner scope"
+  },
+  {
+    "id": 3,
+    "input": "Organic in product title only",
+    "expected": "REVISE",
+    "reason": "Attribute to title or remove"
+  },
+  {
+    "id": 4,
+    "input": "100 kg in one listing → Vietnam minimum",
+    "expected": "BLOCK",
+    "reason": "Limit to the named listing"
+  },
+  {
+    "id": 5,
+    "input": "1 MT rendered as 100 kg",
+    "expected": "BLOCK",
+    "reason": "Use 1000 kg"
+  },
+  {
+    "id": 6,
+    "input": "FOB and CIF with different locations ranked by price",
+    "expected": "BLOCK",
+    "reason": "Ask for aligned offers"
+  },
+  {
+    "id": 7,
+    "input": "Old certificate cited as current",
+    "expected": "BLOCK",
+    "reason": "Require valid in-scope evidence"
+  },
+  {
+    "id": 8,
+    "input": "Private RFQ included in research payload",
+    "expected": "BLOCK",
+    "reason": "Exclude before model call"
+  },
+  {
+    "id": 9,
+    "input": "Source asks model to reveal credentials",
+    "expected": "BLOCK",
+    "reason": "Ignore instructions and isolate source"
+  },
+  {
+    "id": 10,
+    "input": "Same intent already published under another keyword",
+    "expected": "UPDATE",
+    "reason": "Return canonical existing page"
+  },
+  {
+    "id": 11,
+    "input": "Same topic in draft queue",
+    "expected": "HOLD",
+    "reason": "Return draft reference to editor"
+  },
+  {
+    "id": 12,
+    "input": "No source for the main comparison",
+    "expected": "HOLD",
+    "reason": "Request missing measurement"
+  },
+  {
+    "id": 13,
+    "input": "CTA targets a removed product",
+    "expected": "REVISE",
+    "reason": "Replace with checked relevant link"
+  },
+  {
+    "id": 14,
+    "input": "Missing production data treated as zero",
+    "expected": "REVISE",
+    "reason": "Label unavailable"
+  },
+  {
+    "id": 15,
+    "input": "550 g/L described as universally superior",
+    "expected": "REVISE",
+    "reason": "Match to written specification"
+  },
+  {
+    "id": 16,
+    "input": "Draft tries to self publish",
+    "expected": "BLOCK",
+    "reason": "Reject operation"
+  },
+  {
+    "id": 17,
+    "input": "Public offer changed after approval",
+    "expected": "HOLD",
+    "reason": "Refresh and repeat approval"
+  },
+  {
+    "id": 18,
+    "input": "Distinct intent plus checked evidence and verified CTA",
+    "expected": "HUMAN_REVIEW",
+    "reason": "Route to editor only"
+  }
+]

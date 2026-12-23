@@ -9,6 +9,9 @@ import { buildPostPayload, ensureUniqueSlug, slugify } from "@/lib/blog/post-pay
 import type { Post, PostInput } from "@/lib/types";
 import { notifyIndexNow } from "@/lib/seo/indexnow";
 import { blogPostPath, getBlogCategory } from "@/lib/blog/blog-categories";
+import { isAiPost, publishBlockReason } from "@/lib/blog/post-governance";
+import { recordPostAttribution, recordPostAudit, recordPostRevision } from "@/lib/blog/post-history";
+import { readSeoSettings } from "@/lib/seo-agent/store";
 
 export type BlogActionResult = { ok: true; post: Post } | { ok: false; message: string };
 
@@ -39,6 +42,9 @@ export async function savePostAction(
 ): Promise<BlogActionResult> {
   const gate = await guard("blog.manage");
   if (gate) return gate;
+  const session = await getSession();
+  if (!session) return { ok: false, message: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." };
+  const actor = { id: session.uid, type: "human" as const };
 
   const store = getStore();
   const built = buildPostPayload(body, { partial: id !== null });
@@ -58,7 +64,6 @@ export async function savePostAction(
       const baseSlug = String(built.payload.slug ?? "") || slugify(title);
       const slug = await ensureUniqueSlug(store, baseSlug);
       // Không điền tác giả thì ghi người đang đăng nhập (không dùng tên giả)
-      const session = await getSession();
       const input: PostInput = {
         title,
         slug,
@@ -76,6 +81,13 @@ export async function savePostAction(
         published_at: status === "published" ? new Date().toISOString() : null,
       };
       const post = await store.createPost(input);
+      // Lịch sử & người tạo: chỉ ghi được sau khi chạy migration AI SEO; lỗi không chặn việc lưu.
+      await recordPostAttribution(post.id, {
+        created_by: session.uid, updated_by: session.uid,
+        ...(post.status === "published" ? { published_by: session.uid } : {}),
+      });
+      await recordPostRevision(null, post, actor);
+      await recordPostAudit(post.status === "published" ? "post.published" : "post.created", null, post, { id: session.uid, email: session.email });
       refreshPublicPages(post);
       if (post.status === "published") notifyIndexNow(indexNowPaths(post));
       return { ok: true, post };
@@ -85,6 +97,19 @@ export async function savePostAction(
     if (!current) return { ok: false, message: "Không tìm thấy bài viết." };
 
     const patch: Partial<PostInput> = { ...built.payload } as Partial<PostInput>;
+    const publishing = status === "published" && current.status !== "published";
+    if (publishing && isAiPost(current)) {
+      // Bài AI không tự đăng: phải là nhân viên, và theo cấu hình tách người xuất bản (nếu bật).
+      const { settings } = await readSeoSettings();
+      const blocked = publishBlockReason({
+        current, patch: built.payload as Record<string, unknown>, actor,
+        requireSeparatePublisher: settings.require_separate_publisher,
+      });
+      if (blocked) return { ok: false, message: blocked };
+      // Cột đã tồn tại (bài có origin): ghi người xuất bản cùng lần cập nhật để qua chốt chặn ở database.
+      patch.published_by = session.uid;
+      patch.updated_by = session.uid;
+    }
     if ("slug" in built.payload || "title" in built.payload) {
       const baseSlug = String(built.payload.slug ?? "") || slugify(String(built.payload.title ?? current.title));
       patch.slug = await ensureUniqueSlug(store, baseSlug, id);
@@ -96,6 +121,14 @@ export async function savePostAction(
     if (status === "draft") patch.published_at = current.published_at;
 
     const post = await store.updatePost(id, patch);
+    if (!isAiPost(current)) {
+      await recordPostAttribution(post.id, { updated_by: session.uid, ...(publishing ? { published_by: session.uid } : {}) });
+    } else if (!publishing) {
+      await recordPostAttribution(post.id, { updated_by: session.uid });
+    }
+    await recordPostRevision(current, post, actor);
+    const action = publishing ? "post.published" : current.status === "published" && post.status !== "published" ? "post.unpublished" : "post.updated";
+    await recordPostAudit(action, current, post, { id: session.uid, email: session.email });
     refreshPublicPages(current);
     refreshPublicPages(post);
     if (post.status === "published" || current.status === "published") {
@@ -114,10 +147,12 @@ export async function savePostAction(
 export async function deletePostAction(id: string): Promise<{ ok: true } | { ok: false; message: string }> {
   const gate = await guard("blog.manage");
   if (gate) return gate;
+  const session = await getSession();
   const store = getStore();
   try {
     const current = await store.getPost(id);
     await store.deletePost(id);
+    if (session && current) await recordPostAudit("post.deleted", current, null, { id: session.uid, email: session.email });
     refreshPublicPages(current);
     if (current?.status === "published") notifyIndexNow(indexNowPaths(current));
     return { ok: true };

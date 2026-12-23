@@ -31,6 +31,7 @@ import {
   BookOpen,
   ChevronDown,
   FileText,
+  SearchCheck,
 } from "lucide-react";
 
 import { logoutAction } from "@/app/auth-actions";
@@ -72,6 +73,7 @@ const NAV: {
   { href: "/crm/team", label: "KPI cá nhân", icon: BarChart3, perm: "kpi.view", group: "reports" },
   // Ít dùng hằng ngày: thu gọn mặc định.
   { href: "/crm/posts", label: "Blog", icon: Newspaper, perm: "blog.manage", group: "content" },
+  { href: "/crm/seo", label: "AI SEO Manager", icon: SearchCheck, perm: "seo.manage", group: "content" },
   { href: "/crm/guides", label: "Hướng dẫn nhà cung cấp", icon: BookOpen, perm: "blog.manage", group: "content" },
   { href: "/crm/categories", label: "Danh mục sản phẩm", icon: FolderTree, perm: "categories.view", group: "content" },
   { href: "/crm/settings", label: "Cài đặt", icon: Settings2, perm: "settings.view", group: "content" },
