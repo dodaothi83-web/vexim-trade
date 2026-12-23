@@ -2,6 +2,7 @@ import type { Block } from "@/components/block-editor/types";
 import { sanitizeBlocks, slugify } from "@/lib/blog/post-payload";
 import { stripHtml } from "@/lib/blog/sanitize";
 import type { PostStatus, SupplierGuideInput } from "@/lib/types";
+import { BUYER_GUIDE_TOPIC, buyerGuideLang } from "./buyer-pages";
 import { GUIDE_TOPIC_SLUGS } from "./topics";
 
 /** Khối bài hướng dẫn được phép dùng ngoài khối blog gốc. */
@@ -46,7 +47,10 @@ export function buildGuideInput(body: Record<string, unknown>): BuiltGuide {
   const title = stripHtml(text(body.title, 200));
   if (!title) errors.push("Tiêu đề không được để trống");
   const topic = text(body.topic, 40);
-  if (!GUIDE_TOPIC_SLUGS.includes(topic)) errors.push("Chọn chủ đề cho bài hướng dẫn");
+  const slug = slugify(text(body.slug, 80) || title);
+  // Trang người mua dùng chủ đề riêng với đường dẫn cố định; hai bên không được lẫn vào nhau.
+  if ((topic === BUYER_GUIDE_TOPIC) !== Boolean(buyerGuideLang(slug))) errors.push("Đường dẫn này dành cho trang người mua");
+  else if (topic !== BUYER_GUIDE_TOPIC && !GUIDE_TOPIC_SLUGS.includes(topic)) errors.push("Chọn chủ đề cho bài hướng dẫn");
   const summary = stripHtml(text(body.summary, 300)) || null;
   let raw: unknown = body.content;
   if (typeof raw === "string") { try { raw = JSON.parse(raw); } catch { raw = []; } }
@@ -59,7 +63,7 @@ export function buildGuideInput(body: Record<string, unknown>): BuiltGuide {
     plainTextLength,
     input: {
       title,
-      slug: slugify(text(body.slug, 80) || title),
+      slug,
       topic,
       summary,
       content: JSON.stringify(blocks),

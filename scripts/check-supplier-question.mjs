@@ -65,6 +65,7 @@ const submit = load('../lib/rfq/submit.ts', {
   './enrich': { scheduleRfqEnrichment: () => {} },
   './rate-limit': { gcRateLimit() {}, rateLimit: () => ({ ok: true }) },
   './background': { afterResponse: async (_label, task) => { await task(); } },
+  './channel': { rfqChannel: () => 'sourcing', MANAGED_RFQ_ROUTE: 'vexim' }, './managed': { managedSourcingEnabled: () => false },
   './submit-input': { parseSubmitRfqInput: (raw) => ({ ok: true, data: raw }) },
   './shipping': rfqShippingModule,
   './board-display': boardDisplayModule,

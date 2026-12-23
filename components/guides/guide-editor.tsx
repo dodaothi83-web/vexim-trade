@@ -14,6 +14,7 @@ import { Textarea } from "@/components/editor-ui/textarea";
 import { normalizeBlocksFromStorage } from "@/lib/blog/blocks-from-storage";
 import { slugify } from "@/lib/blog/post-payload";
 import { GUIDE_EXTRA_BLOCKS, GUIDE_MIN_PUBLISH_CHARS, guideBlocksPlainText, guideReadingMinutes, guideStepCount } from "@/lib/guides/guide-payload";
+import { BUYER_GUIDE_TOPIC, buyerGuideLang, managedGuideHref, type BuyerGuideDraft } from "@/lib/guides/buyer-pages";
 import { DEFAULT_GUIDE_TOPIC, GUIDE_TOPICS } from "@/lib/guides/topics";
 import type { PostStatus, SupplierGuide } from "@/lib/types";
 
@@ -21,25 +22,33 @@ import type { PostStatus, SupplierGuide } from "@/lib/types";
  * Soạn bài hướng dẫn nhà cung cấp bằng đúng trình soạn thảo khối của blog, bật thêm khối
  * video YouTube và hộp Lưu ý. Không có phần SEO, ảnh bìa hay tác giả vì bài không công khai.
  */
-export function GuideEditor({ guide }: { guide: SupplierGuide | null }) {
+export function GuideEditor({ guide, draft = null }: { guide: SupplierGuide | null; draft?: BuyerGuideDraft | null }) {
+  // Trang người mua: chủ đề và đường dẫn cố định, chưa có bài thì bắt đầu từ nội dung mặc định.
+  const seed = guide ?? draft;
+  const buyerPage = seed?.topic === BUYER_GUIDE_TOPIC;
+  const buyerPath = buyerPage ? managedGuideHref(buyerGuideLang(seed.slug) ?? "en") : null;
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [guideId, setGuideId] = useState<string | null>(guide?.id ?? null);
-  const [initialBlocks] = useState<Block[]>(() => normalizeBlocksFromStorage(guide?.content));
+  const [initialBlocks] = useState<Block[]>(() => normalizeBlocksFromStorage(seed?.content));
   const [blocks, setBlocks] = useState<Block[]>(initialBlocks);
-  const [title, setTitle] = useState(guide?.title ?? "");
-  const [summary, setSummary] = useState(guide?.summary ?? "");
-  const [topic, setTopic] = useState(guide?.topic ?? DEFAULT_GUIDE_TOPIC);
-  const [sortOrder, setSortOrder] = useState(String(guide?.sort_order ?? 0));
-  const [slug, setSlug] = useState(guide?.slug ?? "");
-  const [slugTouched, setSlugTouched] = useState(Boolean(guide));
+  const [title, setTitle] = useState(seed?.title ?? "");
+  const [summary, setSummary] = useState(seed?.summary ?? "");
+  const [topic, setTopic] = useState(seed?.topic ?? DEFAULT_GUIDE_TOPIC);
+  const [sortOrder, setSortOrder] = useState(String(seed?.sort_order ?? 0));
+  const [slug, setSlug] = useState(seed?.slug ?? "");
+  const [slugTouched, setSlugTouched] = useState(Boolean(seed));
   const [status, setStatus] = useState<PostStatus>(guide?.status ?? "draft");
   const [savedSlug, setSavedSlug] = useState(guide?.slug ?? "");
 
   const plainLength = useMemo(() => guideBlocksPlainText(blocks).length, [blocks]);
   const minutes = useMemo(() => guideReadingMinutes(blocks), [blocks]);
   const steps = useMemo(() => guideStepCount(blocks), [blocks]);
+
+  const savedMessage = (next: PostStatus) => buyerPage
+    ? next === "published" ? "Đã xuất bản. Trang người mua dùng nội dung này." : "Đã lưu bản nháp. Trang người mua đang dùng nội dung mặc định."
+    : next === "published" ? "Đã xuất bản. Nhà cung cấp thấy bài trong mục Hướng dẫn." : "Đã lưu bản nháp.";
 
   const save = (nextStatus: PostStatus) => {
     setMessage(null);
@@ -55,13 +64,15 @@ export function GuideEditor({ guide }: { guide: SupplierGuide | null }) {
       setStatus(result.guide.status);
       setSlug(result.guide.slug);
       setSavedSlug(result.guide.slug);
-      setMessage({ kind: "ok", text: result.guide.status === "published" ? "Đã xuất bản. Nhà cung cấp thấy bài trong mục Hướng dẫn." : "Đã lưu bản nháp." });
+      setMessage({ kind: "ok", text: savedMessage(result.guide.status) });
       if (!guideId) { setGuideId(result.guide.id); router.replace(`/crm/guides/${result.guide.id}`); }
     });
   };
 
   const remove = () => {
-    if (!guideId || !window.confirm("Xóa bài hướng dẫn này? Hành động không thể hoàn tác.")) return;
+    if (!guideId || !window.confirm(buyerPage
+      ? "Bỏ bản sửa và quay về nội dung mặc định? Hành động không thể hoàn tác."
+      : "Xóa bài hướng dẫn này? Hành động không thể hoàn tác.")) return;
     startTransition(async () => {
       const result = await deleteGuideAction(guideId);
       if (!result.ok) { setMessage({ kind: "error", text: result.message }); return; }
@@ -75,7 +86,7 @@ export function GuideEditor({ guide }: { guide: SupplierGuide | null }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href="/crm/guides" className="text-[13px] font-semibold text-ink-500 hover:text-ink-900">← Danh sách hướng dẫn</Link>
         <div className="flex flex-wrap items-center gap-2">
-          {guideId && <Button type="button" variant="outline" onClick={remove} disabled={isPending}>Xóa</Button>}
+          {guideId && <Button type="button" variant="outline" onClick={remove} disabled={isPending}>{buyerPage ? "Về nội dung mặc định" : "Xóa"}</Button>}
           <Button type="button" variant="outline" onClick={() => save("draft")} disabled={isPending}>Lưu nháp</Button>
           <Button type="button" onClick={() => save("published")} disabled={isPending}>{status === "published" ? "Cập nhật" : "Xuất bản"}</Button>
         </div>
@@ -98,11 +109,11 @@ export function GuideEditor({ guide }: { guide: SupplierGuide | null }) {
             <div>
               <Label htmlFor="guide-summary">Tóm tắt</Label>
               <Textarea id="guide-summary" value={summary} onChange={(e) => setSummary(e.target.value)} rows={2} className="mt-1"
-                placeholder="Một hai câu cho biết bài giúp nhà cung cấp làm được việc gì" />
+                placeholder={buyerPage ? "Một hai câu nêu lợi ích chính cho người mua" : "Một hai câu cho biết bài giúp nhà cung cấp làm được việc gì"} />
             </div>
           </section>
           <section className="card p-5">
-            <p className="mb-3 text-[12px] text-ink-500">Gõ <strong>/</strong> để chèn khối. Bài hướng dẫn có thêm khối <strong>Video YouTube</strong> và <strong>Hộp Lưu ý / Mẹo</strong>. Dùng danh sách đánh số cho các bước.</p>
+            <p className="mb-3 text-[12px] text-ink-500">Gõ <strong>/</strong> để chèn khối. Bài hướng dẫn có thêm khối <strong>Video YouTube</strong> và <strong>Hộp Lưu ý / Mẹo</strong>. Dùng danh sách đánh số cho các bước.{buyerPage && " Danh sách dấu chấm hiện thành ô lợi ích, chữ in đậm đầu dòng là tên ô."}</p>
             <BlockEditor value={initialBlocks} onChange={setBlocks} extraBlocks={[...GUIDE_EXTRA_BLOCKS]} />
           </section>
         </div>
@@ -110,6 +121,7 @@ export function GuideEditor({ guide }: { guide: SupplierGuide | null }) {
         <aside className="space-y-5">
           <section className="card space-y-4 p-4">
             <h2 className="text-[13px] font-bold uppercase tracking-wide text-ink-500">Xuất bản</h2>
+            {!buyerPage && <>
             <div>
               <Label htmlFor="guide-topic">Chủ đề</Label>
               <select id="guide-topic" value={topic} onChange={(e) => setTopic(e.target.value)}
@@ -129,17 +141,21 @@ export function GuideEditor({ guide }: { guide: SupplierGuide | null }) {
                 <Input id="guide-slug" value={slugTouched ? slug : slugify(title)} onChange={(e) => { setSlugTouched(true); setSlug(e.target.value); }} className="h-8 text-[12px]" />
               </div>
             </div>
+            </>}
             <p className="text-[12px] leading-5 text-ink-500">
               Trạng thái: <strong className="text-ink-900">{status === "published" ? "Đã xuất bản" : "Bản nháp"}</strong><br />
               Khoảng {minutes} phút đọc{steps ? `, ${steps} bước` : ""}. Nội dung {plainLength} ký tự.
             </p>
-            {status === "published" && savedSlug && (
+            {buyerPath && <a href={buyerPath} target="_blank" rel="noopener noreferrer" className="text-[12px] font-semibold text-brand-700 underline">Xem trang người mua</a>}
+            {!buyerPage && status === "published" && savedSlug && (
               <p className="text-[12px] text-ink-500">Nhà cung cấp xem tại <span className="font-mono text-ink-700">/supplier/portal/huong-dan/{savedSlug}</span></p>
             )}
           </section>
           <section className="card p-4 text-[12px] leading-5 text-ink-600">
             <h2 className="mb-1 text-[13px] font-bold uppercase tracking-wide text-ink-500">Ai thấy bài này</h2>
-            Chỉ nhà cung cấp đã đăng nhập, trong mục Hướng dẫn của cổng nhà cung cấp. Bài không lên blog, không vào Google và không gửi cho người mua.
+            {buyerPage
+              ? "Người mua, sau khi mở lựa chọn Nhờ Vexim tìm trên form yêu cầu mua hàng. Trước đó chỉ nhân viên xem trước được."
+              : "Chỉ nhà cung cấp đã đăng nhập, trong mục Hướng dẫn của cổng nhà cung cấp. Bài không lên blog, không vào Google và không gửi cho người mua."}
           </section>
         </aside>
       </div>

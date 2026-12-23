@@ -136,6 +136,7 @@ assert.equal(helpers.hasBuyerSupplierRelation({ supplier_id: 's2' }, []), true);
 // The Buyer list shows real RFQ data only: status per RFQ, quotes received, last activity. No pipeline.
 const summaryMod = runTs(read('lib/crm/buyer-rfq-summary.ts'), {
   '@/lib/rfq/channel': { rfqChannel: (r) => r.channel },
+  '@/lib/rfq/managed': { managedStage: () => 'new', MANAGED_STAGE_LABEL: {} },
   '@/lib/rfq/buyer-contact': { isOpenPolicyRfq: (r) => r.open === true },
   '@/lib/rfq/open-stage': {
     OPEN_RFQ_STAGE_LABEL: { collecting: 'Đang nhận báo giá', quoted: 'Đã có báo giá', closed: 'Đã đóng', review: 'Chờ duyệt đăng' },

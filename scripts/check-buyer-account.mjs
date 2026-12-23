@@ -133,6 +133,7 @@ const dashboard = load('app/(public)/buyer/account/page.tsx', {
   '@/lib/config': { COMPANY: { contactEmail: 'support@example.com' } },
   '@/lib/rfq/portal-core': portalCore,
   '@/lib/rfq/channel': load('lib/rfq/channel.ts', {}),
+  '@/lib/rfq/managed': load('lib/rfq/managed.ts', {}), '@/lib/i18n/managed-rfq': load('lib/i18n/managed-rfq.ts', {}),
   '@/lib/rfq/product-text': load('lib/rfq/product-text.ts', {}),
 });
 async function resolve(element) {

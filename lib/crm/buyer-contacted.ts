@@ -1,5 +1,6 @@
 import type { DataStore } from "@/lib/db/types";
 import type { Buyer } from "@/lib/types";
+import { rfqChannel } from "@/lib/rfq/channel";
 import { CONTACTED_REASON_TEXT, isDemoBuyer, rfqReachedSupplier, type ContactedReason } from "@/lib/crm/buyer-contacted-core";
 
 export { isDemoBuyer, isNewBuyerLead } from "@/lib/crm/buyer-contacted-core";
@@ -64,6 +65,8 @@ export async function promoteContactedLeads(store: DataStore): Promise<{ checked
       const rfqs = await store.listRfqs({ buyerId: buyer.id });
       let reason: ContactedReason | null = null;
       for (const rfq of rfqs) {
+        // Nhờ Vexim tìm: "đang xử lý" là Vexim xử lý, chưa nhà cung cấp nào nhận được yêu cầu.
+        if (rfqChannel(rfq) === "managed") continue;
         const [post, matches] = await Promise.all([
           store.getRfqBoardPostByRfq(rfq.id).catch(() => null),
           store.listRfqMatches(rfq.id).catch(() => []),

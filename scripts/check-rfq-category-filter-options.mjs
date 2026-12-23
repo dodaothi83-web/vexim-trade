@@ -68,6 +68,7 @@ mocks['@/lib/public/rfq-render-mode'] = { isPrebuiltRfqRender: () => false };
 mocks['@/lib/i18n/rfq-form'] = await import('../lib/i18n/rfq-form.ts');
 mocks['./rfq-metadata'] = { rfqMetadataFor: () => ({}) };
 // "Đăng yêu cầu tương tự" (?similar=): kiểm này không truyền tham số đó, chỉ cần module có mặt.
+mocks['@/lib/rfq/managed'] = { managedSourcingEnabled: () => false };
 mocks['@/lib/rfq/similar-request'] = { similarRequestPrefill: () => null };
 mocks['@/lib/rfq/demo'] = { demoRfqIds: async () => new Set(), showDemoEverywhere: () => false };
 const exports = {};

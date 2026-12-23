@@ -104,7 +104,8 @@ async function rfqInputs(store: ReturnType<typeof getStore>, email: string) {
   const rfqs = await store.listBuyerRfqsByEmail(email).catch(() => []);
   const out = [];
   for (const r of rfqs) {
-    if (rfqChannel(r) === "question") continue;
+    // Nhờ Vexim tìm: Vexim trả lời riêng, không gửi thư gợi ý nhà cung cấp thay kết quả.
+    if (["question", "managed"].includes(rfqChannel(r))) continue;
     const open = OPEN_RFQ.has(r.status);
     const matches = await store.listRfqMatches(r.id).catch(() => []);
     const hasQuote = matches.some((m) => !!m.sent_to_buyer_at || m.status === "presented_to_buyer" || m.status === "selected");
@@ -181,7 +182,7 @@ export function buildAlertsMail(a: BuyerAlerts, buyer: Pick<BuyerUser, "email">,
     ${parts.join("")}
     <div style="margin:26px 0 0;padding:16px;border:1px solid #DFE5EE;border-radius:12px;background:#F2F5FA;">
       <p style="margin:0;font-weight:700;color:#141C2E;">Need a quote?</p>
-      <p style="margin:2px 0 10px;font-size:14px;">Send one request. Vexim matches checked suppliers and keeps your contact private.</p>
+      <p style="margin:2px 0 10px;font-size:14px;">Send one request. Vexim reviews it, then up to 8 suppliers can contact you directly.</p>
       <a href="${escapeHtml(rfq)}" style="display:inline-block;padding:10px 16px;background:${brandColors.primary};color:#ffffff;border-radius:8px;font-weight:700;text-decoration:none;">Request a quote</a></div>
     <p style="margin:24px 0 0;font-size:12px;color:${brandColors.muted};">${footer}</p>` });
   text.push("", `Request a quote: ${rfq}`);

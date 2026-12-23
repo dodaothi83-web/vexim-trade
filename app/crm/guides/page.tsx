@@ -4,12 +4,13 @@ import { getStore } from "@/lib/db";
 import { requirePagePermission } from "@/lib/auth/session";
 import { Button, Card, EmptyState, formatDate } from "@/components/ui";
 import { PageHeader } from "@/components/page-header";
+import { BUYER_GUIDE_TOPIC, MANAGED_GUIDE } from "@/lib/guides/buyer-pages";
 import { GUIDE_TOPICS, guideTopic } from "@/lib/guides/topics";
 import type { SupplierGuide } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Hướng dẫn nhà cung cấp" };
+export const metadata = { title: "Hướng dẫn" };
 
 export default async function GuidesAdminPage() {
   await requirePagePermission("blog.manage");
@@ -19,21 +20,34 @@ export default async function GuidesAdminPage() {
   try { guides = await getStore().listSupplierGuides(); }
   catch (error) { unavailable = true; console.error("[supplier-guides] list", error); }
   const order = new Map(GUIDE_TOPICS.map((topic, index) => [topic.slug, index]));
-  const rows = [...guides].sort((a, b) => (order.get(a.topic) ?? 99) - (order.get(b.topic) ?? 99) || a.sort_order - b.sort_order || a.title.localeCompare(b.title, "vi"));
+  const rows = guides.filter((guide) => guide.topic !== BUYER_GUIDE_TOPIC).sort((a, b) => (order.get(a.topic) ?? 99) - (order.get(b.topic) ?? 99) || a.sort_order - b.sort_order || a.title.localeCompare(b.title, "vi"));
 
   return (
     <div>
       <PageHeader
-        title="Hướng dẫn nhà cung cấp"
-        sub="Bài hướng dẫn hiện trong cổng nhà cung cấp. Không công khai, không lên blog."
-        actions={<Link href="/crm/guides/new"><Button variant="primary">Viết hướng dẫn mới</Button></Link>}
+        title="Hướng dẫn"
+        sub="Trang cho người mua và bài trong cổng nhà cung cấp. Không lên blog."
+        actions={<Link href="/crm/guides/new"><Button variant="primary">Viết bài cho nhà cung cấp</Button></Link>}
       />
+      {!unavailable && <section aria-labelledby="buyer-guides" className="mb-6">
+        <h2 id="buyer-guides" className="mb-2 text-[13px] font-bold text-ink-900">Trang cho người mua</h2>
+        <Card className="divide-y divide-ink-100 p-0">
+          {(["en", "vi"] as const).map((lang) => {
+            const saved = guides.find((guide) => guide.slug === MANAGED_GUIDE[lang].slug);
+            return <Link key={lang} href={`/crm/guides/buyer/${lang}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[13px] hover:bg-ink-50">
+              <span className="font-semibold text-ink-900">Nhờ Vexim tìm, {lang === "en" ? "tiếng Anh" : "tiếng Việt"}</span>
+              <span className="text-[12px] text-ink-500">{saved?.status === "published" ? `Đã sửa ${formatDate(saved.updated_at)}` : saved ? "Có bản nháp, đang dùng nội dung mặc định" : "Đang dùng nội dung mặc định"}</span>
+            </Link>;
+          })}
+        </Card>
+      </section>}
+      {!unavailable && <h2 className="mb-2 text-[13px] font-bold text-ink-900">Bài cho nhà cung cấp</h2>}
       {unavailable ? (
         <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-[13px] text-amber-900">
           Chưa đọc được bảng hướng dẫn. Cần chạy migration supabase/migrations/20261231_supplier_guides.sql trên Supabase.
         </p>
       ) : rows.length === 0 ? (
-        <EmptyState icon={null} title="Chưa có bài hướng dẫn" sub="Bấm “Viết hướng dẫn mới” để bắt đầu." />
+        <EmptyState icon={null} title="Chưa có bài hướng dẫn" sub="Bấm “Viết bài cho nhà cung cấp” để bắt đầu." />
       ) : (
         <Card className="overflow-x-auto p-0">
           <table className="w-full min-w-[640px] text-left text-[13px]">

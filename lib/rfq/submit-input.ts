@@ -69,6 +69,7 @@ const schema = z.object({
   inquiry_kind: z.enum(["quote", "supplier_question"]).optional(),
   share_contact_consent: flag,
   board_display: z.enum(["anonymous", "named"]).optional(),
+  route: z.enum(["public", "vexim"]).optional(),
   buyer_volume_note: meta(80),
   source_page: meta(200),
   referrer: meta(1_000),
