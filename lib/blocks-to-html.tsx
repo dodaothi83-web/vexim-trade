@@ -165,7 +165,7 @@ function headingSizeClass(level: number): string {
 /**
  * Convert block editor blocks to HTML string for display
  */
-export function blocksToHTML(blocks: Block[]): string {
+export function blocksToHTML(blocks: Block[], lang: "vi" | "en" = "vi"): string {
   if (!blocks || blocks.length === 0) {
     return ""
   }
@@ -243,15 +243,15 @@ export function blocksToHTML(blocks: Block[]): string {
         }
 
         case "callout": {
-          const tones: Record<string, { label: string; cls: string }> = {
-            note: { label: "Lưu ý", cls: "border-sky-200 bg-sky-50 text-sky-950" },
-            tip: { label: "Mẹo", cls: "border-emerald-200 bg-emerald-50 text-emerald-950" },
-            warning: { label: "Cảnh báo", cls: "border-amber-300 bg-amber-50 text-amber-950" },
+          const tones: Record<string, { label: string; en: string; cls: string }> = {
+            note: { label: "Lưu ý", en: "Note", cls: "border-sky-200 bg-sky-50 text-sky-950" },
+            tip: { label: "Mẹo", en: "Tip", cls: "border-emerald-200 bg-emerald-50 text-emerald-950" },
+            warning: { label: "Cảnh báo", en: "Warning", cls: "border-amber-300 bg-amber-50 text-amber-950" },
           }
           const tone = tones[String(data.tone)] ?? tones.note
           const text = escapeHtml(String(data.text ?? "").trim()).replace(/\n/g, "<br />")
           if (!text) return ""
-          return `<aside class="not-prose my-6 rounded-xl border px-4 py-3 ${tone.cls}" role="note"><p class="text-sm font-bold">${tone.label}</p><p class="mt-1 text-[15px] leading-relaxed">${text}</p></aside>`
+          return `<aside class="not-prose my-6 rounded-xl border px-4 py-3 ${tone.cls}" role="note"><p class="text-sm font-bold">${lang === "en" ? tone.en : tone.label}</p><p class="mt-1 text-[15px] leading-relaxed">${text}</p></aside>`
         }
 
         case "list": {

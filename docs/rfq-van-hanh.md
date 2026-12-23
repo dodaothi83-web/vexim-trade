@@ -33,6 +33,9 @@ trong Quy chế hoạt động, và sửa các trang đang ghi miễn phí.
   Đang tìm, Đã giao danh sách. Người mua thấy giai đoạn trong tài khoản, không thấy ghi chú nội bộ.
 - Tư vấn, thu phí, tìm NCC và gửi danh sách làm ngoài hệ thống. Trước khi giao, tự loại các NCC
   người mua đã gặp qua RFQ trực tiếp hoặc bảng công khai.
+- Trang lợi ích `/how-it-works/vexim-sourcing` (Anh, Việt) mở từ ô chọn trong form. Nhân viên sửa ở CRM, mục
+  **Hướng dẫn**, phần Trang cho người mua; chưa xuất bản bản sửa thì trang dùng nội dung mặc định trong
+  `lib/guides/buyer-pages.ts`. Cờ tắt thì chỉ nhân viên xem trước được.
 - Tắt cờ thì form không nhận yêu cầu mới; yêu cầu đã gửi vẫn mở được.
 
 ## 2. Form, xác thực và consent

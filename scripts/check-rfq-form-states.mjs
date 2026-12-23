@@ -42,6 +42,7 @@ const mocks = {
   '@/lib/rfq/grade-tags': await import('../lib/rfq/grade-tags.ts'),
   '@/lib/rfq/category-detect': await import('../lib/rfq/category-detect.ts'),
   '@/lib/i18n/rfq-form': await import('../lib/i18n/rfq-form.ts'),
+  '@/lib/guides/buyer-pages': await import('../lib/guides/buyer-pages.ts'),
   '@/lib/rfq/shipping': rfqShippingModule,
 };
 const mod = { exports: {} };

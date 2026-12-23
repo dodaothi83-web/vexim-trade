@@ -10,6 +10,7 @@ import { FormChallenge } from "@/components/form-challenge";
 import { useBuyerEnquiryAuth } from "@/components/buyer-enquiry-auth";
 import { GoogleGIcon } from "@/components/google-g-icon";
 import { requestBuyerSignInAction, verifyBuyerCodeAction } from "@/app/(public)/buyer/sign-in/actions";
+import { managedGuideHref } from "@/lib/guides/buyer-pages";
 import { buyerAuthMessages, type BuyerAuthErrorKey } from "@/lib/i18n/buyer-auth";
 import { usePublicSession, usePublicSessionActions } from "@/lib/buyer/public-session-context";
 import { RFQ_FIELD_LIMITS as LIMITS } from "@/lib/rfq/input-limits";
@@ -215,6 +216,12 @@ export function RfqForm({
   useEffect(() => {
     if (verifiedEmail) setData((d) => (d.email === verifiedEmail ? d : { ...d, email: verifiedEmail }));
   }, [verifiedEmail]);
+
+  // Vào từ trang lợi ích (?route=vexim): chọn sẵn "Nhờ Vexim tìm". Đọc từ URL trình duyệt vì /rfq là bản dựng sẵn;
+  // chạy trước bước khôi phục nháp bên dưới để lựa chọn người mua đã lưu được giữ.
+  useEffect(() => {
+    if (managedOption && new URLSearchParams(window.location.search).get("route") === "vexim") setData((d) => ({ ...d, route: "vexim" }));
+  }, [managedOption]);
 
   // Quay lại sau đăng nhập Google: khôi phục bản nháp đúng URL này để người mua bấm gửi.
   // Chỉ ghép các khoá form đang có; không bao giờ khôi phục honeypot hay email.
@@ -556,20 +563,25 @@ export function RfqForm({
                   const option = route === "vexim" ? t.form.routeVexim : t.form.routePublic;
                   const selected = data.route === route;
                   return (
-                    <label key={route} className={cx("flex cursor-pointer items-start gap-3 rounded-xl border p-4 focus-within:ring-2 focus-within:ring-brand-500",
+                    <div key={route} className={cx("rounded-xl border p-4 focus-within:ring-2 focus-within:ring-brand-500",
                       selected ? "border-brand-600 bg-brand-50/60" : "border-ink-200 hover:border-brand-300")}>
-                      <input type="radio" name="rfq-route" value={route} checked={selected}
-                        onChange={() => {
-                          // Mỗi lựa chọn chia sẻ thông tin khác nhau: đổi lựa chọn thì phải đồng ý lại.
-                          update("route", route);
-                          update("consent", false);
-                        }} className="mt-1 h-4 w-4 shrink-0 text-brand-600" />
-                      <span className="min-w-0">
-                        <span className="flex flex-wrap items-center gap-2 text-[14px] font-bold text-ink-900">{option.title}
-                          <span className={cx("rounded-full px-2 py-0.5 text-[11.5px] font-semibold", route === "vexim" ? "bg-amber-100 text-amber-900" : "bg-emerald-50 text-emerald-800")}>{option.tag}</span></span>
-                        <span className="mt-1 block text-[12.5px] leading-relaxed text-ink-600">{option.body}</span>
-                      </span>
-                    </label>
+                      <label className="flex cursor-pointer items-start gap-3">
+                        <input type="radio" name="rfq-route" value={route} checked={selected}
+                          onChange={() => {
+                            // Mỗi lựa chọn chia sẻ thông tin khác nhau: đổi lựa chọn thì phải đồng ý lại.
+                            update("route", route);
+                            update("consent", false);
+                          }} className="mt-1 h-4 w-4 shrink-0 text-brand-600" />
+                        <span className="min-w-0">
+                          <span className="flex flex-wrap items-center gap-2 text-[14px] font-bold text-ink-900">{option.title}
+                            <span className={cx("rounded-full px-2 py-0.5 text-[11.5px] font-semibold", route === "vexim" ? "bg-amber-100 text-amber-900" : "bg-emerald-50 text-emerald-800")}>{option.tag}</span></span>
+                          <span className="mt-1 block text-[12.5px] leading-relaxed text-ink-600">{option.body}</span>
+                        </span>
+                      </label>
+                      {/* Mở tab mới để không mất nội dung đang nhập. */}
+                      {route === "vexim" && <Link href={managedGuideHref(lang)} prefetch={false} target="_blank" rel="noopener noreferrer"
+                        className="ml-7 mt-1.5 inline-block text-[12.5px] font-semibold text-brand-700 underline">{t.form.routeVexim.more}</Link>}
+                    </div>
                   );
                 })}
               </div>
