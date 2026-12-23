@@ -243,7 +243,7 @@ export const SECTION_USAGE_OPTIONS: { value: UsageLevel | ""; label: string }[] 
   { value: "internal", label: "Chỉ nội bộ (không gửi cho AI)" },
 ];
 
-export const SPEC_FIELDS = ["name", "name_en", "unit", "description", "buyer_meaning", "how_to_check", "risk_if_unmet", "source_ids", "reviewed_on"] as const;
+export const SPEC_FIELDS = ["name", "name_en", "field_key", "unit", "description", "buyer_meaning", "how_to_check", "risk_if_unmet", "impact", "supplier_questions", "scope", "source_ids", "reviewed_on"] as const;
 export const SOURCE_FIELDS = ["title", "publisher", "url", "kind", "scope_note", "note", "published_at", "last_verified_at", "review_due_at", "verification"] as const;
 export const EXPERIENCE_FIELDS = ["title", "usage", "context", "buyer_problem", "cause", "experience", "buyer_impact", "recommendation", "supplier_questions", "evidence_basis", "scope", "reviewed_on", "confirmation", "is_sample", "id"] as const;
 
@@ -278,7 +278,7 @@ export function valuesFromPayload(p: CategoryKnowledgePayload): EditorValues {
     industry_overview: p.industry_overview,
     terminology: formatTerminology(p.terminology),
     lists,
-    specs: p.knowledge_specs.map((k) => ({ id: k.id, name: k.name, name_en: k.name_en, unit: k.unit, description: k.description, buyer_meaning: k.buyer_meaning, how_to_check: k.how_to_check, risk_if_unmet: k.risk_if_unmet, source_ids: k.source_ids.join(", "), reviewed_on: k.reviewed_on ?? "" })),
+    specs: p.knowledge_specs.map((k) => ({ id: k.id, name: k.name, name_en: k.name_en, field_key: k.field_key ?? "", unit: k.unit, description: k.description, buyer_meaning: k.buyer_meaning, how_to_check: k.how_to_check, risk_if_unmet: k.risk_if_unmet, impact: k.impact ?? "", supplier_questions: (k.supplier_questions ?? []).join("\n"), scope: k.scope ?? "", source_ids: k.source_ids.join(", "), reviewed_on: k.reviewed_on ?? "" })),
     sources: p.approved_sources.map((s) => ({ id: s.id, title: s.title, publisher: s.publisher, url: s.url ?? "", kind: s.kind, scope_note: s.scope_note ?? "", note: s.note ?? "", published_at: s.published_at ?? "", last_verified_at: s.last_verified_at ?? "", review_due_at: s.review_due_at ?? "", verification: s.verification ?? "unverified" })),
     usage: { ...p.section_usage },
     experiences: p.commercial_experiences.map((e) => ({ id: e.id, title: e.title, usage: e.usage, context: e.context, buyer_problem: e.buyer_problem, cause: e.cause, experience: e.experience, buyer_impact: e.buyer_impact, recommendation: e.recommendation, supplier_questions: formatLines(e.supplier_questions), evidence_basis: e.evidence_basis, scope: e.scope, reviewed_on: e.reviewed_on ?? "", confirmation: e.confirmation, is_sample: e.is_sample ? "on" : "" })),
@@ -296,7 +296,13 @@ export function payloadFromValues(current: CategoryKnowledgePayload | null, valu
   for (const f of LIST_FIELDS) {
     (base as unknown as Record<string, unknown>)[f.key] = parseLines(values.lists[f.key] ?? "");
   }
-  if (values.specs) base.knowledge_specs = values.specs.map((r) => ({ ...r, source_ids: splitCsv(r.source_ids ?? "") })) as unknown as CategoryKnowledgePayload["knowledge_specs"];
+  if (values.specs) base.knowledge_specs = values.specs.map((r) => ({
+    ...r,
+    // Liên kết bằng khóa ổn định. Trống = thông số bổ sung. Trường đã mất vẫn được giữ (không xóa kiến thức).
+    field_key: r.field_key?.trim() ? r.field_key.trim() : null,
+    source_ids: splitCsv(r.source_ids ?? ""),
+    supplier_questions: parseLines(r.supplier_questions ?? ""),
+  })) as unknown as CategoryKnowledgePayload["knowledge_specs"];
   if (values.sources) base.approved_sources = values.sources.map((r) => ({ ...r, url: r.url?.trim() ? r.url.trim() : null, kind: r.kind || "other", verification: r.verification === "verified" ? "verified" : "unverified" })) as unknown as CategoryKnowledgePayload["approved_sources"];
   if (values.usage) {
     const next: Partial<Record<SectionKey, UsageLevel>> = {};

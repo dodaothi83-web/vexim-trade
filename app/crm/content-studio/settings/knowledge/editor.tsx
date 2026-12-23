@@ -4,6 +4,7 @@ import { useActionState, useEffect, useState } from "react";
 
 import { LIST_FIELDS, SECTION_USAGE_OPTIONS, type EditorValues } from "@/lib/content-knowledge/admin-view";
 import { AI_SECTION_LABEL } from "@/lib/content-knowledge/ai-sections";
+import { specLinks } from "@/lib/content-knowledge/spec-links";
 import { SECTION_KEYS } from "@/lib/content-knowledge/schema";
 import {
   approveKnowledgeAction,
@@ -23,17 +24,28 @@ const SECTION_LISTS: { title: string; keys: (typeof LIST_FIELDS)[number]["key"][
   { title: "Lưu ý biên tập", keys: ["editorial_guidance", "excluded_terms"] },
 ];
 
-const SPEC_FIELDS: FieldDef[] = [
-  { key: "name", label: "Tên thông số", basic: true, placeholder: "Ví dụ: Định lượng giấy" },
-  { key: "unit", label: "Đơn vị", basic: true, placeholder: "Ví dụ: gsm" },
-  { key: "name_en", label: "Tên tiếng Anh" },
-  { key: "description", label: "Mô tả", kind: "textarea" },
-  { key: "buyer_meaning", label: "Ý nghĩa với người mua", kind: "textarea" },
-  { key: "how_to_check", label: "Cách kiểm tra", kind: "textarea" },
-  { key: "risk_if_unmet", label: "Rủi ro nếu không đạt", kind: "textarea" },
-  { key: "source_ids", label: "Mã nguồn tham chiếu", hint: "Nhập mã nguồn, cách nhau bằng dấu phẩy. Chỉ dùng nguồn đã thêm ở mục Nguồn tham khảo." },
-  { key: "reviewed_on", label: "Ngày rà soát", kind: "date" },
-];
+/** Thông số: nhập cơ bản trước; ý nghĩa chi tiết và câu hỏi NCC nằm trong phần mở rộng. Liên kết trường sản phẩm chọn từ danh mục. */
+function specFields(linkable: { key: string; label: string }[]): FieldDef[] {
+  return [
+    { key: "name", label: "Tên thông số", basic: true, placeholder: "Ví dụ: Định lượng giấy" },
+    {
+      key: "field_key", label: "Liên kết với thông số của danh mục", kind: "select", basic: true,
+      options: [{ value: "", label: "Không liên kết (thông số bổ sung)" }, ...linkable.map((f) => ({ value: f.key, label: f.label }))],
+      hint: "Chọn trường đã có trong cấu hình danh mục để dùng chung cách hiểu. Đổi tên trường không làm mất liên kết.",
+    },
+    { key: "unit", label: "Đơn vị", basic: true, placeholder: "Ví dụ: gsm" },
+    { key: "buyer_meaning", label: "Ý nghĩa với người mua", kind: "textarea", basic: true },
+    { key: "how_to_check", label: "Cách đánh giá", kind: "textarea" },
+    { key: "impact", label: "Tác động tới lựa chọn", kind: "textarea" },
+    { key: "risk_if_unmet", label: "Rủi ro nếu không đạt", kind: "textarea" },
+    { key: "supplier_questions", label: "Câu hỏi gửi nhà cung cấp", kind: "textarea", hint: "Mỗi dòng một câu hỏi." },
+    { key: "scope", label: "Phạm vi áp dụng", kind: "textarea" },
+    { key: "name_en", label: "Tên tiếng Anh" },
+    { key: "description", label: "Mô tả", kind: "textarea" },
+    { key: "source_ids", label: "Mã nguồn tham chiếu", hint: "Nhập mã nguồn, cách nhau bằng dấu phẩy. Chỉ dùng nguồn đã thêm ở mục Nguồn tham khảo." },
+    { key: "reviewed_on", label: "Ngày rà soát", kind: "date" },
+  ];
+}
 
 const SOURCE_KINDS = [
   { value: "public_document", label: "Tài liệu công khai" },
@@ -138,6 +150,13 @@ export function KnowledgeEditor(props: {
   }, [dirty]);
 
   const lineLabel = (key: string) => LIST_FIELDS.find((f) => f.key === key);
+  // Trường chính thức hiện có, cộng các khóa đã mất mà thông số đang liên kết: giữ option để lưu không làm mất liên kết.
+  const officialKeys = new Set(props.productFields.filter((f) => !f.supplierAdded).map((f) => f.key));
+  const missingLinked = [...new Set((v.specs ?? []).map((s) => s.field_key ?? "").filter((k) => k && !officialKeys.has(k)))];
+  const specLinkOptions = [
+    ...props.productFields.filter((f) => !f.supplierAdded).map((f) => ({ key: f.key, label: f.label })),
+    ...missingLinked.map((k) => ({ key: k, label: "Trường đã mất khỏi danh mục (giữ liên kết)" })),
+  ];
   return (
     <form action={action} onChange={() => setDirty(true)} className="space-y-4" aria-busy={pending}>
       <input type="hidden" name="categoryId" value={props.categoryId} />
@@ -177,7 +196,16 @@ export function KnowledgeEditor(props: {
         <div>
           <p className="text-sm font-semibold text-ink-800">Thông số bổ sung cho kiến thức</p>
           <p className="mb-2 text-sm text-ink-600">Dùng khi thông số có sẵn chưa đủ để người mua hiểu. Không thay đổi thông số của sản phẩm.</p>
-          <RowList prefix="spec" title="Thông số" addLabel="Thêm thông số bổ sung" emptyText="Chưa có thông số bổ sung." fields={SPEC_FIELDS} initial={v.specs ?? []} canConfirm={props.canConfirm} />
+          {(() => {
+            const broken = specLinks((v.specs ?? []).map((x) => ({ id: x.id ?? "", field_key: x.field_key || null })) as never, props.productFields.map((f) => ({ key: f.key, label: f.label, type: f.typeLabel, supplier_added: f.supplierAdded })))
+              .filter((l) => l.state === "missing_field");
+            return broken.length > 0 ? (
+              <p role="status" className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                {broken.length} thông số đang liên kết tới trường không còn hợp lệ trong danh mục. Kiến thức vẫn được giữ; chọn lại trường hoặc để “Trường đã mất” nếu chưa cần đổi.
+              </p>
+            ) : null;
+          })()}
+          <RowList prefix="spec" title="Thông số" addLabel="Thêm thông số bổ sung" emptyText="Chưa có thông số bổ sung." fields={specFields(specLinkOptions)} initial={v.specs ?? []} canConfirm={props.canConfirm} />
         </div>
       </Section>
 

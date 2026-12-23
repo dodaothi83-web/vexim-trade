@@ -52,3 +52,26 @@ Danh mục được coi là công khai khi `status = published` và `is_publishe
 Ghi chú: renderer prompt hiện chỉ đưa vào prompt các nhóm tổng quan, thuật ngữ, câu hỏi người mua, điều kiện thương mại, rủi ro, kinh nghiệm và catalog. Các nhóm phân loại, thuộc tính, tiêu chí NCC, tiêu chuẩn, ghi chú, nguồn, thông số đã được chiếu qua allowlist nhưng chưa được render vào prompt; sẽ bổ sung trong nhóm B4 bằng cùng allowlist.
 
 Quyền sử dụng được đặt trong trình biên tập, mục "Dùng cho trợ lý AI". Dữ liệu cũ không có quyền sẽ không đi ra AI cho đến khi được phân loại. Không có migration: `section_usage` là khóa tùy chọn trong payload, bỏ khỏi bản băm khi rỗng nên hash cũ không đổi (xem `contentHash` cơ sở `1076abfa…`).
+
+## Thông số động gắn với product_field (A3)
+
+Liên kết bằng khóa ổn định `field_key` (không bằng nhãn). Hàm `specLinks` (`lib/content-knowledge/spec-links.ts`) cho ba trạng thái: liên kết, không liên kết (thông số bổ sung), thiếu trường. Đổi tên trường giữ nguyên liên kết vì nhãn lấy từ catalog hiện tại. Xóa trường hoặc đổi mã: kiến thức vẫn được giữ, trình biên tập hiện cảnh báo và giữ một lựa chọn "Trường đã mất khỏi danh mục" để lưu không làm mất liên kết. Trường do nhà cung cấp thêm không liên kết được. Chỉ đọc catalog; không ghi `product_fields`.
+
+Hạn chế đã biết: `ProductAttributeField` không có đơn vị, nên việc đổi đơn vị của trường không được phát hiện tự động; đơn vị của thông số là dữ liệu kiến thức riêng.
+
+## Kiểm thử đa ngành bằng hành vi (A4)
+
+`tests/content-knowledge/industry-matrix.test.ts`: 8 ngành fixture độc lập (không phải production), đi qua cùng đường resolver → prompt. Mỗi ngành có marker riêng cho nội dung công khai, bản nháp và nội bộ.
+
+| Ngành | Nội dung công khai | Sẵn sàng | Nháp/nội bộ bị loại | Lẫn sang ngành khác | Thông số catalog |
+|---|---|---|---|---|---|
+| Cashew Kernels | Có | APPROVED | Có | 0 | 1 (Cỡ hạt điều) |
+| Black Pepper | Có | APPROVED | Có | 0 | 1 (Độ cay ASTA) |
+| Kraft Paper Bags | Có | APPROVED | Có | 0 | 1 (Định lượng giấy) |
+| Cotton T-shirts | Có | APPROVED | Có | 0 | 2 |
+| Wooden Furniture | Có | APPROVED | Có | 0 | 1 (Loại gỗ) |
+| Ceramic Tiles | Có | APPROVED | Có | 0 | 1 (Nhóm hút nước) |
+| Industrial Fasteners | Chưa có, báo thiếu | INCOMPLETE | Có | 0 | 1 (Kích thước ren) |
+| Bamboo Cutting Boards (ngành mới) | Có | APPROVED | Có | 0 | 1 (Loài tre) |
+
+Kiểm kèm: ngành con chưa có nội dung riêng nhận nội dung đã duyệt của cha; ngành có nội dung riêng ghi đè cha; ngành khác nhóm không nhận; ngành mới không có kiến thức báo thiếu; mã engine không chứa tên ngành cố định. 11/11.
