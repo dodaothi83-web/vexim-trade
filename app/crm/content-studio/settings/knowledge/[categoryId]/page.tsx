@@ -312,6 +312,7 @@ export default async function KnowledgeDetailPage({
                   jobs={aiJobs.jobs}
                   missingSchema={aiJobs.missingSchema}
                   hasOpenDraft={Boolean(draft || pending)}
+                  knowledgeState={approved ? "own" : inherited ? "inherited" : "none"}
                 />
               </div>
             </Card>

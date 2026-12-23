@@ -22,7 +22,15 @@ interface Props {
   jobs: JobView[];
   missingSchema: boolean;
   hasOpenDraft: boolean;
+  /** Trạng thái kiến thức để chọn phạm vi mặc định: "none" | "inherited" | "own". */
+  knowledgeState: "none" | "inherited" | "own";
 }
+
+const STATE_TEXT: Record<Props["knowledgeState"], string> = {
+  none: "Chưa có kiến thức. Nên đề xuất tổng thể.",
+  inherited: "Đang kế thừa kiến thức từ danh mục cha. Có thể bổ sung nhóm còn thiếu.",
+  own: "Đã có kiến thức. Nên bổ sung nhóm còn thiếu.",
+};
 
 const GROUP_OPTIONS = AI_PROPOSAL_SECTIONS.map((k) => ({ key: k as AiProposalSection, label: AI_SECTION_LABEL[k] }));
 
@@ -38,10 +46,12 @@ function newRequestId(): string {
  * Đề xuất tri thức bằng AI. Chỉ chạy khi người dùng bấm "Tạo đề xuất" trong hộp xác nhận.
  * Mở trang, làm mới hay chuyển tab không gọi AI. Mã yêu cầu tạo lúc mở hộp để chống gọi trùng.
  */
-export function AiProposalPanel({ categoryId, categoryName, jobs, missingSchema, hasOpenDraft }: Props) {
+export function AiProposalPanel({ categoryId, categoryName, jobs, missingSchema, hasOpenDraft, knowledgeState }: Props) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [scope, setScope] = useState<Scope>("missing");
+  const [scope, setScope] = useState<Scope>(knowledgeState === "none" ? "overall" : "missing");
+  const [editing, setEditing] = useState<Record<string, { title: string; text: string }>>({});
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [group, setGroup] = useState<AiProposalSection>("overview");
   const [preview, setPreview] = useState<Preview | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
@@ -84,6 +94,7 @@ export function AiProposalPanel({ categoryId, categoryName, jobs, missingSchema,
   const canApply = job?.status === "succeeded" && !job.stale && !hasOpenDraft && !missingSchema;
 
   function openDialog() {
+    setScope(knowledgeState === "none" ? "overall" : "missing");
     setRequestId(newRequestId());
     setMessage(null);
     setOpen(true);
@@ -109,10 +120,14 @@ export function AiProposalPanel({ categoryId, categoryName, jobs, missingSchema,
   function apply() {
     if (!job || picked.size === 0 || pending) return;
     startTransition(async () => {
-      const res = await applyAiProposalAction(categoryId, job.id, [...picked]);
+      const edits: Record<string, { title: string; text: string }> = {};
+      for (const id of picked) if (editing[id]) edits[id] = editing[id];
+      const res = await applyAiProposalAction(categoryId, job.id, [...picked], edits);
       if (res.ok) {
         setMessage({ tone: "ok", text: `Đã đưa ${res.applied} mục vào bản nháp. Bản nháp cần được gửi duyệt trước khi dùng.` });
         setPicked(new Set());
+        setEditing({});
+        setEditingId(null);
         router.refresh();
       } else {
         setMessage({ tone: "error", text: res.message });
@@ -131,9 +146,10 @@ export function AiProposalPanel({ categoryId, categoryName, jobs, missingSchema,
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-2xl text-sm text-ink-600">
-          AI chỉ đề xuất nội dung để bạn kiểm tra. Nội dung không tự được duyệt, xác nhận hay công bố.
-        </p>
+        <div className="max-w-2xl space-y-1 text-sm text-ink-600">
+          <p>{STATE_TEXT[knowledgeState]}</p>
+          <p>AI chỉ đề xuất nội dung để bạn kiểm tra. Nội dung không tự được duyệt, xác nhận hay công bố.</p>
+        </div>
         {!open && (
           <button type="button" className="btn-secondary" onClick={openDialog} disabled={running}>
             Đề xuất bằng AI
@@ -244,6 +260,23 @@ export function AiProposalPanel({ categoryId, categoryName, jobs, missingSchema,
                             {done && <span className="rounded bg-emerald-100 px-2 py-0.5 text-emerald-900">Đã đưa vào bản nháp</span>}
                           </p>
                           {it.verifyNote && <p className="text-xs text-ink-500">{it.verifyNote}</p>}
+                          {!done && (
+                            editingId === it.id ? (
+                              <div className="mt-2 space-y-2">
+                                {it.title && (
+                                  <input className="input w-full" aria-label="Tiêu đề mục" value={editing[it.id]?.title ?? it.title}
+                                    onChange={(e) => setEditing((prev) => ({ ...prev, [it.id]: { title: e.target.value, text: prev[it.id]?.text ?? it.text } }))} />
+                                )}
+                                <textarea className="input w-full" rows={3} aria-label="Nội dung mục" value={editing[it.id]?.text ?? it.text}
+                                  onChange={(e) => setEditing((prev) => ({ ...prev, [it.id]: { title: prev[it.id]?.title ?? it.title, text: e.target.value } }))} />
+                                <button type="button" className="text-xs text-ink-600 underline" onClick={() => setEditingId(null)}>Xong sửa</button>
+                              </div>
+                            ) : (
+                              <button type="button" className="mt-1 text-xs text-ink-600 underline" onClick={() => { setEditingId(it.id); setPicked((p) => new Set(p).add(it.id)); }}>
+                                {editing[it.id] ? "Sửa tiếp" : "Sửa"}
+                              </button>
+                            )
+                          )}
                         </div>
                         {!done && (
                           <button type="button" className="text-xs text-ink-500 underline" onClick={() => setHidden((h) => new Set(h).add(it.id))}>
