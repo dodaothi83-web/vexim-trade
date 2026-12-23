@@ -124,3 +124,5 @@ Chưa có test: giao diện (không có trình duyệt trong phiên này), đề
 | Giao diện trên trình duyệt thật | — | — | Chưa kiểm | Sandbox không tải được trình duyệt |
 | A1: mọi nhóm tri thức có marker; nhóm không công khai, bản nháp, danh mục không công khai không đi ra prompt | tests/content-knowledge/field-visibility.test.ts | 14 ca (payload đã chiếu, prompt thật, catalog, hash) | 14/14 | Fixture hợp lệ theo schema có kiểm riêng |
 | A1: request HTTP gửi OpenAI (fetch giả) không chứa marker của nhóm chưa công khai, bản nháp, danh mục archived | tests/content-knowledge/outgoing-request.test.ts | 3 ca đi qua researchBrief | 3/3 | Nhóm công khai chưa render: xem ghi chú B4 |
+| A2: ma trận truy cập hàng đợi duyệt theo vai trò; người không duyệt không ghi được | tests/content-knowledge/review-access.test.ts | editor, sale, viewer, sourcing, supplier, anon bị từ chối | 7/7 (gồm luồng) | Chưa kiểm trên trình duyệt |
+| A2: gửi → hàng đợi đếm đúng → duyệt → lịch sử; người gửi không tự duyệt; từ chối bắt buộc lý do | tests/content-knowledge/review-access.test.ts | Store thật, handler, đếm ghi DB | 7/7 | |
