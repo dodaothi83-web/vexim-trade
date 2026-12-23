@@ -219,7 +219,7 @@ export default async function SupplierDetailPage({
       {/* Không cắt khung ngoài (overflow-hidden) để bảng chi tiết của nhãn Verified mở ra được; chỉ
           phần ảnh bìa bo góc trên và cắt ảnh. */}
       <section className="card mb-4" aria-label="Tổng quan nhà cung cấp">
-        <div className="relative h-32 overflow-hidden rounded-t-[var(--radius-card)] bg-gradient-to-r from-ink-900 via-brand-800 to-brand-700 sm:h-40">
+        <div className="relative aspect-[820/312] max-h-80 w-full overflow-hidden rounded-t-[var(--radius-card)] bg-gradient-to-r from-ink-900 via-brand-800 to-brand-700">
           {coverUrl && (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element */}

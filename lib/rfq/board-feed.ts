@@ -3,6 +3,7 @@ import type { RfqBoardPost } from "@/lib/types";
 import { boardPostOpen, maskedBuyerContact, type MaskedBuyer } from "@/lib/rfq/board";
 import { isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
 import { RFQ_QUOTE_SLOTS, slotsLeft } from "@/lib/rfq/slots";
+import { demoRfqIds, showDemoEverywhere } from "@/lib/rfq/demo";
 
 /**
  * Bài RFQ chung đang mở kèm số suất báo giá còn trống trên 8 và liên hệ người mua ĐÃ CHE bằng ***
@@ -13,15 +14,20 @@ export type BoardFeedPost = RfqBoardPost & { slots: { left: number; total: numbe
 /**
  * Bài đang mở trên bảng, mới đăng trước. Thứ tự chỉ theo thời gian đăng (không theo gói hay xác thực).
  * RFQ gốc đã chốt/mất/spam thì bài tự ẩn dù nhân viên chưa bấm đóng.
+ * Bài demo (lib/rfq/demo.ts) bị lọc, trừ khi `includeDemo` (cổng NCC demo) hoặc VEXIM_SHOW_DEMO=true.
  */
-export async function listOpenBoardPosts(store: DataStore, now = Date.now(), options: { includeFull?: boolean } = {}): Promise<BoardFeedPost[]> {
+export async function listOpenBoardPosts(store: DataStore, now = Date.now(),
+  options: { includeFull?: boolean; includeDemo?: boolean } = {}): Promise<BoardFeedPost[]> {
   const posts = (await store.listRfqBoardPosts({ status: "published" })).slice(0, 300);
   const rfqs = new Map(await Promise.all(posts.map(async (post) =>
     [post.rfq_id, await store.getRfq(post.rfq_id).catch(() => null)] as const)));
-  const open = posts.filter((post) => {
+  const live = posts.filter((post) => {
     const rfq = rfqs.get(post.rfq_id);
     return !!rfq && isOpenPolicyRfq(rfq) && boardPostOpen(post, rfq.status, now);
   });
+  const demo = options.includeDemo || showDemoEverywhere() ? new Set<string>()
+    : await demoRfqIds(store, live.map((post) => ({ post, rfq: rfqs.get(post.rfq_id) })));
+  const open = live.filter((post) => !demo.has(post.rfq_id));
   const at = new Date(now);
   const withSlots = await Promise.all(open.map(async (post) =>
     ({ ...post, slots: { left: slotsLeft(await store.listRfqMatches(post.rfq_id), at), total: RFQ_QUOTE_SLOTS },
@@ -44,7 +50,7 @@ export function followedCategories(profileSlugs: string[], follows: Array<{ cate
  * thuộc ngành đang theo dõi, nhà cung cấp chưa mở RFQ. Chỉ đọc bài gần đây nên nhẹ.
  */
 export async function recentBoardPostsForSupplier(store: DataStore,
-  supplier: { id: string; requested_category_slugs?: string[] | null }, now = Date.now(), days = 14): Promise<RfqBoardPost[]> {
+  supplier: { id: string; requested_category_slugs?: string[] | null; is_demo?: boolean | null }, now = Date.now(), days = 14): Promise<RfqBoardPost[]> {
   const posts = await store.listRfqBoardPosts({ status: "published", publishedSince: new Date(now - days * 86_400_000).toISOString() });
   if (!posts.length) return [];
   const [follows, mine] = await Promise.all([
@@ -54,10 +60,11 @@ export async function recentBoardPostsForSupplier(store: DataStore,
   const followed = new Set(followedCategories(supplier.requested_category_slugs ?? [], follows));
   const claimed = new Set(mine.map((m) => m.rfq_id));
   const candidates = posts.filter((p) => p.category_slug && followed.has(p.category_slug) && !claimed.has(p.rfq_id)).slice(0, 50);
-  const open = await Promise.all(candidates.map(async (post) => {
+  const open = (await Promise.all(candidates.map(async (post) => {
     const rfq = await store.getRfq(post.rfq_id).catch(() => null);
-    return rfq && isOpenPolicyRfq(rfq) && boardPostOpen(post, rfq.status, now) ? post : null;
-  }));
-  return open.filter((p): p is RfqBoardPost => !!p)
+    return rfq && isOpenPolicyRfq(rfq) && boardPostOpen(post, rfq.status, now) ? { post, rfq } : null;
+  }))).filter((e): e is { post: RfqBoardPost; rfq: NonNullable<typeof e>["rfq"] } => !!e);
+  const demo = supplier.is_demo || showDemoEverywhere() ? new Set<string>() : await demoRfqIds(store, open);
+  return open.map((e) => e.post).filter((p) => !demo.has(p.rfq_id))
     .sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""));
 }

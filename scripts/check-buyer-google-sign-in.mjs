@@ -106,12 +106,20 @@ const { LoginForm } = load("components/login-form.tsx", {
   "@/app/auth-actions": { loginAction: async () => ({ ok: true, message: "", redirectTo: "/" }) },
   "@/components/ui": { Button: ({ children, ...props }) => React.createElement("button", props, children) },
   "@/components/google-g-icon": { GoogleGIcon },
+  "@/lib/auth/supplier-next": load("lib/auth/supplier-next.ts", { "@/lib/buyer/next-path": load("lib/buyer/next-path.ts", {}) }),
 });
 const staffHtml = renderToStaticMarkup(React.createElement(LoginForm, {
   messages: { email: "Email", password: "Password", submit: "Sign in", google: "Continue with Google", or: "or",
     forgotPassword: "Forgot?", hidePassword: "Hide", showPassword: "Show", challengeMissing: "", setupNotice: "", setupLink: "Set up" },
   lang: "en",
 }));
+// NCC bấm "Đăng nhập để mở RFQ": nút Google cũng mang đích quay lại trong cổng.
+const supplierNextHtml = renderToStaticMarkup(React.createElement(LoginForm, {
+  messages: { email: "Email", password: "Password", submit: "Sign in", google: "Continue with Google", or: "or",
+    forgotPassword: "Forgot?", hidePassword: "Hide", showPassword: "Show", challengeMissing: "", setupNotice: "", setupLink: "Set up" },
+  lang: "en", next: "/supplier/portal/board#post-p1",
+}));
+assert.match(supplierNextHtml, /href="\/api\/auth\/google\/start\?intent=login&amp;next=%2Fsupplier%2Fportal%2Fboard%23post-p1"/);
 for (const [name, markup] of [["staff login", staffHtml], ["buyer sign-in", renderToStaticMarkup(React.createElement(BuyerSignInForm, {}))]]) {
   assert.match(markup, /#4285F4/, `${name}: nút Google phải dùng icon Google thật`);
   assert.doesNotMatch(markup, /text-blue-600/, `${name}: không dùng chữ "G" tô màu thay cho icon Google`);
@@ -121,11 +129,12 @@ const { SupplierAccountForm } = load("app/(auth)/supplier/register/supplier-acco
   ...common,
   "next/link": { default: ({ href, children, ...props }) => React.createElement("a", { href, ...props }, children) },
   "@/components/google-g-icon": { GoogleGIcon },
+  "next/navigation": { useRouter: () => ({ push() {} }) },
+  "./verify-storage": { VERIFY_EMAIL_KEY: "vexim.supplierSignupEmail" },
 });
 const supplierHtml = renderToStaticMarkup(React.createElement(SupplierAccountForm, {
   messages: { email: "Email", password: "Password", consent: "I agree", submit: "Create", submitting: "Creating",
-    goToLogin: "Sign in", or: "or", google: "Continue with Google", googleNoteBefore: "", googleNotePrivacy: "Privacy",
-    googleNoteBetween: "", googleNoteTerms: "Terms", googleNoteAfter: ".", challengeMissing: "", genericError: "",
+    goToLogin: "Sign in", or: "or", google: "Continue with Google", googleNote: "See {privacy} and {terms}.", consentTerms: "Terms", consentPrivacy: "Privacy", challengeMissing: "", genericError: "",
     passwordHint: "", hidePassword: "", showPassword: "" },
   lang: "en",
 }));
@@ -138,7 +147,7 @@ html = renderToStaticMarkup(React.createElement(BuyerSignInForm, { initialOauthE
 assert.match(html, /role="alert"[\s\S]*Google sign-in was cancelled\./, "Lỗi Google phải hiện trong form");
 
 /* 4. Trang đăng nhập: bảng lỗi ?oauth=... có thật. */
-const page = read("app/(public)/buyer/sign-in/page.tsx");
+const page = read("app/(auth)/buyer/sign-in/page.tsx");
 assert.match(page, /m.oauthErrors/, "Trang đăng nhập người mua phải dịch mã lỗi ?oauth=");
 for (const reason of ["cancelled", "unverified", "unavailable", "rate_limited", "failed", "origin"]) {
   assert.match(read("lib/i18n/buyer-auth.ts"), new RegExp(`${reason}:`), `Thiếu câu cho lỗi oauth=${reason}`);

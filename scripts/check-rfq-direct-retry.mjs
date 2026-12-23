@@ -123,6 +123,7 @@ const portal = load('lib/rfq/targeted-portal.ts', {
   '@/lib/supplier-portal/onboarding': { canInviteSupplier: async (s, store) =>
     s.status === 'published' && s.onboarding_status === 'approved' && (await store.getUserBySupplierId(s.id))?.is_active },
   './buyer-contact': contact, './channel': channel,
+  '@/lib/crm/buyer-contacted': { markRfqBuyerContacted: async () => {} },
 });
 const autoMatch = load('lib/rfq/auto-match.ts', { 'node:crypto': crypto });
 const retry = load('lib/rfq/retry-direct.ts', {

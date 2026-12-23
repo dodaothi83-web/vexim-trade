@@ -15,6 +15,7 @@ import { usePublicSession, usePublicSessionActions } from "@/lib/buyer/public-se
 import { RFQ_FIELD_LIMITS as LIMITS } from "@/lib/rfq/input-limits";
 import { categoryHint, detectCategory } from "@/lib/rfq/category-detect";
 import type { RfqContactProfile } from "@/lib/rfq/buyer-profile";
+import type { SimilarRequestPrefill } from "@/lib/rfq/similar-request";
 import { cx } from "@/components/ui";
 import { CountryInput } from "@/components/country-input";
 import { canonicalCountryName } from "@/lib/countries";
@@ -52,6 +53,8 @@ interface Props {
   contextProduct?: RfqProductContext | null;
   /** Ngôn ngữ của form, theo ?lang=vi (lib/i18n/rfq-form.ts). */
   lang?: RfqLang;
+  /** Điền sẵn từ một bài trên bảng yêu cầu công khai (?similar=<id>); mọi ô vẫn sửa được. */
+  similar?: SimilarRequestPrefill | null;
 }
 
 /** Bản nháp giữ qua bước đăng nhập (kể cả khi Google chuyển trang); hết hạn sau 1 ngày. */
@@ -100,6 +103,7 @@ export function RfqForm({
   wantsSamples,
   contextProduct = null,
   lang = "en",
+  similar = null,
 }: Props) {
   const t = rfqFormCopy[lang];
   const directForm = initialSupplierIds.length > 0 || !!contextProduct;
@@ -145,15 +149,16 @@ export function RfqForm({
   useEffect(() => setGoogleNext(window.location.pathname + window.location.search), []);
   const [data, setData] = useState(() => ({
     category_slug: initialCategory ?? "",
-    // Không điền sẵn tiêu đề sản phẩm: người mua tự gõ tên và yêu cầu bằng lời của họ.
-    product_name: "",
+    // Không điền sẵn tiêu đề sản phẩm: người mua tự gõ tên và yêu cầu bằng lời của họ. Ngoại lệ là
+    // "Đăng yêu cầu tương tự": điền sản phẩm và chứng nhận từ thẻ, phần mô tả còn lại người mua tự viết.
+    product_name: similar?.product ?? "",
     product_text: "",
     source_product_id: initialProductId,
     // Grade của sản phẩm đã mở (từ link) vẫn được gửi; form không hỏi lại.
     grade: initialGrade,
-    quantity: "",
+    quantity: similar?.quantity ?? "",
     unit: "MT",
-    incoterm: "",
+    incoterm: similar && INCOTERMS.includes(similar.incoterm) ? similar.incoterm : "",
     shipment_month: "",
     destination_country: "",
     wants_samples: wantsSamples,
@@ -438,6 +443,11 @@ export function RfqForm({
   return (
     <form onSubmit={submit} noValidate className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1fr)_290px] lg:items-start">
       <div className="min-w-0 space-y-4">
+        {similar && !restoredMsg && (
+          <div role="status" className="rounded-md border border-brand-200 bg-brand-50 px-4 py-3 text-[13.5px] text-ink-800">
+            {t.form.similarPrefilled}
+          </div>
+        )}
         {restoredMsg && (
           <div role="status" className="rounded-md border border-brand-200 bg-brand-50 px-4 py-3 text-[13.5px] text-ink-800">
             {t.form.restored}

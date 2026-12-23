@@ -27,6 +27,7 @@ import { expandCategoryScope, inheritParentCategoryConfig, isLeafCategory } from
 import { keepCategoryTranslations, previousSlugsAfterRename, slugReservedByOtherCategory } from "@/lib/categories/slug-rename";
 import { parseHarvestInput } from "@/lib/crm/harvest-input";
 import { getSession, guard } from "@/lib/auth/session";
+import { markBuyerContacted } from "@/lib/crm/buyer-contacted";
 import { isOwnedBy, ownerScopeOf } from "@/lib/auth/scope";
 import { canAccessSupplierId, mediaGate, productGate, supplierGate, verificationGate } from "@/lib/auth/supplier-access";
 import { isSupplierScopedRole } from "@/lib/auth/supplier-scope";
@@ -260,6 +261,25 @@ export async function deleteBuyerAction(id: string): Promise<ActionResult> {
     await getStore().deleteBuyer(id);
     revalidateAll();
     return { ok: true, message: "Đã xoá người mua." };
+  } catch (err) {
+    return { ok: false, message: err instanceof Error ? err.message : "Lỗi không xác định" };
+  }
+}
+
+/** Nút "Đánh dấu đã liên hệ": chuyển hồ sơ "Khách mới" sang "Đã liên hệ", ghi lịch sử. */
+export async function markBuyerContactedAction(id: string): Promise<ActionResult> {
+  const gate = await guard("buyers.manage");
+  if (gate) return gate;
+  const denied = await denyIfNotOwnedBuyer(id);
+  if (denied) return denied;
+  try {
+    const store = getStore();
+    const buyer = await store.getBuyer(id);
+    if (!buyer) return { ok: false, message: "Không tìm thấy người mua." };
+    const session = await getSession();
+    const changed = await markBuyerContacted(store, buyer, "staff_marked", session?.name ?? null);
+    revalidateAll();
+    return { ok: true, message: changed ? "Đã chuyển sang Đã liên hệ." : "Người mua này đã qua giai đoạn Khách mới." };
   } catch (err) {
     return { ok: false, message: err instanceof Error ? err.message : "Lỗi không xác định" };
   }

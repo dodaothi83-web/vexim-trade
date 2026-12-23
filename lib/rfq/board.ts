@@ -137,6 +137,14 @@ export function boardQuantityLabel(quantity: number | null | undefined, unit: st
 }
 
 
+/** Nhãn số lượng theo khoảng cho trang tiếng Anh: "Dưới 1 MT" → "Under 1 MT", "Trên 500 MT" → "Over 500 MT". */
+export function boardQuantityLabelEn(label: string | null | undefined): string | null {
+  if (!label) return null;
+  const match = /^(Dưới|Trên) (\d+) MT$/.exec(label.trim());
+  if (match) return `${match[1] === "Dưới" ? "Under" : "Over"} ${match[2]} MT`;
+  return label.replace(/ MT$/, " MT");
+}
+
 /**
  * "Nhà nhập khẩu tại Germany"; thiếu loại hình thì "Người mua tại Germany". Tên nước luôn bằng tiếng Anh
  * (tên ngắn UAE, USA, UK), cả trên thẻ tiếng Việt (chủ dự án chốt 16/12/2026).

@@ -11,7 +11,7 @@ const read = (file) => fs.readFileSync(new URL(`../${file}`, import.meta.url), "
 function load(file, mocks) {
   const mod = { exports: {} };
   vm.runInNewContext(ts.transpileModule(read(file), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText,
-    { module: mod, exports: mod.exports, Date, Number, Set, Map, Math, RegExp, console,
+    { module: mod, exports: mod.exports, Date, Number, Set, Map, Math, RegExp, console, process,
       require: (id) => { assert.ok(id in mocks, `Unexpected ${id} in ${file}`); return mocks[id]; } });
   return mod.exports;
 }
@@ -24,7 +24,9 @@ const publicCountry = load("lib/public/country.ts", { "@/lib/countries": countri
 const board = load("lib/rfq/board.ts", { "@/lib/rfq/channel": channel, "@/lib/rfq/buyer-contact": contact, "@/lib/buyer/request-summary": summary, "@/lib/countries": countries, "@/lib/public/country": publicCountry, "@/lib/rfq/buyer-labels": buyerLabelsModule });
 const contactLib = load("lib/rfq/buyer-contact.ts", {});
 const slotsLib = load("lib/rfq/slots.ts", {});
-const feed = load("lib/rfq/board-feed.ts", { "@/lib/rfq/board": board, "@/lib/rfq/buyer-contact": contactLib, "@/lib/rfq/slots": slotsLib });
+const buyerContacted = load("lib/crm/buyer-contacted-core.ts", {});
+const demoLib = load("lib/rfq/demo.ts", { "@/lib/crm/buyer-contacted-core": buyerContacted });
+const feed = load("lib/rfq/board-feed.ts", { "@/lib/rfq/board": board, "@/lib/rfq/buyer-contact": contactLib, "@/lib/rfq/slots": slotsLib, "@/lib/rfq/demo": demoLib });
 
 // Điều kiện đăng
 const OPEN = { buyer_contact_policy_version: "rfq_open_v1" };
@@ -98,6 +100,45 @@ const open = await feed.listOpenBoardPosts(store, now);
 assert.deepEqual([...open.map((p) => p.id)], ["p2", "p1"], "Mới đăng trước; RFQ đã chốt bị ẩn");
 assert.deepEqual({ ...open.find((p) => p.id === "p1").slots }, { left: 8, total: 8 }, "Mỗi bài có 8 suất báo giá");
 assert.equal(open[0].interestCount, undefined, "Không còn đếm quan tâm");
+
+// RFQ demo (18/12/2026): không hiện cho NCC thật hay người mua; NCC demo và VEXIM_SHOW_DEMO vẫn thấy.
+{
+  assert.equal(demoLib.hasDemoTag("[DEMO] Cashew W240"), true);
+  assert.equal(demoLib.hasDemoTag("  [demo]Cashew"), true);
+  assert.equal(demoLib.hasDemoTag("[Urgent] [DEMO] Pepper"), true);
+  assert.equal(demoLib.hasDemoTag("Demo cashew grade"), false, "Chỉ nhãn trong ngoặc vuông");
+  assert.equal(demoLib.hasDemoTag("Cashew [DEMO]"), false);
+  const demoPosts = [
+    { id: "d1", rfq_id: "rd1", title: "[DEMO] Cashew kernels W240", status: "published", published_at: "2026-12-14T00:00:00Z", expires_at: "2027-01-12T00:00:00Z", category_slug: "cashew" },
+    { id: "d2", rfq_id: "rd2", title: "Robusta coffee", status: "published", published_at: "2026-12-13T00:00:00Z", expires_at: "2027-01-12T00:00:00Z", category_slug: "cashew" },
+    { id: "d3", rfq_id: "rd3", title: "Black pepper 500 g/l", status: "published", published_at: "2026-12-12T00:00:00Z", expires_at: "2027-01-12T00:00:00Z", category_slug: "cashew" },
+  ];
+  const demoStore = {
+    listRfqBoardPosts: async () => demoPosts,
+    getRfq: async (id) => ({ id, buyer_id: id === "rd2" ? "demo-buyer" : "real-buyer", status: "matching", product_text: "", specs: { ...OPEN } }),
+    getBuyer: async (id) => ({ id, source: id === "demo-buyer" ? "demo" : "/rfq" }),
+    listRfqMatches: async () => [],
+    listSupplierBoardFollows: async () => [],
+    listRfqMatchesBySupplier: async () => [],
+  };
+  const pub = await feed.listOpenBoardPosts(demoStore, now);
+  assert.deepEqual([...pub.map((p) => p.id)], ["d3"], "Ẩn bài có nhãn [DEMO] và bài của hồ sơ người mua demo");
+  const withDemo = await feed.listOpenBoardPosts(demoStore, now, { includeDemo: true });
+  assert.equal(withDemo.length, 3, "Cổng NCC demo vẫn thấy bài demo để thử");
+  const realSupplier = await feed.recentBoardPostsForSupplier(demoStore, { id: "s1", requested_category_slugs: ["cashew"] }, now);
+  assert.deepEqual([...realSupplier.map((p) => p.id)], ["d3"], "Số bài mới trên menu NCC không đếm bài demo");
+  const demoSupplier = await feed.recentBoardPostsForSupplier(demoStore, { id: "s2", requested_category_slugs: ["cashew"], is_demo: true }, now);
+  assert.equal(demoSupplier.length, 3);
+  const prev = process.env.VEXIM_SHOW_DEMO;
+  process.env.VEXIM_SHOW_DEMO = "true";
+  assert.equal((await feed.listOpenBoardPosts(demoStore, now)).length, 3, "Môi trường preview (VEXIM_SHOW_DEMO) hiện đủ");
+  if (prev === undefined) delete process.env.VEXIM_SHOW_DEMO; else process.env.VEXIM_SHOW_DEMO = prev;
+  const boardActions = read("app/supplier/portal/board/actions.ts");
+  assert.match(boardActions, /!access\.supplier\.is_demo && !showDemoEverywhere\(\) && \(await demoRfqIds\(/, "NCC thật không mở được bài demo theo id");
+  const rfqPage = read("app/(public)/rfq/page.tsx");
+  assert.match(rfqPage, /!similarDemo \? similarRequestPrefill/, "Bài demo không làm nguồn 'Đăng yêu cầu tương tự'");
+  assert.match(read("app/supplier/portal/board/page.tsx"), /includeDemo: !!supplier\.is_demo/);
+}
 
 // Nguồn: quy tắc trong code
 const feedSrc = read("lib/rfq/board-feed.ts");
@@ -196,8 +237,46 @@ console.log("✅ RFQ board: mọi RFQ chung lên bảng sau khi duyệt, bản n
   assert.equal(boardAccess({ onboarding_status: "pending", status: "published" }), false, "Chưa duyệt cổng không vào được");
   const boardPage = read("app/supplier/portal/board/page.tsx");
   assert.ok(boardPage.indexOf("storefrontSuspended(supplier)") > 0 && boardPage.indexOf("storefrontSuspended(supplier)") < boardPage.indexOf("listOpenBoardPosts(store"), "Trang bảng chặn trước khi đọc bài");
-  assert.equal((actions.match(/if \(!boardAccess\(access\.supplier\)\) redirect\(BASE\)/g) ?? []).length, 2, "Mở RFQ và lưu theo dõi đều chặn");
+  assert.equal((actions.match(/if \(!boardAccess\(access\.supplier\)\) redirect\(BASE\)/g) ?? []).length, 3, "Mở RFQ, lưu theo dõi và lưu email ngay đều chặn");
   assert.match(read("app/supplier/portal/page.tsx"), /!boardAccess\(supplier\) \? \[\]/, "Thẻ Tổng quan không đếm bài khi tạm ngưng");
+}
+
+// Trang chủ, nhà cung cấp đã đăng nhập (18/12/2026): bài đúng ngành họ theo dõi lên trước, ngành khác lấp chỗ.
+{
+  const { orderHomeBoard } = load("lib/rfq/home-board-order.ts", {});
+  const slugs = ["coffee", "rice", "pepper", "coffee", null, "cashew"];
+  assert.equal(JSON.stringify(orderHomeBoard(slugs, [], 4)), "[0,1,2,3]", "Khách: 4 bài mới nhất");
+  assert.equal(JSON.stringify(orderHomeBoard(slugs, ["cashew", "coffee"], 4)), "[0,3,5,1]", "Đúng ngành trước, giữ mới đăng trước, rồi lấp bằng ngành khác");
+  assert.equal(JSON.stringify(orderHomeBoard(slugs, ["durian"], 4)), "[0,1,2,3]", "Không có bài đúng ngành: như khách");
+  const cards = read("components/public/home-board-cards.tsx");
+  assert.match(cards, /usePublicSession\(\)/, "Thứ tự đọc từ phiên phía trình duyệt, trang vẫn dựng sẵn");
+  assert.match(read("app/api/public/session/route.ts"), /followedCategories\(supplier\.requested_category_slugs/, "Ngành theo dõi dùng cùng quy tắc với email bài mới");
+  assert.match(read("components/public/home-buying-requests.tsx"), /HOME_BOARD_MIN_POSTS \? \[\] : shown\.slice\(0, HOME_BOARD_POOL\)/, "Vẫn ẩn khu khi dưới 3 bài");
+}
+
+// "Đăng yêu cầu tương tự": chỉ điền phần thẻ đã công khai, để trống giá, hạn và mô tả
+{
+  const { similarRequestPrefill } = load("lib/rfq/similar-request.ts", {});
+  const base = { category_slug: "cashew-kernels", title: "Cashew kernels W240", incoterm: "cif", certifications: "BRC or IFS" };
+  const a = similarRequestPrefill({ ...base, quantity_label: "20–50 MT" });
+  assert.equal(JSON.stringify(a), JSON.stringify({ category: "cashew-kernels", product: "Cashew kernels W240", quantity: "20", incoterm: "CIF" }), "Không điền chứng nhận: người mua tự ghi");
+  assert.equal(similarRequestPrefill({ ...base, quantity_label: "Trên 500 MT" }).quantity, "500");
+  assert.equal(similarRequestPrefill({ ...base, title: "[DEMO] Cashew kernels W320", quantity_label: null }).product, "Cashew kernels W320", "Bỏ nhãn [DEMO] ở đầu tên");
+  assert.equal(similarRequestPrefill({ ...base, quantity_label: "Dưới 1 MT" }).quantity, "", "Dưới 1 MT: để người mua tự nhập");
+  for (const key of Object.keys(a)) assert.ok(!["target_price", "shipment_month", "description", "destination", "certifications"].some((k) => key.includes(k)), "Không điền giá, hạn, mô tả, nước nhận, chứng nhận");
+  const rfqPage = read("app/(public)/rfq/page.tsx");
+  assert.match(rfqPage, /similarPost\?\.status === "published" && !similarDemo \? similarRequestPrefill\(similarPost\)/, "Chỉ bài đang đăng, không phải demo, chỉ các ô công khai");
+}
+
+// Người mua đã đăng nhập: không thấy nút dành cho nhà cung cấp, được mời đăng yêu cầu tương tự
+{
+  const viewer = read("components/public/supplier-aware-link.tsx");
+  assert.match(viewer, /buyerEmail && !portalHref\) return "buyer"/, "Người mua = có phiên người mua, không có cổng NCC/CRM");
+  const pubSrc = read("app/(public)/buying-requests/page.tsx");
+  assert.match(pubSrc, /buyerHref=\{similarRfqHref\(post\.id, post\.category_slug, lang\)\} buyerLabel=\{t\.similar\}/, "Nút thẻ của người mua mở form RFQ cùng ngành");
+  assert.match(pubSrc, /q\.set\("category", slug\)/, "Form RFQ điền sẵn ngành");
+  assert.match(pubSrc, /<HideForViewer hideFor=\{\["buyer"\]\}><div className="mt-5 flex/, "Ẩn nút đăng nhập/đăng ký NCC với người mua");
+  assert.match(read("components/public/home-buying-requests.tsx"), /<HideForViewer hideFor=\{\["buyer"\]\}><p className="text-sm text-white\/75">/, "Ẩn lời mời NCC trên banner trang chủ với người mua");
 }
 
 // Khu "Yêu cầu mua hàng mới" trên trang chủ: cùng nguồn và cùng giới hạn trường như trang công khai

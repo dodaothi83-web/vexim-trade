@@ -83,7 +83,7 @@ export function SupplierImagePicker({ supplierId, kind, current, label, hint, ra
       <div
         className={
           "group relative flex items-center justify-center overflow-hidden rounded-md border-2 border-dashed border-ink-200 bg-ink-50/40 " +
-          (ratioClass ?? (kind === "cover" ? "aspect-[3/1]" : "aspect-square max-w-[180px]"))
+          (ratioClass ?? (kind === "cover" ? "aspect-[820/312]" : "aspect-square max-w-[180px]"))
         }
       >
         {preview ? (

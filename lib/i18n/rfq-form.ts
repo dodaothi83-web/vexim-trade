@@ -43,6 +43,7 @@ const en = {
   },
   form: {
     restored: "Your request is restored. Check the details and send it.",
+    similarPrefilled: "We filled this in from the request you viewed. Edit it to fit your needs, then add your requirements, destination, price and timing.",
     sendFailed: "We could not send your request. Please check your connection and try again.",
     held: "Your buying request is saved and under review. Check your account for updates.",
     uploadFailed: "Your request is sent, but your files could not be uploaded. Share them when Vexim contacts you.",
@@ -181,6 +182,7 @@ const vi: RfqFormCopy = {
   },
   form: {
     restored: "Yêu cầu của bạn đã được khôi phục. Kiểm tra lại rồi gửi.",
+    similarPrefilled: "Đã điền sẵn theo yêu cầu bạn vừa xem. Sửa cho đúng nhu cầu, rồi thêm nước nhận, giá và thời gian cần hàng.",
     sendFailed: "Chưa gửi được yêu cầu. Vui lòng kiểm tra kết nối rồi thử lại.",
     held: "Yêu cầu mua hàng đã được lưu và đang được xem xét. Theo dõi trong tài khoản của bạn.",
     uploadFailed: "Yêu cầu đã được gửi nhưng chưa tải được tệp lên. Bạn gửi lại tệp khi Vexim liên hệ nhé.",

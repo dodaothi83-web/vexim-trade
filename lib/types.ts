@@ -96,6 +96,8 @@ export interface Supplier {
   products: string | null;
   /** Danh mục NCC tự đề xuất lúc đăng ký, KHÔNG phải liên kết/ngành đã được Vexim xác nhận. */
   requested_category_slugs?: string[];
+  /** Nhà cung cấp tự tắt email RFQ chung ngay (bản tổng hợp không đổi). */
+  rfq_instant_alerts_off?: boolean;
   requested_category_other?: string | null;
   /** Đánh dấu lần staff chủ động chốt danh mục NCC; không đồng nghĩa công khai NCC. */
   categories_reviewed_at?: string | null;
@@ -953,6 +955,17 @@ export interface SupplierVerificationRequest {
   contact_note?: string | null;
 }
 
+/** Căn cứ nhân viên dùng để xác minh thông tin pháp nhân (L1), ghi cùng nguồn và kết quả. */
+export interface IdentityCheck {
+  method: "registry_lookup" | "document_copy" | "other_basis";
+  /** Nguồn đã tra cứu hoặc tài liệu đã đối chiếu, ví dụ tên cổng và ngày tra. */
+  source: string;
+  /** Kết quả đối chiếu: tên, địa chỉ, tình trạng hoạt động khớp hay không. */
+  result: string;
+  checked_at: string;
+  checked_by: string | null;
+}
+
 export interface Verification {
   id: string;
   supplier_id: string;
@@ -981,6 +994,8 @@ export interface Verification {
   checklist_notes: Record<string, string | null>;
   /** Số được nhập thủ công, nội bộ; giữ dạng chuỗi để không mất số 0 đầu. Không phải kết quả xác minh tự động. */
   tax_number?: string | null;
+  /** Cách nhân viên đã xác minh thông tin pháp nhân (L1). Null = chưa xác minh. Không tự suy ra từ mã số thuế. */
+  identity_check?: IdentityCheck | null;
   bank_account_number?: string | null;
   /** Lý do trả hồ sơ (khi status=returned) */
   return_reason: string | null;
@@ -1061,6 +1076,14 @@ export interface RfqAttachment {
 
 /** Bài trên bảng "Yêu cầu mua hàng": bản sao ẩn danh do Vexim duyệt từ một RFQ chung. */
 export type RfqBoardStatus = "draft" | "published" | "rejected" | "closed";
+/** Bản dịch tự động của bài trên bảng. `source` là bản gốc lúc dịch: bài đổi thì bản dịch cũ không hiện. */
+export interface BoardPostTranslation {
+  lang: "vi" | "en";
+  source: string;
+  title: string;
+  description: string;
+  clarification: string | null;
+}
 export interface RfqBoardPost {
   id: string;
   rfq_id: string;
@@ -1077,6 +1100,7 @@ export interface RfqBoardPost {
   certifications: string | null;
   frequency: string | null;
   clarification: string | null;
+  translated?: BoardPostTranslation | null;
   published_at: string | null;
   expires_at: string | null;
   reviewed_by: string | null;

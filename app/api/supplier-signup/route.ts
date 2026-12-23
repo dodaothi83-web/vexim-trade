@@ -2,33 +2,62 @@ import { NextResponse } from "next/server";
 import { getStore } from "@/lib/db";
 import { getSupabaseAuthClient, getSupabaseClient } from "@/lib/db/supabase";
 import { protectPasswordAuth } from "@/lib/auth/abuse-protection";
-import { getSession } from "@/lib/auth/session";
+import { getSession, startSession } from "@/lib/auth/session";
+import { authenticate } from "@/lib/auth/authenticate";
 import { passwordProblem } from "@/lib/auth/password";
-import { SITE_URL } from "@/lib/site";
+import { signupEmailRedirect } from "@/lib/auth/supplier-signup-redirect";
 import { notifyStaffSupplierAccount, notifySupplierAccountWelcome } from "@/lib/supplier-portal/notify";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const ACCEPTED_MESSAGE = "Yêu cầu đã được ghi nhận. Hãy thử đăng nhập, hoặc kiểm tra email nếu bạn nhận được hướng dẫn xác nhận. Sau đó khai hồ sơ doanh nghiệp trong cổng nhà cung cấp.";
+const ACCEPTED_MESSAGE = "Yêu cầu đã được ghi nhận. Đăng nhập để hoàn thiện hồ sơ doanh nghiệp.";
 const NO_STORE = { "Cache-Control": "no-store" };
-const accepted = () => NextResponse.json({ ok: true, message: ACCEPTED_MESSAGE }, { headers: NO_STORE });
+/**
+ * Trạng thái tiếp theo lấy từ CẤU HÌNH DỰ ÁN (SUPPLIER_SIGNUP_EMAIL_CONFIRMATION=required khi Supabase
+ * bật Confirm email), không lấy từng tài khoản. Phản hồi phải giống hệt nhau cho email mới và email đã có,
+ * nên không thể suy theo tài khoản; xem AGENTS.md (mục 14).
+ */
+const emailConfirmationRequired = () => process.env.SUPPLIER_SIGNUP_EMAIL_CONFIRMATION === "required";
+const accepted = () =>
+  NextResponse.json(
+    { ok: true, status: emailConfirmationRequired() ? "verify_email" : "sign_in", message: ACCEPTED_MESSAGE },
+    { headers: NO_STORE },
+  );
 const fail = (message: string, status = 400) => NextResponse.json({ ok: false, message }, { status, headers: NO_STORE });
 const unavailable = () => fail("Đăng ký chưa sẵn sàng. Vui lòng thử lại sau.", 503);
 
-/** Never send a confirmation email pointing to loopback from a deployed environment. */
-function signupEmailRedirect(): string | null {
+/** Thời gian chờ còn lại, làm tròn lên: dưới 1 giờ tính theo phút, từ 1 giờ trở lên tính theo giờ. */
+function waitLabel(seconds: number): string {
+  const minutes = Math.max(1, Math.ceil(seconds / 60));
+  return minutes < 60 ? `${minutes} phút` : `${Math.ceil(minutes / 60)} giờ`;
+}
+const limitedMessage = (seconds?: number) =>
+  seconds
+    ? `Bạn đã thử quá nhiều lần. Vui lòng thử lại sau ${waitLabel(seconds)}.`
+    : "Bạn đã thử quá nhiều lần. Vui lòng thử lại sau.";
+
+/**
+ * Dự án tắt Confirm email: tài khoản mới dùng được ngay, nên đăng nhập luôn bằng mật khẩu vừa nhập
+ * để người dùng vào thẳng hoàn thiện hồ sơ. Chỉ gọi cho tài khoản mới tạo (email trùng đã trả về
+ * sớm). Phản hồi vẫn là sign_in như cũ nên không lộ email đã có; lỗi ở đây chỉ là không có phiên,
+ * trang đăng nhập vẫn hoạt động.
+ */
+async function signInNewSupplier(email: string, password: string): Promise<void> {
   try {
-    const url = new URL(process.env.SUPPLIER_SIGNUP_REDIRECT_URL?.trim() || `${SITE_URL}/login`);
-    const hostname = url.hostname.toLowerCase().replace(/\.$/, "");
-    const loopback = hostname === "localhost" || hostname.endsWith(".localhost") ||
-      /^127\./.test(hostname) || hostname === "[::1]" || hostname === "0.0.0.0";
-    if (url.pathname !== "/login" || url.search || url.hash || url.username || url.password) return null;
-    if (url.protocol === "https:" && !loopback) return url.href;
-    if (process.env.NODE_ENV === "development" && loopback && url.protocol === "http:") return url.href;
-  } catch { /* Reject malformed configuration before creating an Auth user. */ }
-  return null;
+    const result = await authenticate(email, password);
+    if (!result.ok) return;
+    await startSession({
+      uid: result.user.id,
+      email: result.user.email,
+      name: result.user.name ?? result.user.email,
+      role: result.user.role,
+      via: result.via,
+    });
+  } catch (error) {
+    console.error("[supplier-signup] auto sign-in failed", error);
+  }
 }
 
 function duplicateAuthResponse(error: { code?: string; message?: string } | null, identities: unknown[] | undefined): boolean {
@@ -59,7 +88,7 @@ export async function POST(request: Request) {
   if (password.length > 128 || passwordProblem(password)) return fail("Mật khẩu cần 8–128 ký tự, gồm cả chữ và số.");
 
   const protection = await protectPasswordAuth({ flow: "supplier-signup", headers: request.headers, email, token: challengeToken });
-  if (!protection.ok) return fail(protection.message, protection.status);
+  if (!protection.ok) return fail(protection.status === 429 ? limitedMessage(protection.retryAfterSeconds) : protection.message, protection.status);
 
   // Đường dẫn xác nhận chỉ cần khi Supabase thật sự gửi thư. Dự án đang tắt
   // Confirm email thì không có thư nào, nên cấu hình này không được chặn đăng ký.
@@ -119,6 +148,7 @@ export async function POST(request: Request) {
       // này tạo trong lúc dự án tắt Confirm email hay qua thư xác nhận.
       after: { role: "supplier", supplier_id: null, email_confirmation_required: needsEmailConfirmation } })
       .catch((error) => console.error("[supplier-signup] audit log failed", error));
+    if (!needsEmailConfirmation) await signInNewSupplier(email, password);
     // Staff learn about the new login right away and the supplier gets a welcome mail with the next step.
     // When Supabase sends its own confirmation mail, skip the welcome so the supplier gets one clear mail.
     // A failed mail never blocks the account.
@@ -130,6 +160,9 @@ export async function POST(request: Request) {
       if (mail.status === "rejected" || mail.value === "failed")
         console.error(`[supplier-signup] ${index === 0 ? "staff notification" : "welcome mail"} failed`, mail.status === "rejected" ? mail.reason : "failed");
     });
+    // Lệch cấu hình (Supabase đang bắt xác nhận nhưng biến môi trường không khai): ghi log để sửa cấu hình.
+    if (needsEmailConfirmation !== emailConfirmationRequired())
+      console.warn("[supplier-signup] SUPPLIER_SIGNUP_EMAIL_CONFIRMATION không khớp cấu hình Supabase");
     return accepted();
   } catch (error) {
     console.error("[supplier-signup] app user failed", error);

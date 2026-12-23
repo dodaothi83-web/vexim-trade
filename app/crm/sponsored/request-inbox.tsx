@@ -1,6 +1,7 @@
 import { Inbox } from "lucide-react";
 import type { SponsoredRequest } from "@/lib/types";
 import { updateSponsoredRequestAction } from "./request-actions";
+import { FormSubmitButton } from "@/components/form-submit-button";
 
 function stamp(value: string) {
   const date = new Date(value);
@@ -20,11 +21,11 @@ function RequestRow({ request: r, canManage }: { request: SponsoredRequest; canM
     {canManage && r.status !== "closed" && <div className="mt-3 flex flex-wrap gap-2">
       {r.status === "new" && <form action={updateSponsoredRequestAction}>
         <input type="hidden" name="id" value={r.id} /><input type="hidden" name="expected" value="new" /><input type="hidden" name="status" value="contacted" />
-        <button type="submit" className="btn btn-soft btn-sm" aria-label={`Đánh dấu đã liên hệ: ${r.product_name}`}>Đã liên hệ</button>
+        <FormSubmitButton className="btn btn-soft btn-sm" pendingLabel="Đang lưu…" aria-label={`Đánh dấu đã liên hệ: ${r.product_name}`}>Đã liên hệ</FormSubmitButton>
       </form>}
       <form action={updateSponsoredRequestAction}>
         <input type="hidden" name="id" value={r.id} /><input type="hidden" name="expected" value={r.status} /><input type="hidden" name="status" value="closed" />
-        <button type="submit" className="btn btn-ghost btn-sm" aria-label={`Kết thúc yêu cầu: ${r.product_name}`}>Kết thúc yêu cầu</button>
+        <FormSubmitButton className="btn btn-ghost btn-sm" pendingLabel="Đang lưu…" aria-label={`Kết thúc yêu cầu: ${r.product_name}`}>Kết thúc yêu cầu</FormSubmitButton>
       </form>
     </div>}
   </li>;

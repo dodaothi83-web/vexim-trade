@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { getSession } from "@/lib/auth/session";
 import { getSupabaseClient } from "@/lib/db/supabase";
 import { getStore } from "@/lib/db";
-import { PLAN_FEATURE_LENGTH, PLAN_FEATURE_MAX, PLAN_PRICE_MAX } from "@/lib/supplier-plan-catalog";
+import { INSTANT_ALERTS_PER_DAY_MAX, PLAN_FEATURE_LENGTH, PLAN_FEATURE_MAX, PLAN_PRICE_MAX } from "@/lib/supplier-plan-catalog";
 import { isSupplierPlan } from "@/lib/supplier-plans";
 import { revalidatePublicCatalog } from "@/lib/public/revalidate-public";
 
@@ -39,6 +39,10 @@ export async function savePlanCatalogAction(_previous: PlanCatalogResult, form: 
   const rawSlots = String(form.get("max_quote_slots_month") ?? "").trim();
   if (rawSlots && !/^\d{1,4}$/.test(rawSlots)) return { ok: false, message: "Lượt báo giá RFQ chung mỗi tháng chỉ gồm chữ số; để trống là không giới hạn." };
   const quoteSlots = rawSlots ? Number(rawSlots) : null;
+  const rawInstant = String(form.get("instant_alerts_per_day") ?? "").trim();
+  if (!/^\d{1,2}$/.test(rawInstant) || Number(rawInstant) > INSTANT_ALERTS_PER_DAY_MAX)
+    return { ok: false, message: `Email RFQ chung ngay mỗi ngày là số từ 0 đến ${INSTANT_ALERTS_PER_DAY_MAX}; 0 là gói không nhận email ngay.` };
+  const instantAlertsPerDay = Number(rawInstant);
 
   const months = form.getAll("price_months").map((v) => String(v).trim());
   const amounts = form.getAll("price_vnd").map((v) => String(v).replace(/[^\d]/g, ""));
@@ -58,6 +62,7 @@ export async function savePlanCatalogAction(_previous: PlanCatalogResult, form: 
   if (!db) return { ok: false, message: "Chưa kết nối cơ sở dữ liệu." };
   const row = { plan, name, summary, features, prices, max_products: maxProducts, rich_content: richContent, video_minutes: videoMinutes,
     max_quote_slots_month: quoteSlots,
+    instant_alerts_per_day: instantAlertsPerDay,
     updated_at: new Date().toISOString(), updated_by: /^[0-9a-f-]{36}$/i.test(session.uid) ? session.uid : null };
   const { error } = await db.from("supplier_plan_catalog").upsert(row, { onConflict: "plan" });
   if (error) {
@@ -72,5 +77,7 @@ export async function savePlanCatalogAction(_previous: PlanCatalogResult, form: 
   revalidatePath("/crm/plans");
   revalidatePath("/crm/plans/catalog");
   revalidatePath("/supplier/portal", "layout");
+  // Trang so sánh gói công khai (bản dựng sẵn vi và en).
+  revalidatePath("/for-suppliers/plans/render/[lang]", "page");
   return { ok: true, message: `Đã lưu gói ${name}.` };
 }

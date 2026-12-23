@@ -2837,6 +2837,11 @@ export const localStore: DataStore = {
       db.supplier_board_follows = [...rows, { supplier_id: supplierId, category_slug: categorySlug, enabled, updated_at: new Date().toISOString() }];
     });
   },
+  async setSupplierRfqInstantAlertsOff(supplierId, off) {
+    mutate((db) => {
+      db.suppliers = (db.suppliers ?? []).map((s) => (s.id === supplierId ? { ...s, rfq_instant_alerts_off: off } : s));
+    });
+  },
   async claimRfqBoardDigest(supplierId, day, postIds) {
     return mutate((db) => {
       const rows = db.rfq_board_digests ?? [];

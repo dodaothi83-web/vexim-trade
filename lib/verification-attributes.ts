@@ -66,7 +66,7 @@ export function verificationAttributes(input: VerificationAttributeInput): Verif
 
   const rows: VerificationAttribute[] = [
     { key: "business", label: ATTRIBUTE_LABELS.business, verified: levels.includes(1),
-      detail: levels.includes(1) ? "Business licence and registration checked by Vexim." : "Vexim has not checked business registration documents yet." },
+      detail: levels.includes(1) ? "Vexim has verified the company's legal identity." : "Vexim has not verified the company's legal identity yet." },
     { key: "export_history", label: ATTRIBUTE_LABELS.export_history, verified: levels.includes(3),
       detail: levels.includes(3) ? "Export shipment documents checked for a stated scope." : "Vexim has not checked export shipment documents yet." },
   ];

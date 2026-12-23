@@ -171,6 +171,7 @@ const messages = [];
 const chatStore = { ...store, listChatMessages: async () => messages, addChatMessage: async (input) => { const m = { ...input, id: `m${++seq}`, created_at: new Date().toISOString() }; messages.push(m); return m; },
   updateChatConversation: async (id, patch) => { chatStore.lastPatch = patch; } };
 const service = load('lib/chat/service.ts', {
+  '@/lib/crm/buyer-contacted': { markEmailBuyersContacted: async () => {} },
   'server-only': {}, '@/lib/public/product-catalog': { getPublicProductRecordsByIds: async () => [] },
   '@/lib/public/supplier-name': { supplierShortName: (s) => s.name }, '@/lib/supplier-portal/onboarding': { portalApproved: () => true },
   './core': chatCore, './translate': { translateChatMessage: async () => null }, './translate-core': translateCore, '@/lib/public/supplier-activity': { SHOW_SUPPLIER_ACTIVITY_TO_BUYERS: false }, './presence': { presenceKey: {}, readPresence: async () => ({}) }, './attachments': files, './attachments-core': core,

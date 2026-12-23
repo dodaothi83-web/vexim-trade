@@ -4,14 +4,14 @@ import { revalidatePath } from "next/cache";
 
 import { getStore } from "@/lib/db";
 import { getSession, guard } from "@/lib/auth/session";
-import { auditHref, auditItems, auditUploadKind, businessLicenseVerified, requiredAuditItems } from "@/lib/verification";
+import { IDENTITY_METHODS, auditHref, auditItems, auditUploadKind, identityCheckComplete, identityVerified, requiredAuditItems } from "@/lib/verification";
 import { isPartnerL2, l2ScopeMatchesSupplier, sameVerificationScope } from "@/lib/l2-scope";
 import { canSelfApproveVerification } from "@/lib/verification-policy";
 import { hasDeliveryAuditEvidence, hasDocumentAuditEvidence } from "@/lib/verification-evidence";
 import { verificationMediaEditError } from "@/lib/media/verification-access";
 import { refreshCrmBadges } from "@/lib/crm/badges";
 import { notifyStaffVerificationSubmission, notifySupplierDecision } from "@/lib/supplier-portal/notify";
-import { type AuditEvidenceKey, type Verification, type VerificationStatus } from "@/lib/types";
+import { type AuditEvidenceKey, type IdentityCheck, type Verification, type VerificationStatus } from "@/lib/types";
 import { looksVietnamese } from "@/lib/vietnamese-text";
 import { revalidateHomePage } from "@/lib/public/revalidate-home";
 import { supplierGate } from "@/lib/auth/supplier-access";
@@ -132,6 +132,7 @@ async function saveChecklist(fd: FormData, markCommitted: () => void) {
     if (!supplier || !l2ScopeMatchesSupplier(before, supplier.supplier_type)) return { ok: false, message: "Loại hình chưa rõ hoặc không khớp phạm vi đợt kiểm. Hãy kiểm tra lại loại hình; giữ đợt cũ để đối chiếu." };
   }
   const nextStatus = fd.get("status") === "submitted" ? "submitted" : "in_progress";
+  let identityCheck: IdentityCheck | null = before.identity_check ?? null;
   const checklist: Verification["checklist"] = { ...before.checklist };
   const notes: Verification["checklist_notes"] = { ...before.checklist_notes };
   const items = auditItems(before.target_level, before.l2_scope);
@@ -154,6 +155,26 @@ async function saveChecklist(fd: FormData, markCommitted: () => void) {
     checklist.bank_letter = bankAccountNumber ? true : null;
     if (nextStatus === "submitted" && !taxNumber) {
       return { ok: false, message: "Hãy nhập mã số thuế trước khi nộp duyệt. Số tài khoản ngân hàng là mục tùy chọn." };
+    }
+    // Căn cứ xác minh pháp nhân: ghi cách, nguồn và kết quả. Lưu lại lúc nào thì ghi nhận lúc đó.
+    const method = String(fd.get("identity_method") ?? "").trim();
+    if (method && !(IDENTITY_METHODS as readonly string[]).includes(method)) {
+      return { ok: false, message: "Cách xác minh không hợp lệ. Chọn lại một trong các cách có sẵn." };
+    }
+    if (fd.has("identity_method")) {
+      identityCheck = method ? {
+        method: method as IdentityCheck["method"],
+        source: String(fd.get("identity_source") ?? "").trim().slice(0, 200),
+        result: String(fd.get("identity_result") ?? "").trim().slice(0, 1000),
+        checked_at: new Date().toISOString(),
+        checked_by: (await getSession())?.uid ?? null,
+      } : null;
+    }
+    if (checklist.legal_identity === true && !identityCheckComplete(identityCheck)) {
+      return { ok: false, message: "Ghi cách xác minh, nguồn và kết quả đối chiếu trước khi đánh dấu Đạt." };
+    }
+    if (nextStatus === "submitted" && !identityCheckComplete(identityCheck)) {
+      return { ok: false, message: "Ghi cách xác minh thông tin pháp nhân (nguồn và kết quả) trước khi nộp duyệt." };
     }
   }
   if (nextStatus === "submitted" && requiredAuditItems(before.target_level).some((it) =>
@@ -187,7 +208,7 @@ async function saveChecklist(fd: FormData, markCommitted: () => void) {
   const patch: Partial<Verification> = {
     checklist, checklist_notes: notes, status: nextStatus, return_reason: null,
     ...(before.target_level === 2 && isPartnerL2(before) ? { partner_factory_name: partnerFactoryName } : {}),
-    ...(before.target_level === 1 ? { tax_number: taxNumber || null, bank_account_number: bankAccountNumber || null } : {}),
+    ...(before.target_level === 1 ? { tax_number: taxNumber || null, bank_account_number: bankAccountNumber || null, identity_check: identityCheck } : {}),
     internal_notes: String(fd.get("internal_notes") || "").trim().slice(0, 5000) || null,
   };
   if (before.target_level === 2 && !isPartnerL2(before)) {
@@ -249,6 +270,10 @@ export async function approveVerificationAction(fd: FormData): Promise<{ ok: boo
     const reason = briefReason(error);
     if (!committed && /L1_AUTO_PUBLICATION_PORTAL_NOT_APPROVED/i.test(reason)) return { ok: false, message: "Chưa duyệt xác thực doanh nghiệp: cần mở quyền cổng nhà cung cấp trước khi công khai hồ sơ mới. Sau đó duyệt lại." };
     if (!committed && /L1_AUTO_PUBLICATION_PROFILE_INCOMPLETE/i.test(reason)) return { ok: false, message: "Chưa xác thực doanh nghiệp: hồ sơ cần đủ tên, số điện thoại, mã số thuế, sản phẩm, loại hình và tài khoản hoạt động." + " Kiểm tra rồi duyệt lại." };
+    // CSDL chặn duyệt L1 khi chưa ghi căn cứ xác minh pháp nhân (trigger guard_l1_identity_before_approval).
+    if (!committed && /L1 approval requires a recorded legal identity check|verifications_identity_check_ck/i.test(reason)) {
+      return { ok: false, message: "Chưa duyệt: chưa ghi căn cứ xác minh pháp nhân. Ở mục \"Đã xác minh thông tin pháp nhân\", chọn Đạt, chọn cách xác minh, ghi nguồn và kết quả, bấm \"Lưu bản kiểm\", rồi duyệt lại. Bản kiểm vẫn đang chờ duyệt." };
+    }
     if (!committed && /L1_AUTO_PUBLICATION_TEST_PROFILE/i.test(reason)) return { ok: false, message: "Chưa duyệt xác thực doanh nghiệp: hồ sơ demo hoặc thử nghiệm không được tự công khai. Hãy kiểm tra lại hồ sơ." };
     return committed
       ? { ok: true, message: "Đã duyệt bước kiểm tra. Trang chưa tự cập nhật; tải lại trang để thấy kết quả và mở bước tiếp theo." }
@@ -283,13 +308,16 @@ async function approveReview(fd: FormData, markCommitted: () => void) {
   // Never fall back to supplier-wide media: only this verification's attachments qualify.
   const media = await store.listMedia("verification", before.id);
   if (before.target_level === 1) {
-    if (requiredAuditItems(1).some((it) => before.checklist[it.key] !== true)) return { ok: false, message: "Chưa nhập mã số thuế. Mục này bắt buộc ghi nhận trước khi duyệt." };
-    if (!businessLicenseVerified(before.checklist)) {
-      return { ok: false, message: "Cần đánh dấu Đạt Giấy chứng nhận đăng ký kinh doanh trước khi duyệt." + " Chứng nhận chất lượng được xét riêng và không thay thế giấy này." };
+    if (requiredAuditItems(1).some((it) => before.checklist[it.key] !== true)) return { ok: false, message: "Còn mục bắt buộc chưa đạt: mã số thuế hoặc xác minh thông tin pháp nhân. Hoàn tất trước khi duyệt." };
+    if (!identityVerified(before)) {
+      return { ok: false, message: "Cần ghi cách xác minh pháp nhân (nguồn và kết quả) và đánh dấu Đạt trước khi duyệt." };
     }
-    const businessLicenseEvidence = media.filter((asset) => asset.checklist_key === "business_license");
-    if (!hasDocumentAuditEvidence(businessLicenseEvidence)) {
-      return { ok: false, message: "Chưa có ảnh hoặc PDF của Giấy chứng nhận đăng ký kinh doanh trong mục này." + " Tệp chứng nhận và tệp ở kho chung không thay thế bằng chứng ĐKKD của đúng đợt kiểm." };
+    // Đối chiếu bằng bản scan thì phải có đúng tệp ĐKKD trong đợt này; tra cứu cổng thì không cần tệp.
+    if (before.identity_check?.method === "document_copy") {
+      const businessLicenseEvidence = media.filter((asset) => asset.checklist_key === "business_license");
+      if (!hasDocumentAuditEvidence(businessLicenseEvidence)) {
+        return { ok: false, message: "Cách đối chiếu bản scan cần ảnh hoặc PDF Giấy ĐKKD trong mục này. Hoặc chọn cách tra cứu khác." };
+      }
     }
   } else if (before.target_level === 2) {
     const supplier = await store.getSupplier(before.supplier_id);

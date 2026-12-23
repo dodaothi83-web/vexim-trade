@@ -9,6 +9,7 @@ import { loginAction } from "@/app/auth-actions";
 import { Button } from "@/components/ui";
 import { FormChallenge } from "@/components/form-challenge";
 import { GoogleGIcon } from "@/components/google-g-icon";
+import { supplierLoginTarget } from "@/lib/auth/supplier-next";
 import type { AuthMessages } from "@/lib/i18n/auth";
 import type { Locale } from "@/lib/i18n/config";
 
@@ -17,10 +18,13 @@ export function LoginForm({
   needsSetup,
   messages: m,
   lang,
+  next = null,
 }: {
   needsSetup: boolean;
   messages: AuthMessages["login"];
   lang: Locale;
+  /** Đích quay lại trong cổng NCC, đã lọc ở server (supplierNextPath). */
+  next?: string | null;
 }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -52,7 +56,7 @@ export function LoginForm({
         resetChallenge();
         return;
       }
-      router.replace(res.redirectTo ?? "/crm/dashboard");
+      router.replace(supplierLoginTarget(res.redirectTo ?? "/crm/dashboard", next));
       router.refresh();
     } catch {
       setError(m.genericError);
@@ -136,7 +140,7 @@ export function LoginForm({
         <span className="h-px flex-1 bg-ink-200" />
       </div>
       <a
-        href="/api/auth/google/start?intent=login"
+        href={`/api/auth/google/start?intent=login${next ? `&next=${encodeURIComponent(next)}` : ""}`}
         className="flex w-full items-center justify-center gap-2 rounded-lg border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-800 hover:bg-ink-50"
       >
         <GoogleGIcon />

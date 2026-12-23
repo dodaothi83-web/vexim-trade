@@ -1,6 +1,5 @@
 "use client";
 
-import { supplierTypeIcon } from "@/components/brand/vexim-icons";
 
 import { useRef, useState } from "react";
 import Link from "next/link";
@@ -19,9 +18,6 @@ import type { CategoryRequestView } from "@/lib/supplier-portal/requested-catego
 import { SupplierCategoryPicker } from "./supplier-category-picker";
 import { FilePicker } from "@/components/file-picker";
 
-/** Bước xác thực doanh nghiệp chỉ nhận một giấy; giấy phải đứng tên doanh nghiệp đã khai. */
-const CORE_DOC_KEYS = ["business_license"] as const;
-
 /**
  * Bước 1 chỉ cần MỘT trong hai: chọn danh mục đang mở, hoặc ghi ngành chưa mở.
  *
@@ -32,11 +28,6 @@ function categoriesChosen(form: HTMLFormElement): boolean {
   if (form.querySelectorAll('input[name="requested_category_slugs"]').length > 0) return true;
   const other = form.querySelector<HTMLInputElement>('input[name="requested_category_other"]');
   return Boolean(other?.value.trim());
-}
-
-function coreDocChosen(form: HTMLFormElement): boolean {
-  return CORE_DOC_KEYS.some((key) =>
-    Boolean(form.querySelector<HTMLInputElement>(`input[name="doc:${key}"]`)?.files?.length));
 }
 
 /**
@@ -58,7 +49,6 @@ export function SupplierProfileFields({ supplier, email, categories, categoryReq
 }) {
   const [supplierType, setSupplierType] = useState<SupplierType | "">(supplier?.supplier_type ?? "");
   const [visitRequested, setVisitRequested] = useState(false);
-  const SupplierTypeIcon = supplierTypeIcon(supplierType);
   const lockedType = supplier?.onboarding_status === "changes_requested";
   const typeLabel = (value: SupplierType | "") => (value ? types[value] : types.unset);
   return <>
@@ -68,7 +58,7 @@ export function SupplierProfileFields({ supplier, email, categories, categoryReq
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <Field label={m.company.labels.name} name="name" required maxLength={180} placeholder={m.company.placeholders.name} defaultValue={supplier?.name ?? ""} />
         <Field label={m.company.labels.tradeName} name="trade_name" maxLength={180} placeholder={m.company.placeholders.tradeName} defaultValue={supplier?.trade_name ?? ""} />
-        <label className="block text-sm"><span className="mb-1 inline-flex items-center gap-2 font-semibold"><SupplierTypeIcon className="h-5 w-5 text-brand-700" aria-hidden="true" />{m.company.labels.supplierType}</span>
+        <label className="block text-sm"><span className="mb-1 block font-semibold">{m.company.labels.supplierType}</span>
           {lockedType ? <>
             <input name="supplier_type" type="hidden" value={supplierType} />
             <span className="input block bg-ink-50">{typeLabel(supplierType)}</span>
@@ -81,7 +71,6 @@ export function SupplierProfileFields({ supplier, email, categories, categoryReq
             {SUPPLIER_TYPES.map((type) => <option key={type.value} value={type.value}>{types[type.value]}</option>)}
           </select>}
         </label>
-        <Field label={m.company.labels.products} name="products" required maxLength={1000} placeholder={m.company.placeholders.products} defaultValue={supplier?.products ?? ""} />
         <Field label={m.company.labels.taxNumber} name="tax_number" required maxLength={64} placeholder={m.company.placeholders.taxNumber} defaultValue={supplier?.tax_id ?? ""} />
         <Field label={m.company.labels.province} name="province" maxLength={100} placeholder={m.company.placeholders.province} defaultValue={supplier?.province ?? ""} />
         <Field label={m.company.labels.address} name="address" maxLength={250} placeholder={m.company.placeholders.address} defaultValue={supplier?.address ?? ""} />
@@ -108,8 +97,6 @@ export function SupplierProfileFields({ supplier, email, categories, categoryReq
         name={`doc:${key}`}
         accept=".pdf,image/jpeg,image/png,image/webp"
         title={m.docs[key as (typeof INITIAL_DOCUMENT_KEYS)[number]]}
-        required
-        requiredMark
         hint={m.fileHint}
       />)}</div>
     </section>
@@ -206,12 +193,11 @@ function firstInvalidField(form: HTMLFormElement, step: number): HTMLElement | n
   return null;
 }
 
-export function SupplierProfileForm({ supplier, email, categories, categoryRequests = [], hasCoreDoc = false, accountName, messages: m, types, lang }: {
+export function SupplierProfileForm({ supplier, email, categories, categoryRequests = [], accountName, messages: m, types, lang }: {
   supplier?: Supplier;
   email: string;
   categories: CategoryProposalOption[];
   categoryRequests?: CategoryRequestView[];
-  hasCoreDoc?: boolean;
   accountName?: string | null;
   messages: OnboardingMessages;
   types: SharedMessages["supplierTypes"];
@@ -244,10 +230,6 @@ export function SupplierProfileForm({ supplier, email, categories, categoryReque
       setStepError(m.form.errors.noCategory);
       return;
     }
-    if (step === 2 && !hasCoreDoc && !coreDocChosen(form)) {
-      setStepError(m.form.errors.noCoreDoc);
-      return;
-    }
     goToStep(step + 1);
   }
 
@@ -273,11 +255,6 @@ export function SupplierProfileForm({ supplier, email, categories, categoryReque
     if (!categoriesChosen(form)) {
       setStep(1);
       setStepError(m.form.errors.noCategorySubmit);
-      return;
-    }
-    if (!hasCoreDoc && !coreDocChosen(form)) {
-      setStep(2);
-      setStepError(m.form.errors.noCoreDoc);
       return;
     }
     setStepError(null);
@@ -312,9 +289,12 @@ export function SupplierProfileForm({ supplier, email, categories, categoryReque
         {stepError && <p role="alert" className="mt-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">{stepError}</p>}
         <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-ink-100 pt-5">
           <button type="button" onClick={() => goToStep(step - 1)} disabled={step === 1 || busy} className="btn btn-ghost disabled:cursor-not-allowed disabled:opacity-50">{m.form.back}</button>
+          <div className="flex flex-wrap items-center gap-2">
+            {step === 2 && <button type="button" onClick={() => goToStep(3)} disabled={busy} className="btn btn-ghost">{m.form.skip}</button>}
           {step < 3
             ? <button type="button" onClick={nextStep} disabled={busy} className="btn btn-primary">{m.form.next}</button>
             : <button type="submit" disabled={busy || result?.ok} className="btn btn-primary">{busy ? m.form.submitting : m.form.submit}</button>}
+          </div>
         </div>
         {result && <div role="status" className={`mt-5 rounded-xl border p-4 text-sm ${result.ok ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-rose-200 bg-rose-50 text-rose-900"}`}>
           {result.message}{result.ok && result.notification !== "sent" && <p className="mt-1">{m.form.noNotification}</p>}

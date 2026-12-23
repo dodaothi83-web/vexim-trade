@@ -8,6 +8,7 @@ import { MessageFiles } from "@/components/chat/chat-attachments";
 import { CHAT_FILE_LABELS } from "@/lib/chat/attachment-labels";
 import { getStore } from "@/lib/db";
 import { markUnansweredHandledAction } from "./actions";
+import { FormSubmitButton } from "@/components/form-submit-button";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Cuộc trò chuyện" };
@@ -43,7 +44,7 @@ export default async function CrmConversationPage({ params }: { params: Promise<
       {unansweredNeedsStaff(conversation)
         ? <form action={markUnansweredHandledAction} className="mt-4">
           <input type="hidden" name="id" value={conversation.id} />
-          <button type="submit" className="btn btn-primary">Đã liên hệ nhà cung cấp</button>
+          <FormSubmitButton className="btn btn-primary" pendingLabel="Đang lưu…">Đã liên hệ nhà cung cấp</FormSubmitButton>
         </form>
         : <p className="mt-3 text-sm font-semibold text-ink-700">Đã liên hệ nhà cung cấp lúc {when(conversation.unanswered_handled_at!)}{conversation.unanswered_handled_by ? ` · ${conversation.unanswered_handled_by}` : ""}. Đang chờ họ trả lời.</p>}
     </section>}

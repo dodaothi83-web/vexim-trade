@@ -13,7 +13,6 @@ import { listOpenBoardPosts, recentBoardPostsForSupplier, type BoardFeedPost } f
 import { productReview } from "@/lib/supplier-portal/product-view";
 import { categoryProposalOptions } from "@/lib/supplier-portal/category-proposals";
 import { categoryRequestViews } from "@/lib/supplier-portal/requested-category";
-import { isL1BusinessLicense } from "@/lib/verification";
 import { daysUntilExpiry } from "@/lib/certificate-service";
 import { migrationHint } from "@/lib/db/migration-hints";
 import { buildVerificationProgress } from "@/lib/supplier-portal/verification-progress";
@@ -48,11 +47,9 @@ export default async function SupplierPortal() {
   if (!account.user.supplier_id) {
     const categories = categoryProposalOptions(await account.store.listCategories({ publishedOnly: true }));
     // Chưa có hồ sơ thì cũng chưa có yêu cầu ngành; tham số rỗng để form hiện đúng khung.
+    // Vào thẳng biểu mẫu: không có màn chào mừng hay nút "Bắt đầu" trước khi điền.
     return <>
-      {/* Không đặt bước ở đây: biểu mẫu đã có một chỉ báo tiến trình duy nhất ở cột phải. */}
-      <PageHeader eyebrow={copy.eyebrow} title={copy.title} sub={account.user.email} />
-      {/* Nhà cung cấp mới: bài "Bắt đầu" giúp điền hồ sơ đúng ngay lần đầu (tự ẩn khi chưa có bài). */}
-      <GuideStarter />
+      <PageHeader eyebrow={copy.eyebrow} title={copy.onboardingTitle} sub={account.user.email} />
       <div className="mt-5"><SupplierProfileForm email={account.user.email} accountName={account.user.name} categories={categories} messages={m.onboarding} types={m.shared.supplierTypes} lang={locale} /></div>
     </>;
   }
@@ -69,9 +66,6 @@ export default async function SupplierPortal() {
         return [];
       })
     : [];
-  // Giấy xác thực đã có trong đợt kiểm trước thì không bắt NCC tải lại khi bổ sung hồ sơ.
-  const hasCoreDoc = !portalApproved(supplier) && canSubmitProfile(supplier) && !!review &&
-    (await store.listMedia("verification", review.id)).some((m) => m.storage_path && isL1BusinessLicense(m.checklist_key));
   /*
    * Until Vexim explicitly approves this account, never query/render RFQs, reports or notices.
    * Ngoại lệ duy nhất (chủ sàn duyệt 17/12/2026): hồ sơ đang chờ duyệt xem trước bảng yêu cầu
@@ -79,14 +73,14 @@ export default async function SupplierPortal() {
    * công ty ẩn, không tín hiệu người mua, không liên hệ). Nhận chỗ báo giá vẫn chỉ sau khi duyệt.
    */
   const previewPosts: BoardFeedPost[] = !portalApproved(supplier) && supplier.onboarding_status === "pending" && !storefrontSuspended(supplier)
-    ? await listOpenBoardPosts(store).catch((error) => {
+    ? await listOpenBoardPosts(store, Date.now(), { includeDemo: !!supplier.is_demo }).catch((error) => {
         console.error("[supplier-portal] board preview unavailable", error);
         return [];
       })
     : [];
   const publicBoardHref = locale === "vi" ? "/buying-requests?lang=vi" : "/buying-requests";
   if (!portalApproved(supplier)) return <>
-    <PageHeader eyebrow={copy.eyebrow} title={copy.title} sub={user.email} />
+    <PageHeader eyebrow={copy.eyebrow} title={canSubmitProfile(supplier) ? copy.onboardingTitle : copy.title} sub={user.email} />
     {canSubmitProfile(supplier) ? <>
       {/* Chỉ giữ cảnh báo khi thật sự phải sửa; hồ sơ mới đọc tiến trình ở cột phải của biểu mẫu. */}
       {supplier.onboarding_status === "changes_requested" && <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
@@ -95,7 +89,7 @@ export default async function SupplierPortal() {
           <p className="mt-2 whitespace-pre-wrap">{fill(copy.changesRequested.note, { note: supplier.onboarding_note })}</p>}
       </div>}
       <div className="mt-5"><SupplierProfileForm supplier={supplier} email={user.email} accountName={user.name} categories={categoryOptions}
-        categoryRequests={categoryRequestViews(categoryRows)} hasCoreDoc={hasCoreDoc} messages={m.onboarding} types={m.shared.supplierTypes} lang={locale} /></div>
+        categoryRequests={categoryRequestViews(categoryRows)} messages={m.onboarding} types={m.shared.supplierTypes} lang={locale} /></div>
     </> : <>
       {/* Màn chờ duyệt: một thẻ trạng thái (đã gửi gì, bao lâu, kết quả về đâu) và tiến trình ngang,
           rồi hai thẻ phụ: việc làm được sau khi duyệt và cách liên hệ. Màu trung tính vì đây là

@@ -4,8 +4,11 @@ import Link from "next/link";
 import { getStore } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { LoginForm } from "@/components/login-form";
+import { supplierNextPath } from "@/lib/auth/supplier-next";
 import { AuthSplitShell } from "@/components/auth-split-shell";
+import { AuthRoleTabs } from "@/components/auth-role-tabs";
 import { getAuthMessages } from "@/lib/i18n/server";
+import { ConfirmLinkNotice } from "./confirm-link-notice";
 
 export const dynamic = "force-dynamic";
 
@@ -17,12 +20,14 @@ export async function generateMetadata() {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ reason?: string; oauth?: string }>;
+  searchParams: Promise<{ reason?: string; oauth?: string; next?: string; ctx?: string }>;
 }) {
   const session = await getSession();
-  if (session) redirect(session.role === "supplier" ? "/supplier/portal" : "/");
-
   const sp = await searchParams;
+  // Đích quay lại chỉ dành cho cổng NCC (xem lib/auth/supplier-next.ts).
+  const next = supplierNextPath(sp.next);
+  if (session) redirect(session.role === "supplier" ? next ?? "/supplier/portal" : "/");
+
   const { locale, m } = await getAuthMessages();
   const reasonKey = sp.reason === "not_found" || sp.reason === "locked" || sp.reason === "unreadable" ? sp.reason : null;
   const oauthKey = sp.oauth && sp.oauth in m.login.oauth ? (sp.oauth as keyof typeof m.login.oauth) : null;
@@ -37,10 +42,13 @@ export default async function LoginPage({
   return (
     <AuthSplitShell
       caption={m.login.shellCaption}
+      lede={m.login.shellLede}
       points={m.login.shellPoints}
     >
+      <AuthRoleTabs active="supplier" messages={m.shell.roleTabs} next={next} />
       <h1 className="text-[18px] font-black text-ink-900">{m.login.title}</h1>
-      <p className="mt-1 mb-5 text-[12.5px] leading-relaxed text-ink-500">{m.login.subtitle}</p>
+      <p className="mt-1 mb-5 text-[12.5px] leading-relaxed text-ink-500">{sp.ctx === "onboarding" ? m.login.onboardingSubtitle : m.login.subtitle}</p>
+      <ConfirmLinkNotice messages={m.login} />
 
       {reasonKey && (
         <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-[12.5px] leading-relaxed text-red-900">
@@ -62,24 +70,13 @@ export default async function LoginPage({
         </p>
       ) : null}
 
-      <LoginForm needsSetup={needsSetup} messages={m.login} lang={locale} />
+      <LoginForm needsSetup={needsSetup} messages={m.login} lang={locale} next={next} />
 
       <p className="mt-5 text-center text-xs text-ink-600">
         {m.login.noAccount}{" "}
         <Link href="/register" className="font-semibold text-brand-700 underline">
           {m.login.registerFree}
         </Link>
-      </p>
-      <p className="mt-2 text-center text-xs text-ink-500">
-        {m.login.buyerQuestion}{" "}
-        <Link href="/rfq" className="font-semibold text-brand-700 underline">
-          {m.login.sendQuoteRequest}
-        </Link>{" "}
-        {m.login.buyerSignInHint}, {m.login.orSeeTypes}{" "}
-        <Link href="/register" className="font-semibold text-brand-700 underline">
-          {m.login.seeAccountTypes}
-        </Link>
-        .
       </p>
     </AuthSplitShell>
   );

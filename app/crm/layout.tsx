@@ -10,6 +10,7 @@ import { emailMode } from "@/lib/config";
 import { requireSession } from "@/lib/auth/session";
 import { hasPermission, permissionsFor } from "@/lib/auth/permissions";
 import { isOwnedBy, ownerScopeOf } from "@/lib/auth/scope";
+import { isNewBuyerLead } from "@/lib/crm/buyer-contacted-core";
 import { loadMailboxData } from "@/lib/mail/mailbox-access";
 import { Sidebar } from "@/components/sidebar";
 import { sponsoredRequestStore } from "@/lib/sponsored/requests";
@@ -38,12 +39,12 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   // Chỉ đếm thư của liên hệ đã biết; thư người gửi lạ nằm ở mục "Chưa xác định" và báo cáo hằng ngày.
   const unreadMail = mailbox ? mailbox.unreadKnown : 0;
 
-  // Buyer mới (giai đoạn lead) trong phạm vi của người dùng — badge ở menu Buyer
+  // Buyer mới (giai đoạn lead, trừ hồ sơ demo) trong phạm vi của người dùng — badge ở menu Buyer
   let newBuyers = 0;
   if (permissionsFor(session.role).includes("buyers.view")) {
     const scope = ownerScopeOf(session);
     const buyers = mailbox?.buyers ?? (await getStore().listBuyers().catch(() => []));
-    newBuyers = buyers.filter((b) => (b.stage ?? "lead") === "lead" && isOwnedBy(b.owner, scope)).length;
+    newBuyers = buyers.filter((b) => isNewBuyerLead(b) && isOwnedBy(b.owner, scope)).length;
   }
 
   // Badge việc đang chờ ở các khu vực chính. Đếm bằng truy vấn head-count, không tải cả bảng.
@@ -128,7 +129,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     { href: "/crm/suppliers?plan=upgrade", label: "Nhà cung cấp xin nâng gói", count: pendingPlanUpgrades },
     { href: "/crm/service-requests", label: "Yêu cầu dịch vụ mới", count: pendingServiceRequests },
     { href: "/crm/suppliers?plan=expiring", label: "Gói trả phí hết hạn trong 30 ngày", count: expiringPlans },
-    { href: "/crm/sourcing", label: "RFQ chung chờ duyệt đăng", count: pendingSourcing ?? 0 },
+    { href: "/crm/sourcing", label: "RFQ công khai chờ duyệt đăng", count: pendingSourcing ?? 0 },
     { href: "/crm/support", label: "Người mua đang chờ trả lời chat", count: pendingSupport },
     { href: "/crm/suppliers", label: "Nhà cung cấp chờ xác nhận quyền cổng", count: pendingSuppliers },
     { href: "/crm/settings/users", label: "Tài khoản nhà cung cấp đã đăng ký, chờ họ nộp hồ sơ", count: waitingSupplierSignups },

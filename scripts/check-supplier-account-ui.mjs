@@ -42,12 +42,14 @@ const form = load('../app/(auth)/supplier/register/supplier-account-form.tsx', {
   'lucide-react': icons,
   '@/components/form-challenge': { FormChallenge: () => null },
   '@/components/google-g-icon': { GoogleGIcon: () => null },
+  'next/navigation': { useRouter: () => ({ push() {} }) },
+  './verify-storage': { VERIFY_EMAIL_KEY: 'vexim.supplierSignupEmail' },
 });
 const formHtml = renderToStaticMarkup(React.createElement(form.SupplierAccountForm, {
   messages: authMessages.en.supplierRegister.form,
   lang: 'en',
 }));
-for (const fragment of ['name="email"', 'name="password"', 'name="consent"', 'intent=signup', 'Create account with email'])
+for (const fragment of ['name="email"', 'name="password"', 'name="consent"', 'intent=signup', 'Create account'])
   assert.ok(formHtml.includes(fragment), `Account form includes ${fragment}`);
 // Chỉ hai ô nhập: nhập lại mật khẩu là bước thừa, mật khẩu hiện được bằng nút con mắt.
 assert.doesNotMatch(formHtml, /name="password2"|Repeat password|Nhập lại mật khẩu/, 'Bỏ ô nhập lại mật khẩu');

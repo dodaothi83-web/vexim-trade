@@ -88,6 +88,7 @@ function UnifiedFooter({ lang }: { lang: Language }) {
       </div>
       <section aria-label={copy.sectionLabel} className="border-t border-ink-200 pt-6 text-xs leading-6">
         <p>{copy.registration(COMPANY.taxCode, COMPANY.registrationDate)}</p>
+        <p>{vi ? `Vexim Trade do ${COMPANY.parentName} vận hành.` : `Vexim Trade is operated by ${COMPANY.parentName}.`} <a href={COMPANY.parentWebsite} rel="noopener noreferrer" className="font-semibold text-brand-700 underline">{COMPANY.parentWebsiteLabel}</a></p>
         <p className="mt-2">{copy.legalRepresentative(COMPANY.legalRepresentative)}</p>
         <p>{copy.platformResponsible(COMPANY.platformResponsible)}</p>
         <p>{copy.rulesEffective(COMPANY.platformRulesEffectiveDate)}</p>

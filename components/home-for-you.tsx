@@ -7,11 +7,13 @@ import Link from "next/link";
 import { HomeProductFeed } from "@/components/home-product-feed";
 import { supplierAvatar } from "@/components/public/search-supplier-card";
 import { supplierNameCase } from "@/lib/public/supplier-name";
+import { readInterestSignals } from "@/components/buyer-interest-recorder";
 import { usePublicSession } from "@/lib/buyer/public-session-context";
 import type { ForYouResponse } from "@/app/api/public/for-you/route";
 
 /**
- * "Dành cho bạn": sản phẩm và nhà cung cấp của các ngành người mua đã chọn (hoặc đã gửi yêu cầu báo giá).
+ * "Dành cho bạn": sản phẩm và nhà cung cấp của các ngành người mua quan tâm, chấm điểm theo hành vi
+ * (hỏi giá, chat, lưu, xem, tìm kiếm); ngành tự chọn chỉ làm nền cho người mua mới (app/api/public/for-you).
  *
  * Trang chủ là bản dựng sẵn giống nhau cho mọi người, nên khối này chỉ hỏi /api/public/for-you khi
  * trình duyệt đã biết đây là người mua đăng nhập. Khách, hoặc người mua chưa có ngành nào, không thấy gì
@@ -24,7 +26,12 @@ export function HomeForYou({ isVi }: { isVi: boolean }) {
   useEffect(() => {
     if (!buyerEmail) { setData(null); return; }
     let active = true;
-    fetch("/api/public/for-you", { cache: "no-store" })
+    fetch("/api/public/for-you", {
+      method: "POST", cache: "no-store", credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      // Lượt xem và tìm kiếm 30 ngày gần nhất, giữ trên trình duyệt này; máy chủ chấm điểm xong là bỏ.
+      body: JSON.stringify({ signals: readInterestSignals() }),
+    })
       .then((res) => (res.ok ? res.json() : null))
       .then((body: ForYouResponse | null) => { if (active) setData(body); })
       .catch(() => { /* khối phụ: lỗi mạng thì thôi không hiện */ });
@@ -45,11 +52,15 @@ export function HomeForYou({ isVi }: { isVi: boolean }) {
               {isVi ? `Nguồn hàng mới trong ngành bạn quan tâm` : `New offers in the categories you source`}
             </h2>
             <p className="mt-1.5 text-sm text-ink-600">
-              {isVi ? `Theo ngành bạn đã chọn hoặc đã gửi yêu cầu báo giá: ${names.join(", ")}.` : `Based on the categories you picked or sent requests for: ${names.join(", ")}.`}
-              {" "}
-              <Link href={withBuyerLang("/buyer/account?tab=profile", isVi ? "vi" : "en")} className="font-semibold text-brand-700 hover:underline">
-                {isVi ? "Đổi ngành" : "Change categories"}
-              </Link>
+              {data.fromActivity
+                ? (isVi ? `Theo hoạt động gần đây của bạn trên Vexim: ${names.join(", ")}.` : `Based on your recent activity on Vexim: ${names.join(", ")}.`)
+                : (isVi ? `Theo ngành bạn đã chọn: ${names.join(", ")}.` : `Based on the categories you picked: ${names.join(", ")}.`)}
+              {!data.fromActivity && <>
+                {" "}
+                <Link href={withBuyerLang("/buyer/account?tab=profile", isVi ? "vi" : "en")} className="font-semibold text-brand-700 hover:underline">
+                  {isVi ? "Đổi ngành" : "Change categories"}
+                </Link>
+              </>}
             </p>
           </div>
           {first && data.categories.length === 1 &&

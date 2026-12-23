@@ -114,10 +114,11 @@ const mocks = {
   'next/server': { NextResponse: { json: (data, opts) => Response.json(data, opts) } },
   '@/lib/db': { getStore: () => store },
   '@/lib/db/supabase': { getSupabaseAuthClient: () => auth, getSupabaseClient: () => ({ from: () => ({ select: () => ({ limit: async () => ({ error: state.schemaMissing ? Error('missing') : null }) }) }) }) },
-  '@/lib/auth/session': { getSession: async () => null },
+  '@/lib/auth/session': { getSession: async () => null, startSession: async (user) => { (globalThis.__sessions ??= []).push(user.email); } },
+  '@/lib/auth/authenticate': { authenticate: async (email) => (globalThis.__signIn ?? { ok: true, user: { id: 'auth-1', email, name: null, role: 'supplier' }, via: 'supabase' }) },
   '@/lib/i18n/server': { getPortalMessages: async () => ({ locale: 'vi', intl: 'vi-VN', m: {} }) },
   '@/lib/auth/password': { passwordProblem: (p) => p.length < 8 ? 'short' : null },
-  '@/lib/auth/abuse-protection': { protectPasswordAuth: async () => ({ ok: true }) },
+  '@/lib/auth/abuse-protection': { protectPasswordAuth: async () => globalThis.__protectionOverride ?? { ok: true } },
   '@/lib/supplier-portal/profile-input': profileInput,
   '@/lib/supplier-portal/category-proposals': categoryProposals,
   '@/lib/supplier-portal/profile-evidence': profileEvidence,
@@ -130,6 +131,7 @@ const mocks = {
     notifyCategoryRequestDecision: async () => 'sent',
   },
   '@/lib/site': { SITE_URL: 'https://example.com' },
+  '@/lib/auth/supplier-signup-redirect': load('../lib/auth/supplier-signup-redirect.ts', { '@/lib/site': { SITE_URL: 'https://example.com' } }, { process: { get env() { return signupEnv; } } }),
   '@/lib/verification': { isL1BusinessLicense },
 };
 const signupEnv = { SUPABASE_SERVICE_ROLE_KEY: 'mock', NODE_ENV: 'production' };
@@ -210,6 +212,7 @@ assert.equal(state.accountNotices.length, noticedBefore, 'A duplicate never send
 assert.ok(!state.welcomes.includes('owner@example.com'), 'When Supabase sends its confirmation mail, no second welcome mail is sent');
 
 const access = load('../lib/supplier-portal/access.ts', {
+  react: { cache: (fn) => fn },
   '@/lib/db': { getStore: () => store },
   '@/lib/auth/session': { getSession: async () => ({ uid: 'u1', email: 'owner@example.com', role: 'supplier' }) },
   './policy': { ownsDocumentReview: () => false },
@@ -251,12 +254,10 @@ const factoryForm = form(); factoryForm.set('supplier_type', 'manufacturer'); fa
 assert.equal(JSON.stringify(profileInput.parseSupplierProfile(factoryForm).requested), JSON.stringify([2, 3]), 'Factory may request both follow-ups');
 const forgedCategory = form(); forgedCategory.set('requested_category_slugs', 'secret');
 assert.equal((await submitProfile(forgedCategory)).status, 400, 'No unpublished category in first business form');
-const noDocuments = form(); noDocuments.delete('doc:business_license');
-const refused = await submitProfile(noDocuments);
-assert.equal(refused.status, 400, 'First profile needs the business registration certificate');
-assert.match(refused.data.message, /Giấy chứng nhận đăng ký kinh doanh/);
-const certificateAlone = form(); certificateAlone.delete('doc:business_license'); certificateAlone.set('doc:haccp_or_brc', file);
-assert.equal((await submitProfile(certificateAlone)).status, 400, 'A quality certificate cannot substitute for business registration');
+// Giấy ĐKKD không còn là điều kiện gửi hồ sơ (chủ sàn 20/12/2026): không còn chặn ở API. Hồ sơ không kèm
+// giấy được nhận; nhánh đó được kiểm ở lượt gửi lại bên dưới (noNewDocs). Chỉ kiểm tra mã nguồn ở đây.
+const profileRouteSource = fs.readFileSync(new URL('../app/api/supplier-portal/profile/route.ts', import.meta.url), 'utf8');
+assert.doesNotMatch(profileRouteSource, /Cần tải Giấy chứng nhận/, 'Profile route no longer requires the registration copy');
 const missingAccuracy = form(); missingAccuracy.delete('information_accuracy');
 assert.equal((await submitProfile(missingAccuracy)).status, 400, 'Profile requires the product information truthfulness confirmation');
 assert.equal(state.suppliers.length, 0, 'Reject invalid profile before creating supplier page');
@@ -522,3 +523,33 @@ assert.match(schema, /supplier_verification_requests enable row level security/)
 const crmlayout = fs.readFileSync(new URL('../app/crm/layout.tsx', import.meta.url), 'utf8');
 assert.match(crmlayout, /session\.role === "supplier"/);
 console.log('✅ Supplier onboarding: account first, dashboard business form, email confirmation, staff gate, scoped evidence and permissions.');
+
+// Trạng thái tiếp theo lấy từ cấu hình dự án: mặc định sign_in, bật xác nhận thì verify_email, cho mọi email.
+assert.equal(acceptedSignup.data.status, 'sign_in', 'Default project config (autoconfirm) continues to sign-in');
+signupEnv.SUPPLIER_SIGNUP_EMAIL_CONFIRMATION = 'required';
+const confirmRequiredSignup = await post(accountForm('confirm-required@example.com'));
+assert.equal(confirmRequiredSignup.data.status, 'verify_email', 'Confirm-email project config shows verify step');
+const confirmRequiredDuplicate = await post(accountForm('owner@example.com'));
+assert.equal(confirmRequiredDuplicate.data.status, 'verify_email', 'Duplicate email gets the same status as a new one');
+delete signupEnv.SUPPLIER_SIGNUP_EMAIL_CONFIRMATION;
+// Rate limit message shows the remaining wait so the user knows when to retry.
+globalThis.__protectionOverride = { ok: false, status: 429, message: 'x', retryAfterSeconds: 1500 };
+const limitedMinutes = await post(accountForm('limited@example.com'));
+assert.equal(limitedMinutes.status, 429);
+assert.equal(limitedMinutes.data.message, 'Bạn đã thử quá nhiều lần. Vui lòng thử lại sau 25 phút.');
+globalThis.__protectionOverride = { ok: false, status: 429, message: 'x', retryAfterSeconds: 86000 };
+assert.equal((await post(accountForm('limited-long@example.com'))).data.message, 'Bạn đã thử quá nhiều lần. Vui lòng thử lại sau 24 giờ.');
+globalThis.__protectionOverride = null;
+// Dự án tắt Confirm email: tài khoản mới được đăng nhập ngay; email đã có thì không tạo phiên.
+globalThis.__sessions = [];
+state.confirmed = true;
+await post(accountForm('auto-login@example.com'));
+assert.deepEqual(globalThis.__sessions, ['auto-login@example.com'], 'New account in no-confirm config gets a session');
+await post(accountForm('owner@example.com'));
+assert.deepEqual(globalThis.__sessions, ['auto-login@example.com'], 'Duplicate email never gets a session');
+globalThis.__signIn = { ok: false, message: 'x' };
+const noSession = await post(accountForm('no-session@example.com'));
+assert.equal(noSession.data.status, 'sign_in', 'Failed auto sign-in still returns sign_in, the login page takes over');
+assert.equal(globalThis.__sessions.length, 1);
+delete globalThis.__signIn;
+state.confirmed = false;

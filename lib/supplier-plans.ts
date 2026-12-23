@@ -50,6 +50,8 @@ export interface SupplierPlanCatalogEntry {
   videoMinutes: number | null;
   /** Lượt giữ chỗ báo giá RFQ chung mỗi tháng (lib/rfq/slots.ts); null là không giới hạn. Chủ sàn nhập ở CRM. */
   quoteSlotsPerMonth?: number | null;
+  /** Số email "RFQ chung mới" gửi ngay mỗi ngày (giờ Việt Nam) cho nhà cung cấp gói này. 0 là không nhận ngay. */
+  instantAlertsPerDay: number;
   updatedAt?: string | null;
 }
 export type SupplierPlanCatalog = Record<SupplierPlan, SupplierPlanCatalogEntry>;
@@ -64,30 +66,37 @@ const ARTICLE_TERMS = "Bài viết dựa trên nội dung mới có thật (sả
   + "không cộng dồn sang kỳ sau; Vexim biên tập và có thể từ chối nội dung trùng lặp hoặc chưa kiểm chứng";
 
 export const DEFAULT_PLAN_CATALOG: SupplierPlanCatalog = {
-  basic: { plan: "basic", name: "Basic", summary: "Miễn phí", maxProducts: 10, richContent: false, videoMinutes: 0, prices: [],
+  basic: { plan: "basic", name: "Basic", summary: "Miễn phí", maxProducts: 10, richContent: false, videoMinutes: 0, instantAlertsPerDay: 0, prices: [],
     features: ["Đăng tối đa 10 sản phẩm", "Ảnh sản phẩm và mô tả bằng chữ; không có video và nội dung A+", "Hồ sơ nhà cung cấp cơ bản trên nền tảng",
       "Sản phẩm mới hoặc vừa cập nhật có thể xuất hiện trong thư tuần gửi người mua cùng ngành hàng"] },
-  premium: { plan: "premium", name: "Premium", summary: "", maxProducts: 50, richContent: true, videoMinutes: 60,
+  premium: { plan: "premium", name: "Premium", summary: "", maxProducts: 50, richContent: true, videoMinutes: 60, instantAlertsPerDay: 3,
     prices: [{ months: 3, price_vnd: 1_399_000 }, { months: 6, price_vnd: 2_499_000 }],
     features: ["Đăng tối đa 50 sản phẩm, có video sản phẩm và nội dung A+ (ảnh, video)",
       "Tối đa 1 bài giới thiệu doanh nghiệp bằng tiếng Anh trên website Vexim Trade trong mỗi kỳ 6 tháng, viết từ tư liệu doanh nghiệp cung cấp",
       "Được nêu tên trong các bài hướng dẫn theo ngành hàng do Vexim Trade biên soạn, khi doanh nghiệp có sản phẩm phù hợp",
+      "Nhận email ngay khi Vexim duyệt RFQ chung đúng ngành (số email mỗi ngày theo gói)",
       "Sản phẩm mới hoặc vừa cập nhật được ưu tiên trong thư tuần gửi người mua (sau gói Pro)",
       "Nhân viên Vexim tư vấn tối ưu gian hàng và hồ sơ năng lực",
       "Dùng thử 15 ngày cho khách hàng đã dùng dịch vụ FDA/GACC của Vexim Global",
       ARTICLE_TERMS] },
-  pro: { plan: "pro", name: "Pro", summary: "", maxProducts: null, richContent: true, videoMinutes: 180,
+  pro: { plan: "pro", name: "Pro", summary: "", maxProducts: null, richContent: true, videoMinutes: 180, instantAlertsPerDay: 10,
     prices: [{ months: 3, price_vnd: 1_999_000 }, { months: 6, price_vnd: 3_499_000 }],
     features: ["Đăng không giới hạn sản phẩm, có video sản phẩm và nội dung A+ (ảnh, video)",
       "Tối đa 3 bài giới thiệu doanh nghiệp bằng tiếng Anh trên website Vexim Trade trong mỗi kỳ 6 tháng, viết từ tư liệu doanh nghiệp cung cấp",
       "Được giới thiệu nổi bật (ảnh, tên, đường dẫn gian hàng) trong các bài hướng dẫn theo ngành hàng do Vexim Trade biên soạn",
       "Giới thiệu nổi bật trong thư tuần Vexim Trade gửi người mua quốc tế đã xác minh, quan tâm đúng ngành hàng của doanh nghiệp (luân phiên giữa các nhà cung cấp gói Pro)",
+      "Nhận email ngay khi Vexim duyệt RFQ chung đúng ngành (số email mỗi ngày theo gói)",
       "Sản phẩm mới hoặc vừa cập nhật được xếp đầu trong thư tuần gửi người mua",
       "Ưu tiên xếp lịch viết bài trước gói Premium",
       "Nhân viên Vexim tư vấn tối ưu gian hàng và hồ sơ năng lực",
       "Tặng Gói 1 · Website Health Check (khám website tổng thể) khi mua gói 6 tháng",
       ARTICLE_TERMS] },
 };
+
+/** Dòng CRM ghi điều gói KHÔNG có ("Không bao gồm …"): hiện dấu gạch thay vì dấu tích. */
+export function isExcludedPlanFeature(line: string): boolean {
+  return /^không bao gồm/i.test(line.trim());
+}
 
 /** "1.399.000₫" */
 export function formatVnd(value: number): string {
@@ -155,4 +164,18 @@ export function monthlyQuoteSlotLimit(
 ): number | null {
   const limit = catalog?.[effectiveSupplierPlan(supplier, now)]?.quoteSlotsPerMonth;
   return typeof limit === "number" && Number.isInteger(limit) && limit >= 0 ? limit : null;
+}
+
+/**
+ * Số email RFQ chung gửi ngay mỗi ngày cho nhà cung cấp này, theo gói đang hiệu lực (gói hết hạn là Basic → 0).
+ * Thiếu bảng gói thì dùng giá trị mặc định của gói đó.
+ */
+export function instantAlertsPerDayFor(
+  supplier: { plan?: string | null; plan_expires_at?: string | null },
+  catalog: SupplierPlanCatalog | null | undefined,
+  now: Date = new Date(),
+): number {
+  const plan = effectiveSupplierPlan(supplier, now);
+  const value = catalog?.[plan]?.instantAlertsPerDay ?? DEFAULT_PLAN_CATALOG[plan].instantAlertsPerDay;
+  return Number.isInteger(value) && value >= 0 ? value : 0;
 }

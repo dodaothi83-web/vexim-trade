@@ -7,10 +7,11 @@ import { supplierPortalAccess } from "@/lib/supplier-portal/access";
 import { revalidatePublicBoard } from "@/lib/public/revalidate-board";
 import { boardAccess, portalApproved } from "@/lib/supplier-portal/onboarding";
 import { boardPostOpen } from "@/lib/rfq/board";
+import { demoRfqIds, showDemoEverywhere } from "@/lib/rfq/demo";
 import { isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
 import { openSlotActive } from "@/lib/rfq/portal-core";
 import { openRfqBuyerChat } from "@/lib/rfq/open-chat";
-import { monthlyQuoteSlotLimit } from "@/lib/supplier-plans";
+import { instantAlertsPerDayFor, monthlyQuoteSlotLimit } from "@/lib/supplier-plans";
 import { readPlanCatalog } from "@/lib/supplier-plan-catalog";
 
 const BASE = "/supplier/portal/board";
@@ -25,6 +26,9 @@ async function openPostFor(fd: FormData) {
   const post = postId ? await access.store.getRfqBoardPost(postId) : null;
   const rfq = post ? await access.store.getRfq(post.rfq_id) : null;
   if (!post || !rfq || !boardPostOpen(post, rfq.status)) redirect(`${BASE}?notice=closed`);
+  // Bài demo chỉ dành cho nhà cung cấp demo của Vexim: NCC thật không mở được dù biết id bài.
+  if (!access.supplier.is_demo && !showDemoEverywhere() && (await demoRfqIds(access.store, [{ post, rfq }])).size)
+    redirect(`${BASE}?notice=closed`);
   return { ...access, post, rfq };
 }
 
@@ -75,6 +79,20 @@ export async function boardChatAction(fd: FormData) {
   }
   if (!conversationId) redirect(`${BASE}?notice=chatUnavailable#post-${post.id}`);
   redirect(`/supplier/portal/messages?c=${encodeURIComponent(conversationId)}`);
+}
+
+/** Nhà cung cấp tự bật/tắt email RFQ chung ngay. Gói có hạn mức 0 thì không đổi được (chỉ hiện "nâng cấp"). */
+export async function saveInstantAlertOptAction(fd: FormData) {
+  const access = await supplierPortalAccess();
+  if (!access) redirect("/login");
+  if (!portalApproved(access.supplier)) redirect("/supplier/portal");
+  if (!boardAccess(access.supplier)) redirect(BASE);
+  const catalog = await readPlanCatalog().catch(() => null);
+  if (instantAlertsPerDayFor(access.supplier, catalog, new Date()) <= 0) redirect(`${BASE}?notice=instantLocked#instant`);
+  const on = fd.get("instant") === "on";
+  await access.store.setSupplierRfqInstantAlertsOff(access.supplier.id, !on);
+  revalidatePath(BASE);
+  redirect(`${BASE}?notice=instantSaved#instant`);
 }
 
 /** Bật/tắt email bài mới theo từng ngành hàng trong hồ sơ. */

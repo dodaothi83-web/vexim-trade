@@ -123,12 +123,23 @@ const pageMocks = {
   "@/lib/auth/session": { getSession: async () => null },
   "@/components/login-form": { LoginForm: ({ messages, lang }) => React.createElement("form", { "data-lang": lang }, messages.submit) },
   "@/components/auth-split-shell": shell,
+  "./confirm-link-notice": { ConfirmLinkNotice: () => null },
+  "@/components/auth-role-tabs": load("components/auth-role-tabs.tsx", {
+    "@/components/brand/account-role-icons": { VeximBuyerAccountIcon: () => null, VeximSupplierAccountIcon: () => null },
+    "@/lib/auth/supplier-next": load("lib/auth/supplier-next.ts", { "@/lib/buyer/next-path": load("lib/buyer/next-path.ts", {}, "en") }, "en"),
+    "@/lib/buyer/next-path": load("lib/buyer/next-path.ts", {}, "en"),
+  }, "en"),
+  "@/lib/auth/supplier-next": load("lib/auth/supplier-next.ts", { "@/lib/buyer/next-path": load("lib/buyer/next-path.ts", {}, "en") }, "en"),
 };
 for (const locale of ["en", "vi"]) {
   const Page = load("app/(auth)/login/page.tsx", pageMocks, locale).default;
   const html = renderToStaticMarkup(await Page({ searchParams: Promise.resolve({}) }));
   assert.ok(html.includes(authMessages[locale].login.title), `${locale}: thiếu tiêu đề đúng ngôn ngữ`);
   assert.ok(html.includes(`data-lang="${locale}"`), `${locale}: form phải nhận đúng locale`);
+  const tabs = authMessages[locale].shell.roleTabs;
+  assert.ok(html.includes(tabs.supplier) && html.includes(tabs.buyer), `${locale}: thiếu hai tab vai trò`);
+  assert.match(html, /aria-current="page" data-auth-role-tab="supplier"/, `${locale}: /login mở sẵn tab NCC`);
+  assert.match(html, /href="\/buyer\/sign-in"[^>]*data-auth-role-tab="buyer"/, `${locale}: tab người mua dẫn sang /buyer/sign-in`);
   if (locale === "en") {
     assert.doesNotMatch(html, VIETNAMESE, "en: trang đăng nhập còn tiếng Việt");
   } else {

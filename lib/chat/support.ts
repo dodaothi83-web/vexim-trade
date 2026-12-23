@@ -5,7 +5,10 @@ import type { DataStore } from "@/lib/db/types";
 import type { SupportConversation, SupportMessage, SupportSender } from "@/lib/types";
 import { chatPreview, cleanChatBody } from "./core";
 import { presenceKey, readPresence } from "./presence";
-import { cleanPagePath, staffDisplayName, supportHasUnread, supportRateLimited } from "./support-core";
+import { cleanPagePath, staffDeskRecipients, staffDisplayName, supportHasUnread, supportRateLimited } from "./support-core";
+import { hasPermission } from "@/lib/auth/permissions";
+import { isOwnMailAddress } from "@/lib/email/sender";
+import type { AppUser } from "@/lib/types";
 
 /**
  * Chat người mua ↔ đội Vexim (thay WhatsApp "Chat with us").
@@ -52,6 +55,12 @@ export interface SupportConversationView {
 /** Hộp thư chung khi chưa nhân viên nào nhận cuộc (cùng nơi nhận RFQ mới). */
 export function deskInbox(): string {
   return process.env.RFQ_INTERNAL_EMAIL?.trim() || `hello@${MAIL_DOMAIN}`;
+}
+
+/** Người nhận thư báo chat khi chưa ai nhận cuộc: nhân viên đọc được thư, không chỉ hộp thư tự quay vòng. */
+export function deskRecipients(users: Pick<AppUser, "email" | "role" | "is_active">[]): string[] {
+  return staffDeskRecipients(users.map((u) => ({ email: u.email, is_active: u.is_active, can_reply: hasPermission(u.role, "support.manage") })),
+    deskInbox(), (email) => isOwnMailAddress(email));
 }
 
 export function supportMessageViews(messages: SupportMessage[], viewer: SupportSender): SupportMessageView[] {

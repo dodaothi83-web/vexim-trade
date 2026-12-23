@@ -6,7 +6,7 @@ export const en = {
   eyebrow: "Supplier portal · Verification center",
   title: "Documents and certificates",
   views: {
-    business: { title: "Business verification", sub: "Upload your business registration for Vexim to check. It shows on your profile once approved." },
+    business: { title: "Business verification", sub: "Vexim verifies your company with its tax number and registry details." },
     certificates: { title: "Certificate verification", sub: "Upload quality certificates such as HACCP or ISO. Approved certificates show on the products they cover." },
   },
   sub: "Provide your business documents and add certificates to help buyers choose your company.",
@@ -153,7 +153,7 @@ export const vi: DocumentsMessages = {
   eyebrow: "Cổng nhà cung cấp · Trung tâm xác thực",
   title: "Giấy tờ và chứng nhận",
   views: {
-    business: { title: "Xác thực doanh nghiệp", sub: "Tải giấy đăng ký kinh doanh để Vexim đối chiếu. Mục này hiện trên hồ sơ sau khi được duyệt." },
+    business: { title: "Xác thực doanh nghiệp", sub: "Vexim kiểm tra doanh nghiệp qua mã số thuế và thông tin đăng ký." },
     certificates: { title: "Xác thực chứng nhận", sub: "Tải chứng nhận chất lượng như HACCP, ISO. Chứng nhận được duyệt hiện trên sản phẩm phù hợp." },
   },
   sub: "Cung cấp giấy tờ doanh nghiệp và bổ sung chứng nhận để người mua có thêm thông tin khi lựa chọn nhà cung cấp.",

@@ -17,6 +17,7 @@ import { getStore } from "@/lib/db";
 import { sendSlaAlert } from "@/lib/email/rfq";
 import { rfqChannel } from "@/lib/rfq/channel";
 import { isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
+import { boardReviewClockStart } from "@/lib/rfq/board-queue";
 import { runDirectRfqFollowUps } from "@/lib/rfq/direct-followup";
 import { sendCertificateExpiryReminders } from "@/lib/certificate-service";
 import { sendSupplierProgressReminders } from "@/lib/supplier-portal/reminders";
@@ -32,6 +33,7 @@ import { runSupplierWeeklyReport } from "@/lib/supplier-portal/weekly-report";
 import { runPlanExpiry } from "@/lib/supplier-portal/plan-expiry-server";
 import { runBoardDigest } from "@/lib/rfq/board-mail";
 import { runSlotReminders } from "@/lib/rfq/slot-reminders";
+import { promoteContactedLeads } from "@/lib/crm/buyer-contacted";
 
 export const dynamic = "force-dynamic";
 
@@ -65,7 +67,10 @@ export async function GET(req: Request) {
     // Chỉ RFQ chung chờ duyệt đăng. RFQ trực tiếp thuộc người mua và nhà cung cấp.
     if (closed.has(rfq.status) || rfqChannel(rfq) !== "sourcing" || !isOpenPolicyRfq(rfq)) continue;
     const specs = (rfq.specs as Record<string, unknown>) ?? {};
-    const ageHours = (now - new Date(rfq.created_at).getTime()) / 3_600_000;
+    // RFQ trong hàng chờ chưa tính thời gian; tính từ lúc vào xét duyệt.
+    const clockStart = boardReviewClockStart(rfq);
+    if (!clockStart) continue;
+    const ageHours = (now - new Date(clockStart).getTime()) / 3_600_000;
     if (ageHours < 4 || specs.sla_review_alerted_at) continue;
     const post = await store.getRfqBoardPostByRfq(rfq.id).catch(() => null);
     if (post && post.status !== "draft") continue;
@@ -205,6 +210,15 @@ export async function GET(req: Request) {
     console.error("[cron] quote slot reminders failed", err);
   }
 
+  // Hồ sơ "Khách mới" mà RFQ đã tới nhà cung cấp hoặc nhà cung cấp đã nhắn người mua: sang Đã liên hệ.
+  let contactedLeads: Awaited<ReturnType<typeof promoteContactedLeads>> | { error: string };
+  try {
+    contactedLeads = await promoteContactedLeads(store);
+  } catch (err) {
+    contactedLeads = { error: err instanceof Error ? err.message : String(err) };
+    console.error("[cron] contacted leads sweep failed", err);
+  }
+
   // Yêu cầu mua hàng mới theo ngành hàng nhà cung cấp theo dõi (tối đa một thư mỗi ngày mỗi NCC).
   let boardDigest: Awaited<ReturnType<typeof runBoardDigest>> | { error: string };
   try {
@@ -252,6 +266,7 @@ export async function GET(req: Request) {
     boardDigest,
     slotsReleased,
     slotReminders,
+    contactedLeads,
     planExpiry,
     staffDigest,
     pendingMedia,

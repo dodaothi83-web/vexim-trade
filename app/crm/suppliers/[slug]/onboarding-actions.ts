@@ -34,7 +34,7 @@ export async function decideSupplierOnboardingAction(form: FormData): Promise<Re
         return { ok: false, message: "Không tìm thấy tài khoản nhà cung cấp đang hoạt động liên kết hồ sơ này." };
       }
       const review = (await store.listVerifications(id)).find((v) => v.target_level === 1);
-      if (!supplier.name || !supplier.products || !supplier.phone || !supplier.tax_id || !supplier.supplier_type ||
+      if (!supplier.name || !supplier.phone || !supplier.tax_id || !supplier.supplier_type ||
           !review?.tax_number) {
         return { ok: false, message: "Hồ sơ chưa đầy đủ thông tin doanh nghiệp hoặc mã số thuế." };
       }

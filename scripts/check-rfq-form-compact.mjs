@@ -30,6 +30,8 @@ for (const key of keys) {
 }
 assert.match(body, /!contextProduct && !data\.product_name\.trim\(\)/, 'Có thẻ sản phẩm thì không đòi tên sản phẩm');
 assert.match(body, /!contextProduct && data\.product_text\.trim\(\)\.length < MIN_DETAILS/, 'Thư quá ngắn bị nhắc viết thêm');
+// Chứng nhận từ \"Đăng yêu cầu tương tự\" nằm ngoài ô yêu cầu, chỉ nối vào khi gửi.
+assert.match(form, /product_text: \"\",/, 'Ô yêu cầu luôn bắt đầu trống');
 assert.match(form, /const MIN_DETAILS = 20;/, 'Ngưỡng khớp cờ too_short của scoreSpam');
 
 /* 3. Ô đã bỏ khỏi form: không hiện, nhưng payload gửi null để hệ thống tách từ thư */

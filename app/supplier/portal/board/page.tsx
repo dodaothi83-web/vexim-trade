@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ComparePlansLink } from "@/components/supplier-portal/compare-plans-link";
 import { CountryFlag } from "@/components/public/country-flag";
 import { SlotStatus } from "@/components/public/slot-status";
 import { countryShortEn } from "@/lib/public/country";
@@ -18,14 +19,19 @@ import { fill } from "@/lib/i18n/format";
 import type { BoardMessages } from "@/lib/i18n/portal/board";
 import type { RfqMatch } from "@/lib/types";
 import { slotClaimsThisMonth, slotMonthStart } from "@/lib/rfq/slots";
-import { monthlyQuoteSlotLimit } from "@/lib/supplier-plans";
+import { instantAlertsPerDayFor, monthlyQuoteSlotLimit } from "@/lib/supplier-plans";
 import { readPlanCatalog } from "@/lib/supplier-plan-catalog";
 import { MarkBoardSeen } from "./mark-seen";
+import { ScrollToPost } from "./scroll-to-post";
+import { BoardPostText } from "./post-text";
+import { pickBoardTranslation } from "@/lib/rfq/board-translate-core";
 import { RequestTabs } from "../request-tabs";
-import { boardChatAction, claimQuoteSlotAction, saveBoardFollowsAction } from "./actions";
+import { boardChatAction, claimQuoteSlotAction, saveBoardFollowsAction, saveInstantAlertOptAction } from "./actions";
 import { BuyerContactCopy } from "@/components/buyer-contact-copy";
 import { openSlotActive } from "@/lib/rfq/portal-core";
 import { openedBuyerContact, type OpenedBuyerContact } from "@/lib/rfq/open-unlock";
+import { FormSubmitButton } from "@/components/form-submit-button";
+import { requestMemoStore } from "@/lib/db/request-memo";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -33,8 +39,8 @@ export async function generateMetadata() {
   return { title: m.board.metaTitle, robots: { index: false, follow: false } };
 }
 
-const NOTICES = ["closed", "followSaved", "slotsFull", "slotQuota", "slotUsed", "chatUnavailable"] as const;
-const OK_NOTICES = new Set<string>(["followSaved"]);
+const NOTICES = ["closed", "followSaved", "instantSaved", "instantLocked", "slotsFull", "slotQuota", "slotUsed", "chatUnavailable"] as const;
+const OK_NOTICES = new Set<string>(["followSaved", "instantSaved"]);
 type Notice = (typeof NOTICES)[number];
 
 /**
@@ -47,7 +53,9 @@ export default async function SupplierBoardPage({ searchParams }: {
   const access = await supplierPortalAccess();
   if (!access) redirect("/login");
   if (!portalApproved(access.supplier)) redirect("/supplier/portal");
-  const { supplier, store } = access;
+  const { supplier } = access;
+  // Một RFQ được đọc ở nhiều bước (danh sách, tín hiệu người mua, liên hệ đã mở): chỉ gọi Supabase một lần mỗi request.
+  const store = requestMemoStore(access.store);
   const { locale, m } = await getPortalMessages();
   const copy = m.board;
   const sp = await searchParams;
@@ -63,7 +71,7 @@ export default async function SupplierBoardPage({ searchParams }: {
 
   let posts: BoardFeedPost[] = [];
   let failed = false;
-  try { posts = await listOpenBoardPosts(store, Date.now(), { includeFull: true }); } catch (error) {
+  try { posts = await listOpenBoardPosts(store, Date.now(), { includeFull: true, includeDemo: !!supplier.is_demo }); } catch (error) {
     console.error("[supplier-portal] board feed unavailable", error);
     failed = true;
   }
@@ -100,6 +108,10 @@ export default async function SupplierBoardPage({ searchParams }: {
   };
   const profileSlugs = supplier.requested_category_slugs ?? [];
   const followed = new Set(followedCategories(profileSlugs, follows));
+  // Email ngay: gói có hạn mức 0 thì khoá công tắc; nhà cung cấp đã tắt thì ô bỏ chọn.
+  const instantPerDay = instantAlertsPerDayFor(supplier, catalog, now);
+  const instantLocked = instantPerDay <= 0;
+  const instantOn = !instantLocked && supplier.rfq_instant_alerts_off !== true;
 
   const chipSlugs = [...new Set(posts.map((p) => p.category_slug).filter((s): s is string => !!s))];
   const cat = sp.cat === "followed" || chipSlugs.includes(sp.cat ?? "") ? sp.cat! : "all";
@@ -123,6 +135,7 @@ export default async function SupplierBoardPage({ searchParams }: {
 
   return <div className="space-y-4">
     <MarkBoardSeen />
+    <ScrollToPost />
     <RequestTabs active="board" messages={m.shell.requestTabs} className="" />
     <PageHeader help={<GuideHint topic="bao-gia" prefer="yeu-cau-mua-hang" />} title={copy.title} sub={copy.sub} />
 
@@ -184,8 +197,20 @@ export default async function SupplierBoardPage({ searchParams }: {
                 <input type="checkbox" name="follow" value={slug} defaultChecked={followed.has(slug)} className="h-4 w-4 rounded border-ink-300" />
                 {catName(slug)}
               </label>)}
-              <button type="submit" className="mt-1 rounded-lg border border-ink-200 px-3 py-1.5 text-[12.5px] font-semibold text-ink-800 hover:border-brand-300">{copy.follow.save}</button>
+              <FormSubmitButton className="mt-1 inline-flex items-center gap-1.5 rounded-lg border border-ink-200 px-3 py-1.5 text-[12.5px] font-semibold text-ink-800 hover:border-brand-300">{copy.follow.save}</FormSubmitButton>
             </form>}
+        </section>
+        <section id="instant" className="scroll-mt-20 rounded-xl border border-ink-200 bg-white p-4">
+          <h2 className="text-[14px] font-bold text-ink-900">{copy.instant.title}</h2>
+          <p className="mt-1 text-[12px] leading-5 text-ink-500">{instantLocked ? copy.instant.locked : fill(copy.instant.hint, { perDay: instantPerDay })}</p>
+          {instantLocked && <ComparePlansLink copy={copy.instant} className="mt-2 text-[12.5px]" />}
+          {!instantLocked && <form action={saveInstantAlertOptAction} className="mt-2 space-y-2">
+            <label className="flex items-center gap-2 text-[13px] text-ink-800">
+              <input type="checkbox" name="instant" defaultChecked={instantOn} className="h-4 w-4 rounded border-ink-300" />
+              {copy.instant.on}
+            </label>
+            <FormSubmitButton className="mt-1 inline-flex items-center gap-1.5 rounded-lg border border-ink-200 px-3 py-1.5 text-[12.5px] font-semibold text-ink-800 hover:border-brand-300">{copy.instant.save}</FormSubmitButton>
+          </form>}
         </section>
         <section className="rounded-xl border border-ink-200 bg-ink-50 p-4">
           <h2 className="text-[13px] font-bold text-ink-900">{copy.order.title}</h2>
@@ -219,6 +244,7 @@ function PostCard({ post, buyer, copy, locale, categoryName, slot, contact, quot
     [copy.specs.frequency, post.frequency],
   ];
   const days = boardDaysLeft(post.expires_at);
+  const translation = pickBoardTranslation(post, locale);
 
   return <article id={`post-${post.id}`} className="scroll-mt-20 rounded-xl border border-ink-200 bg-white p-4 shadow-sm">
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-500">
@@ -235,17 +261,15 @@ function PostCard({ post, buyer, copy, locale, categoryName, slot, contact, quot
         {fill(buyer.history.selected > 0 ? copy.buyer.history : copy.buyer.historyPosted, { posted: buyer.history.posted, selected: buyer.history.selected })}</span>}
     </div>}
     {opened ? <BuyerContactCopy contact={contact} labels={copy.slots} /> : <MaskedBuyerLine buyer={post.buyer_masked} label={copy.buyer.contact} />}
-    <h2 className="mt-2 text-[16px] font-semibold leading-6 text-ink-900">{post.title}</h2>
-    {post.description && <p className="mt-1 whitespace-pre-line text-[13.5px] leading-6 text-ink-700">{post.description}</p>}
+    <BoardPostText original={{ title: post.title, description: post.description, clarification: post.clarification }}
+      translated={translation ? { title: translation.title, description: translation.description, clarification: translation.clarification } : null}
+      labels={{ clarified: copy.clarified, auto: copy.translation.auto, seeOriginal: copy.translation.seeOriginal, seeTranslation: copy.translation.seeTranslation }} />
     <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
       {specs.filter(([, value]) => value).map(([label, value]) => <div key={label} className="min-w-0">
         <dt className="text-[11px] text-ink-500">{label}</dt>
         <dd className="truncate text-[13px] font-semibold text-ink-900" title={value ?? undefined}>{value}</dd>
       </div>)}
     </dl>
-    {post.clarification && <p className="mt-3 rounded-lg border border-brand-100 bg-brand-50 p-3 text-[13px] leading-5 text-ink-800">
-      <b className="font-semibold text-brand-800">{copy.clarified}</b> {post.clarification}
-    </p>}
     <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-ink-100 pt-3">
       <span className="flex flex-wrap items-start gap-x-3 gap-y-1">
       <SlotStatus left={post.slots.left} total={post.slots.total} meter labels={{
@@ -272,7 +296,7 @@ function SlotButton({ post, slot, opened, quotaReached, copy }: { post: BoardFee
   if (quotaReached) return <span className={muted}>{copy.slots.quotaButton}</span>;
   return <form action={claimQuoteSlotAction}>
     <input type="hidden" name="post_id" value={post.id} />
-    <button type="submit" className="rounded-lg bg-brand-700 px-3 py-2 text-[13px] font-semibold text-white hover:bg-brand-800">{copy.slots.claim}</button>
+    <FormSubmitButton className="inline-flex items-center gap-1.5 rounded-lg bg-brand-700 px-3 py-2 text-[13px] font-semibold text-white hover:bg-brand-800">{copy.slots.claim}</FormSubmitButton>
   </form>;
 }
 
@@ -283,7 +307,8 @@ function ChatButton({ post, opened, copy }: { post: BoardFeedPost; opened: boole
     <Lock aria-hidden className="h-3.5 w-3.5" />{copy.slots.chat}</button>;
   return <form action={boardChatAction}>
     <input type="hidden" name="post_id" value={post.id} />
-    <button type="submit" data-testid="chat-open" className="inline-flex items-center gap-1.5 rounded-lg border border-brand-300 bg-white px-3 py-2 text-[13px] font-semibold text-brand-700 hover:bg-brand-50">
-      <MessageCircle aria-hidden className="h-4 w-4" />{copy.slots.chat}</button>
+    <FormSubmitButton testId="chat-open" icon={<MessageCircle aria-hidden className="h-4 w-4" />}
+      className="inline-flex items-center gap-1.5 rounded-lg border border-brand-300 bg-white px-3 py-2 text-[13px] font-semibold text-brand-700 hover:bg-brand-50">
+      {copy.slots.chat}</FormSubmitButton>
   </form>;
 }

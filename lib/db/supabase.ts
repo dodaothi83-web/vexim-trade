@@ -2202,6 +2202,11 @@ export const supabaseStore: DataStore = {
       .upsert({ supplier_id: supplierId, category_slug: categorySlug, enabled, updated_at: new Date().toISOString() }, { onConflict: "supplier_id,category_slug" });
     if (error) fail("setSupplierBoardFollow", error);
   },
+  async setSupplierRfqInstantAlertsOff(supplierId, off) {
+    const { error } = await must().from("suppliers")
+      .update({ rfq_instant_alerts_off: off, updated_at: new Date().toISOString() }).eq("id", supplierId);
+    if (error) fail("setSupplierRfqInstantAlertsOff", error);
+  },
   async claimRfqBoardDigest(supplierId, day, postIds) {
     const { error } = await must().from("rfq_board_digests").insert({ supplier_id: supplierId, digest_date: day, post_ids: postIds });
     if (error?.code === "23505") return false;

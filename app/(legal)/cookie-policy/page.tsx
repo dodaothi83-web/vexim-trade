@@ -64,6 +64,7 @@ export default function CookiePolicyPage() {
           ["vxt_buyer_google_prompt_after (local storage)", "Vexim Trade", "Limits the buyer Google sign-in invitation to once per 24 hours in this browser. It contains only a time, not Google credentials.", "24 hours before another invitation is eligible; the stored time remains until replaced or cleared"],
           ["vxt_google_buyer_flow", "Vexim Trade", "Completes the Google sign in flow for a buyer account securely.", "10 minutes"],
           ["vxt_buyer", "Vexim Trade", "Keeps a signed in buyer account session secure. It is used only for buyer account areas.", "30 days"],
+          ["vexim:buyer:interest:v1 (local storage)", "Vexim Trade", "Only while a buyer is signed in: keeps the categories, products and searches viewed in this browser so the homepage For you section can show matching offers. It stays in the browser; it is sent only when that section loads and is not stored by Vexim.", "Entries older than 30 days are dropped; up to 60 entries"],
         ]} />
       </section>
 

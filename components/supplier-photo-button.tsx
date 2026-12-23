@@ -27,7 +27,7 @@ export function SupplierPhotoButton({ kind, hasImage, className }: Props) {
   const label = kind === "cover" ? "ảnh bìa" : "ảnh đại diện";
   // Ảnh bìa nằm dưới tên công ty và nút báo giá (chữ trắng): ảnh đã chèn sẵn chữ sẽ chồng chữ, khó đọc.
   const tip = kind === "cover"
-    ? `${hasImage ? "Đổi" : "Thêm"} ${label}. Nên dùng ảnh nhà máy, kho hoặc sản phẩm, ngang tối thiểu 1600px, KHÔNG chèn sẵn chữ hay logo.`
+    ? `${hasImage ? "Đổi" : "Thêm"} ${label}. Kích thước 1640 × 624 px (tỷ lệ ảnh bìa Facebook). Nên dùng ảnh nhà máy, kho hoặc sản phẩm, KHÔNG chèn sẵn chữ hay logo.`
     : `${hasImage ? "Đổi" : "Thêm"} ${label}`;
 
   async function onPick(event: React.ChangeEvent<HTMLInputElement>) {

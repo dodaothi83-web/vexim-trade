@@ -8,6 +8,7 @@ import type { EmailMessage, Rfq } from "@/lib/types";
 import { rfqBuyerContact } from "./buyer-contact";
 import { rfqChannel } from "./channel";
 import { attachBuyerAfterDirectRfqDelivery } from "./attach-buyer";
+import { markRfqBuyerContacted } from "@/lib/crm/buyer-contacted";
 
 /** Email log stage of the invitation notice for one match. */
 export const directInviteStage = (matchId: string) => `direct_invite:${matchId}`;
@@ -93,5 +94,7 @@ export async function releaseTargetedQuoteToPortal(store: DataStore, rfq: Rfq, o
     } catch (error) { console.error("[rfq] direct portal invitation saved; notification not logged", error); }
   }
   if (sent > 0 && rfq.status === "new") await store.updateRfq(rfq.id, { status: "matching" });
+  // RFQ đã tới nhà cung cấp: hồ sơ người mua rời "Khách mới".
+  if (sent > 0) await markRfqBuyerContacted(store, rfq.buyer_id);
   return sent;
 }

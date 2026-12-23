@@ -3,11 +3,13 @@ import "server-only";
 import { cache } from "react";
 
 import { getSupabaseClient } from "@/lib/db/supabase";
-import { DEFAULT_PLAN_CATALOG, SUPPLIER_PLANS, isSupplierPlan, type SupplierPlanCatalog, type SupplierPlanCatalogEntry, type SupplierPlanPrice } from "@/lib/supplier-plans";
+import { DEFAULT_PLAN_CATALOG, isSupplierPlan, type SupplierPlanCatalog, type SupplierPlanCatalogEntry, type SupplierPlanPrice } from "@/lib/supplier-plans";
 
 export const PLAN_FEATURE_MAX = 12;
 export const PLAN_FEATURE_LENGTH = 200;
 export const PLAN_PRICE_MAX = 6;
+/** Trần cứng cho số email RFQ chung ngay mỗi ngày của một gói (CRM không nhập vượt mức này). */
+export const INSTANT_ALERTS_PER_DAY_MAX = 50;
 
 /** Đọc một dòng bảng gói; dữ liệu hỏng thì trả null để dùng giá trị mặc định của gói đó. */
 export function normalizePlanRow(row: Record<string, unknown>): SupplierPlanCatalogEntry | null {
@@ -24,36 +26,45 @@ export function normalizePlanRow(row: Record<string, unknown>): SupplierPlanCata
     : [];
   const max = row.max_products === null || row.max_products === undefined ? null : Number(row.max_products);
   const slots = row.max_quote_slots_month === null || row.max_quote_slots_month === undefined ? null : Number(row.max_quote_slots_month);
+  const instant = Number(row.instant_alerts_per_day);
+  const instantAlertsPerDay = Number.isInteger(instant) && instant >= 0 && instant <= INSTANT_ALERTS_PER_DAY_MAX
+    ? instant : DEFAULT_PLAN_CATALOG[row.plan].instantAlertsPerDay;
   return {
     plan: row.plan, name: row.name.trim().slice(0, 60), summary: typeof row.summary === "string" ? row.summary.trim().slice(0, 300) : "",
     features, prices, maxProducts: max !== null && Number.isInteger(max) && max > 0 ? max : null,
     richContent: row.rich_content === true,
     quoteSlotsPerMonth: slots !== null && Number.isInteger(slots) && slots >= 0 ? slots : null,
+    instantAlertsPerDay,
     videoMinutes: row.video_minutes === null ? null : Number.isInteger(Number(row.video_minutes)) && Number(row.video_minutes) >= 0 ? Number(row.video_minutes) : DEFAULT_PLAN_CATALOG[row.plan].videoMinutes,
     updatedAt: typeof row.updated_at === "string" ? row.updated_at : null,
   };
 }
 
-/**
- * Bảng gói hiện hành. Chưa có CSDL hoặc chưa chạy migration thì dùng giá trị mặc định,
- * để cổng nhà cung cấp và CRM không trắng trang; trigger trong CSDL vẫn là lớp chặn cuối.
- */
-export const readPlanCatalog = cache(async function readPlanCatalog(): Promise<SupplierPlanCatalog> {
+/** Bảng gói hiện hành; ném lỗi khi có CSDL mà không đọc được. Chưa có CSDL (chạy cục bộ) thì dùng giá trị mặc định. */
+export async function loadPlanCatalog(): Promise<SupplierPlanCatalog> {
   const catalog: SupplierPlanCatalog = { ...DEFAULT_PLAN_CATALOG };
   const db = getSupabaseClient();
   if (!db) return catalog;
+  const { data, error } = await db.from("supplier_plan_catalog").select("*");
+  if (error || !Array.isArray(data)) throw new Error(error?.message ?? "no data");
+  for (const row of data) {
+    const entry = normalizePlanRow(row as Record<string, unknown>);
+    if (entry) catalog[entry.plan] = entry;
+  }
+  return catalog;
+}
+
+/**
+ * Như loadPlanCatalog nhưng không ném lỗi: chưa đọc được bảng gói thì dùng giá trị mặc định,
+ * để cổng nhà cung cấp và CRM không trắng trang; trigger trong CSDL vẫn là lớp chặn cuối.
+ */
+export const readPlanCatalog = cache(async function readPlanCatalog(): Promise<SupplierPlanCatalog> {
   try {
-    const { data, error } = await db.from("supplier_plan_catalog").select("*");
-    if (error || !Array.isArray(data)) throw new Error(error?.message ?? "no data");
-    for (const row of data) {
-      const entry = normalizePlanRow(row as Record<string, unknown>);
-      if (entry) catalog[entry.plan] = entry;
-    }
+    return await loadPlanCatalog();
   } catch (error) {
     console.error("[plan-catalog] using defaults", error);
+    return { ...DEFAULT_PLAN_CATALOG };
   }
-  for (const plan of SUPPLIER_PLANS) catalog[plan] = catalog[plan] ?? DEFAULT_PLAN_CATALOG[plan];
-  return catalog;
 });
 
 /** Ghi một lần bật/gia hạn gói trả phí. Không có CSDL (chạy cục bộ) thì bỏ qua. */

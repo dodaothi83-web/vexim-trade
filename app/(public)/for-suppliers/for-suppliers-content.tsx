@@ -49,6 +49,15 @@ export function ForSuppliersContent({ lang }: { lang: ForSuppliersLang }) {
         </ol>
       </section>
 
+      <section className="mt-14">
+        <h2 className="text-[22px] font-bold text-ink-900">{t.plansTitle}</h2>
+        <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-ink-700">{t.plansText}</p>
+        <Link href={vi ? "/for-suppliers/plans?lang=vi" : "/for-suppliers/plans"}
+          className="mt-3 inline-flex items-center gap-1.5 text-[15px] font-semibold text-brand-800 underline underline-offset-4 hover:text-brand-900">
+          {t.plansLink} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
+      </section>
+
       <section className="mt-14 rounded-lg border border-ink-200 bg-white p-6 sm:p-8">
         <h3 className="flex items-center gap-2 text-[17px] font-bold text-ink-900">
           <FileText className="h-5 w-5 text-brand-700" />

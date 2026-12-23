@@ -48,7 +48,7 @@ assert.equal(lang.withBuyerLang("/sign-in?lang=en", "vi"), "/sign-in?lang=en");
 // 4. Middleware dùng đúng các bước trên, và chỉ đổi header Cookie khi vừa đổi ngôn ngữ.
 const middleware = read("middleware.ts");
 assert.match(middleware, /buyerLangStep\(/);
-assert.match(middleware, /finish\(req, null, langStep\.locale\)/);
+assert.match(middleware, /finish\(req, signInRewrite, langStep\.locale\)/);
 assert.match(middleware, /if \(locale\) requestHeaders\.set\("cookie"/);
 const header = read("components/public-header-controls.tsx");
 assert.match(header, /params\.set\("lang", targetLang\)/, "Đổi sang English trên tài khoản phải ghi rõ ?lang=en");
