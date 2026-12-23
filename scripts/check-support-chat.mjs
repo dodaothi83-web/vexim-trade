@@ -56,6 +56,8 @@ const store = {
 };
 const support = load('../lib/chat/support.ts', {
   'server-only': {},
+  '@/lib/auth/permissions': { hasPermission: (role, p) => p === 'support.manage' && (role === 'admin' || role === 'sale') },
+  '@/lib/email/sender': { isOwnMailAddress: (a) => /@veximtrade\.com>?$/i.test(String(a ?? '').trim()) },
   '@/lib/config': { FROM_ADDRESS: 'Vexim <hello@veximtrade.com>', SERVICE_FROM_ADDRESS: 'Vexim <service@veximtrade.com>', MAIL_DOMAIN: 'veximtrade.com' },
   '@/lib/email/send': { transport: async (m) => { sent.push(m); return { ok: true, status: 'sent' }; } },
   '@/lib/email/templates': { escapeHtml: (s) => String(s).replaceAll('<', '&lt;'), wrapPlainEmail: ({ body }) => body },
@@ -140,3 +142,12 @@ assert.match(migration, /support_conversations_buyer_key/);
 assert.match(migration, /revoke all on table public\.support_messages from public, anon, authenticated/);
 
 console.log('✅ Chat với Vexim: quy tắc, quyền Kinh doanh/Quản trị/Chỉ xem, tự nhận xử lý, email báo đúng người, không lộ email nội bộ, bỏ WhatsApp, online/offline, đã gửi/đã xem, migration.');
+
+// Hộp thư chung hello@ nằm trên domain gửi (catch-all tự bỏ thư hệ thống gửi): chưa ai nhận cuộc thì báo nhân viên đọc được thư.
+assert.deepEqual([...support.deskRecipients([
+  { email: 'Dung@Gmail.test', role: 'sale', is_active: true }, { email: 'lan@gmail.test', role: 'admin', is_active: true },
+  { email: 'old@gmail.test', role: 'sale', is_active: false }, { email: 'view@gmail.test', role: 'viewer', is_active: true },
+  { email: 'box@veximtrade.com', role: 'sale', is_active: true },
+])], ['dung@gmail.test', 'lan@gmail.test'], 'Thư báo chat tới nhân viên trả lời chat, bỏ địa chỉ trên domain gửi');
+assert.deepEqual([...support.deskRecipients([])], ['hello@veximtrade.com'], 'Không còn ai thì vẫn gửi hộp thư chung');
+console.log('✅ Thư báo chat người mua: gửi tới nhân viên đọc được thư, không chỉ hộp thư catch-all.');
