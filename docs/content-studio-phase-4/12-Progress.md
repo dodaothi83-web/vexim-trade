@@ -274,3 +274,13 @@ Chưa kiểm chứng:
 - Kiểm chứng sau sửa: `check:copy` đạt; `check:i18n` đạt; `check:brand` đạt; `check:content-studio` 31/31; Kraft 15/15.
 - B10 (kinh nghiệm công khai đã duyệt vào đoạn AI): một lần chạy trước đó báo FAIL. Sau các sửa trên, B10 PASS ở 4 lần chạy liên tiếp. Chưa xác định được nguyên nhân gốc của lần FAIL trước đó; ghi nhận để theo dõi, không coi là đã giải quyết dứt điểm.
 - Giới hạn không đổi: chưa kiểm trên trình duyệt (lớp 3); chưa kiểm Supabase thật (lớp 2 chỉ PGlite); migration 20270122–20270126 chưa áp dụng production.
+
+### Trạng thái triển khai (PR #469)
+
+- PR: #469 (`arena/a01cb06e-vexim-trade` → `main`). Chưa merge. Chưa deploy production. Chưa chạy migration nào trên production.
+- Vercel Preview cho commit mới nhất: SUCCESS. Preview được bảo vệ bằng đăng nhập Vercel, nên chưa kiểm được bằng trình duyệt từ sandbox.
+- CI "Kiểm tra": 21/23 đạt. Hai check đỏ đã đỏ sẵn ở `main` (commit 24e12f9): "Luồng RFQ" (cron `rfq-sla` và `board-queue` chưa được mock trong harness) và "Tìm kiếm sản phẩm và nhà cung cấp" (chuỗi "xác minh" trong `lib/i18n/portal/documents.ts`). Hai lỗi này không do nhánh gây ra và chưa sửa.
+- Đã sửa trong nhánh: hai check do nhánh gây ra ("Tài khoản và yêu cầu người mua", "Gói đẩy sản phẩm") — `lib/db/local.ts` và `lib/db/supabase.ts` không còn import runtime từ `lib/db/types` và `settings-core`; harness local khai báo mock tương ứng (không đổi assertion).
+- Production hiện tại: `24e12f9` (deploy 21/12/2026), là mốc rollback. Production schema: `category_knowledge_*` chưa có; `posts.ai_operation_key` chưa có.
+- Supabase staging `vqyekpritfobxkrlisan`: INACTIVE. Chưa khôi phục vì chưa xác định được chi phí.
+- Chưa kiểm được: sao lưu production; Vercel project settings (connector Vercel đang disconnected); Preview có dùng database production hay không.
