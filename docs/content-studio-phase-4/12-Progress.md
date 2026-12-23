@@ -243,3 +243,4 @@ Chưa kiểm chứng:
 - Giới hạn: chưa kiểm trên trình duyệt (khối thu gọn, thông báo, desktop/mobile). Kiểm thử chưa đi qua luồng AI đầy đủ để xác nhận snapshot được ghi khi AI trả đề cương; chỉ kiểm qua store và resolver thật. Chưa đưa "kiến thức đã dùng" vào đề cương dạng khác ngoài trang chi tiết. Chưa thay đổi quy trình duyệt đề cương (không chặn duyệt khi tri thức đổi, chỉ thông báo).
 - Không chạy migration nào trong nhóm 5B. Thứ tự migration chờ áp dụng vẫn là 20270122 → 20270126 (xem các mục trước).
 
+- Commit nhóm 5B: `0144534`.
