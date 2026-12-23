@@ -78,6 +78,8 @@ const company = {
   contactEmail: "contact@veximglobal.com",
   phone: "+84373685634",
   phoneDisplay: "+84 373 685 634",
+  whatsappDisplay: "+84 865 334 593",
+  whatsappUrl: "https://wa.me/84865334593",
   taxCode: "0111040294",
   registrationDate: "29/04/2025",
   legalRepresentative: "Lương Văn Học",
@@ -159,7 +161,7 @@ for (const lang of ["en", "vi"]) {
   assert.equal((html.match(/Copyright ©/g) ?? []).length, 1);
   for (const text of [company.legalName, company.taxCode, company.registrationDate, company.platformRulesEffectiveDate]) assert.ok(html.includes(text), text);
   assert.ok(html.includes(lang === "vi" ? company.address : company.addressEn));
-  for (const href of ["mailto:" + company.contactEmail, "tel:" + company.phone, "/cookie-policy", lang === "vi" ? "/chinh-sach-bao-mat" : "/privacy-policy", lang === "vi" ? "/dieu-khoan-su-dung" : "/terms-of-service"]) {
+  for (const href of ["mailto:" + company.contactEmail, "tel:" + company.phone, company.whatsappUrl, "/cookie-policy", lang === "vi" ? "/chinh-sach-bao-mat" : "/privacy-policy", lang === "vi" ? "/dieu-khoan-su-dung" : "/terms-of-service"]) {
     assert.equal(html.split(`href="${href}"`).length - 1, 1, `Duplicate ${href}`);
   }
   assert.ok(html.includes(lang === "vi" ? "Cài đặt cookie" : "Cookie settings"));

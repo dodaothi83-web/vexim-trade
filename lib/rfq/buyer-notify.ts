@@ -8,7 +8,7 @@
  */
 import { escapeHtml, wrapPlainEmail } from "@/lib/email/templates";
 import { transport } from "@/lib/email/send";
-import { FROM_ADDRESS, resendConfigured } from "@/lib/config";
+import { COMPANY, FROM_ADDRESS, resendConfigured } from "@/lib/config";
 import { SITE_URL } from "@/lib/site";
 import { getStore } from "@/lib/db";
 import { rfqChannel } from "@/lib/rfq/channel";
@@ -32,12 +32,14 @@ function buildBody(kind: NotifKind, rfq: Rfq) {
     const posted = `Your buying request is now on the Vexim Trade buying requests board for ${BOARD_POST_DAYS} days.`;
     const reach = `Up to ${RFQ_QUOTE_SLOTS} suppliers can open your request, see your contact details and contact you.`;
     const support = `${SITE_URL}/?support=1`;
+    // Điền sẵn mã RFQ để nhân viên biết người mua hỏi về yêu cầu nào.
+    const whatsapp = `${COMPANY.whatsappUrl}?text=${encodeURIComponent(`Ref ${rfq.code}`)}`;
     return { subject, html: wrapPlainEmail({ title: escapeHtml(subject), body: `<p>${posted}</p>
     <p>${reach}</p>
     <p><a href="${escapeHtml(link)}">View your request</a></p>
-    <p>If you have not found a suitable supplier, you can <a href="${escapeHtml(support)}">contact Vexim Trade</a> for support.</p>
+    <p>If you have not found a suitable supplier, you can <a href="${escapeHtml(support)}">contact Vexim Trade</a> or message us on <a href="${escapeHtml(whatsapp)}">WhatsApp</a> for support.</p>
     <p>${notice}</p>` }),
-      text: `${subject}\n${posted}\n${reach}\nView your request: ${link}\nIf you have not found a suitable supplier, you can contact Vexim Trade for support: ${support}\n${notice}` };
+      text: `${subject}\n${posted}\n${reach}\nView your request: ${link}\nIf you have not found a suitable supplier, you can contact Vexim Trade or message us on WhatsApp for support.\nVexim Trade: ${support}\nWhatsApp: ${whatsapp}\n${notice}` };
   }
   if (kind === "board_rejected") {
     const intro = "Vexim Trade reviewed your buying request and did not post it on the buying requests board.";
