@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ComparePlansLink } from "@/components/supplier-portal/compare-plans-link";
 import { CountryFlag } from "@/components/public/country-flag";
 import { SlotStatus } from "@/components/public/slot-status";
 import { countryShortEn } from "@/lib/public/country";
@@ -202,6 +203,7 @@ export default async function SupplierBoardPage({ searchParams }: {
         <section id="instant" className="scroll-mt-20 rounded-xl border border-ink-200 bg-white p-4">
           <h2 className="text-[14px] font-bold text-ink-900">{copy.instant.title}</h2>
           <p className="mt-1 text-[12px] leading-5 text-ink-500">{instantLocked ? copy.instant.locked : fill(copy.instant.hint, { perDay: instantPerDay })}</p>
+          {instantLocked && <ComparePlansLink copy={copy.instant} className="mt-2 text-[12.5px]" />}
           {!instantLocked && <form action={saveInstantAlertOptAction} className="mt-2 space-y-2">
             <label className="flex items-center gap-2 text-[13px] text-ink-800">
               <input type="checkbox" name="instant" defaultChecked={instantOn} className="h-4 w-4 rounded border-ink-300" />

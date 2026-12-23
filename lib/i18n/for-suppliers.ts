@@ -18,6 +18,9 @@ export type ForSuppliersCopy = {
   benefits: [Item, Item, Item];
   howTitle: string;
   steps: [Item, Item, Item, Item];
+  plansTitle: string;
+  plansText: string;
+  plansLink: string;
   needTitle: string;
   needs: string[];
   ctaEyebrow: string;
@@ -62,6 +65,9 @@ export const FOR_SUPPLIERS_COPY: Record<ForSuppliersLang, ForSuppliersCopy> = {
       { title: "You decide how far to go",
         body: ["You and the buyer handle every RFQ yourselves: messages, samples and the choice of quote. Contract, payment and shipment are agreed by the two parties."] },
     ],
+    plansTitle: "Supplier plans",
+    plansText: "Start free with Basic. Premium and Pro add photo and video content and instant request emails.",
+    plansLink: "Compare plans and prices",
     needTitle: "What we need from you",
     needs: [
       "Business registration & tax code",
@@ -121,6 +127,9 @@ export const FOR_SUPPLIERS_COPY: Record<ForSuppliersLang, ForSuppliersCopy> = {
         body: ["Bạn và người mua tự xử lý mọi RFQ: trao đổi, gửi mẫu và chọn báo giá.",
           "Hợp đồng, thanh toán và giao hàng do hai bên tự thỏa thuận."] },
     ],
+    plansTitle: "Gói nhà cung cấp",
+    plansText: "Bắt đầu miễn phí với Basic. Premium và Pro có thêm nội dung ảnh, video và email báo yêu cầu mới ngay.",
+    plansLink: "So sánh gói và giá",
     needTitle: "Bạn cần chuẩn bị",
     needs: [
       "Giấy phép kinh doanh và mã số thuế",
