@@ -208,8 +208,8 @@ type DeepStrings<T> = {
 export type OnboardingMessages = DeepStrings<typeof en>;
 
 const vi: OnboardingMessages = {
-  steps: ["Thông tin doanh nghiệp", "Xác minh doanh nghiệp", "Hiển thị cho người mua & gửi hồ sơ"],
-  progressSteps: ["Thông tin doanh nghiệp", "Xác minh doanh nghiệp", "Gửi duyệt"],
+  steps: ["Thông tin doanh nghiệp", "Xác thực doanh nghiệp", "Hiển thị cho người mua & gửi hồ sơ"],
+  progressSteps: ["Thông tin doanh nghiệp", "Xác thực doanh nghiệp", "Gửi duyệt"],
   unlock: [
     "Đăng sản phẩm và ảnh lên gian hàng của bạn.",
     "Nhận yêu cầu mua hàng và gửi báo giá.",
@@ -266,9 +266,9 @@ const vi: OnboardingMessages = {
     emailHint: "Bạn nhận kết quả duyệt và thông báo qua email này.",
   },
   documents: {
-    title: "Xác minh doanh nghiệp",
+    title: "Xác thực doanh nghiệp",
     intro: [
-      "Người mua tin doanh nghiệp đã xác thực hơn. Khi Vexim xác minh xong, trang của bạn hiện nhãn Verified.",
+      "Người mua tin doanh nghiệp đã xác thực hơn. Khi Vexim xác thực xong, trang của bạn hiện nhãn Verified.",
       "Vexim đối chiếu doanh nghiệp qua mã số thuế và thông tin đăng ký.",
       "Chứng nhận chất lượng (HACCP, ISO, BRC, Halal) tải sau khi tài khoản được duyệt.",
     ],
