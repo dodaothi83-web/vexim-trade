@@ -9,7 +9,7 @@ import { VIEW_BUTTON_CLASS, VIEW_BUTTON_DISABLED_CLASS } from "@/lib/blog/view-b
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Blog" };
+export const metadata = { title: "Bài viết" };
 
 export default async function BlogAdminPage() {
   await requirePagePermission("blog.manage");
@@ -21,7 +21,7 @@ export default async function BlogAdminPage() {
   return (
     <div>
       <PageHeader
-        title="Blog"
+        title="Bài viết"
         sub="News (tiếng Anh, veximtrade.com/blog) và Kiến thức xuất khẩu (tiếng Việt, veximtrade.com/blog/xuat-khau)"
         actions={
           <Link href="/crm/posts/new">

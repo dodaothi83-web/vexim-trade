@@ -1,4 +1,4 @@
-import type { ChatAttachment, ChatConversation, ChatMessage, SupplierServiceRequest, SupportConversation, SupportMessage } from "@/lib/types";
+import type { ChatAttachment, ChatConversation, ChatMessage, SeoBrief, SeoBriefInput, SeoBriefRevision, SeoJob, SeoTopic, SeoTopicInput, SupplierServiceRequest, SupportConversation, SupportMessage } from "@/lib/types";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -63,8 +63,13 @@ import type {
   SponsoredPushDaily,
   SponsoredRequest,
   Verification,
+  PostRevision,
+  SeoAgentSettings,
+  AiUsageLog,
 } from "@/lib/types";
 import { SEED_BUYERS, SEED_PRODUCTS, SEED_SUPPLIERS } from "@/lib/db/seed";
+import { DEFAULT_STUDIO_VALUES } from "@/lib/content-studio/settings-core";
+import { STUDIO_TIMEZONE } from "@/lib/content-studio/constants";
 import { PREVIEW_PEPPER_HARVEST, previewCategories, previewSeedRows } from "@/lib/db/preview-seed";
 import { DEMO_SUPPLIERS } from "@/lib/db/demo-suppliers";
 import { isTestOnlyProduct, productBelongsToCategory, productReviewApproved, withoutDirectContacts } from "@/lib/public/product-selection";
@@ -77,7 +82,7 @@ import {
   DEFAULT_CATEGORY_CONFIG,
   PEPPER_CATEGORY_CONFIG,
 } from "./category-seed";
-import type { DataStore } from "@/lib/db/types";
+import type { CategoryKnowledgeAiJobRow, CategoryKnowledgeEventRow, CategoryKnowledgeVersionRow, DataStore } from "@/lib/db/types";
 import { L2_FACTORY_PHOTO_ITEMS, L3_EXPORT_ITEMS } from "@/lib/types";
 import { effectiveL2Scope, isPartnerL2, l2ScopeMatchesSupplier } from "@/lib/l2-scope";
 import { MAX_ITEMS_PER_KEY } from "@/lib/verification-submission";
@@ -119,6 +124,16 @@ interface LocalShape {
   template_overrides: TemplateOverride[];
   prospect_outreach_template_overrides: ProspectOutreachTemplate[];
   posts: Post[];
+  seo_agent_settings?: SeoAgentSettings;
+  ai_usage_log?: AiUsageLog[];
+  seo_topics?: SeoTopic[];
+  seo_briefs?: SeoBrief[];
+  seo_brief_revisions?: SeoBriefRevision[];
+  category_knowledge_versions?: CategoryKnowledgeVersionRow[];
+  category_knowledge_ai_jobs?: CategoryKnowledgeAiJobRow[];
+  category_knowledge_events?: CategoryKnowledgeEventRow[];
+  seo_jobs?: SeoJob[];
+  post_revisions?: PostRevision[];
   supplier_guides?: SupplierGuide[];
   attachments: EmailAttachment[];
   mail_blocked_senders?: MailBlockedSender[];
@@ -2277,10 +2292,32 @@ export const localStore: DataStore = {
   async createPost(input) {
     const now = new Date().toISOString();
     const post: Post = { ...input, id: randomUUID(), created_at: now, updated_at: now };
-    mutate((db) => {
+    return mutate((db) => {
+      // Kiểm tra và ghi trong cùng một bước đồng bộ: hai yêu cầu không thể cùng lọt qua.
+      if (input.ai_operation_key && (db.posts ?? []).some((p) => p.ai_operation_key === input.ai_operation_key)) {
+        const dup = new Error("duplicate_operation");
+        dup.name = "DuplicateOperationError";
+        throw dup;
+      }
       db.posts = [...(db.posts ?? []), post];
+      return post;
     });
-    return post;
+  },
+  async claimPostForAi(id, from, aiReviewPatch) {
+    return mutate((db) => {
+      const posts = db.posts ?? [];
+      const current = posts.find((p) => p.id === id);
+      if (!current) return null;
+      const state = String((current.ai_review ?? {}).state ?? "none");
+      if (!from.includes(state)) return null;
+      const updated: Post = {
+        ...current,
+        ai_review: { ...(current.ai_review ?? {}), ...aiReviewPatch },
+        updated_at: new Date().toISOString(),
+      };
+      db.posts = posts.map((p) => (p.id === id ? updated : p));
+      return updated;
+    });
   },
   async updatePost(id, patch) {
     const current = (load().posts ?? []).find((p) => p.id === id);
@@ -2295,6 +2332,288 @@ export const localStore: DataStore = {
     mutate((db) => {
       db.posts = (db.posts ?? []).filter((p) => p.id !== id);
     });
+  },
+
+  /* ------------------------------ Content Studio ----------------------------- */
+  async getStudioSettings() {
+    return load().seo_agent_settings ?? null;
+  },
+  async saveStudioSettings(patch, actor) {
+    return mutate((db) => {
+      const now = new Date().toISOString();
+      const current: SeoAgentSettings = db.seo_agent_settings ?? {
+        id: "default",
+        automation_paused: DEFAULT_STUDIO_VALUES.automation_paused,
+        emergency_stopped: false,
+        emergency_stopped_at: null,
+        emergency_stopped_by: null,
+        auto_generate_enabled: false,
+        auto_publish_enabled: false,
+        review_required: true,
+        weekly_post_target: DEFAULT_STUDIO_VALUES.weekly_post_target,
+        publish_weekdays: [...DEFAULT_STUDIO_VALUES.publish_weekdays],
+        run_hour: DEFAULT_STUDIO_VALUES.run_hour,
+        timezone: STUDIO_TIMEZONE,
+        content_language: "en",
+        monthly_budget_usd: DEFAULT_STUDIO_VALUES.monthly_budget_usd,
+        ai_model: DEFAULT_STUDIO_VALUES.ai_model,
+        updated_at: now,
+        updated_by: null,
+      };
+      const next: SeoAgentSettings = { ...current, ...patch, auto_publish_enabled: false, review_required: true, updated_at: now, updated_by: actor };
+      db.seo_agent_settings = next;
+      return next;
+    });
+  },
+  async listAiUsage(options) {
+    const rows = (load().ai_usage_log ?? []).filter((r) => !options?.since || r.created_at >= options.since);
+    return [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, options?.limit ?? 200);
+  },
+  async reserveAiBudget(input) {
+    return mutate((db) => {
+      const rows = db.ai_usage_log ?? [];
+      const spentUsd = rows
+        .filter((r) => r.created_at >= input.monthStart && (r.status === "reserved" || r.status === "ok" || r.status === "error"))
+        .reduce((sum, r) => sum + (r.status === "reserved" ? r.reserved_usd ?? 0 : r.cost_usd ?? 0), 0);
+      const base = { feature: input.feature, model: input.model, post_id: input.postId, actor_name: input.actorName,
+        price_version: input.priceVersion, prompt_version: input.promptVersion, created_at: new Date().toISOString(),
+        input_tokens: null, output_tokens: null, cost_usd: null, duration_ms: null, error_code: null };
+      if (spentUsd + input.estimateUsd > input.limitUsd) {
+        db.ai_usage_log = [...rows, { ...base, id: randomUUID(), status: "blocked", error_code: "budget_exhausted", reserved_usd: null }];
+        return { ok: false, spentUsd: Math.round(spentUsd * 1e6) / 1e6 } as const;
+      }
+      const id = randomUUID();
+      db.ai_usage_log = [...rows, { ...base, id, status: "reserved", reserved_usd: input.estimateUsd }];
+      return { ok: true, id, spentUsd: Math.round(spentUsd * 1e6) / 1e6 } as const;
+    });
+  },
+  async settleAiUsage(id, patch) {
+    mutate((db) => {
+      db.ai_usage_log = (db.ai_usage_log ?? []).map((r) => r.id === id ? {
+        ...r, status: patch.status, error_code: patch.errorCode ?? null, input_tokens: patch.inputTokens ?? null,
+        output_tokens: patch.outputTokens ?? null, cost_usd: patch.costUsd ?? null, reserved_usd: null, duration_ms: patch.durationMs ?? null,
+      } : r);
+    });
+  },
+  async recordBlockedAiUsage(input) {
+    mutate((db) => {
+      db.ai_usage_log = [...(db.ai_usage_log ?? []), {
+        id: randomUUID(), created_at: new Date().toISOString(), feature: input.feature, model: input.model, status: "blocked",
+        error_code: input.errorCode, input_tokens: null, output_tokens: null, reserved_usd: null, cost_usd: null,
+        price_version: input.priceVersion, prompt_version: input.promptVersion, duration_ms: null, post_id: input.postId, actor_name: input.actorName,
+      }];
+    });
+  },
+  async listSeoTopics() {
+    return [...(load().seo_topics ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  },
+  async getSeoTopic(id) {
+    return (load().seo_topics ?? []).find((t) => t.id === id) ?? null;
+  },
+  async insertSeoTopics(rows) {
+    return mutate((db) => {
+      const topics = db.seo_topics ?? [];
+      const inserted: SeoTopic[] = [];
+      const conflicts: { index: number; reason: "source_key" | "active_key" }[] = [];
+      rows.forEach((row, index) => {
+        if (row.source_key && topics.some((t) => t.source_key === row.source_key)) return conflicts.push({ index, reason: "source_key" });
+        if (row.status !== "archived" && topics.some((t) => t.status !== "archived" && t.normalized_key === row.normalized_key)) {
+          return conflicts.push({ index, reason: "active_key" });
+        }
+        const now = new Date().toISOString();
+        const topic: SeoTopic = { ...row, id: randomUUID(), created_at: now, updated_at: now };
+        topics.push(topic);
+        inserted.push(topic);
+      });
+      db.seo_topics = topics;
+      return { inserted, conflicts };
+    });
+  },
+  async updateSeoTopic(id, patch, expectedUpdatedAt) {
+    return mutate((db) => {
+      const topics = db.seo_topics ?? [];
+      const current = topics.find((t) => t.id === id);
+      if (!current) return null;
+      if (expectedUpdatedAt !== undefined && expectedUpdatedAt !== null && current.updated_at !== expectedUpdatedAt) return null;
+      const next = { ...current, ...patch, updated_at: new Date().toISOString() };
+      db.seo_topics = topics.map((t) => (t.id === id ? next : t));
+      return next;
+    });
+  },
+  async listSeoBriefs() {
+    return [...(load().seo_briefs ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  },
+  async getSeoBrief(id) {
+    return (load().seo_briefs ?? []).find((b) => b.id === id) ?? null;
+  },
+  async insertSeoBrief(input, revision) {
+    return mutate((db) => {
+      const briefs = db.seo_briefs ?? [];
+      if (briefs.some((b) => b.topic_id === input.topic_id && ["DRAFT", "PENDING_REVIEW", "APPROVED"].includes(b.status))) {
+        return { ok: false, reason: "live_exists" } as const;
+      }
+      const now = new Date().toISOString();
+      const brief: SeoBrief = { ...input, id: randomUUID(), created_at: now, updated_at: now };
+      db.seo_briefs = [...briefs, brief];
+      db.seo_brief_revisions = [...(db.seo_brief_revisions ?? []), { ...revision, id: randomUUID(), brief_id: brief.id, created_at: now }];
+      return { ok: true, brief } as const;
+    });
+  },
+  async updateSeoBrief(id, patch, expectedRevision) {
+    return mutate((db) => {
+      const briefs = db.seo_briefs ?? [];
+      const current = briefs.find((b) => b.id === id);
+      if (!current) return { ok: false, reason: "not_found" } as const;
+      if (current.revision !== expectedRevision) return { ok: false, reason: "stale" } as const;
+      const next: SeoBrief = { ...current, ...patch, revision: current.revision + 1, updated_at: new Date().toISOString() };
+      db.seo_briefs = briefs.map((b) => (b.id === id ? next : b));
+      return { ok: true, brief: next } as const;
+    });
+  },
+  async listCategoryKnowledgeVersions() {
+    return [...(load().category_knowledge_versions ?? [])];
+  },
+  async listCategoryKnowledgeAiJobs(categoryId) {
+    return (load().category_knowledge_ai_jobs ?? [])
+      .filter((r) => r.category_id === categoryId)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .slice(0, 50);
+  },
+  async getCategoryKnowledgeAiJob(id) {
+    return (load().category_knowledge_ai_jobs ?? []).find((r) => r.id === id) ?? null;
+  },
+  async createCategoryKnowledgeAiJob(input) {
+    return mutate((db) => {
+      const rows = db.category_knowledge_ai_jobs ?? [];
+      if (rows.some((r) => r.idempotency_key === input.idempotency_key)) return { ok: false, reason: "duplicate_key" } as const;
+      if (rows.some((r) => r.category_id === input.category_id && (r.status === "queued" || r.status === "running"))) {
+        return { ok: false, reason: "active_exists" } as const;
+      }
+      const row: CategoryKnowledgeAiJobRow = {
+        ...input, id: randomUUID(), created_at: new Date().toISOString(), started_at: null, finished_at: null,
+        attempts: 0, error_code: null, usage_id: null, model: null, result: null, applied: null,
+      };
+      db.category_knowledge_ai_jobs = [...rows, row];
+      return { ok: true, row } as const;
+    });
+  },
+  async updateCategoryKnowledgeAiJob(id, patch, expectedStatus) {
+    return mutate((db) => {
+      const rows = db.category_knowledge_ai_jobs ?? [];
+      const current = rows.find((r) => r.id === id);
+      if (!current || current.status !== expectedStatus) return null;
+      const next = { ...current, ...patch };
+      db.category_knowledge_ai_jobs = rows.map((r) => (r.id === id ? next : r));
+      return next;
+    });
+  },
+  async insertCategoryKnowledgeVersion(input) {
+    return mutate((db) => {
+      const rows = db.category_knowledge_versions ?? [];
+      const sameCat = rows.filter((r) => r.category_id === input.category_id);
+      if (sameCat.some((r) => r.version === input.version)) return { ok: false, reason: "version_exists" } as const;
+      if (input.state === "DRAFT" || input.state === "PENDING_REVIEW") {
+        if (sameCat.some((r) => r.state === "DRAFT" || r.state === "PENDING_REVIEW")) return { ok: false, reason: "open_exists" } as const;
+      }
+      if (input.state === "APPROVED" && sameCat.some((r) => r.state === "APPROVED")) return { ok: false, reason: "version_exists" } as const;
+      const now = new Date().toISOString();
+      const row: CategoryKnowledgeVersionRow = { ...input, id: randomUUID(), created_at: now, updated_at: now };
+      db.category_knowledge_versions = [...rows, row];
+      return { ok: true, row } as const;
+    });
+  },
+  async updateCategoryKnowledgeVersion(id, patch, expectedRevision) {
+    return mutate((db) => {
+      const rows = db.category_knowledge_versions ?? [];
+      const current = rows.find((r) => r.id === id);
+      if (!current) return { ok: false, reason: "not_found" } as const;
+      if (current.revision !== expectedRevision) return { ok: false, reason: "stale" } as const;
+      if (patch.state === "APPROVED" && rows.some((r) => r.category_id === current.category_id && r.state === "APPROVED" && r.id !== id)) {
+        return { ok: false, reason: "approved_exists" } as const;
+      }
+      const next: CategoryKnowledgeVersionRow = { ...current, ...patch, revision: current.revision + 1, updated_at: new Date().toISOString() };
+      db.category_knowledge_versions = rows.map((r) => (r.id === id ? next : r));
+      return { ok: true, row: next } as const;
+    });
+  },
+  async approveCategoryKnowledgeAtomic(input) {
+    // Toàn bộ thao tác nằm trong một mutate: nếu ném lỗi giữa chừng thì không có gì được ghi xuống đĩa.
+    return mutate((db) => {
+      const rows = db.category_knowledge_versions ?? [];
+      const target = rows.find((r) => r.id === input.id);
+      if (!target) return { ok: false, reason: "not_found" } as const;
+      if (target.revision !== input.expectedRevision) return { ok: false, reason: "stale" } as const;
+      if (target.state !== "PENDING_REVIEW") return { ok: false, reason: "bad_state" } as const;
+      if (target.content_hash !== input.expectedHash) return { ok: false, reason: "hash_mismatch" } as const;
+      const active = rows.find((r) => r.category_id === target.category_id && r.state === "APPROVED") ?? null;
+      if ((active?.id ?? null) !== input.expectedActiveId) return { ok: false, reason: "active_changed" } as const;
+      const now = new Date().toISOString();
+      const events = db.category_knowledge_events ?? [];
+      let next = rows;
+      if (active) {
+        const old: CategoryKnowledgeVersionRow = { ...active, state: "SUPERSEDED", revision: active.revision + 1, updated_at: now, updated_by: input.actor };
+        next = next.map((r) => (r.id === active.id ? old : r));
+        events.push({ id: randomUUID(), category_id: target.category_id, version_id: active.id, action: "superseded", actor: input.actor, detail: { by_version_id: target.id }, created_at: now });
+      }
+      const approved: CategoryKnowledgeVersionRow = {
+        ...target, state: "APPROVED", revision: target.revision + 1, approved_by: input.actor, approved_at: now,
+        approved_hash: target.content_hash, approval_scope: input.scope, updated_by: input.actor, updated_at: now,
+      };
+      next = next.map((r) => (r.id === target.id ? approved : r));
+      events.push({ id: randomUUID(), category_id: target.category_id, version_id: target.id, action: "approved", actor: input.actor, detail: { scope: input.scope, content_hash: target.content_hash }, created_at: now });
+      db.category_knowledge_versions = next;
+      db.category_knowledge_events = events;
+      return { ok: true, row: approved, supersededId: active?.id ?? null } as const;
+    });
+  },
+  async listCategoryKnowledgeEvents(categoryId) {
+    return (load().category_knowledge_events ?? []).filter((e) => e.category_id === categoryId).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  },
+  async listSeoBriefRevisions(briefId) {
+    return (load().seo_brief_revisions ?? []).filter((r) => r.brief_id === briefId).sort((a, b) => b.revision - a.revision);
+  },
+  async addSeoBriefRevision(input) {
+    return mutate((db) => {
+      const row: SeoBriefRevision = { ...input, id: randomUUID(), created_at: new Date().toISOString() };
+      db.seo_brief_revisions = [...(db.seo_brief_revisions ?? []), row];
+      return row;
+    });
+  },
+  async createSeoJob(input) {
+    return mutate((db) => {
+      const jobs = db.seo_jobs ?? [];
+      if (jobs.some((j) => j.idempotency_key === input.idempotency_key)) return { ok: false, reason: "duplicate_request" } as const;
+      if (jobs.some((j) => j.topic_id === input.topic_id && (j.status === "queued" || j.status === "running"))) {
+        return { ok: false, reason: "active_job" } as const;
+      }
+      const job: SeoJob = {
+        id: randomUUID(), created_at: new Date().toISOString(), started_at: null, finished_at: null, created_by: input.created_by,
+        topic_id: input.topic_id, brief_id: null, kind: input.kind, status: "queued", idempotency_key: input.idempotency_key,
+        attempts: 0, error_code: null, usage_id: null,
+      };
+      db.seo_jobs = [...jobs, job];
+      return { ok: true, job } as const;
+    });
+  },
+  async updateSeoJob(id, patch) {
+    mutate((db) => {
+      db.seo_jobs = (db.seo_jobs ?? []).map((j) => (j.id === id ? { ...j, ...patch } : j));
+    });
+  },
+  async listSeoJobs(options) {
+    return (load().seo_jobs ?? []).filter((j) =>
+      (!options?.topicId || j.topic_id === options.topicId) && (!options?.since || j.created_at >= options.since));
+  },
+  async listPostRevisions(postId, limit = 30) {
+    return (load().post_revisions ?? []).filter((r) => r.post_id === postId)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, limit);
+  },
+  async createPostRevision(input) {
+    const row: PostRevision = { ...input, id: randomUUID(), created_at: new Date().toISOString() };
+    mutate((db) => {
+      db.post_revisions = [...(db.post_revisions ?? []), row];
+    });
+    return row;
   },
 
   /* ------------------------ hướng dẫn cho nhà cung cấp ------------------------ */

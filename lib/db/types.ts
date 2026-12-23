@@ -1,4 +1,4 @@
-import type { ChatAttachment, ChatConversation, ChatMessage, SupplierServiceRequest, SupportConversation, SupportMessage } from "@/lib/types";
+import type { KnowledgeAiJobStatus, KnowledgeAiScope, ChatAttachment, ChatConversation, ChatMessage, SeoBrief, SeoBriefInput, SeoBriefRevision, SeoJob, SeoTopic, SeoTopicInput, SupplierServiceRequest, SupportConversation, SupportMessage } from "@/lib/types";
 import type {
   Activity,
   ActivityType,
@@ -65,6 +65,11 @@ import type {
   Post,
   PostInput,
   PostStatus,
+  PostRevision,
+  SeoAgentSettings,
+  AiUsageLog,
+  AiFeature,
+  AiUsageStatus,
   SupplierGuide,
   SupplierGuideInput,
   Verification,
@@ -77,6 +82,127 @@ export type SupplierDraftDeleteResult =
 export type SupplierMediaDeleteResult =
   | { status: "deleted"; paths: string[]; kind: MediaAsset["kind"] }
   | { status: "forbidden" | "state_changed" | "last_file" | "has_links" };
+
+/** Các trường Content Studio được phép ghi qua giao diện. Không gồm id, thời gian, người cập nhật. */
+export type StudioSettingsPatch = Partial<{
+  automation_paused: boolean;
+  emergency_stopped: boolean;
+  emergency_stopped_at: string | null;
+  emergency_stopped_by: string | null;
+  weekly_post_target: number;
+  publish_weekdays: number[];
+  run_hour: number;
+  monthly_budget_usd: number;
+  ai_model: string;
+}>;
+
+export interface AiBudgetReserveInput {
+  feature: AiFeature;
+  model: string;
+  estimateUsd: number;
+  limitUsd: number;
+  /** Mốc đầu tháng theo giờ Việt Nam (ISO). */
+  monthStart: string;
+  postId: string | null;
+  actorName: string | null;
+  priceVersion: string;
+  promptVersion: string;
+}
+
+export type AiBudgetReserveResult =
+  | { ok: true; id: string; spentUsd: number }
+  | { ok: false; spentUsd: number };
+
+export interface AiUsageSettlePatch {
+  status: Exclude<AiUsageStatus, "reserved">;
+  errorCode?: string | null;
+  inputTokens?: number | null;
+  outputTokens?: number | null;
+  costUsd?: number | null;
+  durationMs?: number | null;
+}
+
+export interface AiBlockedInput {
+  feature: AiFeature;
+  model: string;
+  errorCode: string;
+  postId: string | null;
+  actorName: string | null;
+  priceVersion: string | null;
+  promptVersion: string | null;
+}
+
+/** Ném khi tạo bài trùng khóa ai_operation_key. */
+export class DuplicateOperationError extends Error {
+  constructor() {
+    super("duplicate_operation");
+    this.name = "DuplicateOperationError";
+  }
+}
+
+/** Kiểm tra lỗi trùng thao tác. Chấp nhận cả lỗi được tạo bằng tên (không cần import class ở tầng store). */
+export function isDuplicateOperationError(error: unknown): boolean {
+  return error instanceof DuplicateOperationError || (error instanceof Error && error.name === "DuplicateOperationError");
+}
+
+/** Nhật ký thao tác tri thức ngành (bảng category_knowledge_events). */
+export interface CategoryKnowledgeEventRow {
+  id: string;
+  category_id: string;
+  version_id: string | null;
+  action: "created" | "edited" | "submitted" | "approved" | "rejected" | "superseded" | "archived" | "restored" | "ai_proposed";
+  actor: string | null;
+  detail: Record<string, unknown>;
+  created_at: string;
+}
+
+/** Job đề xuất tri thức bằng AI (bảng category_knowledge_ai_jobs). Không lưu prompt; chỉ lưu kết quả đã kiểm định. */
+export interface CategoryKnowledgeAiJobRow {
+  id: string;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+  created_by: string | null;
+  category_id: string;
+  scope: KnowledgeAiScope;
+  group_key: string | null;
+  status: KnowledgeAiJobStatus;
+  idempotency_key: string;
+  input_fingerprint: string;
+  base_version_id: string | null;
+  base_hash: string | null;
+  attempts: number;
+  error_code: string | null;
+  usage_id: string | null;
+  model: string | null;
+  result: Record<string, unknown> | null;
+  applied: Record<string, unknown> | null;
+}
+
+export type CategoryKnowledgeAiJobInsert = Omit<CategoryKnowledgeAiJobRow, "id" | "created_at" | "started_at" | "finished_at" | "attempts" | "error_code" | "usage_id" | "model" | "result" | "applied">;
+
+/** Một phiên bản tri thức ngành hàng (bảng category_knowledge_versions). Payload được kiểm ở lib/content-knowledge/schema.ts. */
+export interface CategoryKnowledgeVersionRow {
+  id: string;
+  category_id: string;
+  version: number;
+  revision: number;
+  state: "DRAFT" | "PENDING_REVIEW" | "APPROVED" | "REJECTED" | "SUPERSEDED" | "ARCHIVED";
+  origin: "manual" | "ai_proposal";
+  payload: unknown;
+  content_hash: string;
+  change_reason: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_by: string | null;
+  updated_at: string;
+  submitted_by: string | null;
+  submitted_at: string | null;
+  approved_by: string | null;
+  approved_at: string | null;
+  approved_hash: string | null;
+  approval_scope: "general" | "specialist" | null;
+}
 
 export interface DataStore {
   mode: "supabase" | "local";
@@ -379,11 +505,64 @@ export interface DataStore {
 
   /* ----------------------------- bài viết blog ----------------------------- */
   listPosts(options?: { status?: PostStatus }): Promise<Post[]>;
+  /**
+   * Chiếm quyền thao tác AI trên bài: chỉ thành công khi `ai_review.state` hiện tại thuộc `from`.
+   * Trả về bài sau cập nhật, hoặc null nếu trạng thái đã đổi (một yêu cầu khác đã chiếm).
+   */
+  claimPostForAi(id: string, from: string[], aiReviewPatch: Record<string, unknown>): Promise<Post | null>;
   getPost(id: string): Promise<Post | null>;
   getPostBySlug(slug: string, options?: { publishedOnly?: boolean }): Promise<Post | null>;
   createPost(input: PostInput): Promise<Post>;
   updatePost(id: string, patch: Partial<PostInput>): Promise<Post>;
   deletePost(id: string): Promise<void>;
+
+  /* ------------------------------ Content Studio ----------------------------- */
+  /** Cấu hình một dòng; null nếu chưa có dòng nào (dùng giá trị mặc định). */
+  getStudioSettings(): Promise<SeoAgentSettings | null>;
+  saveStudioSettings(patch: StudioSettingsPatch, actor: string | null): Promise<SeoAgentSettings>;
+  listAiUsage(options?: { since?: string; limit?: number }): Promise<AiUsageLog[]>;
+  /** Giữ chỗ ngân sách trước khi gọi AI; kiểm tra và ghi trong cùng một khóa để không vượt ngân sách khi chạy song song. */
+  reserveAiBudget(input: AiBudgetReserveInput): Promise<AiBudgetReserveResult>;
+  /** Quyết toán sau khi gọi AI: chi phí thật (hoặc 0 nếu chắc chắn không bị tính phí). */
+  settleAiUsage(id: string, patch: AiUsageSettlePatch): Promise<void>;
+  /** Ghi nhật ký một lần gọi bị chặn (dừng khẩn cấp). */
+  recordBlockedAiUsage(input: AiBlockedInput): Promise<void>;
+  // Content Opportunities (Phase 3). Ghi có điều kiện để chống trùng và xung đột phiên bản.
+  listSeoTopics(): Promise<SeoTopic[]>;
+  getSeoTopic(id: string): Promise<SeoTopic | null>;
+  /** Thêm nhiều chủ đề; dòng trùng khóa nguồn hoặc khóa ý định đang hoạt động bị bỏ qua và trả về trong conflicts. */
+  insertSeoTopics(rows: SeoTopicInput[]): Promise<{ inserted: SeoTopic[]; conflicts: { index: number; reason: "source_key" | "active_key" }[] }>;
+  /** Cập nhật chủ đề. Nếu expectedUpdatedAt được truyền mà không khớp, trả null (có người khác đã sửa). */
+  updateSeoTopic(id: string, patch: Partial<SeoTopicInput>, expectedUpdatedAt?: string | null): Promise<SeoTopic | null>;
+  listSeoBriefs(): Promise<SeoBrief[]>;
+  getSeoBrief(id: string): Promise<SeoBrief | null>;
+  /** Thêm đề cương mới. Thất bại (live_exists) nếu chủ đề đã có đề cương đang sống. */
+  insertSeoBrief(input: SeoBriefInput, revision: Omit<SeoBriefRevision, "id" | "brief_id" | "created_at">): Promise<{ ok: true; brief: SeoBrief } | { ok: false; reason: "live_exists" }>;
+  /** Cập nhật đề cương theo số revision mong đợi (khóa lạc quan). */
+  updateSeoBrief(id: string, patch: Partial<SeoBriefInput>, expectedRevision: number): Promise<{ ok: true; brief: SeoBrief } | { ok: false; reason: "stale" | "not_found" }>;
+  listSeoBriefRevisions(briefId: string): Promise<SeoBriefRevision[]>;
+  listCategoryKnowledgeVersions(): Promise<CategoryKnowledgeVersionRow[]>;
+  insertCategoryKnowledgeVersion(row: Omit<CategoryKnowledgeVersionRow, "id" | "created_at" | "updated_at">): Promise<{ ok: true; row: CategoryKnowledgeVersionRow } | { ok: false; reason: "open_exists" | "version_exists" }>;
+  updateCategoryKnowledgeVersion(id: string, patch: Partial<CategoryKnowledgeVersionRow>, expectedRevision: number): Promise<{ ok: true; row: CategoryKnowledgeVersionRow } | { ok: false; reason: "stale" | "not_found" | "approved_exists" }>;
+  /** Duyệt nguyên tử: thay bản đang hoạt động và duyệt bản mới trong MỘT giao dịch, kèm nhật ký. */
+  approveCategoryKnowledgeAtomic(input: {
+    id: string; expectedRevision: number; expectedActiveId: string | null; expectedHash: string;
+    scope: "general" | "specialist"; actor: string;
+  }): Promise<{ ok: true; row: CategoryKnowledgeVersionRow; supersededId: string | null } | { ok: false; reason: "not_found" | "stale" | "bad_state" | "hash_mismatch" | "active_changed" }>;
+  listCategoryKnowledgeEvents(categoryId: string): Promise<CategoryKnowledgeEventRow[]>;
+  listCategoryKnowledgeAiJobs(categoryId: string): Promise<CategoryKnowledgeAiJobRow[]>;
+  getCategoryKnowledgeAiJob(id: string): Promise<CategoryKnowledgeAiJobRow | null>;
+  /** Tạo job. Từ chối nếu khóa idempotency đã tồn tại hoặc ngành đang có job chờ/đang chạy. */
+  createCategoryKnowledgeAiJob(row: CategoryKnowledgeAiJobInsert): Promise<{ ok: true; row: CategoryKnowledgeAiJobRow } | { ok: false; reason: "duplicate_key" | "active_exists" }>;
+  /** Chuyển trạng thái có điều kiện (so sánh-và-đặt). Trả null nếu trạng thái hiện tại khác expectedStatus. */
+  updateCategoryKnowledgeAiJob(id: string, patch: Partial<Omit<CategoryKnowledgeAiJobRow, "id" | "created_at">>, expectedStatus: CategoryKnowledgeAiJobRow["status"]): Promise<CategoryKnowledgeAiJobRow | null>;
+  addSeoBriefRevision(input: Omit<SeoBriefRevision, "id" | "created_at">): Promise<SeoBriefRevision>;
+  /** Tạo tác vụ nghiên cứu. Từ chối nếu chủ đề đang có tác vụ chạy hoặc trùng khóa idempotency. */
+  createSeoJob(input: { topic_id: string; kind: "research_brief"; idempotency_key: string; created_by: string | null }): Promise<{ ok: true; job: SeoJob } | { ok: false; reason: "active_job" | "duplicate_request" }>;
+  updateSeoJob(id: string, patch: Partial<Pick<SeoJob, "status" | "attempts" | "error_code" | "usage_id" | "brief_id" | "started_at" | "finished_at">>): Promise<void>;
+  listSeoJobs(options?: { topicId?: string; since?: string }): Promise<SeoJob[]>;
+  listPostRevisions(postId: string, limit?: number): Promise<PostRevision[]>;
+  createPostRevision(input: Omit<PostRevision, "id" | "created_at">): Promise<PostRevision>;
 
   /* ------------------------ hướng dẫn cho nhà cung cấp ------------------------ */
   listSupplierGuides(options?: { status?: PostStatus }): Promise<SupplierGuide[]>;

@@ -1,0 +1,313 @@
+{
+  "title": "W320 Cashews from Vietnam: Can You Split a Trial Order?",
+  "excerpt": "Ask whether the W320 cashew minimum applies per order, per pack format, or per SKU before you split a trial order.",
+  "meta_title": "W320 Cashews: Split a Trial Order?",
+  "meta_description": "Check whether a W320 cashew minimum applies per order, per pack format, or per SKU before you split a trial order. Questions to ask.",
+  "blocks": [
+    {
+      "id": "b14",
+      "type": "paragraph",
+      "data": {
+        "text": "A trial order is only useful if the supplier's minimum rules let you test the product in the pack formats you plan to sell. For a W320 cashew listing, the first question is not the price. It is whether the minimum order quantity (MOQ) applies to the whole order, to each pack format, or to each SKU. The answer decides whether a split trial order is possible at all."
+      }
+    },
+    {
+      "id": "b15",
+      "type": "heading",
+      "data": {
+        "text": "What the listing states, and what it does not",
+        "level": 2
+      }
+    },
+    {
+      "id": "b16",
+      "type": "paragraph",
+      "data": {
+        "text": "The W320 listing used in this example states an MOQ of 1000 kg per order. It does not state a lead time. It does not say whether the minimum applies separately to each retail pack. These three points are the only facts in this article. Everything after this section is a worked example built on stated assumptions."
+      }
+    },
+    {
+      "id": "b17",
+      "type": "heading",
+      "data": {
+        "text": "Worked example: a 1,000 kg trial order in two pack formats",
+        "level": 2
+      }
+    },
+    {
+      "id": "b18",
+      "type": "paragraph",
+      "data": {
+        "text": "Assume a buyer wants a total trial order of 1,000 kg and wants to test two retail pouch sizes: 250 g and 500 g. The numbers below are assumptions for illustration. They are not supplier data."
+      }
+    },
+    {
+      "id": "b19",
+      "type": "table",
+      "data": {
+        "content": [
+          [
+            "Pack format (assumed)",
+            "Bags (assumed)",
+            "Weight per bag",
+            "Total weight"
+          ],
+          [
+            "250 g retail pouch",
+            "2,400",
+            "250 g",
+            "600 kg"
+          ],
+          [
+            "500 g retail pouch",
+            "800",
+            "500 g",
+            "400 kg"
+          ],
+          [
+            "Total",
+            "3,200",
+            "-",
+            "1,000 kg"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "b20",
+      "type": "paragraph",
+      "data": {
+        "text": "The split adds up to 1,000 kg, which matches the trial order. The open question is whether each pack format can be ordered separately under the MOQ."
+      }
+    },
+    {
+      "id": "b21",
+      "type": "heading",
+      "data": {
+        "text": "MOQ per order, per pack format, and per SKU",
+        "level": 2
+      }
+    },
+    {
+      "id": "b22",
+      "type": "paragraph",
+      "data": {
+        "text": "Three readings of the same MOQ lead to three different orders. If the 1000 kg MOQ applies to the whole order, the split above can be placed as one order. If it applies to each pack format, each format needs at least 1000 kg. In that case the minimum for the two formats is 2,000 kg, not 1,000 kg. This is an assumed scenario. The listing does not say which reading applies."
+      }
+    },
+    {
+      "id": "b23",
+      "type": "heading",
+      "data": {
+        "text": "Private label packaging and setup costs",
+        "level": 2
+      }
+    },
+    {
+      "id": "b24",
+      "type": "paragraph",
+      "data": {
+        "text": "If the trial uses private label packaging, ask the supplier whether printing has a minimum run and whether a setup charge applies to each print design. Each extra pack format may need its own film, its own artwork, and its own packing run. The listing does not give these costs, so ask for them as separate line items."
+      }
+    },
+    {
+      "id": "b25",
+      "type": "heading",
+      "data": {
+        "text": "Inventory and sample approval",
+        "level": 2
+      }
+    },
+    {
+      "id": "b26",
+      "type": "paragraph",
+      "data": {
+        "text": "A split trial order creates two inventory positions instead of one. If the 500 g pouch sells slowly, the buyer holds 400 kg of stock that has not yet been tested in the market. Before ordering, decide how much of each format you can store and sell within the shelf-life period the supplier confirms in writing."
+      }
+    },
+    {
+      "id": "b27",
+      "type": "paragraph",
+      "data": {
+        "text": "Approve a sample of each pack format before production. A sample approval confirms the pack and the sample only. It does not prove that later lots will match. Ask the supplier how lot consistency is checked and which documents come with each lot."
+      }
+    },
+    {
+      "id": "b28",
+      "type": "heading",
+      "data": {
+        "text": "Compare quotations on the same basis",
+        "level": 2
+      }
+    },
+    {
+      "id": "b29",
+      "type": "paragraph",
+      "data": {
+        "text": "Do not compare two quotations until both use the same basis: the same W320 specification, the same order quantity, the same pack formats, the same delivery terms, and the same validity date. A quotation that covers only the 250 g format cannot be compared with one that covers both formats."
+      }
+    },
+    {
+      "id": "b30",
+      "type": "table",
+      "data": {
+        "content": [
+          [
+            "Quotation item",
+            "Supplier A (written answer)",
+            "Supplier B (written answer)",
+            "What to confirm"
+          ],
+          [
+            "MOQ basis",
+            "[to be filled]",
+            "[to be filled]",
+            "Whole order, per pack format, or per SKU"
+          ],
+          [
+            "Lead time",
+            "[to be filled]",
+            "[to be filled]",
+            "Working days from sample approval and deposit"
+          ],
+          [
+            "Packaging setup",
+            "[to be filled]",
+            "[to be filled]",
+            "Whether a setup charge applies to each format"
+          ],
+          [
+            "Delivery terms",
+            "[to be filled]",
+            "[to be filled]",
+            "Named port and basis, stated the same way in both quotations"
+          ],
+          [
+            "Validity date",
+            "[to be filled]",
+            "[to be filled]",
+            "Date the quotation expires"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "b31",
+      "type": "heading",
+      "data": {
+        "text": "Questions to ask the supplier",
+        "level": 2
+      }
+    },
+    {
+      "id": "b32",
+      "type": "list",
+      "data": {
+        "items": [
+          "Does the 1000 kg MOQ apply to the whole order, to each pack format, or to each SKU?",
+          "Can a trial order be split between a 250 g pouch and a 500 g pouch under one quotation?",
+          "What is the lead time in working days after sample approval and deposit?",
+          "Is a setup charge applied to each private label design, and is it credited against a repeat order?",
+          "How is lot consistency checked, and which documents accompany each lot?"
+        ]
+      }
+    },
+    {
+      "id": "b33",
+      "type": "heading",
+      "data": {
+        "text": "Sample inquiry email",
+        "level": 2
+      }
+    },
+    {
+      "id": "b34",
+      "type": "paragraph",
+      "data": {
+        "text": "Subject: Trial order scope for W320 cashews"
+      }
+    },
+    {
+      "id": "b35",
+      "type": "paragraph",
+      "data": {
+        "text": "Dear [Supplier name],"
+      }
+    },
+    {
+      "id": "b36",
+      "type": "paragraph",
+      "data": {
+        "text": "We are considering a trial order of 1,000 kg of W320 cashews. We would like to test two retail pouch formats: 250 g and 500 g. Based on your listing, the MOQ is 1000 kg per order. Could you confirm whether this minimum applies to the whole order, to each pack format, or to each SKU?"
+      }
+    },
+    {
+      "id": "b37",
+      "type": "paragraph",
+      "data": {
+        "text": "If the minimum applies per pack format, please tell us the lowest order quantity you would accept for each format. Please also confirm the lead time in working days after sample approval, any setup charge for private label printing, and the delivery terms you would quote on."
+      }
+    },
+    {
+      "id": "b38",
+      "type": "paragraph",
+      "data": {
+        "text": "Please send your answer in writing so that we can compare quotations on the same basis."
+      }
+    },
+    {
+      "id": "b39",
+      "type": "paragraph",
+      "data": {
+        "text": "Kind regards, [Your name], [Company]"
+      }
+    },
+    {
+      "id": "b40",
+      "type": "heading",
+      "data": {
+        "text": "Buyer checklist before you place a trial order",
+        "level": 2
+      }
+    },
+    {
+      "id": "b41",
+      "type": "list",
+      "data": {
+        "items": [
+          "Confirm the MOQ basis in writing: whole order, per pack format, or per SKU.",
+          "Calculate the total weight for each pack format and check that the sum equals the trial order.",
+          "Ask for a lead time in working days, counted from sample approval and deposit.",
+          "Ask whether private label printing has a minimum run and a setup charge.",
+          "Compare quotations only when specification, quantity, pack formats, delivery terms and validity date match.",
+          "Approve a sample of each pack format before production.",
+          "Record which documents come with each lot.",
+          "Check the current listing again on the day you place the order."
+        ]
+      }
+    },
+    {
+      "id": "b42",
+      "type": "heading",
+      "data": {
+        "text": "Suggested next action",
+        "level": 2
+      }
+    },
+    {
+      "id": "b43",
+      "type": "paragraph",
+      "data": {
+        "text": "Send the email above to the shortlisted suppliers this week. When the written answers arrive, fill in the comparison table and decide whether the split is possible under one order. If the answers are unclear, ask for a quotation on the full 1,000 kg in one pack format first, and request the second format as a separate line."
+      }
+    },
+    {
+      "id": "b44",
+      "type": "paragraph",
+      "data": {
+        "text": "For more options, compare the [raw cashew kernel listings](https://www.veximtrade.com/products/raw-cashew-kernels) in the category, then send the same written questions to each supplier."
+      }
+    }
+  ],
+  "cta_url": "https://www.veximtrade.com/products/raw-cashew-kernels"
+}
