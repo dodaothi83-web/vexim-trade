@@ -107,7 +107,7 @@ export default async function RfqPage({
     redirect(rfqHref("/rfq", lang));
   }
 
-  // Mở lựa chọn có phí thì chữ "Miễn phí" không gắn cho cả trang; ô tick có phí tự ghi "Có phí".
+  // Mở lựa chọn có phí thì chữ "Miễn phí" không gắn cho cả trang.
   const managedOption = managedSourcingEnabled();
   const directRfq = supplierIds.length > 0 || Boolean(contextProduct);
 

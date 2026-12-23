@@ -716,11 +716,10 @@ export function RfqForm({
                       update("route", e.target.checked ? "vexim" : "public");
                       update("consent", false);
                     }} className="mt-0.5 h-5 w-5 shrink-0 rounded border-ink-300 text-brand-600 focus:ring-brand-500" />
-                  <span className="flex flex-wrap items-center gap-2 text-[15px] font-bold leading-snug text-ink-900">{t.form.managed.label}
-                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11.5px] font-semibold text-amber-900">{t.form.managed.tag}</span></span>
+                  <span className="text-[15px] font-bold leading-snug text-ink-900">{t.form.managed.label}</span>
                 </label>
                 <div id="rfq-managed-info" className="ml-8 mt-1 text-[13px] leading-relaxed text-ink-700">
-                  <p>{t.form.managed.pitch.join(" ")}</p>
+                  <p>{t.form.managed.pitch}</p>
                   {/* Mở tab mới để không mất nội dung đang nhập. */}
                   <Link href={managedGuideHref(lang)} prefetch={false} target="_blank" rel="noopener noreferrer"
                     className="mt-1 inline-block font-semibold text-brand-700 underline">{t.form.managed.more}</Link>

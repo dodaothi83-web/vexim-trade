@@ -68,8 +68,8 @@ const en = {
     inquiryDirect: "Tell the supplier what you need in a few lines. Their reply arrives in your Vexim account.",
     inquiryGeneral: ["Tell us what you are looking for in a few lines.", "After Vexim checks your request, suppliers in this product category contact you and chat with you in your Vexim account."],
     managed: {
-      label: "Let Vexim find suppliers for me", tag: "Paid service",
-      pitch: ["Spend less time sourcing: the Vexim Trade team searches for and shortlists suppliers that match your requirements, so you can compare and decide faster.", "Not posted publicly. Agree on the fee before you pay."],
+      label: "Ask Vexim to find suppliers",
+      pitch: "Spend less time sourcing: the Vexim Trade team searches for and shortlists suppliers that match your requirements, so you can compare and decide faster.",
       more: "Learn more",
     },
     inquiryManaged: ["Tell us what you are looking for in a few lines.", "Vexim contacts you to agree on the scope and fee. Sending this request is free."],
@@ -201,8 +201,8 @@ const vi: RfqFormCopy = {
     inquiryDirect: "Viết vài dòng về hàng bạn cần. Nhà cung cấp trả lời trong tài khoản Vexim của bạn.",
     inquiryGeneral: ["Viết vài dòng về hàng bạn cần.", "Sau khi Vexim xem xét, nhà cung cấp đúng ngành hàng liên hệ và chat với bạn trong tài khoản Vexim."],
     managed: {
-      label: "Nhờ Vexim tìm nhà cung cấp", tag: "Có phí",
-      pitch: ["Tối ưu thời gian tìm kiếm nguồn hàng: Đội ngũ của Vexim Trade hỗ trợ tìm kiếm, chọn lọc các nhà cung cấp phù hợp với yêu cầu của bạn, giúp bạn đối chiếu và ra quyết định nhanh hơn.", "Không đăng công khai. Thống nhất mức phí rồi mới thanh toán."], // copy-allow: chủ sàn chốt nguyên câu 23/12/2026
+      label: "Yêu cầu Vexim tìm nhà cung cấp",
+      pitch: "Tối ưu thời gian tìm kiếm nguồn hàng: Đội ngũ của Vexim Trade hỗ trợ tìm kiếm, chọn lọc các nhà cung cấp phù hợp với yêu cầu của bạn giúp bạn đối chiếu và ra quyết định nhanh hơn.", // copy-allow: chủ sàn chốt nguyên câu 23/12/2026
       more: "Thông tin chi tiết",
     },
     inquiryManaged: ["Viết vài dòng về hàng bạn cần.", "Vexim liên hệ để thống nhất phạm vi và mức phí. Gửi yêu cầu này không mất phí."],

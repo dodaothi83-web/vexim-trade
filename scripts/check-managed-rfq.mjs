@@ -65,7 +65,7 @@ assert.ok(submit.indexOf("managed && !managedSourcingEnabled()") > 0 && submit.i
 // Chữ: đủ hai ngôn ngữ, thông báo lỗi có bản dịch.
 for (const [, message] of submit.matchAll(/message: "([^"]*Vexim sourcing[^"]*)"/g)) assert.notEqual(localizedServerMessage(message, "vi"), message);
 for (const lang of ["en", "vi"]) {
-  assert.ok(rfqFormCopy[lang].form.managed.tag && rfqFormCopy[lang].form.consentManaged.length);
+  assert.ok(rfqFormCopy[lang].form.managed.label && rfqFormCopy[lang].form.consentManaged.length);
   assert.deepEqual(Object.keys(managedBuyerCopy[lang].stages), [...managed.MANAGED_STAGES]);
 }
 console.log("✅ RFQ nhờ Vexim tìm: riêng tư, đi đúng giai đoạn, tắt mặc định.");

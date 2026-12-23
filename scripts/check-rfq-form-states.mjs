@@ -107,7 +107,7 @@ assert.ok(!menuOnly.includes('<aside') && !/\d\/\d required/.test(menuOnly), 'B�
 assert.ok(!menuOnly.includes('id="rfq-managed"'), 'Dịch vụ chưa mở thì không có ô tick nhờ Vexim');
 const managedMenu = render({ ...baseProps, initialProductId: null, initialGrade: '', initialSupplierIds: [], initialSuppliers: [], managedOption: true });
 assert.ok(managedMenu.indexOf('id="rfq-managed"') > managedMenu.indexOf('id="rfq-email"') && managedMenu.indexOf('id="rfq-managed"') < managedMenu.indexOf('id="rfq-consent"'), 'Ô tick nằm cuối form, ngay trên ô đồng ý');
-assert.ok(managedMenu.includes('Paid service') && managedMenu.includes('appears on the buying requests board'), 'Ghi rõ có phí; chưa tick thì vẫn là đăng công khai');
+assert.ok(managedMenu.includes('appears on the buying requests board'), 'Chưa tick thì vẫn là đăng công khai');
 assert.ok(!render({ ...baseProps, contextProduct, managedOption: true }).includes('id="rfq-managed"'), 'Hỏi giá đích danh không có ô tick này');
 
 /* Mở từ trang sản phẩm */
