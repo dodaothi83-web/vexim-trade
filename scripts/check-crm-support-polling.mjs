@@ -39,6 +39,8 @@ const store = {
 };
 const support = load('../lib/chat/support.ts', {
   'server-only': {}, '@/lib/config': { MAIL_DOMAIN: 'veximtrade.com' }, './core': core,
+  '@/lib/auth/permissions': { hasPermission: (role, p) => p === 'support.manage' && (role === 'admin' || role === 'sale') },
+  '@/lib/email/sender': { isOwnMailAddress: (a) => /@veximtrade\.com>?$/i.test(String(a ?? '').trim()) },
   './presence': load('../lib/chat/presence.ts', {}), './support-core': load('../lib/chat/support-core.ts', { './core': core }),
 });
 const row = (id, email, assigned = 'u-dung') => ({ id, buyer_email: email, assigned_to: assigned, last_message_at: '2026-11-22T05:00:00Z', last_message_preview: 'Hi',

@@ -48,7 +48,10 @@ const store = {
   },
   listUsers: async () => [
     { id: 'u-sup', is_active: true, role: 'supplier', supplier_id: 's1', email: 'Owner@Mekong.vn' },
-    { id: 'u-dung', is_active: true, role: 'sale', email: 'dung@veximtrade.com' },
+    { id: 'u-dung', is_active: true, role: 'sale', email: 'Dung@Gmail.test' },
+    { id: 'u-lan', is_active: true, role: 'admin', email: 'lan@gmail.test' },
+    { id: 'u-old', is_active: false, role: 'sale', email: 'old@gmail.test' },
+    { id: 'u-box', is_active: true, role: 'sale', email: 'box@veximtrade.com' },
   ],
   getSupplier: async (id) => ({ id, name: 'Mekong Agri', display_name: 'Mekong Agri', email: 'contact@mekong.vn' }),
 };
@@ -63,7 +66,12 @@ const notify = load('../lib/chat/notify.ts', {
   './translate': { translateChatMessage: async () => null }, './translate-core': translateCore, '@/lib/public/supplier-activity': { SHOW_SUPPLIER_ACTIVITY_TO_BUYERS: false }, 
   './presence': load('../lib/chat/presence.ts', {}),
   './service': { buyerLabel: async () => 'Acme GmbH', supplierSideBuyerLabel: async () => 'Acme GmbH', supplierName: (s) => s.display_name },
-  './support': { deskInbox: () => 'hello@veximtrade.com' },
+  '@/lib/email/sender': { isOwnMailAddress: (a) => /@veximtrade\.com>?$/i.test(String(a ?? '').trim()) },
+  './support': { deskRecipients: (users) => {
+    const supportCore = load('../lib/chat/support-core.ts', { './core': core });
+    return supportCore.staffDeskRecipients(users.map((u) => ({ email: u.email, is_active: u.is_active, can_reply: u.role === 'admin' || u.role === 'sale' })),
+      'hello@veximtrade.com', (e) => /@veximtrade\.com$/i.test(e));
+  } },
 });
 const chat = (id, extra) => ({ id, buyer_email: 'buyer@acme.de', supplier_id: 's1', product_name: 'Cashew W320', last_message_preview: 'Price for 1 container? <b>',
   last_message_at: iso(T0), last_sender: 'buyer', buyer_last_read_at: iso(T0), supplier_last_read_at: null, buyer_notified_at: null, supplier_notified_at: null,
@@ -100,7 +108,7 @@ const buyerMail = sent.at(-1);
 assert.deepEqual([...buyerMail.to], ['buyer@acme.de']);
 assert.match(buyerMail.html, /Mekong Agri/); assert.match(buyerMail.html, /Support team/);
 assert.match(buyerMail.html, /\/buyer\/account\/messages\?c=c1/); assert.match(buyerMail.html, /\?support=1/);
-assert.doesNotMatch(buyerMail.html + buyerMail.text, /dung@veximtrade\.com|owner@mekong/i, 'Người mua không thấy email nội bộ hay nhà cung cấp');
+assert.doesNotMatch(buyerMail.html + buyerMail.text, /dung@gmail\.test|owner@mekong/i, 'Người mua không thấy email nội bộ hay nhà cung cấp');
 
 // Người mua nhắn Vexim: đã có người phụ trách thì báo đúng người; chưa ai nhận thì báo hộp thư chung.
 Object.assign(supports[0], { last_sender: 'buyer', last_message_at: iso(T0 + 70 * HOUR), buyer_last_read_at: iso(T0 + 70 * HOUR), last_message_preview: 'Thanks!' });
@@ -109,7 +117,8 @@ supports.push({ id: 's-2', buyer_email: 'new@buyer.com', assigned_to: null, last
 const before = sent.length;
 await notify.runChatNotifications(store, T0 + 70 * HOUR + 11 * MIN);
 const staffMails = sent.slice(before);
-assert.deepEqual(staffMails.map((m) => m.to[0]).sort(), ['dung@veximtrade.com', 'hello@veximtrade.com']);
+// Hộp thư chung hello@ là catch-all tự bỏ thư do hệ thống gửi: chưa ai nhận thì báo các nhân viên đọc được thư.
+assert.deepEqual(staffMails.map((m) => [...m.to].join(',')).sort(), ['dung@gmail.test', 'dung@gmail.test,lan@gmail.test']);
 assert.ok(staffMails.every((m) => /\/crm\/support/.test(m.html)));
 
 // Gửi lỗi: trả mốc lại, lần quét sau gửi được.
@@ -174,7 +183,7 @@ assert.match(toBuyer.subject, /No reply yet from 2 suppliers/);
 assert.match(toBuyer.html, /\/buyer\/account\/messages\?c=q1/); assert.match(toBuyer.html, /\/rfq"/);
 assert.match(toBuyer.html, /will not pass your message to another supplier without asking/);
 assert.doesNotMatch(toBuyer.html + toBuyer.text, /owner@mekong|contact@mekong|veximtrade\.com\/crm/i, 'Người mua không thấy liên hệ nhà cung cấp hay đường dẫn nội bộ');
-assert.deepEqual([...toStaff.to], ['hello@veximtrade.com']);
+assert.deepEqual([...toStaff.to], ['dung@gmail.test', 'lan@gmail.test']);
 assert.match(toStaff.subject, /48 giờ \(2\)/); assert.match(toStaff.html, /\/crm\/messages\/q1/); assert.match(toStaff.html, /\/crm\/tasks/);
 assert.equal(quietChats[2].unanswered_escalated_at ?? null, null, 'Cuộc nhà cung cấp đã trả lời không bị chuyển');
 mark = sent.length;
