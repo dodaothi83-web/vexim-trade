@@ -87,9 +87,9 @@ export async function requestAiProposalAction(
   }
 }
 
-export async function applyAiProposalAction(categoryId: string, jobId: string, itemIds: string[]) {
+export async function applyAiProposalAction(categoryId: string, jobId: string, itemIds: string[], edits?: Record<string, { title?: string; text?: string }>) {
   try {
-    const out = await applyProposal(proposalDeps(), await currentActor(), { categoryId, jobId, itemIds });
+    const out = await applyProposal(proposalDeps(), await currentActor(), { categoryId, jobId, itemIds, edits });
     if (out.ok) revalidatePath(`/crm/content-studio/settings/knowledge/${categoryId}`);
     return out;
   } catch {

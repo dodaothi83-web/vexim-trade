@@ -155,6 +155,24 @@ export const REJECT_MESSAGE: Record<RejectReason, string> = {
   unknown_attribute: "Thuộc tính không có trong danh mục",
 };
 
+/**
+ * Kiểm lại nội dung do NGƯỜI DÙNG sửa trước khi áp dụng: cùng luật với đầu ra AI
+ * (độ dài, tự nhận xác minh, kinh nghiệm công ty, URL, nhắc ngành khác).
+ */
+export function checkEditedText(title: string, text: string, foreignNames: readonly string[]): RejectReason | "empty" | null {
+  const t = title.trim();
+  const x = text.trim();
+  if (!x) return "empty";
+  if (x.length > PROPOSAL_TEXT_MAX || t.length > PROPOSAL_TITLE_MAX) return "too_long";
+  const combined = `${t} ${x}`;
+  if (CLAIM_VERIFIED.test(combined)) return "claims_verified";
+  if (CLAIM_EXPERIENCE.test(combined)) return "vexim_experience";
+  if (URL_LIKE.test(combined)) return "fake_url";
+  const foreign = foreignNames.filter((n) => n.trim().length >= 4).map((n) => new RegExp(`(^|[^\\p{L}])${escapeRe(n)}($|[^\\p{L}])`, "iu"));
+  if (foreign.some((re) => re.test(combined))) return "other_industry";
+  return null;
+}
+
 export interface ValidationContext {
   requested: readonly AiProposalSection[];
   validSources: Map<string, PublicSourceView>;

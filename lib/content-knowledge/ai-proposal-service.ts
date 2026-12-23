@@ -10,7 +10,7 @@ import { isMissingSchemaError } from "@/lib/content-studio/settings-core";
 import { studioModelSpec } from "@/lib/content-studio/models";
 import { isCategoryPublicForAi, catalogFieldsForAi, toPublicProductRefs } from "@/lib/content-knowledge/adapter";
 import { ancestorsOf } from "@/lib/content-knowledge/admin-view";
-import { AI_PROPOSAL_SECTIONS, PROPOSAL_INSTRUCTIONS, PROPOSAL_MAX_OUTPUT_TOKENS, PROPOSAL_SCHEMA, PROPOSAL_SCHEMA_NAME, ProposalFormatError, applyProposalItems, buildProposalInput, sectionsForScope, validateProposalOutput, type AiProposalSection, type ProposalItem, type PublicSourceView } from "@/lib/content-knowledge/ai-proposal";
+import { checkEditedText, REJECT_MESSAGE, type RejectReason, AI_PROPOSAL_SECTIONS, PROPOSAL_INSTRUCTIONS, PROPOSAL_MAX_OUTPUT_TOKENS, PROPOSAL_SCHEMA, PROPOSAL_SCHEMA_NAME, ProposalFormatError, applyProposalItems, buildProposalInput, sectionsForScope, validateProposalOutput, type AiProposalSection, type ProposalItem, type PublicSourceView } from "@/lib/content-knowledge/ai-proposal";
 import { missingSectionsFor, projectPayloadForAi } from "@/lib/content-knowledge/ai-sections";
 import { canManageKnowledge, createKnowledgeDraft, type KnowledgeActor } from "@/lib/content-knowledge/workflow";
 import { EMPTY_PAYLOAD, validatePayload, type CategoryKnowledgePayload } from "@/lib/content-knowledge/schema";
@@ -380,12 +380,7 @@ export async function requestProposal(
   try {
     const categories = await store.listCategories();
     const versions = await store.listCategoryKnowledgeVersions();
-    // Tên ngành khác (không phải tổ tiên hay con cháu) là nguồn lẫn ngành cần chặn.
-    const ancestorIds = new Set(ancestorsOf(p.category.id, categories as never).map((c) => c.id));
-    const descendantIds = descendantIdsOf(p.category.id, categories);
-    const foreignNames = categories
-      .filter((c) => c.id !== p.category.id && !ancestorIds.has(c.id) && !descendantIds.has(c.id))
-      .map((c) => categoryName(c));
+    const foreignNames = foreignNamesFor(p.category.id, categories);
     out = validateProposalOutput(parsed, {
       requested: p.sections,
       validSources: new Map(p.sources.map((s) => [s.id, s])),
@@ -409,6 +404,15 @@ export async function requestProposal(
   }, "running");
   await deps.audit?.({ action: "knowledge_ai_proposal", entityId: p.category.id, actor: actor?.email ?? "", after: { job_id: jobId, scope: p.scope, accepted: out.items.length } });
   return { ok: true, job: toJobView((await store.getCategoryKnowledgeAiJob(jobId)) as CategoryKnowledgeAiJobRow), reused: false };
+}
+
+/** Tên ngành khác (không phải tổ tiên hay con cháu): dùng để chặn lẫn ngành. */
+function foreignNamesFor(categoryId: string, categories: readonly Category[]): string[] {
+  const ancestorIds = new Set(ancestorsOf(categoryId, categories as never).map((c) => c.id));
+  const descendantIds = descendantIdsOf(categoryId, categories);
+  return categories
+    .filter((c) => c.id !== categoryId && !ancestorIds.has(c.id) && !descendantIds.has(c.id))
+    .map((c) => categoryName(c));
 }
 
 function descendantIdsOf(id: string, categories: readonly Category[]): Set<string> {
@@ -445,7 +449,7 @@ export function toJobView(row: CategoryKnowledgeAiJobRow, currentFingerprint?: s
 export async function applyProposal(
   deps: ProposalDeps,
   actor: KnowledgeActor | null,
-  input: { categoryId: string; jobId: string; itemIds: string[] },
+  input: { categoryId: string; jobId: string; itemIds: string[]; edits?: Record<string, { title?: string; text?: string }> },
 ): Promise<{ ok: true; draftId: string; applied: number; skipped: { id: string; reason: string }[] } | ProposalFailure> {
   if (!actor || !canManageKnowledge(actor)) return fail("forbidden");
   const store = deps.store;
@@ -467,8 +471,20 @@ export async function applyProposal(
   const result = job.result as unknown as ProposalResult;
   const alreadyApplied = new Set((job.applied as { ids?: string[] } | null)?.ids ?? []);
   const wanted = new Set(input.itemIds ?? []);
-  const selected: ProposalItem[] = result.items.filter((i) => wanted.has(i.id) && !alreadyApplied.has(i.id));
-  if (selected.length === 0) return fail("nothing_to_apply");
+  const selectedRaw: ProposalItem[] = result.items.filter((i) => wanted.has(i.id) && !alreadyApplied.has(i.id));
+  if (selectedRaw.length === 0) return fail("nothing_to_apply");
+
+  // Nội dung người dùng sửa được kiểm lại bằng cùng luật với đầu ra AI.
+  const foreign = foreignNamesFor(input.categoryId, await store.listCategories());
+  const selected: ProposalItem[] = [];
+  for (const item of selectedRaw) {
+    const edit = input.edits?.[item.id];
+    const title = edit?.title ?? item.title;
+    const text = edit?.text ?? item.text;
+    const bad = checkEditedText(title, text, foreign);
+    if (bad) return fail("invalid", `${REJECT_MESSAGE[bad as RejectReason] ?? "Nội dung sửa chưa hợp lệ"}. Sửa lại mục trước khi đưa vào bản nháp.`);
+    selected.push({ ...item, title: title.trim(), text: text.trim() });
+  }
 
   const plan = applyProposalItems(current.approved, selected);
   if (plan.applied.length === 0) return { ok: false, code: "nothing_to_apply", message: PROPOSAL_MESSAGE.nothing_to_apply };
