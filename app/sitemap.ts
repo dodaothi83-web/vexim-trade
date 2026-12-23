@@ -165,6 +165,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.5,
       alternates: { languages: { en: `${SITE_URL}/for-suppliers`, vi: `${SITE_URL}/for-suppliers?lang=vi` } },
     },
+    {
+      url: `${SITE_URL}/for-suppliers/plans`,
+      lastModified: new Date(),
+      changeFrequency: "monthly",
+      priority: 0.5,
+      alternates: { languages: { en: `${SITE_URL}/for-suppliers/plans`, vi: `${SITE_URL}/for-suppliers/plans?lang=vi` } },
+    },
     ...indexableCategories.map((c) => ({
       url: `${SITE_URL}/products/${encodeURIComponent(c.slug)}`,
       lastModified: new Date(),

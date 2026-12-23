@@ -64,7 +64,7 @@ export function buildInstantAlertMail(input: {
   const days = boardDaysLeft(post.expires_at, input.now ?? Date.now());
   const body = `
     <p style="margin:0;font-size:18px;font-weight:700;color:#141C2E;">Chào ${escapeHtml(input.supplierName)},</p>
-    <p style="margin:6px 0 0;font-size:14px;color:#141C2E;">Vexim vừa duyệt một yêu cầu mua hàng trong ngành hàng bạn theo dõi. Mỗi yêu cầu có tối đa 8 nhà cung cấp giữ chỗ báo giá, nên nên xem sớm.</p>
+    <p style="margin:6px 0 0;font-size:14px;color:#141C2E;">Vexim vừa duyệt một yêu cầu mua hàng trong ngành hàng bạn theo dõi. Mỗi yêu cầu có tối đa 8 nhà cung cấp giữ chỗ báo giá, hãy xem sớm.</p>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:12px 0 0;">
       <tr><td style="padding:12px 0;border-bottom:1px solid #DFE5EE;">
         <p style="margin:0;font-size:12px;color:${brandColors.muted};">${escapeHtml(post.buyer_label)}</p>
