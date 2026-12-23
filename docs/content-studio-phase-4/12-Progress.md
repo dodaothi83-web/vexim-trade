@@ -180,14 +180,18 @@ Mỗi mục chỉ đánh dấu khi đã tích hợp và kiểm thử. Trạng th
 - [x] A2 — Lối vào "Kiến thức chờ duyệt" cho người có `blog.expert_review`. Mục nằm trong nhóm "Quản lý nội dung" của sidebar, chỉ hiện với người duyệt; trang `/crm/content-studio/knowledge-review` có số chờ duyệt thật, lọc ngành (mã lạ bị bỏ), lịch sử quyết định gần đây kèm lý do từ chối. Duyệt/từ chối thực hiện ở trang chi tiết ngành qua server action có kiểm quyền. Không cấp quyền mới; không mở Cài đặt; không lộ bản nháp. Ngành đã lưu trữ bị loại khỏi hàng đợi. `review-access` 7/7 (chỉ kiểm bằng handler và store thật, chưa kiểm trên trình duyệt).
 - [x] A3 — Thông số động gắn với product_field (liên kết bằng khóa ổn định; đổi tên giữ liên kết; trường đã mất giữ kiến thức và có cảnh báo; trường NCC thêm không liên kết; không ghi catalog). Form có liên kết, ý nghĩa, tác động, cách đánh giá, rủi ro, câu hỏi NCC, phạm vi trong phần mở rộng. `spec-links` 7/7. Chưa làm: kiểm đơn vị (catalog không có đơn vị); kế thừa thông số giữa cha-con chưa có kiểm thử riêng trên giao diện.
 - [x] A4 — Kiểm thử đa ngành bằng hành vi, 8 ngành fixture độc lập (Cashew Kernels, Black Pepper, Kraft Paper Bags, Cotton T-shirts, Wooden Furniture, Ceramic Tiles, Industrial Fasteners, Bamboo Cutting Boards là ngành mới). Bảng kết quả trong `docs/content-studio-knowledge-architecture.md`. `industry-matrix` 11/11. Fixture không vào production.
-- [ ] Nhóm 4 — Đề xuất AI thủ công (B1–B9). Chưa bắt đầu trong lượt này: cần service có xác nhận chi phí, khu vực kết quả theo nhóm và 25 kịch bản; sẽ làm ở lượt sau, không làm dở vì tính năng gọi API trả phí.
+- [x] Nhóm 4 — Đề xuất tri thức bằng AI thủ công (B1–B9). Migration `20270126` (bảng job, mở rộng feature `knowledge`). Service `lib/content-knowledge/ai-proposal-service.ts` dùng `runStudioAi`; kiểm đầu ra ở `ai-proposal.ts`; hộp xác nhận, khu vực kết quả và áp dụng vào bản nháp trên trang chi tiết ngành. Kiểm: `ai-proposal.test.ts` 30/30 (27 kịch bản B9 + 3 kiểm thuần); `ai-jobs.sql.test.ts` 1/1 (PGlite). Giới hạn: nhóm thông số, nguồn và kinh nghiệm không đưa vào đề xuất AI; chưa kiểm trên trình duyệt.
+  - Thứ tự migration: 20270123 → 20270124 → 20270125 → 20270126. Chưa áp dụng production.
+  - Không có ngân sách riêng: dùng ngân sách chung Content Studio. Không tính vào giới hạn bài/ngày.
+  - Chống gọi trùng: khóa idempotency theo mã yêu cầu của hộp xác nhận (duy nhất ở DB), chỉ một job chờ/đang chạy mỗi ngành (chỉ mục từng phần), refresh và bấm lại không gọi AI.
+  - AI không tự duyệt, không đặt verified, không xuất bản; không ghi đè bản đang dùng, bản nháp đang mở, hay nội dung đã có; dữ liệu đổi khi AI chạy thì yêu cầu đề xuất lại.
  (mock; budget reservation, emergency stop, idempotency, chống gọi trùng). Chưa làm.
 - [ ] Nhóm 5B — Theo dõi phiên bản khi lập đề cương; "kiến thức được sử dụng"; đánh dấu đề cương cần kiểm tra lại. Chưa làm.
 - [ ] Nhóm 6 — E2E Kraft Paper Bags 14 bước trên trình duyệt; cập nhật tài liệu bắt buộc. Chưa làm.
 
 Kiểm chứng ở mức đã có:
 - `tsc --noEmit`: 0 lỗi.
-- `npm run test:content-opportunities`: 341/341.
+- `npm run test:content-opportunities`: 416/416 (gồm B9 30/30 và SQL 1/1 chạy riêng).
 - `check:content-studio`: đạt. `check:copy`: đạt.
 - KB 1.0 `kb-manifest --check`: khớp (không ghi lại manifest).
 - `npm run build` trên `4261523` với font giả lập cục bộ (ngoài repo, `/tmp/fontmock`): đạt (exit 0). Build thường: thất bại do không kết nối được Google Fonts trong sandbox (không liên quan mã mới).
@@ -209,3 +213,12 @@ Chưa kiểm chứng:
 - Trình duyệt: không có; chưa nghiệm thu giao diện trực quan (desktop/mobile). Các màn hình mới: trang `/crm/content-studio/knowledge-review`, mục "Dùng cho trợ lý AI", cảnh báo liên kết thông số. Không ghi "đã nghiệm thu giao diện".
 - Migration: lượt này không thêm migration. Quyền sử dụng và liên kết nằm trong payload JSON (khóa tùy chọn, hash cũ không đổi). Thứ tự migration của Part 2 vẫn là 20270123 → 20270124 → 20270125, chưa áp dụng production.
 - Đã biết: renderer prompt chưa đưa các nhóm phân loại, thuộc tính, tiêu chí NCC, tiêu chuẩn, ghi chú, nguồn, thông số vào prompt (đã được lọc đúng, sẽ bổ sung trong B4); đơn vị thông số không kiểm được từ catalog; kiểm thử hàng đợi duyệt ở mức handler + store, chưa qua trình duyệt.
+
+### Trạng thái cuối lượt (nhóm 4 — B1–B9)
+
+- Đã có: migration bổ sung `20270126` (job đề xuất, khóa idempotency duy nhất, một job đang chạy mỗi ngành, feature `knowledge` trong nhật ký AI); service đề xuất với kiểm quyền ở lớp dịch vụ, dừng khẩn cấp, ngân sách, giá, cấu hình trước khi gọi AI; kiểm đầu ra server (nhãn căn cứ, nguồn công khai đã xác minh, từ chối tự nhận verified/kinh nghiệm Vexim/URL giả/lẫn ngành); server action và giao diện (hộp xác nhận, kết quả theo nhóm, chọn từng mục, áp dụng vào bản nháp mới qua workflow).
+- Kiểm chứng: `tsc --noEmit` 0 lỗi; `test:content-opportunities` 416/0; `check:content-studio` 31/31; `check:copy` đạt; `check:i18n` đạt. `check:supabase` không chạy được vì sandbox thiếu biến Supabase (không phải lỗi mã). Không chạy migration trên production.
+- Chưa làm trong nhóm 4: thông số (specs), nguồn và kinh nghiệm không nằm trong đề xuất AI (mới chỉ đưa vào ngữ cảnh dưới dạng đã chiếu công khai). Không có bước "ghi đè có xác nhận" cho từng trường đã có chữ.
+- Chưa kiểm trên trình duyệt: hộp xác nhận, khu vực kết quả, desktop/mobile. Không đánh dấu nghiệm thu giao diện.
+- Build: chưa chạy lại trong lượt này (build thường và build font giả lập đều có vấn đề đã ghi ở trên).
+

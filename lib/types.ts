@@ -1948,7 +1948,12 @@ export interface SeoAgentSettings {
 }
 
 export type AiUsageStatus = "reserved" | "ok" | "error" | "blocked";
-export type AiFeature = "research" | "writing" | "review" | "test";
+export type AiFeature = "research" | "writing" | "review" | "test" | "knowledge";
+
+/** Đề xuất kiến thức ngành hàng bằng AI: phạm vi yêu cầu. */
+export type KnowledgeAiScope = "overall" | "missing" | "group";
+/** Trạng thái job. `blocked` = không gọi được AI (dừng khẩn cấp, thiếu quyền, ngân sách...). */
+export type KnowledgeAiJobStatus = "queued" | "running" | "succeeded" | "failed" | "blocked";
 
 /** Một lần gọi AI của Content Studio, dùng để tính chi phí và làm nhật ký. */
 export interface AiUsageLog {

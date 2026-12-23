@@ -75,3 +75,13 @@ Hạn chế đã biết: `ProductAttributeField` không có đơn vị, nên vi�
 | Bamboo Cutting Boards (ngành mới) | Có | APPROVED | Có | 0 | 1 (Loài tre) |
 
 Kiểm kèm: ngành con chưa có nội dung riêng nhận nội dung đã duyệt của cha; ngành có nội dung riêng ghi đè cha; ngành khác nhóm không nhận; ngành mới không có kiến thức báo thiếu; mã engine không chứa tên ngành cố định. 11/11.
+
+## Đề xuất tri thức bằng AI (Phase 4B.2C nhóm 4)
+
+- Thủ công: chỉ chạy khi người quản lý bấm "Tạo đề xuất" trong hộp xác nhận. Mở trang, làm mới hay chuyển tab không gọi AI.
+- Phạm vi: tổng thể, chỉ nhóm còn thiếu (theo nội dung công khai đã chiếu), hoặc một nhóm. Nhóm thông số, nguồn và kinh nghiệm không nằm trong đề xuất.
+- Ngữ cảnh gửi đi: nội dung công khai đã chiếu qua allowlist A1 (gộp theo chuỗi tổ tiên, con đè cha ở trường có nội dung), nguồn đã xác minh và công khai, thuộc tính đã công khai, tên sản phẩm công khai. Không gửi bản nháp, nhóm nội bộ, nguồn chưa xác minh, email, giá mua, RFQ, kinh nghiệm.
+- Đầu ra: Structured Outputs; server kiểm lại nhóm/trường, độ dài, nguồn, nhận diện tự xác nhận, kinh nghiệm công ty, URL, nhắc tới ngành khác. Mục bằng chứng không có nguồn hợp lệ, hoặc có số liệu/giá/chứng nhận/điều kiện pháp lý, bị hạ thành cần kiểm chứng.
+- Áp dụng: chọn từng mục → bản nháp mới qua workflow (`origin: ai_proposal`). Không ghi đè trường đã có chữ; mục trùng không áp dụng; có bản mở thì không áp dụng; dữ liệu đổi sau khi AI chạy thì phải đề xuất lại. Không duyệt, không đổi bản đã duyệt.
+- Chi phí: `runStudioAi` (feature `knowledge`), ngân sách chung Content Studio, dừng khẩn cấp và quyết toán như các tính năng AI khác.
+

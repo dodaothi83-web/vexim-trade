@@ -1,4 +1,4 @@
-import type { ChatAttachment, ChatConversation, ChatMessage, SeoBrief, SeoBriefInput, SeoBriefRevision, SeoJob, SeoTopic, SeoTopicInput, SupplierServiceRequest, SupportConversation, SupportMessage } from "@/lib/types";
+import type { KnowledgeAiJobStatus, KnowledgeAiScope, ChatAttachment, ChatConversation, ChatMessage, SeoBrief, SeoBriefInput, SeoBriefRevision, SeoJob, SeoTopic, SeoTopicInput, SupplierServiceRequest, SupportConversation, SupportMessage } from "@/lib/types";
 import type {
   Activity,
   ActivityType,
@@ -150,6 +150,31 @@ export interface CategoryKnowledgeEventRow {
   detail: Record<string, unknown>;
   created_at: string;
 }
+
+/** Job đề xuất tri thức bằng AI (bảng category_knowledge_ai_jobs). Không lưu prompt; chỉ lưu kết quả đã kiểm định. */
+export interface CategoryKnowledgeAiJobRow {
+  id: string;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+  created_by: string | null;
+  category_id: string;
+  scope: KnowledgeAiScope;
+  group_key: string | null;
+  status: KnowledgeAiJobStatus;
+  idempotency_key: string;
+  input_fingerprint: string;
+  base_version_id: string | null;
+  base_hash: string | null;
+  attempts: number;
+  error_code: string | null;
+  usage_id: string | null;
+  model: string | null;
+  result: Record<string, unknown> | null;
+  applied: Record<string, unknown> | null;
+}
+
+export type CategoryKnowledgeAiJobInsert = Omit<CategoryKnowledgeAiJobRow, "id" | "created_at" | "started_at" | "finished_at" | "attempts" | "error_code" | "usage_id" | "model" | "result" | "applied">;
 
 /** Một phiên bản tri thức ngành hàng (bảng category_knowledge_versions). Payload được kiểm ở lib/content-knowledge/schema.ts. */
 export interface CategoryKnowledgeVersionRow {
@@ -520,6 +545,12 @@ export interface DataStore {
     scope: "general" | "specialist"; actor: string;
   }): Promise<{ ok: true; row: CategoryKnowledgeVersionRow; supersededId: string | null } | { ok: false; reason: "not_found" | "stale" | "bad_state" | "hash_mismatch" | "active_changed" }>;
   listCategoryKnowledgeEvents(categoryId: string): Promise<CategoryKnowledgeEventRow[]>;
+  listCategoryKnowledgeAiJobs(categoryId: string): Promise<CategoryKnowledgeAiJobRow[]>;
+  getCategoryKnowledgeAiJob(id: string): Promise<CategoryKnowledgeAiJobRow | null>;
+  /** Tạo job. Từ chối nếu khóa idempotency đã tồn tại hoặc ngành đang có job chờ/đang chạy. */
+  createCategoryKnowledgeAiJob(row: CategoryKnowledgeAiJobInsert): Promise<{ ok: true; row: CategoryKnowledgeAiJobRow } | { ok: false; reason: "duplicate_key" | "active_exists" }>;
+  /** Chuyển trạng thái có điều kiện (so sánh-và-đặt). Trả null nếu trạng thái hiện tại khác expectedStatus. */
+  updateCategoryKnowledgeAiJob(id: string, patch: Partial<Omit<CategoryKnowledgeAiJobRow, "id" | "created_at">>, expectedStatus: CategoryKnowledgeAiJobRow["status"]): Promise<CategoryKnowledgeAiJobRow | null>;
   addSeoBriefRevision(input: Omit<SeoBriefRevision, "id" | "created_at">): Promise<SeoBriefRevision>;
   /** Tạo tác vụ nghiên cứu. Từ chối nếu chủ đề đang có tác vụ chạy hoặc trùng khóa idempotency. */
   createSeoJob(input: { topic_id: string; kind: "research_brief"; idempotency_key: string; created_by: string | null }): Promise<{ ok: true; job: SeoJob } | { ok: false; reason: "active_job" | "duplicate_request" }>;

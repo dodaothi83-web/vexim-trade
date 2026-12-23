@@ -294,3 +294,11 @@ Lệnh tối thiểu: `npm run typecheck`, `npm run check:copy`, `npm run check:
 - "Chỉnh sửa từng đoạn bằng AI" nằm trong khối gập. Người dùng chọn đoạn và thao tác, xem nội dung hiện tại và đề xuất cạnh nhau, rồi chọn Áp dụng hoặc Giữ nguyên.
 - "Gợi ý liên kết nội bộ" chỉ hiện trang đã công khai. Mỗi gợi ý có Chèn hoặc Bỏ qua.
 - Chưa kiểm trên màn hình 360 px.
+
+## Đề xuất AI trên trang chi tiết ngành (nhóm 4)
+
+- Khu vực "Đề xuất nội dung bằng AI" chỉ hiện với người có quyền quản lý tri thức. Thiếu cơ sở dữ liệu thì hiện thông báo cấu hình, các phần khác của trang vẫn hoạt động.
+- Hộp xác nhận: ngành, phạm vi (chỉ nhóm còn thiếu / tổng thể / một nhóm), số nhóm sẽ đề xuất, chi phí tối đa theo ngân sách thật, cảnh báo AI không xác nhận giá, MOQ, chứng nhận hay kinh nghiệm công ty. Nút chính: "Tạo đề xuất"; phụ: "Hủy".
+- Kết quả: theo nhóm, mỗi mục có nhãn căn cứ (Có nguồn công khai / Cần kiểm chứng / Câu hỏi cho chuyên gia / Thiếu thông tin), nguồn nếu có, cảnh báo khả năng trùng. Chọn từng mục rồi "Đưa N mục vào bản nháp"; "Bỏ qua" ẩn mục khỏi màn hình.
+- Không hiển thị mã kỹ thuật, khóa, hash hay tên bảng.
+

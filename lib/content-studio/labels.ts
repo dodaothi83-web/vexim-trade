@@ -8,6 +8,7 @@ export const FEATURE_LABELS: Record<AiFeature, string> = {
   writing: "Viết bản nháp",
   review: "Kiểm tra bài",
   test: "Kiểm thử kết nối",
+  knowledge: "Đề xuất kiến thức ngành",
 };
 
 export const USAGE_STATUS_LABELS: Record<AiUsageStatus, string> = {

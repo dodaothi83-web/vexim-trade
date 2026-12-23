@@ -82,7 +82,7 @@ import {
   DEFAULT_CATEGORY_CONFIG,
   PEPPER_CATEGORY_CONFIG,
 } from "./category-seed";
-import { DuplicateOperationError, type CategoryKnowledgeEventRow, type CategoryKnowledgeVersionRow, type DataStore } from "@/lib/db/types";
+import { DuplicateOperationError, type CategoryKnowledgeAiJobRow, type CategoryKnowledgeEventRow, type CategoryKnowledgeVersionRow, type DataStore } from "@/lib/db/types";
 import { L2_FACTORY_PHOTO_ITEMS, L3_EXPORT_ITEMS } from "@/lib/types";
 import { effectiveL2Scope, isPartnerL2, l2ScopeMatchesSupplier } from "@/lib/l2-scope";
 import { MAX_ITEMS_PER_KEY } from "@/lib/verification-submission";
@@ -130,6 +130,7 @@ interface LocalShape {
   seo_briefs?: SeoBrief[];
   seo_brief_revisions?: SeoBriefRevision[];
   category_knowledge_versions?: CategoryKnowledgeVersionRow[];
+  category_knowledge_ai_jobs?: CategoryKnowledgeAiJobRow[];
   category_knowledge_events?: CategoryKnowledgeEventRow[];
   seo_jobs?: SeoJob[];
   post_revisions?: PostRevision[];
@@ -2469,6 +2470,40 @@ export const localStore: DataStore = {
   },
   async listCategoryKnowledgeVersions() {
     return [...(load().category_knowledge_versions ?? [])];
+  },
+  async listCategoryKnowledgeAiJobs(categoryId) {
+    return (load().category_knowledge_ai_jobs ?? [])
+      .filter((r) => r.category_id === categoryId)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .slice(0, 50);
+  },
+  async getCategoryKnowledgeAiJob(id) {
+    return (load().category_knowledge_ai_jobs ?? []).find((r) => r.id === id) ?? null;
+  },
+  async createCategoryKnowledgeAiJob(input) {
+    return mutate((db) => {
+      const rows = db.category_knowledge_ai_jobs ?? [];
+      if (rows.some((r) => r.idempotency_key === input.idempotency_key)) return { ok: false, reason: "duplicate_key" } as const;
+      if (rows.some((r) => r.category_id === input.category_id && (r.status === "queued" || r.status === "running"))) {
+        return { ok: false, reason: "active_exists" } as const;
+      }
+      const row: CategoryKnowledgeAiJobRow = {
+        ...input, id: randomUUID(), created_at: new Date().toISOString(), started_at: null, finished_at: null,
+        attempts: 0, error_code: null, usage_id: null, model: null, result: null, applied: null,
+      };
+      db.category_knowledge_ai_jobs = [...rows, row];
+      return { ok: true, row } as const;
+    });
+  },
+  async updateCategoryKnowledgeAiJob(id, patch, expectedStatus) {
+    return mutate((db) => {
+      const rows = db.category_knowledge_ai_jobs ?? [];
+      const current = rows.find((r) => r.id === id);
+      if (!current || current.status !== expectedStatus) return null;
+      const next = { ...current, ...patch };
+      db.category_knowledge_ai_jobs = rows.map((r) => (r.id === id ? next : r));
+      return next;
+    });
   },
   async insertCategoryKnowledgeVersion(input) {
     return mutate((db) => {

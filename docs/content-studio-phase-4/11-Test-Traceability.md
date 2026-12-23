@@ -128,3 +128,40 @@ Chưa có test: giao diện (không có trình duyệt trong phiên này), đề
 | A2: gửi → hàng đợi đếm đúng → duyệt → lịch sử; người gửi không tự duyệt; từ chối bắt buộc lý do | tests/content-knowledge/review-access.test.ts | Store thật, handler, đếm ghi DB | 7/7 | |
 | A3: liên kết thông số bằng khóa ổn định; đổi tên, xóa, NCC thêm, giữ kiến thức, lưu lại từ form không mất liên kết | tests/content-knowledge/spec-links.test.ts | 7 ca | 7/7 | Đơn vị không kiểm được (catalog không có đơn vị) |
 | A4: 8 ngành độc lập đi qua resolver → prompt; không lẫn; nháp/nội bộ bị loại; kế thừa; ngành thiếu báo thiếu | tests/content-knowledge/industry-matrix.test.ts | 8 ngành + 3 ca | 11/11 | Fixture, không phải dữ liệu thật |
+
+## E. Phase 4B.2C nhóm 4 — đề xuất tri thức bằng AI (B1–B9)
+
+| Kịch bản | Test | Cách kiểm | Kết quả | Ghi chú |
+|---|---|---|---|---|
+| S01 thành công: một lần gọi AI, nhãn căn cứ, nguồn hợp lệ, quyết toán | tests/content-knowledge/ai-proposal.test.ts | fetch giả, store Local thật | đạt | |
+| S02 ít dữ liệu | ai-proposal.test.ts | ngành chưa có nội dung công khai, phạm vi tổng thể | đạt | |
+| S03 chưa có sản phẩm công khai | ai-proposal.test.ts | catalog rỗng vẫn chạy | đạt | |
+| S04 kế thừa nhiều cấp | ai-proposal.test.ts | ngữ cảnh gộp theo chuỗi cha; con không chép dữ liệu cha | đạt | |
+| S05 sai schema | ai-proposal.test.ts | job thất bại, không ghi nội dung, vẫn quyết toán | đạt | |
+| S06 nguồn không hợp lệ | ai-proposal.test.ts | nguồn chưa xác minh/bịa bị loại; bằng chứng không nguồn bị hạ cấp | đạt | |
+| S07 AI tự nhận verified | ai-proposal.test.ts | mục bị loại (claims_verified) | đạt | |
+| S08 AI gán kinh nghiệm Vexim | ai-proposal.test.ts | mục bị loại (vexim_experience) | đạt | |
+| S09 timeout | ai-proposal.test.ts | 3 lần gọi (1 + 2 thử lại), job thất bại, nhật ký error | đạt | |
+| S10 rate limit | ai-proposal.test.ts | 429 thử lại có giới hạn | đạt | |
+| S11 thiếu ngân sách | ai-proposal.test.ts | từ chối trước khi tạo job; 0 lần gọi | đạt | |
+| S12 dừng khẩn cấp | ai-proposal.test.ts | từ chối trước khi tạo job; 0 lần gọi | đạt | |
+| S13 thiếu quyền | ai-proposal.test.ts | sale và phiên trống bị từ chối; 0 lần gọi | đạt | |
+| S14 nhấn hai lần | ai-proposal.test.ts | cùng mã yêu cầu → 1 lần gọi | đạt | |
+| S15 hai request cùng lúc | ai-proposal.test.ts | DB chỉ cho một job chạy; 1 lần gọi | đạt | |
+| S16 refresh sau hoàn thành | ai-proposal.test.ts | đọc lịch sử, gửi lại mã cũ không gọi AI | đạt | |
+| S17 sửa khi AI chạy | ai-proposal.test.ts | bản nháp mới xuất hiện giữa chừng → áp dụng bị chặn | đạt | |
+| S18 bản nháp đổi revision | ai-proposal.test.ts | revision đổi → stale | đạt | |
+| S19 áp dụng một phần | ai-proposal.test.ts | chỉ mục đã chọn vào bản nháp | đạt | |
+| S20 bỏ qua toàn bộ | ai-proposal.test.ts | không tạo bản nháp, không gọi AI thêm | đạt | |
+| S21 không đổi APPROVED | ai-proposal.test.ts | bản duyệt giữ hash, revision, payload | đạt | |
+| S22 không tự duyệt | ai-proposal.test.ts | bản nháp DRAFT, không có người duyệt | đạt | |
+| S23 không tự xuất bản | ai-proposal.test.ts | danh mục và bài viết không đổi | đạt | |
+| S24 không lộ nội bộ | ai-proposal.test.ts | nhóm nội bộ, bản nháp, nguồn chưa xác minh, email không vào request | đạt | |
+| S25 không lẫn ngành | ai-proposal.test.ts | ngành khác không vào request; nhắc tới ngành khác bị loại | đạt | |
+| S26 danh mục lưu trữ | ai-proposal.test.ts | từ chối, 0 lần gọi | đạt | Bổ sung |
+| S27 dữ liệu chưa phân loại | ai-proposal.test.ts | không vào request | đạt | Bổ sung |
+| Kiểm đầu ra (2 ca) và áp dụng không ghi đè | ai-proposal.test.ts | thuần, không I/O | đạt | |
+| Khóa idempotency, một job/ngành, ràng buộc phạm vi, feature knowledge, chạy migration hai lần | tests/content-knowledge/ai-jobs.sql.test.ts | PGlite nạp migration 20270123 và 20270126 | 1/1 | Không chạy production |
+
+Giới hạn: chỉ mock OpenAI. Chưa kiểm hộp xác nhận và khu vực kết quả trên trình duyệt.
+

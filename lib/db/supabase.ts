@@ -68,7 +68,7 @@ import type {
   PostStatus,
   Verification,
 } from "@/lib/types";
-import { DuplicateOperationError, type CategoryKnowledgeEventRow, type CategoryKnowledgeVersionRow, type DataStore } from "@/lib/db/types";
+import { DuplicateOperationError, type CategoryKnowledgeAiJobRow, type CategoryKnowledgeEventRow, type CategoryKnowledgeVersionRow, type DataStore } from "@/lib/db/types";
 import type { SeoBrief, SeoBriefInput, SeoBriefRevision, SeoJob, SeoTopic, SeoTopicInput } from "@/lib/types";
 import { isTestOnlyProduct, publicProductCategorySlug, productReviewApproved } from "@/lib/public/product-selection";
 
@@ -1859,6 +1859,36 @@ export const supabaseStore: DataStore = {
     const out = data as { ok: boolean; reason?: string; row?: CategoryKnowledgeVersionRow; superseded_id?: string | null };
     if (!out.ok) return { ok: false, reason: out.reason as "stale" } as const;
     return { ok: true, row: out.row as CategoryKnowledgeVersionRow, supersededId: out.superseded_id ?? null } as const;
+  },
+  async listCategoryKnowledgeAiJobs(categoryId) {
+    const { data, error } = await must().from("category_knowledge_ai_jobs").select("*").eq("category_id", categoryId).order("created_at", { ascending: false }).limit(50);
+    if (error) fail("listCategoryKnowledgeAiJobs", error);
+    return (data ?? []) as CategoryKnowledgeAiJobRow[];
+  },
+  async getCategoryKnowledgeAiJob(id) {
+    const { data, error } = await must().from("category_knowledge_ai_jobs").select("*").eq("id", id).maybeSingle();
+    if (error) fail("getCategoryKnowledgeAiJob", error);
+    return (data as CategoryKnowledgeAiJobRow | null) ?? null;
+  },
+  async createCategoryKnowledgeAiJob(input) {
+    // Ràng buộc duy nhất ở DB (uq_ck_ai_jobs_idem, uq_ck_ai_jobs_active) là chốt chống gọi trùng cuối cùng.
+    const { data, error } = await must().from("category_knowledge_ai_jobs").insert(input).select("*").single();
+    if (error) {
+      if (error.code === "23505") return { ok: false, reason: /idem/i.test(error.message) ? "duplicate_key" : "active_exists" } as const;
+      fail("createCategoryKnowledgeAiJob", error);
+    }
+    return { ok: true, row: data as CategoryKnowledgeAiJobRow } as const;
+  },
+  async updateCategoryKnowledgeAiJob(id, patch, expectedStatus) {
+    const { data, error } = await must()
+      .from("category_knowledge_ai_jobs")
+      .update(patch)
+      .eq("id", id)
+      .eq("status", expectedStatus)
+      .select("*")
+      .maybeSingle();
+    if (error) fail("updateCategoryKnowledgeAiJob", error);
+    return (data as CategoryKnowledgeAiJobRow | null) ?? null;
   },
   async listCategoryKnowledgeEvents(categoryId) {
     const { data, error } = await must().from("category_knowledge_events").select("*").eq("category_id", categoryId).order("created_at", { ascending: false });

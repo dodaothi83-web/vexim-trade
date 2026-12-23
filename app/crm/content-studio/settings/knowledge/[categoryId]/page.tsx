@@ -26,6 +26,8 @@ import { toVersionRecords } from "@/lib/content-knowledge/adapter";
 import { EMPTY_PAYLOAD, validatePayload, type CategoryKnowledgePayload } from "@/lib/content-knowledge/schema";
 import type { KnowledgeVersionRecord } from "@/lib/content-knowledge/resolver";
 import { Card, EmptyState, formatDateTime } from "@/components/ui";
+import { AiProposalPanel } from "../ai-proposal-panel";
+import { toJobView } from "@/lib/content-knowledge/ai-proposal-service";
 import { PageHeader } from "@/components/page-header";
 import { ArchivePanel, KnowledgeEditor, RestorePanel, ReviewPanel } from "../editor";
 
@@ -97,6 +99,7 @@ export default async function KnowledgeDetailPage({
 
   const path = [...ancestorsOf(categoryId, categories)].reverse();
   const approved = own.find((v) => v.state === "APPROVED") ?? null;
+  const aiJobs = await loadAiJobs(categoryId, access.manage);
   const pending = own.find((v) => v.state === "PENDING_REVIEW") ?? null;
   const draft = own.find((v) => v.state === "DRAFT") ?? null;
   const approvedPayload = approved ? parsePayload(approved.payload) : null;
@@ -299,6 +302,21 @@ export default async function KnowledgeDetailPage({
             </Card>
           )}
 
+          {access.manage && versionsReadable && (
+            <Card className="p-5">
+              <h2 className="text-base font-semibold text-ink-900">Đề xuất nội dung bằng AI</h2>
+              <div className="mt-4">
+                <AiProposalPanel
+                  categoryId={categoryId}
+                  categoryName={categoryDisplayName(raw)}
+                  jobs={aiJobs.jobs}
+                  missingSchema={aiJobs.missingSchema}
+                  hasOpenDraft={Boolean(draft || pending)}
+                />
+              </div>
+            </Card>
+          )}
+
           {showEditor && (
             <Card className="p-5">
               <h2 className="text-base font-semibold text-ink-900">{draft ? "Bản nháp" : "Bản chỉnh sửa mới"}</h2>
@@ -414,3 +432,14 @@ export default async function KnowledgeDetailPage({
   );
 }
 
+/** Lịch sử đề xuất AI của ngành (chỉ người có quyền quản lý). Thiếu migration thì báo cấu hình, không làm hỏng trang. */
+async function loadAiJobs(categoryId: string, canManage: boolean): Promise<{ jobs: ReturnType<typeof toJobView>[]; missingSchema: boolean }> {
+  if (!canManage) return { jobs: [], missingSchema: false };
+  try {
+    const rows = await getStore().listCategoryKnowledgeAiJobs(categoryId);
+    return { jobs: rows.slice(0, 5).map((r) => toJobView(r)), missingSchema: false };
+  } catch (error) {
+    if (isMissingSchemaError(error)) return { jobs: [], missingSchema: true };
+    throw error;
+  }
+}
