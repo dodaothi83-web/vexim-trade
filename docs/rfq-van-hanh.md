@@ -23,8 +23,8 @@ Báo giá, câu trả lời và quyết định được lưu trên cổng; thư
 
 ### 1a. Nhờ Vexim tìm (có phí, tắt mặc định)
 
-Lựa chọn thứ hai trong form `/rfq`, chỉ hiện khi `VEXIM_MANAGED_SOURCING=true`. Lựa chọn mặc định
-vẫn là đăng công khai. Chỉ bật sau khi đã công bố mức phí, ngày áp dụng và điều kiện hoàn tiền
+Ô tick cuối form `/rfq`, chỉ hiện khi `VEXIM_MANAGED_SOURCING=true`. Không tick thì yêu cầu
+đăng công khai như mặc định. Chỉ bật sau khi đã công bố mức phí, ngày áp dụng và điều kiện hoàn tiền
 trong Quy chế hoạt động, và sửa các trang đang ghi miễn phí.
 
 - Lưu `specs.rfq_route = "vexim"`, consent `rfq_managed_v1`. Không lên bảng công khai, NCC không
@@ -33,7 +33,7 @@ trong Quy chế hoạt động, và sửa các trang đang ghi miễn phí.
   Đang tìm, Đã giao danh sách. Người mua thấy giai đoạn trong tài khoản, không thấy ghi chú nội bộ.
 - Tư vấn, thu phí, tìm NCC và gửi danh sách làm ngoài hệ thống. Trước khi giao, tự loại các NCC
   người mua đã gặp qua RFQ trực tiếp hoặc bảng công khai.
-- Trang lợi ích `/how-it-works/vexim-sourcing` (Anh, Việt) mở từ ô chọn trong form. Nhân viên sửa ở CRM, mục
+- Trang lợi ích `/how-it-works/vexim-sourcing` (Anh, Việt) mở từ ô tick trong form. Nhân viên sửa ở CRM, mục
   **Hướng dẫn**, phần Trang cho người mua; chưa xuất bản bản sửa thì trang dùng nội dung mặc định trong
   `lib/guides/buyer-pages.ts`. Cờ tắt thì chỉ nhân viên xem trước được.
 - Tắt cờ thì form không nhận yêu cầu mới; yêu cầu đã gửi vẫn mở được.

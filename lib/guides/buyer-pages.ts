@@ -31,14 +31,14 @@ const EN = [
   ]),
   heading("b3", "How it works"),
   list("b4", "ordered", [
-    "Send a buying request and choose <strong>Ask Vexim to search</strong>.",
+    "Send a buying request and tick <strong>Let Vexim find suppliers for me</strong>.",
     "Vexim emails you to agree on the scope and fee.",
     "After you pay, Vexim finds and checks suppliers.",
     "Vexim emails you the supplier list. You then deal with the suppliers directly.",
   ]),
   heading("b5", "Which option fits you?"),
   table("b6", [
-    ["", "Post publicly", "Ask Vexim to search"],
+    ["", "Post publicly", "Vexim finds suppliers"],
     ["Cost", "Free", "Paid"],
     ["Who does the work", "Suppliers contact you. You check and compare them.", "Vexim finds and checks suppliers for you."],
     ["Your request", "On the public board, contact details hidden", "Not posted publicly"],
@@ -60,7 +60,7 @@ const VI = [
   ]),
   heading("b3", "Cách thực hiện"),
   list("b4", "ordered", [
-    "Gửi yêu cầu mua hàng và chọn <strong>Nhờ Vexim tìm</strong>.",
+    "Gửi yêu cầu mua hàng và tick <strong>Nhờ Vexim tìm nhà cung cấp</strong>.",
     "Vexim gửi email để thống nhất phạm vi và mức phí.",
     "Sau khi bạn thanh toán, Vexim tìm và đối chiếu nhà cung cấp.",
     "Vexim gửi danh sách nhà cung cấp qua email. Bạn làm việc trực tiếp với họ.",
