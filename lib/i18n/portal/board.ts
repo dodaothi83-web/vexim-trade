@@ -108,6 +108,8 @@ const en = {
     hint: "When Vexim publishes a buying request in your categories, we email you right away. Up to {perDay} emails a day on your plan. The daily digest is separate.",
     locked: "Your current plan does not include instant emails. The daily digest still applies.",
     on: "Send me instant emails",
+    comparePlans: "Compare plans",
+    comparePlansHref: "/for-suppliers/plans",
     save: "Save",
   },
   dashboard: {
@@ -228,6 +230,8 @@ const vi: BoardMessages = {
     hint: "Khi Vexim duyệt đăng yêu cầu đúng ngành hàng trong hồ sơ, chúng tôi gửi email ngay. Gói của bạn nhận tối đa {perDay} email mỗi ngày. Bản tổng hợp hằng ngày là riêng.",
     locked: "Gói hiện tại không có email thông báo ngay. Bản tổng hợp hằng ngày vẫn được gửi.",
     on: "Gửi email ngay cho tôi",
+    comparePlans: "So sánh các gói",
+    comparePlansHref: "/for-suppliers/plans?lang=vi",
     save: "Lưu",
   },
   dashboard: {

@@ -3,7 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { getSupabaseClient } from "@/lib/db/supabase";
-import { DEFAULT_PLAN_CATALOG, SUPPLIER_PLANS, isSupplierPlan, type SupplierPlanCatalog, type SupplierPlanCatalogEntry, type SupplierPlanPrice } from "@/lib/supplier-plans";
+import { DEFAULT_PLAN_CATALOG, isSupplierPlan, type SupplierPlanCatalog, type SupplierPlanCatalogEntry, type SupplierPlanPrice } from "@/lib/supplier-plans";
 
 export const PLAN_FEATURE_MAX = 12;
 export const PLAN_FEATURE_LENGTH = 200;
@@ -40,26 +40,31 @@ export function normalizePlanRow(row: Record<string, unknown>): SupplierPlanCata
   };
 }
 
-/**
- * Bảng gói hiện hành. Chưa có CSDL hoặc chưa chạy migration thì dùng giá trị mặc định,
- * để cổng nhà cung cấp và CRM không trắng trang; trigger trong CSDL vẫn là lớp chặn cuối.
- */
-export const readPlanCatalog = cache(async function readPlanCatalog(): Promise<SupplierPlanCatalog> {
+/** Bảng gói hiện hành; ném lỗi khi có CSDL mà không đọc được. Chưa có CSDL (chạy cục bộ) thì dùng giá trị mặc định. */
+export async function loadPlanCatalog(): Promise<SupplierPlanCatalog> {
   const catalog: SupplierPlanCatalog = { ...DEFAULT_PLAN_CATALOG };
   const db = getSupabaseClient();
   if (!db) return catalog;
+  const { data, error } = await db.from("supplier_plan_catalog").select("*");
+  if (error || !Array.isArray(data)) throw new Error(error?.message ?? "no data");
+  for (const row of data) {
+    const entry = normalizePlanRow(row as Record<string, unknown>);
+    if (entry) catalog[entry.plan] = entry;
+  }
+  return catalog;
+}
+
+/**
+ * Như loadPlanCatalog nhưng không ném lỗi: chưa đọc được bảng gói thì dùng giá trị mặc định,
+ * để cổng nhà cung cấp và CRM không trắng trang; trigger trong CSDL vẫn là lớp chặn cuối.
+ */
+export const readPlanCatalog = cache(async function readPlanCatalog(): Promise<SupplierPlanCatalog> {
   try {
-    const { data, error } = await db.from("supplier_plan_catalog").select("*");
-    if (error || !Array.isArray(data)) throw new Error(error?.message ?? "no data");
-    for (const row of data) {
-      const entry = normalizePlanRow(row as Record<string, unknown>);
-      if (entry) catalog[entry.plan] = entry;
-    }
+    return await loadPlanCatalog();
   } catch (error) {
     console.error("[plan-catalog] using defaults", error);
+    return { ...DEFAULT_PLAN_CATALOG };
   }
-  for (const plan of SUPPLIER_PLANS) catalog[plan] = catalog[plan] ?? DEFAULT_PLAN_CATALOG[plan];
-  return catalog;
 });
 
 /** Ghi một lần bật/gia hạn gói trả phí. Không có CSDL (chạy cục bộ) thì bỏ qua. */

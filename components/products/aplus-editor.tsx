@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { AlertTriangle, ArrowDown, ArrowUp, ChevronDown, ChevronUp, Image as ImageIcon, LayoutTemplate, Loader2, Lock, Monitor, Plus, Smartphone, Trash2, Video, X } from "lucide-react";
 
+import { ComparePlansLink } from "@/components/supplier-portal/compare-plans-link";
 import { VeximIcon } from "@/components/brand/vexim-icons";
 import { AplusRichEditor } from "./aplus-rich-editor";
 import { ProductAplus } from "@/components/public/product-aplus";
@@ -133,6 +134,7 @@ export function AplusEditor({ productId, allowed, editable, initial, copy, handl
       <p className="flex items-center gap-2 text-sm font-semibold text-ink-900"><Lock className="size-4 text-brand-700" aria-hidden="true" />{heading?.lockedTitle ?? copy.lockedTitle}</p>
       <p className="mt-1 text-xs leading-5 text-ink-600">{heading?.lockedBody ?? copy.lockedBody}</p>
       <Link href={lockedHref} className="mt-2 inline-block text-xs font-bold text-brand-700 underline">{copy.lockedCta}</Link>
+      <ComparePlansLink copy={copy} className="ml-4 text-xs" />
     </div>;
   }
 

@@ -2,11 +2,12 @@
 
 import { useActionState, useEffect, useId, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { Check, CheckCircle2, Clock3, Crown, ExternalLink, X } from "lucide-react";
+import { Check, CheckCircle2, Clock3, Crown, ExternalLink, Minus, X } from "lucide-react";
 
+import { ComparePlansLink } from "@/components/supplier-portal/compare-plans-link";
 import { fill } from "@/lib/i18n/format";
 import type { StorefrontMessages } from "@/lib/i18n/portal/storefront";
-import { formatVnd, SUPPLIER_PLAN_LABELS, SUPPLIER_PLANS, type SupplierPlan, type SupplierPlanCatalog } from "@/lib/supplier-plans";
+import { formatVnd, isExcludedPlanFeature, SUPPLIER_PLAN_LABELS, SUPPLIER_PLANS, type SupplierPlan, type SupplierPlanCatalog } from "@/lib/supplier-plans";
 import { submitServiceRequestAction, type ServiceRequestResult } from "@/app/supplier/portal/services/actions";
 
 type OwnerCopy = StorefrontMessages["owner"];
@@ -81,6 +82,7 @@ export function StorefrontUpgradeButton({ plan, catalog, expiresOn, requestOpen,
         <div>
           <h2 id={titleId} className="text-lg font-bold">{copy.plansTitle}</h2>
           <p className="mt-1 text-sm leading-6 text-ink-600">{copy.plansSub}</p>
+          <ComparePlansLink copy={copy} className="mt-1 text-sm" />
         </div>
         <button type="button" onClick={() => dialog.current?.close()} aria-label={copy.close}
           className="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100 hover:text-ink-900"><X className="size-5" aria-hidden="true" /></button>
@@ -109,7 +111,9 @@ export function StorefrontUpgradeButton({ plan, catalog, expiresOn, requestOpen,
                 </p>)}
             </div>
             <ul className="mt-3 space-y-1.5 border-t border-ink-100 pt-3 text-sm text-ink-700">
-              {entry.features.map((item) => <li key={item} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-hidden="true" />{item}</li>)}
+              {entry.features.map((item) => <li key={item} className="flex gap-2">{isExcludedPlanFeature(item)
+                ? <Minus className="mt-0.5 size-4 shrink-0 text-ink-400" aria-hidden="true" />
+                : <Check className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-hidden="true" />}{item}</li>)}
             </ul>
             <div className="mt-auto pt-4">
               {current && renewable && !requestOpen && <form action={action}>
