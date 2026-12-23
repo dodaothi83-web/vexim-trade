@@ -244,3 +244,9 @@ Quyết định 4B.1 đã chốt (áp dụng ở 4B.2D):
 - Tách quyền: biên tập nội dung, duyệt biên tập, xác nhận chuyên môn, xuất bản, quản lý kiến thức, quản trị ngân sách AI. Tái dùng quyền có sẵn. Hiện trạng: quản lý kiến thức = seo.manage; duyệt kiến thức = blog.expert_review (dùng chung với xác nhận chuyên môn, chưa tách được; cần quyền mới nếu muốn tách, chưa thêm). Không bắt buộc hai người cho mọi bài thường; vẫn cần xác nhận chuyên môn riêng cho nội dung có yêu cầu chuyên môn.
 - Trạng thái 4B.2C: duyệt kiến thức nguyên tử đã có ở cả Local và Supabase (RPC, migration 20270124, chưa chạy production). Giao diện quản trị kiến thức, đề xuất AI thủ công và hiển thị "kiến thức được sử dụng" CHƯA làm.
 - Chi tiết: `docs/content-studio-phase-4.md`. Kiến trúc tri thức: `docs/content-studio-knowledge-architecture.md`.
+
+## Cập nhật tiến độ Phase 4B.2C (nghiệm thu)
+
+- Đã triển khai: đề xuất tri thức bằng AI (thủ công, có xác nhận chi phí, kiểm lại ở server, không tự duyệt); kiến thức đã dùng trong đề cương với ba mức A/B/C; nghiệm thu Kraft Paper Bags 14 bước ở lớp service.
+- Chưa: nghiệm thu trình duyệt; kiểm chứng Supabase thật; build font giả lập đạt; triển khai staging và production.
+- Chưa triển khai Phase 4B.2D, 4B.3, 4C. Không deploy, không merge, không bật cron hay auto publish.

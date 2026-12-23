@@ -304,3 +304,10 @@ Lệnh tối thiểu: `npm run typecheck`, `npm run check:copy`, `npm run check:
 - Phạm vi mặc định: chưa có kiến thức → tổng thể; đã có kiến thức → bổ sung nhóm còn thiếu. Người dùng vẫn chọn lại trong hộp xác nhận.
 - Mỗi mục có "Sửa" để chỉnh tiêu đề và nội dung trước khi đưa vào bản nháp; nội dung sửa được kiểm lại trên máy chủ.
 
+
+## Trang chi tiết đề cương (nhóm 5B hoàn thiện)
+
+- Thông báo đầu trang: amber khi kiến thức đã dùng thay đổi có ý nghĩa ("Kiến thức ngành hàng đã thay đổi. Vui lòng kiểm tra lại đề cương."); rose khi có điều kiện chặn, với lý do tiếng Việt theo cổng đang áp dụng (duyệt hoặc AI Writer).
+- Đề cương cũ không có snapshot: ghi chú trung tính "được tạo trước khi ghi nhận kiến thức đã dùng".
+- Khối "Kiến thức được sử dụng" thu gọn trong mục Dàn ý; không hiện hash, digest, ID hay tên bảng.
+- Kiểm trên trình duyệt: CHƯA. Xem docs/content-studio-phase-4/13-Browser-Acceptance.md.

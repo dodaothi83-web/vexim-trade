@@ -96,3 +96,11 @@ Tài liệu đối chiếu đầy đủ: `docs/content-studio-phase-4/10-Phase4B
 Phase 4B.1 (lượt này) đã nối `applyDepthCaps` vào pipeline, đã kiểm mã AI Reviewer và quyền server action, cập nhật `12-Progress.md`. Dừng sau 4B.1; chưa làm 4B.2, 4B.3, 4C.
 
 Chưa làm trong lượt này: Related Products, Related Suppliers, Product Comparison block, Request a Quote block trong trình soạn; tri thức theo ngành và thông số động; kiểm trình duyệt (360 px, trang công khai không lộ nháp); Media (4C).
+
+## Trạng thái Phase 4B.2C (cập nhật)
+
+- Code Complete: đạt về mặt triển khai và kiểm thử cục bộ (lớp 1), gồm nhóm 1–5A, 2, 3, A1–A4, nhóm 4 (B1–B9), nhóm 5B (hoàn thiện), nghiệm thu nhóm 6 lớp 1 (14/14).
+- Staging Verified: CHƯA. Staging `veximtrade-staging` đang INACTIVE; migration chưa áp dụng.
+- Production Ready: CHƯA. Chưa có nghiệm thu trình duyệt, chưa kiểm trên Supabase thật, build đầy đủ chưa đạt trong sandbox.
+- Migration theo thứ tự áp dụng: 20270120 (nền Content Studio, đã có production), 20270121 (cơ hội nội dung, đã có production), 20270122 (duyệt biên tập; cần bảng posts), 20270123 (phiên bản và sự kiện tri thức), 20270124 (duyệt nguyên tử), 20270125 (thu hồi quyền hàm RPC), 20270126 (job đề xuất AI và feature knowledge).
+- Quy tắc tri thức đã dùng trong đề cương và cổng A/B/C: xem docs/content-studio-knowledge-architecture.md, mục Đề cương.

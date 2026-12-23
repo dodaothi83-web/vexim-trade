@@ -85,3 +85,15 @@ Kiểm kèm: ngành con chưa có nội dung riêng nhận nội dung đã duy�
 - Áp dụng: chọn từng mục → bản nháp mới qua workflow (`origin: ai_proposal`). Không ghi đè trường đã có chữ; mục trùng không áp dụng; có bản mở thì không áp dụng; dữ liệu đổi sau khi AI chạy thì phải đề xuất lại. Không duyệt, không đổi bản đã duyệt.
 - Chi phí: `runStudioAi` (feature `knowledge`), ngân sách chung Content Studio, dừng khẩn cấp và quyết toán như các tính năng AI khác.
 
+
+## Đề cương: kiến thức đã dùng, ảnh hưởng và cổng (nhóm 5B hoàn thiện)
+
+- Nguồn sự thật: đoạn tri thức thực sự gửi cho AI, sau lọc allowlist và giới hạn độ dài. Snapshot trong meta đề cương chỉ lưu SHA-256 của đoạn đó, tên danh mục, số phiên bản, nhãn thuộc tính công khai và thời điểm đối chiếu. Không lưu nội dung, không lưu hash phiên bản vào giao diện.
+- Ba mức: A (digest giống) không ảnh hưởng; B (digest khác) cần rà soát và nghiên cứu lại trước khi duyệt hoặc viết bài; C (điều kiện bắt buộc không đạt) chặn tại server: thu hồi tri thức đã dùng, nguồn bắt buộc hết hạn, ngành không công khai, không xác minh được điều kiện.
+- Đề cương cũ không có snapshot: không tạo snapshot giả; được duyệt để giữ lịch sử nhưng chặn AI Writer.
+- Kiểm tại server: `approveBrief` và `createAiDraftFromBrief` gọi `knowledgeGateFor`. Giao diện chỉ hiển thị lý do.
+- Giới hạn: đề cương đã duyệt bị lỗi thời không thể nghiên cứu lại trực tiếp (quy tắc hiện có); cần bỏ duyệt trước.
+
+## Kraft Paper Bags (nghiệm thu lớp 1)
+
+Chuỗi 14 bước trong tests/content-knowledge/kraft-acceptance.test.ts chạy trên store Local, resolver thật, workflow thật, dịch vụ đề xuất AI và researchBrief với OpenAI mock. Không có lỗi mã nguồn mới được phát hiện trong nghiệm thu này.

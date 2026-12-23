@@ -244,3 +244,19 @@ Chưa kiểm chứng:
 - Không chạy migration nào trong nhóm 5B. Thứ tự migration chờ áp dụng vẫn là 20270122 → 20270126 (xem các mục trước).
 
 - Commit nhóm 5B: `0144534`.
+
+### Trạng thái cuối lượt (nhóm 5B hoàn thiện và nghiệm thu nhóm 6, lớp 1)
+
+- Commit: `9908af0` (5B hoàn thiện), `e879395` (nghiệm thu Kraft 14 bước). Nhóm 5B trước đó: `0144534`, `d7306a3`.
+- 5B hoàn thiện:
+  - Snapshot lưu digest SHA-256 của đúng đoạn tri thức đã lọc và gửi cho AI (không lưu nội dung). Kiểm bằng researchBrief với OpenAI mock: digest khớp đoạn trong đề cương; nội bộ không vào request và không vào meta.
+  - Ba mức: A không ảnh hưởng (digest giống); B có ý nghĩa nghiệp vụ (digest khác, chặn duyệt và AI Writer đến khi nghiên cứu lại); C vi phạm điều kiện (thu hồi tri thức đã dùng, nguồn hết hạn, ngành không công khai, không xác minh được) chặn ở server (`approveBrief`, `createAiDraftFromBrief`), không chỉ vô hiệu hóa nút.
+  - Đề cương cũ không có snapshot: không tạo snapshot giả; được duyệt để giữ lịch sử nhưng bị chặn AI Writer.
+  - Kiểm ảnh hưởng có chọn lọc: cha đổi làm đề cương con bị báo; con đã ghi đè không bị báo sai; ngành khác không bị ảnh hưởng; nội bộ đổi không ảnh hưởng; đổi version ID giữ nguyên nội dung không báo; bản nháp chờ duyệt không được coi là đã dùng; đổi giữa lúc AI chạy được phát hiện.
+- Nghiệm thu Kraft Paper Bags (lớp 1, service integration): 14/14 PASS. Bảng kết quả: `data/kraft-acceptance-results.tsv` (không commit).
+- Sửa khi nghiệm thu: không có lỗi code mới. Các lỗi trong quá trình là lỗi kỳ vọng của test (tên hiển thị tiếng Anh; bản nháp mở chặn tạo bản mới đúng quy trình; thiếu `section_usage.experiences` nên kinh nghiệm bị loại đúng fail-closed).
+- Kiểm chứng: `test:content-opportunities` 447/0; `tsc --noEmit` 0 lỗi; `check:copy` đạt; `check:i18n` đạt; `check:content-studio` 31/31; W320 (BLOCK, REVISE, HUMAN_REVIEW), tám ngành, idempotency, đề xuất AI: 52/52 trong nhóm kiểm riêng.
+- Build thường (`npm run build`): thất bại do không tải được Google Fonts từ sandbox (`Failed to fetch Inter`). Lỗi môi trường, không phải mã nguồn.
+- Build font giả lập (`NEXT_FONT_GOOGLE_MOCKED_RESPONSES=/tmp/fontmock/mock.js`, webpack, 3 GB heap): hết thời gian 1200 giây khi tối ưu production; chưa có kết quả đạt. Không đưa mock vào repo.
+- Chưa làm: nghiệm thu trình duyệt (lớp 3); kiểm chứng trên Supabase thật; nghiệm thu lớp 2 đầy đủ (chỉ có PGlite cho migration 20270126 và chuỗi 20270122–20270126).
+- Migration chờ áp dụng (chưa áp dụng production, xem mục Migration bên dưới): 20270122, 20270123, 20270124, 20270125, 20270126.

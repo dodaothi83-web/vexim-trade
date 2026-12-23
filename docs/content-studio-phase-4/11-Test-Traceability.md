@@ -184,3 +184,21 @@ Giới hạn: chỉ mock OpenAI. Chưa kiểm hộp xác nhận và khu vực k�
 | Đề cương đã lưu trữ không báo; đề cương cũ không snapshot không báo | knowledge-usage.test.ts | 1/1 | |
 
 Giới hạn: chưa có kiểm thử đi qua luồng AI đầy đủ (ghi snapshot khi AI trả đề cương) và chưa kiểm trên trình duyệt.
+
+### Nghiệm thu Phase 4B.2C (lớp 1 — service integration, và hoàn thiện 5B)
+
+| Nhóm | Tệp | Kết quả | Ghi chú |
+|---|---|---|---|
+| 5B: ảnh hưởng có chọn lọc (cha đổi, con ghi đè, ngành khác, nội bộ, metadata, bản nháp) | tests/content-opportunities/knowledge-impact.test.ts | 7/7 | Resolver thật, store Local thật |
+| 5B: researchBrief với OpenAI mock: snapshot khớp đoạn gửi AI, không lộ nội bộ, phát hiện đổi giữa lúc AI chạy | knowledge-impact.test.ts | 2/2 | Mock OpenAI, đếm lần gọi |
+| 5B: cổng A/B/C, đề cương cũ không tạo snapshot giả | knowledge-impact.test.ts | 2/2 | Kiểm ở gateFor và briefKnowledgeChange |
+| 5B: hàm thuần (so sánh, đọc snapshot, hiển thị không lộ mã) | tests/content-opportunities/knowledge-usage.test.ts | 3/3 | |
+| Nhóm 6: Kraft Paper Bags B01–B14 | tests/content-knowledge/kraft-acceptance.test.ts | 14/14 | Bảng: data/kraft-acceptance-results.tsv |
+| Hồi quy W320 (BLOCK, REVISE, HUMAN_REVIEW) | tests/content-opportunities/w320-demo.test.ts | 4/4 | |
+| Tám ngành hàng (fixture) | tests/content-knowledge/multi-industry-acceptance.test.ts | 4/4 | |
+| Chống gọi trùng, idempotency | tests/content-opportunities/idempotency.test.ts | nằm trong 447/0 | |
+| Đề xuất tri thức AI (25 kịch bản) | tests/content-knowledge/ai-proposal.test.ts | nằm trong 447/0 | |
+
+Tổng: `test:content-opportunities` 447/0.
+
+Chưa có: lớp 2 (database trên Supabase thật); lớp 3 (trình duyệt). Xem docs/content-studio-phase-4/13-Browser-Acceptance.md.
