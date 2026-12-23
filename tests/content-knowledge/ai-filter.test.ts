@@ -22,7 +22,8 @@ const exp = (id: string, over: Record<string, unknown> = {}) => ({
 const ver = (id: string, categoryId: string, state: string, experiences: unknown[]): CategoryKnowledgeVersionRow =>
   ({
     id, category_id: categoryId, version: 1, revision: 1, state, origin: "manual",
-    payload: { ...EMPTY_PAYLOAD, commercial_experiences: experiences }, content_hash: "h", change_reason: null,
+    // Nhóm kinh nghiệm phải được phân loại công khai; bản cũ không có quyền sẽ bị chặn (xem kiểm thử bên dưới).
+    payload: { ...EMPTY_PAYLOAD, section_usage: { experiences: "public" }, commercial_experiences: experiences }, content_hash: "h", change_reason: null,
     created_by: "x", updated_by: null, created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-01T00:00:00Z",
     submitted_by: null, submitted_at: null, approved_by: state === "APPROVED" ? "r" : null,
     approved_at: state === "APPROVED" ? "2026-12-02T00:00:00Z" : null, approved_hash: null, approval_scope: null,
@@ -103,4 +104,14 @@ test("Giới hạn số mục gửi đi", () => {
   const many = Array.from({ length: 12 }, (_, i) => exp(`e${i}`));
   const r = selectAiExperiences({ categories, versionRows: [ver("v1", "leaf", "APPROVED", many)], categoryId: "leaf", maxItems: 6 });
   assert.equal(r.items.length, 6);
+});
+
+test("Dữ liệu cũ chưa phân loại quyền sử dụng: kinh nghiệm không đi ra AI dù đã duyệt và công khai", () => {
+  const cats = [cat("root", null, "published", true), cat("pepper", "root", "published", true)];
+  const legacy: CategoryKnowledgeVersionRow = {
+    ...ver("v-legacy", "pepper", "APPROVED", [exp("legacy-ok")]),
+    payload: { ...EMPTY_PAYLOAD, commercial_experiences: [exp("legacy-ok")] },
+  } as CategoryKnowledgeVersionRow;
+  const sel = selectAiExperiences({ categories: cats, versionRows: [legacy], categoryId: "pepper" });
+  assert.equal(sel.items.length, 0);
 });

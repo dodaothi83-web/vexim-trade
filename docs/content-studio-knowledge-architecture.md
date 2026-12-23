@@ -22,3 +22,33 @@ Media Library và ảnh AI thuộc phase khác. Không thêm nguồn tri thức 
 - Duyệt là một thao tác nguyên tử ở cả Local và Supabase (hàm `approve_category_knowledge_version`, migration 20270124). Hàm kiểm revision, trạng thái, băm nội dung và bản hiện hành, rồi ghi nhật ký. Người gửi không tự duyệt được.
 - Quyền dùng lại có sẵn: quản lý tri thức = `seo.manage`; duyệt = `blog.expert_review`. Chưa tách được duyệt biên tập khỏi xác nhận chuyên môn.
 - Bản duyệt chỉ được đưa vào prompt đề cương. Bản nháp và bản bị từ chối không bao giờ được dùng.
+
+## Kiểm kê quyền dữ liệu trước khi gửi AI (Phase 4B.2C, A1)
+
+Nguyên tắc: lọc bằng allowlist trên máy chủ (`lib/content-knowledge/ai-sections.ts`), không dựng prompt rồi xóa. Bốn khía cạnh độc lập: trạng thái duyệt (bản `APPROVED`), quyền sử dụng (`section_usage`), tình trạng bằng chứng (`verification`, `confirmation`), phạm vi áp dụng (`scope`, `scope_note`). Đã duyệt không mặc nhiên là công khai.
+
+Danh mục được coi là công khai khi `status = published` và `is_published !== false`, hoặc (dữ liệu cũ không có `status`) `is_published === true`. `archived` luôn không công khai (`isCategoryPublicForAi`). Bản nháp, chờ duyệt, bị thay thế, bị từ chối không bao giờ vào AI.
+
+| Trường / nhóm | Nguồn | Quyền tối thiểu để gửi AI | Điều kiện khác | Cơ chế lọc | Kiểm thử |
+|---|---|---|---|---|---|
+| Tổng quan ngành hàng | biên tập viên | `overview` = công khai | bản APPROVED, danh mục công khai | allowlist | field-visibility, outgoing-request |
+| Thuật ngữ | biên tập viên | `terminology` = công khai | | allowlist | field-visibility |
+| Phân loại sản phẩm | biên tập viên | `classifications` = công khai | | allowlist | field-visibility |
+| Thuộc tính và đơn vị | biên tập viên | `attributes` = công khai | | allowlist | field-visibility |
+| Thông số bổ sung | biên tập viên | `specs` = công khai | `field_key` chỉ là khóa ổn định | allowlist; bỏ `source_ids`, `reviewed_on` | field-visibility |
+| Câu hỏi người mua | biên tập viên | `buyer_questions` = công khai | | allowlist | field-visibility, outgoing-request |
+| Tiêu chí NCC | biên tập viên | `supplier_criteria` = công khai | | allowlist | field-visibility |
+| Điều kiện thương mại | biên tập viên | `commercial_terms` = công khai | | allowlist | field-visibility, outgoing-request |
+| Tiêu chuẩn, chứng nhận, bằng chứng | biên tập viên | `standards` = công khai | chủ đề pháp lý luôn cần chuyên gia | allowlist | field-visibility |
+| Rủi ro | biên tập viên | `risks` = công khai | | allowlist | field-visibility |
+| Nguồn | biên tập viên | `sources` = công khai | chỉ loại `standard`, `regulation`, `association`, `public_document` và đã xác minh; bỏ `note` | allowlist | field-visibility |
+| Ghi chú biên tập | biên tập viên | `notes` = công khai | | allowlist | field-visibility |
+| Kinh nghiệm thương mại | người xác nhận | `experiences` = công khai | `usage=public`, `confirmation=confirmed`, không mẫu; bỏ `evidence_basis`, `confirmed_by`, `reviewed_on` | allowlist + `selectAiExperiences` | ai-filter, integration, field-visibility |
+| Kế thừa | hệ thống | theo cha | cha phải công khai và đã duyệt | resolver trên payload đã chiếu | multi-industry-acceptance |
+| Metadata (người tạo, duyệt, lý do, hash, `exclude_inherited`, `section_usage`) | hệ thống | không bao giờ | | không nằm trong allowlist | field-visibility |
+| Thông số catalog (`product_fields`) | quản trị catalog | tên và lựa chọn, bỏ trường do NCC thêm | danh mục công khai | `catalogFieldsForAi` | field-visibility |
+| Dữ liệu chưa phân loại | — | không gửi | | thiếu `section_usage` = chưa phân loại | field-visibility |
+
+Ghi chú: renderer prompt hiện chỉ đưa vào prompt các nhóm tổng quan, thuật ngữ, câu hỏi người mua, điều kiện thương mại, rủi ro, kinh nghiệm và catalog. Các nhóm phân loại, thuộc tính, tiêu chí NCC, tiêu chuẩn, ghi chú, nguồn, thông số đã được chiếu qua allowlist nhưng chưa được render vào prompt; sẽ bổ sung trong nhóm B4 bằng cùng allowlist.
+
+Quyền sử dụng được đặt trong trình biên tập, mục "Dùng cho trợ lý AI". Dữ liệu cũ không có quyền sẽ không đi ra AI cho đến khi được phân loại. Không có migration: `section_usage` là khóa tùy chọn trong payload, bỏ khỏi bản băm khi rỗng nên hash cũ không đổi (xem `contentHash` cơ sở `1076abfa…`).

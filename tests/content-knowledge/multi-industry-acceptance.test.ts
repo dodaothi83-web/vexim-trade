@@ -23,8 +23,10 @@ const CATS: Category[] = [
 ];
 
 function row(id: string, categoryId: string, state: string, payload: Partial<CategoryKnowledgePayload>, version = 1): CategoryKnowledgeVersionRow {
+  // Phân loại công khai tường minh cho các nhóm dùng trong nghiệm thu (dữ liệu cũ chưa phân loại không gửi AI).
+  const section_usage = { overview: "public", buyer_questions: "public", experiences: "public", classifications: "public" } as const;
   return {
-    id, category_id: categoryId, version, revision: 1, state, origin: "manual", payload: { ...EMPTY_PAYLOAD, ...payload },
+    id, category_id: categoryId, version, revision: 1, state, origin: "manual", payload: { ...EMPTY_PAYLOAD, section_usage, ...payload },
     content_hash: `h-${id}`, change_reason: "fixture", created_by: "x", updated_by: null, created_at: "2026-12-01T00:00:00Z",
     updated_at: "2026-12-01T00:00:00Z", submitted_by: null, submitted_at: null, approved_by: state === "APPROVED" ? "reviewer" : null,
     approved_at: state === "APPROVED" ? "2026-12-02T00:00:00Z" : null, approved_hash: state === "APPROVED" ? `h-${id}` : null,

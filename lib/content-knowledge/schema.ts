@@ -33,6 +33,15 @@ export interface KnowledgeTerm { term: string; definition: string; protected: bo
 export interface KnowledgeClassification { label: string; description: string }
 export const ATTRIBUTE_DATA_TYPES = ["text", "number", "range", "percentage", "boolean", "single_selection", "multiple_selection", "measurement", "dimension", "weight", "volume", "date", "reference"] as const;
 export type AttributeDataType = (typeof ATTRIBUTE_DATA_TYPES)[number];
+/**
+ * Nhóm dữ liệu kiến thức. Mỗi nhóm có một quyền sử dụng riêng (section_usage).
+ * Thiếu quyền = chưa phân loại = không gửi AI. Danh sách trường thuộc nhóm nằm ở ai-sections.ts.
+ */
+export const SECTION_KEYS = [
+  "overview", "terminology", "classifications", "attributes", "specs", "buyer_questions",
+  "supplier_criteria", "commercial_terms", "standards", "risks", "sources", "notes", "experiences",
+] as const;
+export type SectionKey = (typeof SECTION_KEYS)[number];
 export const BUYER_RELEVANCE = ["high", "medium", "low"] as const;
 export type BuyerRelevance = (typeof BUYER_RELEVANCE)[number];
 /** Metadata thuộc tính: ghi chú của ngành, không thay thế định nghĩa trường trong `categories.product_fields`. */
@@ -59,6 +68,14 @@ export interface KnowledgeSpec {
   risk_if_unmet: string;
   source_ids: string[];
   reviewed_on: string | null;
+  /** Khóa ổn định của product_fields. Null/thiếu = thông số độc lập. Không đổi giá trị catalog. */
+  field_key?: string | null;
+  /** Tác động tới lựa chọn sản phẩm. */
+  impact?: string;
+  /** Câu hỏi nên gửi nhà cung cấp. */
+  supplier_questions?: string[];
+  /** Phạm vi áp dụng của thông số. */
+  scope?: string;
 }
 /**
  * Kinh nghiệm thương mại thực tế. Không tự gán cho doanh nghiệp; mặc định không công khai.
@@ -134,17 +151,19 @@ export interface CategoryKnowledgePayload {
   /** Tùy chọn (thêm sau 4B.2C): rỗng thì không đưa vào canonical để giữ nguyên hash cũ. */
   knowledge_specs: KnowledgeSpec[];
   commercial_experiences: CommercialExperience[];
+  /** Quyền sử dụng theo nhóm. Thiếu nhóm = chưa phân loại (không gửi AI). */
+  section_usage: Partial<Record<SectionKey, UsageLevel>>;
 }
 
 /** Khóa tùy chọn: bỏ khỏi bản băm khi rỗng, nên bản ghi cũ không đổi hash. */
-export const OPTIONAL_KEYS = ["knowledge_specs", "commercial_experiences"] as const;
+export const OPTIONAL_KEYS = ["knowledge_specs", "commercial_experiences", "section_usage"] as const;
 
 export const PAYLOAD_KEYS: readonly (keyof CategoryKnowledgePayload)[] = [
   "industry_overview", "terminology", "product_classifications", "attribute_notes", "measurement_units",
   "procurement_priorities", "buyer_questions", "supplier_evaluation", "comparison_criteria", "commercial_risks",
   "sourcing_checklists", "regulatory_topics", "evidence_requirements", "approved_sources", "image_guidelines",
   "prohibited_assumptions", "excluded_terms", "editorial_guidance", "exclude_inherited",
-  "knowledge_specs", "commercial_experiences",
+  "knowledge_specs", "commercial_experiences", "section_usage",
 ];
 
 export const EMPTY_PAYLOAD: CategoryKnowledgePayload = {
@@ -152,7 +171,7 @@ export const EMPTY_PAYLOAD: CategoryKnowledgePayload = {
   procurement_priorities: [], buyer_questions: [], supplier_evaluation: [], comparison_criteria: [], commercial_risks: [],
   sourcing_checklists: [], regulatory_topics: [], evidence_requirements: [], approved_sources: [], image_guidelines: [],
   prohibited_assumptions: [], excluded_terms: [], editorial_guidance: [], exclude_inherited: [],
-  knowledge_specs: [], commercial_experiences: [],
+  knowledge_specs: [], commercial_experiences: [], section_usage: {},
 };
 
 const LIMITS = { overview: 1500, term: 80, text: 400, list: 40, id: 64, phrase: 120 } as const;
@@ -199,7 +218,7 @@ export function validatePayload(raw: unknown): ValidationResult {
     const t = v.trim();
     if (required && !t) errors.push(`${label} còn trống.`);
     if (t.length > max) errors.push(`${label} dài quá ${max} ký tự.`);
-    const bad = unsafeText(t);
+    const bad = unsafeText(t) ?? restrictedText(t);
     if (bad) errors.push(`${label} ${bad}.`);
     return t.slice(0, max);
   };
@@ -328,7 +347,25 @@ export function validatePayload(raw: unknown): ValidationResult {
     risk_if_unmet: text(k.risk_if_unmet, "Rủi ro nếu không đạt", LIMITS.text),
     source_ids: Array.isArray(k.source_ids) ? k.source_ids.map((x) => id(x, "Mã nguồn tham chiếu")) : [],
     reviewed_on: date(k.reviewed_on, "Ngày rà soát thông số"),
+    ...(typeof k.field_key === "string" && k.field_key.trim() ? { field_key: id(k.field_key, "Mã trường sản phẩm") } : {}),
+    ...(typeof k.impact === "string" && k.impact.trim() ? { impact: text(k.impact, "Tác động tới lựa chọn", LIMITS.text) } : {}),
+    ...(typeof k.scope === "string" && k.scope.trim() ? { scope: text(k.scope, "Phạm vi thông số", LIMITS.text) } : {}),
+    ...(Array.isArray(k.supplier_questions) && k.supplier_questions.length
+      ? { supplier_questions: list(k.supplier_questions, "Câu hỏi gửi nhà cung cấp") }
+      : {}),
   }));
+
+  const section_usage: Partial<Record<SectionKey, UsageLevel>> = {};
+  if (raw.section_usage !== undefined && raw.section_usage !== null) {
+    if (!isObj(raw.section_usage)) errors.push("Quyền sử dụng theo nhóm không đúng định dạng.");
+    else {
+      for (const [k, v] of Object.entries(raw.section_usage)) {
+        if (!(SECTION_KEYS as readonly string[]).includes(k)) { errors.push(`Nhóm "${k}" không được hỗ trợ.`); continue; }
+        if (typeof v !== "string" || !(USAGE_LEVELS as readonly string[]).includes(v)) { errors.push(`Quyền sử dụng của nhóm "${k}" không hợp lệ.`); continue; }
+        if (v !== "unclassified") section_usage[k as SectionKey] = v as UsageLevel;
+      }
+    }
+  }
   const commercial_experiences = arr(raw.commercial_experiences, "Kinh nghiệm thương mại").map((e): CommercialExperience => {
     const fields = {
       title: text(e.title, "Tiêu đề kinh nghiệm", LIMITS.term, true),
@@ -359,6 +396,7 @@ export function validatePayload(raw: unknown): ValidationResult {
   });
 
   const value: CategoryKnowledgePayload = {
+    section_usage,
     knowledge_specs,
     commercial_experiences,
     industry_overview: text(raw.industry_overview, "Tổng quan ngành hàng", LIMITS.overview),
@@ -390,7 +428,10 @@ export function canonicalPayload(p: CategoryKnowledgePayload): CategoryKnowledge
   const out: Record<string, unknown> = {};
   for (const key of PAYLOAD_KEYS) {
     const v = p[key];
-    if ((OPTIONAL_KEYS as readonly string[]).includes(key) && Array.isArray(v) && v.length === 0) continue;
+    if ((OPTIONAL_KEYS as readonly string[]).includes(key)) {
+      if (Array.isArray(v) && v.length === 0) continue;
+      if (v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length === 0) continue;
+    }
     out[key] = v;
   }
   return JSON.parse(JSON.stringify(out)) as CategoryKnowledgePayload;

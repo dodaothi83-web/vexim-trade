@@ -4,7 +4,8 @@
  */
 import type { Category, SupplierProduct } from "@/lib/types";
 import type { CategoryKnowledgeVersionRow } from "@/lib/db/types";
-import { validatePayload, type CategoryKnowledgePayload } from "@/lib/content-knowledge/schema";
+import { EMPTY_PAYLOAD, validatePayload, type CategoryKnowledgePayload } from "@/lib/content-knowledge/schema";
+import { projectPayloadForAi } from "@/lib/content-knowledge/ai-sections";
 import {
   resolveContentKnowledge,
   type CategoryRecord,
@@ -22,6 +23,18 @@ function nameOf(c: Category): string {
 }
 
 /** Danh mục lưu trữ = status 'archived'. Cột status không có CHECK nên không cần đổi schema. */
+/**
+ * Danh mục công khai khi và chỉ khi status và is_published KHÔNG mâu thuẫn:
+ * - archived luôn không công khai;
+ * - có status: cần status === "published" VÀ is_published !== false;
+ * - không có status (dữ liệu cũ): cần is_published === true.
+ */
+export function isCategoryPublicForAi(c: Pick<Category, "status" | "is_published">): boolean {
+  if (c.status === "archived") return false;
+  if (c.status === undefined || c.status === null) return c.is_published === true;
+  return c.status === "published" && c.is_published !== false;
+}
+
 export function toCategoryRecords(categories: readonly Category[]): CategoryRecord[] {
   return categories.map((c) => {
     const status = c.status;
@@ -31,7 +44,7 @@ export function toCategoryRecords(categories: readonly Category[]): CategoryReco
       parent_id: c.parent_id ?? null,
       archived: status === "archived",
       name: nameOf(c),
-      isPublished: status === "published" || (status === undefined && c.is_published === true),
+      isPublished: isCategoryPublicForAi(c),
       productFields: (c.product_fields ?? []) as unknown as CategoryRecord["productFields"],
     };
   });
@@ -94,6 +107,7 @@ export interface ResolvedKnowledge {
   invalidVersions: VersionAdaptResult["invalid"];
   /** Chỉ các mục đã lọc theo allowlist. Đây là nguồn duy nhất của kinh nghiệm thương mại trong prompt. */
   aiExperiences: AiExperienceContext[];
+  catalogFields: AiCatalogField[];
 }
 
 /**
@@ -145,6 +159,8 @@ export function selectAiExperiences(input: {
     if (!node.isPublished) { excluded.category_unpublished++; continue; }
     const ap = versions.find((v) => v.category_id === node.id && v.state === "APPROVED");
     if (!ap) { excluded.not_approved++; continue; }
+    // Nhóm kinh nghiệm phải được phân loại công khai; dữ liệu chưa phân loại không đi ra AI.
+    if (ap.payload.section_usage?.experiences !== "public") { excluded.not_public_use++; continue; }
     for (const e of ap.payload.commercial_experiences) {
       if (e.usage !== "public") { excluded.not_public_use++; continue; }
       if (e.confirmation !== "confirmed") { excluded.unconfirmed++; continue; }
@@ -158,7 +174,24 @@ export function selectAiExperiences(input: {
   return { items: items.slice(0, input.maxItems ?? 6), excluded };
 }
 
-/** Điểm vào duy nhất để các dịch vụ lấy tri thức đã phân giải. */
+/**
+ * Thông số catalog công khai của chính danh mục (không gồm trường do nhà cung cấp tự thêm).
+ * Chỉ tên, loại và lựa chọn; không có dữ liệu sản phẩm.
+ */
+export interface AiCatalogField { key: string; label: string; type: "select" | "text"; options: string[] }
+export function catalogFieldsForAi(categories: readonly Category[], categoryId: string): AiCatalogField[] {
+  const cat = categories.find((c) => c.id === categoryId);
+  if (!cat || !isCategoryPublicForAi(cat)) return [];
+  return (cat.product_fields ?? [])
+    .filter((f) => !f.supplier_added)
+    .map((f) => ({ key: f.key, label: f.label, type: f.type, options: [...(f.options ?? [])].slice(0, 40) }));
+}
+
+/**
+ * Điểm vào duy nhất để các dịch vụ lấy tri thức đã phân giải.
+ * Bản đã duyệt được CHIẾU qua allowlist trước khi vào resolver; bản khác (nháp, chờ duyệt, đã thay thế)
+ * được thay bằng payload rỗng, nên không thể đi vào prompt dù resolver có đọc chúng.
+ */
 export function resolveFromStoredData(input: {
   categories: readonly Category[];
   versionRows: readonly CategoryKnowledgeVersionRow[];
@@ -166,15 +199,22 @@ export function resolveFromStoredData(input: {
   request: KnowledgeRequest;
 }): ResolvedKnowledge {
   const { versions, invalid } = toVersionRecords(input.versionRows);
+  // Danh mục không công khai (archived, status/is_published mâu thuẫn, không tồn tại): không gửi tri thức của nó.
+  const publicIds = new Set(input.categories.filter(isCategoryPublicForAi).map((c) => c.id));
+  const aiVersions = versions.map((v) => ({
+    ...v,
+    payload: v.state === "APPROVED" && publicIds.has(v.category_id) ? projectPayloadForAi(v.payload) : structuredClone(EMPTY_PAYLOAD),
+  }));
   const result = resolveContentKnowledge({
     ...input.request,
     knowledgeBudget: input.request.knowledgeBudget ?? DEFAULT_KNOWLEDGE_BUDGET,
     categories: toCategoryRecords(input.categories),
-    versions,
+    versions: aiVersions,
     publicProducts: input.products ? toPublicProductRefs(input.products, input.categories) : [],
   });
   const aiExperiences = selectAiExperiences({ categories: input.categories, versionRows: input.versionRows, categoryId: input.request.categoryId }).items;
-  return { result, invalidVersions: invalid, aiExperiences };
+  const catalogFields = catalogFieldsForAi(input.categories, input.request.categoryId);
+  return { result, invalidVersions: invalid, aiExperiences, catalogFields };
 }
 
 function list(title: string, items: readonly { text: string; from?: string }[]): string[] {
@@ -186,7 +226,7 @@ function list(title: string, items: readonly { text: string; from?: string }[]):
  * Khối văn bản đưa vào prompt. Không có ID, băm, JSON hay tên bảng.
  * Chỉ chứa khẳng định mà bài viết được phép đưa ra (claimScope) và các giới hạn an toàn.
  */
-export function renderKnowledgeForPrompt(result: ResolveResult, budget = DEFAULT_KNOWLEDGE_BUDGET, experiences: readonly AiExperienceContext[] = []): { text: string; truncated: boolean } {
+export function renderKnowledgeForPrompt(result: ResolveResult, budget = DEFAULT_KNOWLEDGE_BUDGET, experiences: readonly AiExperienceContext[] = [], catalogFields: readonly AiCatalogField[] = []): { text: string; truncated: boolean } {
   const lines: string[] = [];
   lines.push(`Claim scope: ${result.claimScope}. Readiness: ${result.readiness.status}.`);
   if (result.claimScope !== "category_approved") {
@@ -203,6 +243,11 @@ export function renderKnowledgeForPrompt(result: ResolveResult, budget = DEFAULT
   lines.push(...list("Sourcing checklist:", ck?.sourcingChecklists ?? []));
   lines.push(...list("Procurement priorities:", ck?.procurementPriorities ?? []));
   lines.push(...list("Commercial risks:", result.commercialRisks));
+  if (catalogFields.length) {
+    lines.push(...list("Catalog attributes of this category (public; names only, do not invent values):", catalogFields.map((f) => ({
+      text: `${f.label} (${f.type === "select" ? `options: ${f.options.join(", ")}` : "free text"})`,
+    }))));
+  }
   if (experiences.length) {
     lines.push("Practical commercial observations (from past orders and sourcing work; NOT industry-wide rules; NOT Vexim Global's own claims unless the text says so; apply only within the stated scope):");
     for (const e of experiences) {

@@ -2,7 +2,8 @@
  * Lớp xem thuần cho màn hình quản trị kiến thức ngành hàng.
  * Không truy vấn DB, không chứa tên ngành hàng. Mọi quyết định dựa trên cây danh mục và phiên bản.
  */
-import type { CategoryKnowledgePayload } from "@/lib/content-knowledge/schema";
+import type { CategoryKnowledgePayload, SectionKey, UsageLevel } from "@/lib/content-knowledge/schema";
+import { SECTION_KEYS } from "@/lib/content-knowledge/schema";
 import { validatePayload, EMPTY_PAYLOAD } from "@/lib/content-knowledge/schema";
 import type { KnowledgeVersionRecord } from "@/lib/content-knowledge/resolver";
 import type { CategoryNode } from "@/lib/content-knowledge/hierarchy";
@@ -231,7 +232,16 @@ export interface EditorValues {
   specs?: Record<string, string>[];
   sources?: Record<string, string>[];
   experiences?: Record<string, string>[];
+  /** Quyền sử dụng theo nhóm cho AI: chỉ "public" hoặc "internal"; để trống = chưa phân loại. */
+  usage?: Partial<Record<SectionKey, string>>;
 }
+
+/** Nhãn tiếng Việt cho quyền sử dụng (không hiển thị A/B/C). */
+export const SECTION_USAGE_OPTIONS: { value: UsageLevel | ""; label: string }[] = [
+  { value: "", label: "Chưa phân loại (không gửi cho AI)" },
+  { value: "public", label: "Công khai (dùng trong nội dung và gợi ý AI)" },
+  { value: "internal", label: "Chỉ nội bộ (không gửi cho AI)" },
+];
 
 export const SPEC_FIELDS = ["name", "name_en", "unit", "description", "buyer_meaning", "how_to_check", "risk_if_unmet", "source_ids", "reviewed_on"] as const;
 export const SOURCE_FIELDS = ["title", "publisher", "url", "kind", "scope_note", "note", "published_at", "last_verified_at", "review_due_at", "verification"] as const;
@@ -270,6 +280,7 @@ export function valuesFromPayload(p: CategoryKnowledgePayload): EditorValues {
     lists,
     specs: p.knowledge_specs.map((k) => ({ id: k.id, name: k.name, name_en: k.name_en, unit: k.unit, description: k.description, buyer_meaning: k.buyer_meaning, how_to_check: k.how_to_check, risk_if_unmet: k.risk_if_unmet, source_ids: k.source_ids.join(", "), reviewed_on: k.reviewed_on ?? "" })),
     sources: p.approved_sources.map((s) => ({ id: s.id, title: s.title, publisher: s.publisher, url: s.url ?? "", kind: s.kind, scope_note: s.scope_note ?? "", note: s.note ?? "", published_at: s.published_at ?? "", last_verified_at: s.last_verified_at ?? "", review_due_at: s.review_due_at ?? "", verification: s.verification ?? "unverified" })),
+    usage: { ...p.section_usage },
     experiences: p.commercial_experiences.map((e) => ({ id: e.id, title: e.title, usage: e.usage, context: e.context, buyer_problem: e.buyer_problem, cause: e.cause, experience: e.experience, buyer_impact: e.buyer_impact, recommendation: e.recommendation, supplier_questions: formatLines(e.supplier_questions), evidence_basis: e.evidence_basis, scope: e.scope, reviewed_on: e.reviewed_on ?? "", confirmation: e.confirmation, is_sample: e.is_sample ? "on" : "" })),
   };
 }
@@ -287,12 +298,22 @@ export function payloadFromValues(current: CategoryKnowledgePayload | null, valu
   }
   if (values.specs) base.knowledge_specs = values.specs.map((r) => ({ ...r, source_ids: splitCsv(r.source_ids ?? "") })) as unknown as CategoryKnowledgePayload["knowledge_specs"];
   if (values.sources) base.approved_sources = values.sources.map((r) => ({ ...r, url: r.url?.trim() ? r.url.trim() : null, kind: r.kind || "other", verification: r.verification === "verified" ? "verified" : "unverified" })) as unknown as CategoryKnowledgePayload["approved_sources"];
+  if (values.usage) {
+    const next: Partial<Record<SectionKey, UsageLevel>> = {};
+    for (const key of SECTION_KEYS) {
+      const v = values.usage[key];
+      if (v === "public" || v === "internal") next[key] = v;
+    }
+    base.section_usage = next;
+  }
+  // Giữ người xác nhận của kinh nghiệm đã có (theo mã), để lưu lại không làm mất dấu xác nhận.
+  const confirmerById = new Map(base.commercial_experiences.map((e) => [e.id, e.confirmed_by]));
   if (values.experiences) base.commercial_experiences = values.experiences.map((r) => ({
     ...r,
     supplier_questions: parseLines(r.supplier_questions ?? ""),
     usage: r.usage === "public" || r.usage === "internal" ? r.usage : "unclassified",
     confirmation: r.confirmation === "confirmed" ? "confirmed" : "unconfirmed",
-    confirmed_by: null,
+    confirmed_by: r.confirmation === "confirmed" ? (confirmerById.get(r.id) ?? null) : null,
     is_sample: r.is_sample === "on" || r.is_sample === "true",
     reviewed_on: r.reviewed_on || null,
   })) as unknown as CategoryKnowledgePayload["commercial_experiences"];

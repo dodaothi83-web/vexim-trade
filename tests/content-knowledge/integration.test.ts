@@ -57,7 +57,8 @@ async function categoryId(slug: string): Promise<string> {
 }
 
 async function addVersion(catId: string, state: "APPROVED" | "DRAFT", marker: string) {
-  const payload = { ...EMPTY_PAYLOAD, industry_overview: `Tổng quan ${marker}`, terminology: [{ term: marker, definition: "thuật ngữ thử nghiệm", protected: false }] };
+  // Dữ liệu phải được phân loại công khai để vào AI (dữ liệu cũ chưa phân loại không gửi đi).
+  const payload = { ...EMPTY_PAYLOAD, section_usage: { overview: "public", terminology: "public" } as const, industry_overview: `Tổng quan ${marker}`, terminology: [{ term: marker, definition: "thuật ngữ thử nghiệm", protected: false }] };
   const approved = state === "APPROVED";
   const r = await store.insertCategoryKnowledgeVersion({
     category_id: catId, version: 1, revision: 1, state, origin: "manual", payload, content_hash: `h-${marker}`,
@@ -119,7 +120,7 @@ function expFixture(id: string, over: Record<string, unknown> = {}) {
 }
 
 async function addExperienceVersion(catId: string, state: "APPROVED" | "DRAFT" | "PENDING_REVIEW" | "SUPERSEDED", version: number, experiences: unknown[]) {
-  const payload = { ...EMPTY_PAYLOAD, industry_overview: `Tổng quan v${version}`, commercial_experiences: experiences };
+  const payload = { ...EMPTY_PAYLOAD, section_usage: { overview: "public", experiences: "public" } as const, industry_overview: `Tổng quan v${version}`, commercial_experiences: experiences };
   const r = await store.insertCategoryKnowledgeVersion({
     category_id: catId, version, revision: 1, state, origin: "manual", payload, content_hash: `h-${catId}-${version}-${state}`,
     change_reason: "test", created_by: actor.email, updated_by: null, submitted_by: null, submitted_at: null,

@@ -2,7 +2,9 @@
 
 import { useActionState, useEffect, useState } from "react";
 
-import { LIST_FIELDS, type EditorValues } from "@/lib/content-knowledge/admin-view";
+import { LIST_FIELDS, SECTION_USAGE_OPTIONS, type EditorValues } from "@/lib/content-knowledge/admin-view";
+import { AI_SECTION_LABEL } from "@/lib/content-knowledge/ai-sections";
+import { SECTION_KEYS } from "@/lib/content-knowledge/schema";
 import {
   approveKnowledgeAction,
   archiveKnowledgeAction,
@@ -213,6 +215,24 @@ export function KnowledgeEditor(props: {
       <Section title="Nguồn tham khảo">
         <p className="text-sm text-ink-600">Thêm nguồn cho các con số, tiêu chuẩn hoặc khẳng định. Nguồn mới luôn ở trạng thái chưa xác minh cho đến khi người duyệt chuyên môn xác minh.</p>
         <RowList prefix="src" title="Nguồn" addLabel="Thêm nguồn" emptyText="Chưa có nguồn nào." fields={sourceFields()} initial={v.sources ?? []} canConfirm={props.canConfirm} />
+      </Section>
+
+      <Section title="Dùng cho trợ lý AI">
+        <p className="text-sm text-ink-600">
+          Chỉ nhóm được chọn “Công khai” mới có thể gửi cho AI khi tạo nội dung hoặc gợi ý. Nhóm chưa chọn sẽ không được gửi.
+          Thay đổi này chỉ có hiệu lực sau khi bản nháp được duyệt.
+        </p>
+        <input type="hidden" name="usage__present" value="1" />
+        <div className="grid gap-3 sm:grid-cols-2">
+          {SECTION_KEYS.map((key) => (
+            <div key={key}>
+              <label htmlFor={`usage__${key}`} className="label text-sm">{AI_SECTION_LABEL[key]}</label>
+              <select id={`usage__${key}`} name={`usage__${key}`} defaultValue={v.usage?.[key] ?? ""} className="input">
+                {SECTION_USAGE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            </div>
+          ))}
+        </div>
       </Section>
 
       <div>

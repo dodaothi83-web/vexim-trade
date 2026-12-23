@@ -23,7 +23,7 @@ import {
   EXPERIENCE_FIELDS, LIST_FIELDS, SOURCE_FIELDS, SPEC_FIELDS, parseRows, payloadFromValues,
   type EditorValues, type ListFieldKey,
 } from "@/lib/content-knowledge/admin-view";
-import { validatePayload, type ApprovalScope } from "@/lib/content-knowledge/schema";
+import { validatePayload, SECTION_KEYS, type ApprovalScope, type SectionKey } from "@/lib/content-knowledge/schema";
 
 export type KnowledgeActionResult = {
   ok: boolean;
@@ -70,6 +70,10 @@ export function readValues(formData: FormData): EditorValues {
   if (has("spec")) values.specs = parseRows(entries, "spec", SPEC_FIELDS);
   if (has("src")) values.sources = parseRows(entries, "src", SOURCE_FIELDS);
   if (has("exp")) values.experiences = parseRows(entries, "exp", EXPERIENCE_FIELDS);
+  // Quyền sử dụng: luôn có trên form (có mã "usage__present"), nên ô để trống nghĩa là chưa phân loại.
+  if (formData.has("usage__present")) {
+    values.usage = Object.fromEntries(SECTION_KEYS.map((k) => [k, String(formData.get(`usage__${k}`) ?? "")])) as Partial<Record<SectionKey, string>>;
+  }
   return values;
 }
 

@@ -122,3 +122,5 @@ Chưa có test: giao diện (không có trình duyệt trong phiên này), đề
 | Request AI gửi đi không chứa dữ liệu không đủ điều kiện | tests/content-knowledge/integration.test.ts | Request gửi đi thật (fetch giả) | 4/4 | Chạy với --conditions=react-server |
 | Ngành mới hoàn toàn và kế thừa không lẫn | tests/content-knowledge/multi-industry-acceptance.test.ts | 4 ca, fixture cô lập | 4/4 | Không có tên ngành cố định trong mã engine |
 | Giao diện trên trình duyệt thật | — | — | Chưa kiểm | Sandbox không tải được trình duyệt |
+| A1: mọi nhóm tri thức có marker; nhóm không công khai, bản nháp, danh mục không công khai không đi ra prompt | tests/content-knowledge/field-visibility.test.ts | 14 ca (payload đã chiếu, prompt thật, catalog, hash) | 14/14 | Fixture hợp lệ theo schema có kiểm riêng |
+| A1: request HTTP gửi OpenAI (fetch giả) không chứa marker của nhóm chưa công khai, bản nháp, danh mục archived | tests/content-knowledge/outgoing-request.test.ts | 3 ca đi qua researchBrief | 3/3 | Nhóm công khai chưa render: xem ghi chú B4 |
