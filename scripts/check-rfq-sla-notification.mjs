@@ -60,6 +60,7 @@ const { GET } = load('../app/api/cron/rfq-sla/route.ts', {
   '@/lib/email/rfq': { sendSlaAlert },
   '@/lib/rfq/channel': load('../lib/rfq/channel.ts', {}),
   '@/lib/rfq/buyer-contact': load('../lib/rfq/buyer-contact.ts', {}),
+  '@/lib/rfq/board-queue': load('../lib/rfq/board-queue.ts', {}),
   '@/lib/rfq/direct-followup': { runDirectRfqFollowUps: async (used) => { assert.equal(used, store); directSweeps += 1;
     return { checked: 0, reminded: 0, noResponse: 0, buyerNotified: 0, failed: 0 }; } },
   '@/lib/certificate-service': { sendCertificateExpiryReminders: async () => ({ checked: 0, reminded: 0, alreadyNotified: 0, failed: 0, details: [] }) },
