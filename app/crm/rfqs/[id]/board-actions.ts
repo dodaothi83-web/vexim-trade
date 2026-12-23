@@ -11,6 +11,8 @@ import { revalidatePublicBoard } from "@/lib/public/revalidate-board";
 import { assertStaffMayProcessRfq } from "@/lib/rfq/staff-access";
 import { boardInQueue } from "@/lib/rfq/board-queue";
 import { BOARD_POST_DAYS, boardTextLeaks, draftBoardPost, rfqBoardEligible, rfqBuyerIdentity } from "@/lib/rfq/board";
+import { isBoardRejectReason } from "@/lib/rfq/board-reject";
+import { notifyBuyerRfqStatus } from "@/lib/rfq/buyer-notify";
 import { buyerCompanyCheck } from "@/lib/rfq/board-display";
 import { afterResponse } from "@/lib/rfq/background";
 import { sendInstantBoardAlerts } from "@/lib/rfq/instant-alert";
@@ -43,6 +45,9 @@ export async function saveBoardPostAction(fd: FormData) {
   // Đã đăng hoặc đã quyết định không đăng: Vexim không sửa nữa.
   if (existing && existing.status !== "draft") back("locked");
   if (!rfqBoardEligible(rfq)) back("not_eligible");
+  const reason = String(fd.get("reject_reason") ?? "");
+  // Người mua đọc lý do này trong email và tài khoản, nên không đăng thì phải chọn.
+  if (intent === "reject" && !isBoardRejectReason(reason)) back("missing_reason");
   // RFQ từ hàng chờ: lúc nhân viên vào xét duyệt là lúc bắt đầu tính thời gian.
   if (boardInQueue(rfq)) {
     await store.updateRfq(rfqId, { specs: { ...((rfq.specs ?? {}) as Record<string, unknown>), board_review_started_at: new Date().toISOString() } });
@@ -51,9 +56,11 @@ export async function saveBoardPostAction(fd: FormData) {
   if (intent === "reject") {
     await store.saveRfqBoardPost(rfqId, { ...(existing ? {} : draftFields(rfq)), status: "rejected", reviewed_by: session?.uid ?? null });
     await store.addAuditLog({ actor_id: session?.uid ?? null, actor_email: session?.email ?? null, entity: "rfq", entity_id: rfqId,
-      action: "board_post_rejected", before: { status: existing?.status ?? null } });
+      action: "board_post_rejected", before: { status: existing?.status ?? null }, after: { reason } });
     // Không đăng thì RFQ kết thúc: không ai báo giá được, người mua thấy yêu cầu đã đóng.
-    await store.updateRfq(rfqId, { status: "lost", lost_reason: "not_posted" });
+    const specs = { ...(((await store.getRfq(rfqId)) ?? rfq).specs ?? {}) as Record<string, unknown>, board_reject_reason: reason };
+    await store.updateRfq(rfqId, { status: "lost", lost_reason: "not_posted", specs });
+    await afterResponse("buyer board rejection", () => notifyBuyerRfqStatus({ ...rfq, specs }, "board_rejected"));
     revalidatePath(`/crm/rfqs/${rfqId}`);
     revalidatePath("/crm/sourcing");
     revalidatePath("/crm", "layout");
@@ -105,6 +112,8 @@ export async function saveBoardPostAction(fd: FormData) {
   });
   // Thông báo ngay cho nhà cung cấp theo ngành (chỉ khi Vexim bật trong CRM). Chạy sau khi trả kết quả.
   if (publish) await afterResponse("instant board alert", () => sendInstantBoardAlerts(store, rfqId));
+  // Báo người mua yêu cầu đã lên bảng, một thư cho mỗi RFQ.
+  if (publish) await afterResponse("buyer board notice", () => notifyBuyerRfqStatus(rfq, "board_published"));
   await store.addAuditLog({ actor_id: session?.uid ?? null, actor_email: session?.email ?? null, entity: "rfq", entity_id: rfqId,
     action: publish ? "board_post_published" : "board_post_saved",
     before: { status: existing?.status ?? null }, after: { status: publish ? "published" : existing?.status ?? "draft" } });

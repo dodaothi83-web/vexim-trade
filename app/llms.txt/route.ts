@@ -34,7 +34,7 @@ export async function GET(): Promise<Response> {
     "- Buyers pay nothing to search, compare or send an RFQ. Vexim earns from services sold to Vietnamese suppliers.",
     "- Supplier checks are Vexim's own reviews (documents, production source, export history). They are not third-party audits and do not certify a product.",
     "- Reference prices are indicative quotes the supplier keeps up to date, shown with the date of the last update. They are not binding offers.",
-    `- Contact: ${COMPANY.contactEmail} · ${COMPANY.phoneDisplay}`,
+    `- Contact: ${COMPANY.contactEmail} · ${COMPANY.phoneDisplay} · WhatsApp ${COMPANY.whatsappDisplay}`,
     `- Country: Vietnam · Address: ${COMPANY.addressEn}`,
     `- Canonical host: ${SITE_URL} (the non-www domain redirects here).`,
     "",

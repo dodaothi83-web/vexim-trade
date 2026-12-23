@@ -6,6 +6,7 @@ import { RfqSupplierChatButton } from "@/components/rfq-supplier-chat-button";
 import type { Buyer, Rfq } from "@/lib/types";
 import { quotePortalCopy } from "@/lib/rfq/portal-copy";
 import type { Locale } from "@/lib/i18n/config";
+import { boardRejectReason } from "@/lib/rfq/board-reject";
 import { rfqChannel } from "@/lib/rfq/channel";
 import { rfqProductParts } from "@/lib/rfq/product-text";
 
@@ -63,13 +64,16 @@ function directStatusInfo(rfq: Rfq, locale: Locale, hasQuote: boolean, outcome: 
 function openStatusInfo(rfq: Rfq, locale: Locale, hasQuote: boolean) {
   const vi = locale === "vi";
   const status = rfq.status;
+  const notPosted = boardRejectReason(rfq);
   if (status === "won") return { tone: "bg-emerald-50 text-emerald-800 ring-emerald-200", dot: "bg-emerald-500", icon: CheckCircle2,
     title: vi ? "Yêu cầu đã đóng" : "Request closed",
     body: vi ? "Bạn đã chọn được nhà cung cấp. Hai bên tự thỏa thuận hợp đồng và thanh toán."
       : "You found a supplier. You arrange the contract and payment together." };
   if (status === "lost") return { tone: "bg-ink-100 text-ink-700 ring-ink-200", dot: "bg-ink-500", icon: CheckCircle2,
     title: vi ? "Yêu cầu đã đóng" : "Request closed",
-    body: rfq.lost_reason === "not_posted"
+    body: rfq.lost_reason === "not_posted" && notPosted
+      ? (vi ? `Yêu cầu không được đăng lên bảng. Lý do: ${notPosted.vi}` : `This request was not posted on the board. Reason: ${notPosted.en}`)
+      : rfq.lost_reason === "not_posted"
       ? (vi ? "Yêu cầu chưa đủ thông tin để đăng lên bảng. Bạn có thể gửi yêu cầu mới với mô tả rõ hơn."
         : "This request could not be posted on the board. You can send a new request with clearer details.")
       : (vi ? "Yêu cầu chỉ còn để xem lại. Nếu vẫn cần hàng, hãy gửi một yêu cầu mới."

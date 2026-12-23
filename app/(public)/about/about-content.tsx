@@ -82,6 +82,8 @@ export function AboutContent({ lang }: { lang: AboutLang }) {
           </div>)}
           <dt className="text-ink-500">{t.companyLabels.phone}</dt>
           <dd><a href={`tel:${COMPANY.phone}`} className="font-semibold text-brand-700 hover:underline">{COMPANY.phoneDisplay}</a></dd>
+          <dt className="text-ink-500">WhatsApp</dt>
+          <dd><a href={COMPANY.whatsappUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-700 hover:underline">{COMPANY.whatsappDisplay}</a></dd>
           <dt className="text-ink-500">{t.companyLabels.email}</dt>
           <dd><a href={`mailto:${COMPANY.contactEmail}`} className="font-semibold text-brand-700 hover:underline">{COMPANY.contactEmail}</a></dd>
         </dl>

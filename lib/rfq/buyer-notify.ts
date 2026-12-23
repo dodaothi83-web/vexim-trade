@@ -2,22 +2,54 @@
  * Tự động thông báo cho buyer khi có chuyển biến quan trọng trong vòng đời RFQ:
  *   - RFQ vào sampling (đã chọn 1 NCC để gửi mẫu / đàm phán sâu)
  *   - RFQ bị đóng lost (kèm lý do cho buyer)
+ *   - RFQ chung được duyệt đăng lên bảng, hoặc không được đăng (kèm lý do soạn sẵn)
  *
  * Email chỉ chứa đường dẫn vào tài khoản; trả lời email không cập nhật RFQ.
  */
 import { escapeHtml, wrapPlainEmail } from "@/lib/email/templates";
 import { transport } from "@/lib/email/send";
-import { FROM_ADDRESS, resendConfigured } from "@/lib/config";
+import { COMPANY, FROM_ADDRESS, resendConfigured } from "@/lib/config";
 import { SITE_URL } from "@/lib/site";
 import { getStore } from "@/lib/db";
 import { rfqChannel } from "@/lib/rfq/channel";
+import { BOARD_POST_DAYS } from "@/lib/rfq/board";
+import { boardRejectReason } from "@/lib/rfq/board-reject";
+import { RFQ_QUOTE_SLOTS } from "@/lib/rfq/slots";
 import type { EmailMessage, Rfq } from "@/lib/types";
 
-type NotifKind = "sampling" | "lost";
+type NotifKind = "sampling" | "lost" | "board_published" | "board_rejected";
+
+const SUBJECT: Record<NotifKind, string> = {
+  sampling: "Sourcing request moved to sampling", lost: "Sourcing request closed",
+  board_published: "Your buying request is posted", board_rejected: "Your buying request was not posted",
+};
 
 function buildBody(kind: NotifKind, rfq: Rfq) {
-  const subject = `${kind === "sampling" ? "Sourcing request moved to sampling" : "Sourcing request closed"} (Ref ${rfq.code})`;
+  const subject = `${SUBJECT[kind]} (Ref ${rfq.code})`;
   const link = `${SITE_URL}/buyer/account/requests/${encodeURIComponent(rfq.id)}`;
+  const notice = "This email is a notification only; replies are not recorded on your request.";
+  if (kind === "board_published") {
+    const posted = `Your buying request is now on the Vexim Trade buying requests board for ${BOARD_POST_DAYS} days.`;
+    const reach = `Up to ${RFQ_QUOTE_SLOTS} suppliers can open your request, see your contact details and contact you.`;
+    const support = `${SITE_URL}/?support=1`;
+    // Điền sẵn mã RFQ để nhân viên biết người mua hỏi về yêu cầu nào.
+    const whatsapp = `${COMPANY.whatsappUrl}?text=${encodeURIComponent(`Ref ${rfq.code}`)}`;
+    return { subject, html: wrapPlainEmail({ title: escapeHtml(subject), body: `<p>${posted}</p>
+    <p>${reach}</p>
+    <p><a href="${escapeHtml(link)}">View your request</a></p>
+    <p>If you have not found a suitable supplier, you can <a href="${escapeHtml(support)}">contact Vexim Trade</a> or message us on <a href="${escapeHtml(whatsapp)}">WhatsApp</a> for support.</p>
+    <p>${notice}</p>` }),
+      text: `${subject}\n${posted}\n${reach}\nView your request: ${link}\nIf you have not found a suitable supplier, you can contact Vexim Trade or message us on WhatsApp for support.\nVexim Trade: ${support}\nWhatsApp: ${whatsapp}\n${notice}` };
+  }
+  if (kind === "board_rejected") {
+    const intro = "Vexim Trade reviewed your buying request and did not post it on the buying requests board.";
+    const reason = boardRejectReason(rfq)?.en;
+    return { subject, html: wrapPlainEmail({ title: escapeHtml(subject), body: `<p>${intro}</p>
+    ${reason ? `<p>Reason: ${escapeHtml(reason)}</p>` : ""}
+    <p><a href="${escapeHtml(link)}">View your request</a></p>
+    <p>${notice}</p>` }),
+      text: [subject, intro, reason && `Reason: ${reason}`, `View your request: ${link}`, notice].filter(Boolean).join("\n") };
+  }
   const body = `<p>Your sourcing request on Vexim Trade has an update.</p>
     <p><a href="${escapeHtml(link)}">Sign in to review the details and reply</a></p>
     <p>This email is a notification only; replies are not recorded on your request.</p>`;
@@ -36,9 +68,13 @@ export async function notifyBuyerRfqStatus(
 ): Promise<{ sent: boolean; reason?: string }> {
   if (!rfq.buyer_id || rfqChannel(rfq) !== "sourcing") return { sent: false, reason: "no_buyer" };
   const store = getStore();
+  const history = await store.listMessagesForRfq(rfq.id);
+  // RFQ nhân viên nhập mà không gửi thư xác nhận: người mua chưa biết có yêu cầu này, không gửi thư bất ngờ.
+  if (kind.startsWith("board_") && rfq.specs?.staff_intake &&
+      !history.some((m) => m.kind === "auto" && m.direction === "buyer")) return { sent: false, reason: "staff_entry_no_ack" };
   // One durable row per RFQ + stage. A draft reserves the send before talking
   // to Resend; the unique index prevents concurrent requests from sending twice.
-  const previous = (await store.listMessagesForRfq(rfq.id)).find(
+  const previous = history.find(
     (m) => m.kind === "buyer_status_update" && m.stage === kind,
   );
   if (previous?.status === "sent" || previous?.status === "simulated") {

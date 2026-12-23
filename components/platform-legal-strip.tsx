@@ -70,6 +70,7 @@ function UnifiedFooter({ lang }: { lang: Language }) {
           <div className="mt-2 flex flex-col items-start gap-1">
             <a href={`mailto:${COMPANY.contactEmail}`} className={linkClass}>{COMPANY.contactEmail}</a>
             <a href={`tel:${COMPANY.phone}`} className={linkClass}>{COMPANY.phoneDisplay}</a>
+            <a href={COMPANY.whatsappUrl} target="_blank" rel="noopener noreferrer" className={linkClass}>WhatsApp: {COMPANY.whatsappDisplay}</a>
           </div>
           <SocialLinks className="mt-3" />
         </section>

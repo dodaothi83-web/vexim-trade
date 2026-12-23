@@ -10,6 +10,7 @@ import {
   Loader2,
   Mail,
   MapPin,
+  MessageCircle,
   Phone,
   Ruler,
   ShieldCheck,
@@ -503,6 +504,12 @@ export function CashewLanding({
                 <Phone className="h-5 w-5 shrink-0 text-[#D9A441]" />
                 <a href={`tel:${COMPANY.phone.replace(/\s/g, "")}`} className="transition hover:text-white">
                   {COMPANY.phone}
+                </a>
+              </li>
+              <li className="flex items-center gap-3">
+                <MessageCircle className="h-5 w-5 shrink-0 text-[#D9A441]" />
+                <a href={COMPANY.whatsappUrl} target="_blank" rel="noopener noreferrer" className="transition hover:text-white">
+                  WhatsApp: {COMPANY.whatsappDisplay}
                 </a>
               </li>
               <li className="flex items-start gap-3">

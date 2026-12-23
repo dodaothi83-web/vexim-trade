@@ -40,6 +40,7 @@ const detailComponent = load('components/buyer-enquiry-detail.tsx', {
   'lucide-react': new Proxy({}, { get: () => () => null }),
   '@/components/ui': { Breadcrumbs: () => null },
   '@/lib/rfq/portal-copy': copy,
+  '@/lib/rfq/board-reject': load('lib/rfq/board-reject.ts', {}),
   '@/lib/rfq/channel': channel,
   '@/lib/rfq/product-text': load('lib/rfq/product-text.ts', {}),
   '@/components/rfq-supplier-chat-button': { RfqSupplierChatButton: ({ children, href }) => React.createElement('a', { href }, children) },
