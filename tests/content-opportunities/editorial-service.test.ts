@@ -9,6 +9,7 @@ import type { Post } from "@/lib/types";
 import type { StudioAiRequest, StudioAiResult } from "@/lib/ai/studio-openai";
 import { briefFingerprint, type BriefContract } from "@/lib/content-opportunities/brief-rules";
 import { PUBLIC_SITE_ORIGIN } from "@/lib/content-opportunities/normalize";
+import { knowledgeMetaFor } from "./knowledge-meta";
 
 let store: DataStore;
 let service: typeof import("@/lib/content-opportunities/service");
@@ -53,7 +54,7 @@ async function approvedBrief(query: string, over: Partial<BriefContract> = {}, d
   const fp = briefFingerprint(p, kb.version);
   const r = await store.insertSeoBrief({
     created_by: actor.email, updated_by: actor.email, topic_id: topicId, revision: 1, status: "APPROVED", research_decision: decision,
-    existing_url: p.existing_url, payload: p as unknown as Record<string, unknown>, meta: {}, blockers: [], fingerprint: fp,
+    existing_url: p.existing_url, payload: p as unknown as Record<string, unknown>, meta: await knowledgeMetaFor(store, topicId), blockers: [], fingerprint: fp,
     kb_version: kb.version, prompt_version: null, prompt_hash: null, model: "gpt-6-luna", usage_id: null, reject_reason: null,
     approved_by: actor.email, approved_at: new Date().toISOString(), approved_revision: 1, approved_kb_version: kb.version, approved_fingerprint: fp,
   }, { revision: 1, reason: "generated", status: "APPROVED", research_decision: decision, created_by: actor.email, payload: {} });

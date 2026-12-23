@@ -7,6 +7,7 @@ import fs from "node:fs";
 import type { DataStore } from "@/lib/db/types";
 import { briefFingerprint, type BriefContract } from "@/lib/content-opportunities/brief-rules";
 import { draftEligibility, parseDraftOutput, publishBlockers, draftContentJson, WRITER_PROMPT_VERSION } from "@/lib/content-opportunities/draft-rules";
+import { knowledgeMetaFor } from "./knowledge-meta";
 
 let store: DataStore;
 let service: typeof import("@/lib/content-opportunities/service");
@@ -51,7 +52,7 @@ async function approvedBrief(query: string, opts: { decision?: "READY" | "HOLD" 
   const r = await store.insertSeoBrief({
     created_by: actor.email, updated_by: actor.email, topic_id: topicId, revision: 1,
     status: (opts.status ?? "APPROVED") as "APPROVED", research_decision: decision, existing_url: null,
-    payload: payload as unknown as Record<string, unknown>, meta: {}, blockers: opts.blockers ?? [], fingerprint: fp,
+    payload: payload as unknown as Record<string, unknown>, meta: await knowledgeMetaFor(store, topicId), blockers: opts.blockers ?? [], fingerprint: fp,
     kb_version: kb.version, prompt_version: null, prompt_hash: null, model: "gpt-6-luna", usage_id: null, reject_reason: null,
     approved_by: actor.email, approved_at: new Date().toISOString(), approved_revision: 1,
     approved_kb_version: opts.approvedKb ?? kb.version, approved_fingerprint: opts.approvedFp === undefined ? fp : opts.approvedFp,

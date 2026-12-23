@@ -11,6 +11,7 @@ import fs from "node:fs";
 
 import type { DataStore } from "@/lib/db/types";
 import type { Post } from "@/lib/types";
+import { knowledgeMetaFor } from "./knowledge-meta";
 
 const actor = { email: "qa@vexim.test", name: "QA" };
 const SCORES = JSON.stringify({
@@ -50,7 +51,7 @@ before(async () => {
   const fp = briefFingerprint(payload, "wiring-kb");
   const r = await store.insertSeoBrief({
     created_by: actor.email, updated_by: actor.email, topic_id: topicId, revision: 1, status: "APPROVED", research_decision: "READY",
-    existing_url: null, payload: payload as unknown as Record<string, unknown>, meta: {}, blockers: [], fingerprint: fp,
+    existing_url: null, payload: payload as unknown as Record<string, unknown>, meta: await knowledgeMetaFor(store, topicId), blockers: [], fingerprint: fp,
     kb_version: "wiring-kb", prompt_version: null, prompt_hash: null, model: "demo", usage_id: null, reject_reason: null,
     approved_by: actor.email, approved_at: new Date().toISOString(), approved_revision: 1, approved_kb_version: "wiring-kb", approved_fingerprint: fp,
   }, { revision: 1, reason: "generated", status: "APPROVED", research_decision: "READY", created_by: actor.email, payload: {} });

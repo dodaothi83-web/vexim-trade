@@ -13,6 +13,7 @@ import fs from "node:fs";
 import type { DataStore } from "@/lib/db/types";
 import type { StudioAiRequest, StudioAiResult } from "@/lib/ai/studio-openai";
 import { briefFingerprint, type BriefContract } from "@/lib/content-opportunities/brief-rules";
+import { knowledgeMetaFor } from "./knowledge-meta";
 
 const FIX = path.join(process.cwd(), "tests/content-opportunities/fixtures/w320");
 const CAT = "https://www.veximtrade.com/products/raw-cashew-kernels";
@@ -57,7 +58,7 @@ async function briefFor(query: string) {
   const fp = briefFingerprint(payload, "demo-kb");
   const r = await store.insertSeoBrief({
     created_by: actor.email, updated_by: actor.email, topic_id: topicId, revision: 1, status: "APPROVED", research_decision: "READY",
-    existing_url: null, payload: payload as unknown as Record<string, unknown>, meta: {}, blockers: [], fingerprint: fp,
+    existing_url: null, payload: payload as unknown as Record<string, unknown>, meta: await knowledgeMetaFor(store, topicId), blockers: [], fingerprint: fp,
     kb_version: "demo-kb", prompt_version: null, prompt_hash: null, model: "demo", usage_id: null, reject_reason: null,
     approved_by: actor.email, approved_at: new Date().toISOString(), approved_revision: 1, approved_kb_version: "demo-kb", approved_fingerprint: fp,
   }, { revision: 1, reason: "generated", status: "APPROVED", research_decision: "READY", created_by: actor.email, payload: {} });

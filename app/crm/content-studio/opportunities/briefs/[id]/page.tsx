@@ -4,7 +4,7 @@ import { getStore } from "@/lib/db";
 import { requirePagePermission } from "@/lib/auth/session";
 import { hasPermission } from "@/lib/auth/permissions";
 import { briefKnowledgeChange, categoryName, loadOpportunityContext } from "@/lib/content-opportunities/service";
-import { knowledgeUsageView } from "@/lib/content-opportunities/knowledge-usage";
+import { GATE_MESSAGES_VI, knowledgeUsageView } from "@/lib/content-opportunities/knowledge-usage";
 import { BRIEF_STATUS_LABELS, researchLabel, SOURCE_STATE_LABELS } from "@/lib/content-opportunities/labels";
 import { INTENT_LABELS } from "@/lib/content-opportunities/intent";
 import type { BriefContract } from "@/lib/content-opportunities/brief-rules";
@@ -56,6 +56,9 @@ export default async function BriefDetailPage({ params }: { params: Promise<{ id
   const canDraft = canManage && brief.status === "APPROVED" && brief.research_decision === "READY";
   const knowledge = await briefKnowledgeChange(store, brief, topic ?? { category_id: null, intent: null }, ctx);
   const usage = knowledgeUsageView(knowledge.stored, (iso) => formatDateTime(iso));
+  // Thông báo chặn theo đúng cổng đang áp dụng: đã duyệt thì là AI Writer, chưa duyệt thì là duyệt.
+  const gate = knowledge.gates ? (brief.status === "APPROVED" ? knowledge.gates.writer : knowledge.gates.approval) : null;
+  const blockMessage = gate && !gate.allowed ? GATE_MESSAGES_VI[gate.reason] : null;
 
   return (
     <div className="space-y-6">
@@ -82,6 +85,14 @@ export default async function BriefDetailPage({ params }: { params: Promise<{ id
       {knowledge.change.level === "important" && (
         <Card className="border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
           Kiến thức ngành hàng đã thay đổi. Vui lòng kiểm tra lại đề cương.
+        </Card>
+      )}
+      {blockMessage && (
+        <Card className="border-rose-300 bg-rose-50 p-4 text-sm text-rose-900">{blockMessage}</Card>
+      )}
+      {knowledge.change.level === "unrecorded" && !blockMessage && (
+        <Card className="p-4 text-sm text-slate-700">
+          Đề cương này được tạo trước khi ghi nhận kiến thức đã dùng. Nghiên cứu lại trước khi viết bài.
         </Card>
       )}
 
@@ -154,9 +165,6 @@ export default async function BriefDetailPage({ params }: { params: Promise<{ id
                   </ul>
                 )}
               </div>
-              {knowledge.change.level === "minor" && (
-                <p className="text-xs text-slate-600">Có thay đổi nhỏ trong bộ tri thức. Không thuộc nhóm cần kiểm tra lại đề cương.</p>
-              )}
             </div>
           )}
         </details>

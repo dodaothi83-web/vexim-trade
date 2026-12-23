@@ -7,6 +7,7 @@ import type { Post, PostInput } from "@/lib/types";
 import { loadKnowledgeBase, type KnowledgeSnapshot } from "@/lib/seo-kb/kb-loader";
 import { briefFingerprint, type BriefContract } from "@/lib/content-opportunities/brief-rules";
 import { PUBLIC_SITE_ORIGIN } from "@/lib/content-opportunities/normalize";
+import { knowledgeGateFor } from "@/lib/content-opportunities/service";
 import { blogPostPath } from "@/lib/blog/blog-categories";
 import {
   DRAFT_SCHEMA,
@@ -101,6 +102,9 @@ export async function createAiDraftFromBrief(
   const mode: DraftMode = deps.mode ?? "generate";
   const brief = await store.getSeoBrief(briefId);
   if (!brief) return fail("Không tìm thấy đề cương.");
+  // AI Writer chỉ nhận đề cương còn khớp tri thức đã dùng (kiểm lại tại thời điểm viết).
+  const gate = await knowledgeGateFor(store, brief, now, "writer");
+  if (gate) return fail(gate);
   const kb = deps.kb ?? loadKnowledgeBase();
   if (!kb.version) return fail("Bộ kiến thức chưa sẵn sàng. Không viết bản nháp.");
   const payload = brief.payload as unknown as BriefContract;

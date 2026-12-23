@@ -17,7 +17,8 @@ import { STUDIO_AI_MESSAGES } from "@/lib/content-studio/ai-core";
 import { loadKnowledgeBase, knowledgeUsability, type KnowledgeSnapshot } from "@/lib/seo-kb/kb-loader";
 import { selectKnowledge } from "@/lib/seo-kb/retrieval";
 import { renderKnowledgeForPrompt, resolveFromStoredData } from "@/lib/content-knowledge/adapter";
-import { buildKnowledgeUsage, compareKnowledgeUsage, readKnowledgeUsage, type KnowledgeChange, type KnowledgeUsage } from "@/lib/content-opportunities/knowledge-usage";
+import { buildKnowledgeUsage, gateFor, readKnowledgeUsage, compareKnowledgeUsage, GATE_MESSAGES_VI, type GateDecision, type KnowledgeChange, type KnowledgeUsage } from "@/lib/content-opportunities/knowledge-usage";
+import { isCategoryPublicForAi } from "@/lib/content-knowledge/adapter";
 import { keywordKey, PUBLIC_SITE_ORIGIN } from "@/lib/content-opportunities/normalize";
 import { blogPostPath } from "@/lib/blog/blog-categories";
 import { classifyIntent, INTENT_LABELS, type SearchIntent } from "@/lib/content-opportunities/intent";
@@ -408,22 +409,14 @@ export async function researchBrief(topicId: string, actor: Actor, deps: Researc
 
   // KB 1.0 giữ nguyên đường chọn cũ (để không đổi hash). Tri thức riêng của ngành hàng lấy theo categoryId qua resolver.
   const baseKnowledge = selectKnowledge({ texts: kb.texts, categorySlug: category.slug, intent: topic.intent });
-  const versionRows = await store.listCategoryKnowledgeVersions();
-  const resolved = resolveFromStoredData({
-    categories: ctx.categories,
-    versionRows,
-    products: ctx.products,
-    request: { categoryId: category.id, taskType: "CONTENT_BRIEF", language: "en", searchIntent: topic.intent, audience: "internal" },
-  });
-  // Kinh nghiệm thương mại chỉ đi qua bộ lọc allowlist (selectAiExperiences) trong resolveFromStoredData.
-  const categoryKnowledge = renderKnowledgeForPrompt(resolved.result, undefined, resolved.aiExperiences, resolved.catalogFields);
-  // Snapshot tri thức đã dùng (chụp trước khi gọi AI) để sau này so sánh khi tri thức đổi.
-  const knowledgeUsage = localizeUsage(buildKnowledgeUsage(resolved.result, now), ctx);
+  // Tri thức ngành đưa vào prompt: đúng đoạn văn bản đã lọc; snapshot lấy từ chính đoạn này.
+  const bk = await resolveBriefKnowledge(store, ctx, category.id, topic.intent, now);
   const knowledge = {
     ...baseKnowledge,
-    text: categoryKnowledge.text ? `${baseKnowledge.text}\n\nCategory knowledge (resolved for this category):\n${categoryKnowledge.text}` : baseKnowledge.text,
-    truncated: baseKnowledge.truncated || categoryKnowledge.truncated,
+    text: bk.text ? `${baseKnowledge.text}\n\nCategory knowledge (resolved for this category):\n${bk.text}` : baseKnowledge.text,
+    truncated: baseKnowledge.truncated || bk.truncated,
   };
+  const knowledgeUsage = bk.usage;
   const prompt = buildBriefPrompt({
     query: topic.query, buyerQuestion: topic.buyer_question ?? "", format: topic.format ?? "guide", ctaLabel: topic.cta_label ?? "",
     intent: topic.intent, topicId: topicCode, kbVersion: kb.version, knowledge, evidence: packet.evidence, categoryUrl,
@@ -605,9 +598,42 @@ export function localizeUsage(usage: KnowledgeUsage | null, ctx: OpportunityCont
   };
 }
 
+/** Resolve tri thức cho đề cương: dùng chung cho lập đề cương và kiểm tra sau này. Chỉ đọc. */
+export async function resolveBriefKnowledge(
+  store: DataStore,
+  ctx: OpportunityContext,
+  categoryId: string,
+  intent: SearchIntent | null,
+  now: Date,
+): Promise<{ text: string; truncated: boolean; usage: KnowledgeUsage | null; categoryPublic: boolean }> {
+  const versionRows = await store.listCategoryKnowledgeVersions();
+  const resolved = resolveFromStoredData({
+    categories: ctx.categories,
+    versionRows,
+    products: ctx.products,
+    request: { categoryId, taskType: "CONTENT_BRIEF", language: "en", searchIntent: intent, audience: "internal" },
+  });
+  const rendered = renderKnowledgeForPrompt(resolved.result, undefined, resolved.aiExperiences, resolved.catalogFields);
+  const category = ctx.categories.find((c) => c.id === categoryId);
+  return {
+    text: rendered.text,
+    truncated: rendered.truncated,
+    usage: localizeUsage(buildKnowledgeUsage(resolved.result, now, rendered.text), ctx),
+    categoryPublic: !!category && isCategoryPublicForAi(category),
+  };
+}
+
+export interface BriefKnowledgeStatus {
+  stored: KnowledgeUsage | null;
+  current: KnowledgeUsage | null;
+  change: KnowledgeChange;
+  /** Cổng duyệt và cổng AI Writer; null khi không đánh giá được (đề cương đã lưu trữ hoặc không có chủ đề). */
+  gates: { approval: GateDecision; writer: GateDecision } | null;
+}
+
 /**
- * Trạng thái "kiến thức đã dùng" của một đề cương so với tri thức hiện tại.
- * Chỉ đọc: resolve lại bằng đúng yêu cầu lúc lập đề cương; không gọi AI, không ghi dữ liệu.
+ * Trạng thái "kiến thức đã dùng" của một đề cương so với tri thức hiện tại, kèm cổng duyệt và AI Writer.
+ * Chỉ đọc: không gọi AI, không ghi dữ liệu, không tạo snapshot cho đề cương cũ.
  */
 export async function briefKnowledgeChange(
   store: DataStore,
@@ -615,19 +641,42 @@ export async function briefKnowledgeChange(
   topic: { category_id: string | null; intent: SearchIntent | null },
   ctx: OpportunityContext,
   now: Date = new Date(),
-): Promise<{ stored: KnowledgeUsage | null; current: KnowledgeUsage | null; change: KnowledgeChange }> {
+): Promise<BriefKnowledgeStatus> {
   const stored = readKnowledgeUsage(brief.meta);
-  if (brief.status === "ARCHIVED") return { stored, current: null, change: { level: "none", reasons: [] } };
-  if (!topic.category_id) return { stored, current: null, change: { level: "unrecorded", reasons: [] } };
-  const versionRows = await store.listCategoryKnowledgeVersions();
-  const resolved = resolveFromStoredData({
-    categories: ctx.categories,
-    versionRows,
-    products: ctx.products,
-    request: { categoryId: topic.category_id, taskType: "CONTENT_BRIEF", language: "en", searchIntent: topic.intent, audience: "internal" },
-  });
-  const current = localizeUsage(buildKnowledgeUsage(resolved.result, now), ctx);
-  return { stored, current, change: compareKnowledgeUsage(stored, current) };
+  if (brief.status === "ARCHIVED") return { stored, current: null, change: { level: "none", reasons: [] }, gates: null };
+  if (!topic.category_id) return { stored, current: null, change: { level: "unrecorded", reasons: [] }, gates: null };
+  let current: KnowledgeUsage | null = null;
+  let categoryPublic = false;
+  let verificationFailed = false;
+  try {
+    const bk = await resolveBriefKnowledge(store, ctx, topic.category_id, topic.intent, now);
+    current = bk.usage;
+    categoryPublic = bk.categoryPublic;
+  } catch {
+    verificationFailed = true;
+  }
+  const input = { stored, current, categoryPublic, verificationFailed };
+  return {
+    stored,
+    current,
+    change: verificationFailed ? { level: "blocking", reasons: ["verification_failed"] } : compareKnowledgeUsage(stored, current),
+    gates: { approval: gateFor(input, "approval"), writer: gateFor(input, "writer") },
+  };
+}
+
+/** Lý do chặn từ cổng tri thức, hoặc null nếu được phép. Dùng chung cho duyệt đề cương và AI Writer. */
+export async function knowledgeGateFor(
+  store: DataStore,
+  brief: { meta: Record<string, unknown>; status: string; topic_id: string },
+  now: Date,
+  purpose: "approval" | "writer",
+): Promise<string | null> {
+  const topic = await store.getSeoTopic(brief.topic_id);
+  const ctx = await loadOpportunityContext(store);
+  const status = await briefKnowledgeChange(store, brief, topic ?? { category_id: null, intent: null }, ctx, now);
+  if (!status.gates) return null;
+  const decision = purpose === "approval" ? status.gates.approval : status.gates.writer;
+  return decision.allowed ? null : GATE_MESSAGES_VI[decision.reason];
 }
 
 /* ----------------------------- Duyệt, sửa, từ chối, nghiên cứu lại ----------------------------- */
@@ -637,6 +686,9 @@ export async function approveBrief(briefId: string, actor: Actor, deps: { store?
   const now = deps.now ?? new Date();
   const brief = await store.getSeoBrief(briefId);
   if (!brief) return fail("Không tìm thấy đề cương.");
+  // Kiểm lại ở server tại thời điểm duyệt: tri thức đã đổi hoặc điều kiện bắt buộc không đạt thì chặn.
+  const gate = await knowledgeGateFor(store, brief, now, "approval");
+  if (gate) return fail(gate);
   const kb = deps.kb ?? loadKnowledgeBase();
   const payload = brief.payload as unknown as BriefContract;
   const posts = await store.listPosts({ status: "published" });
