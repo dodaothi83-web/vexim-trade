@@ -180,7 +180,8 @@ Mỗi mục chỉ đánh dấu khi đã tích hợp và kiểm thử. Trạng th
 - [x] A2 — Lối vào "Kiến thức chờ duyệt" cho người có `blog.expert_review`. Mục nằm trong nhóm "Quản lý nội dung" của sidebar, chỉ hiện với người duyệt; trang `/crm/content-studio/knowledge-review` có số chờ duyệt thật, lọc ngành (mã lạ bị bỏ), lịch sử quyết định gần đây kèm lý do từ chối. Duyệt/từ chối thực hiện ở trang chi tiết ngành qua server action có kiểm quyền. Không cấp quyền mới; không mở Cài đặt; không lộ bản nháp. Ngành đã lưu trữ bị loại khỏi hàng đợi. `review-access` 7/7 (chỉ kiểm bằng handler và store thật, chưa kiểm trên trình duyệt).
 - [x] A3 — Thông số động gắn với product_field (liên kết bằng khóa ổn định; đổi tên giữ liên kết; trường đã mất giữ kiến thức và có cảnh báo; trường NCC thêm không liên kết; không ghi catalog). Form có liên kết, ý nghĩa, tác động, cách đánh giá, rủi ro, câu hỏi NCC, phạm vi trong phần mở rộng. `spec-links` 7/7. Chưa làm: kiểm đơn vị (catalog không có đơn vị); kế thừa thông số giữa cha-con chưa có kiểm thử riêng trên giao diện.
 - [x] A4 — Kiểm thử đa ngành bằng hành vi, 8 ngành fixture độc lập (Cashew Kernels, Black Pepper, Kraft Paper Bags, Cotton T-shirts, Wooden Furniture, Ceramic Tiles, Industrial Fasteners, Bamboo Cutting Boards là ngành mới). Bảng kết quả trong `docs/content-studio-knowledge-architecture.md`. `industry-matrix` 11/11. Fixture không vào production.
-- [ ] Nhóm 4 — Đề xuất AI thủ công (mock; budget reservation, emergency stop, idempotency, chống gọi trùng). Chưa làm.
+- [ ] Nhóm 4 — Đề xuất AI thủ công (B1–B9). Chưa bắt đầu trong lượt này: cần service có xác nhận chi phí, khu vực kết quả theo nhóm và 25 kịch bản; sẽ làm ở lượt sau, không làm dở vì tính năng gọi API trả phí.
+ (mock; budget reservation, emergency stop, idempotency, chống gọi trùng). Chưa làm.
 - [ ] Nhóm 5B — Theo dõi phiên bản khi lập đề cương; "kiến thức được sử dụng"; đánh dấu đề cương cần kiểm tra lại. Chưa làm.
 - [ ] Nhóm 6 — E2E Kraft Paper Bags 14 bước trên trình duyệt; cập nhật tài liệu bắt buộc. Chưa làm.
 
@@ -199,3 +200,12 @@ Chưa kiểm chứng:
 - Chưa tách quyền xác nhận chuyên môn khỏi `blog.expert_review` (quyết định còn mở).
 - Migration `20270123`, `20270124`, `20270125`: chưa áp dụng production. Thứ tự: 20270123 → 20270124 → 20270125.
 
+### Trạng thái cuối lượt (A1–A4)
+
+- Đã có: kiểm kê quyền dữ liệu và allowlist (A1); đường vào và hàng đợi duyệt cho `blog.expert_review` (A2); thông số liên kết product_field (A3); 8 ngành fixture kiểm thử hành vi (A4).
+- Kiểm chứng: `tsc --noEmit` 0 lỗi; `test:content-opportunities` 385/385; `check:content-studio` 31/31; `check:copy` đạt; KB 1.0 `kb-manifest --check` khớp (10 tệp, không ghi lại manifest).
+- Build thường: lỗi do không truy cập được Google Fonts (không liên quan thay đổi).
+- Build font giả lập (lượt này): KHÔNG đạt. Webpack hết bộ nhớ (3,9 GB RAM); Turbopack không resolve được module CSS của font mock trong môi trường này. Không đưa mock vào repo. Cần chạy lại ở môi trường có đủ RAM.
+- Trình duyệt: không có; chưa nghiệm thu giao diện trực quan (desktop/mobile). Các màn hình mới: trang `/crm/content-studio/knowledge-review`, mục "Dùng cho trợ lý AI", cảnh báo liên kết thông số. Không ghi "đã nghiệm thu giao diện".
+- Migration: lượt này không thêm migration. Quyền sử dụng và liên kết nằm trong payload JSON (khóa tùy chọn, hash cũ không đổi). Thứ tự migration của Part 2 vẫn là 20270123 → 20270124 → 20270125, chưa áp dụng production.
+- Đã biết: renderer prompt chưa đưa các nhóm phân loại, thuộc tính, tiêu chí NCC, tiêu chuẩn, ghi chú, nguồn, thông số vào prompt (đã được lọc đúng, sẽ bổ sung trong B4); đơn vị thông số không kiểm được từ catalog; kiểm thử hàng đợi duyệt ở mức handler + store, chưa qua trình duyệt.
