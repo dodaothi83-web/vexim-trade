@@ -13,7 +13,8 @@ import { chatPreview, followedNotificationDue, notificationDue, unansweredEscala
 import { messageTextFor } from "./translate-core";
 import { isOnline, presenceKey, readPresence } from "./presence";
 import { buyerLabel, supplierName, supplierSideBuyerLabel } from "./service";
-import { deskInbox } from "./support";
+import { deskRecipients } from "./support";
+import { isOwnMailAddress } from "@/lib/email/sender";
 
 /**
  * Email báo tin nhắn, chạy theo đợt thay vì gửi ngay từng tin:
@@ -123,8 +124,10 @@ export async function runChatNotifications(store: DataStore, nowMs = Date.now())
         href: `${notificationOrigin()}/supplier/portal/messages?c=${encodeURIComponent(d.id)}`, kind: d.kind };
     } else if (d.audience === "staff" && d.support) {
       const assignee = d.support.assigned_to ? users.find((u) => u.id === d.support!.assigned_to) : null;
-      to = [assignee?.is_active && assignee.email ? assignee.email.trim().toLowerCase() : deskInbox()];
-      key = `staff:${to[0]}`;
+      // Người phụ trách dùng địa chỉ trên domain gửi thì thư cũng quay vòng và mất: báo nhân viên khác.
+      to = assignee?.is_active && assignee.email && !isOwnMailAddress(assignee.email)
+        ? [assignee.email.trim().toLowerCase()] : deskRecipients(users);
+      key = `staff:${to.join(",")}`;
       entry = { from: await buyerLabel(store, d.support.buyer_email).then((l) => l === "Người mua" ? d.support!.buyer_email : l), product: null,
         preview: d.support.last_message_preview, href: `${notificationOrigin()}/crm/support?c=${encodeURIComponent(d.id)}`, kind: d.kind };
     } else {
@@ -319,7 +322,8 @@ async function sendUnansweredStaffDigest(store: DataStore, items: { chat: ChatCo
   const subject = `Nhà cung cấp chưa trả lời người mua sau 48 giờ (${entries.length})`;
   const intro = "Người mua trong các cuộc dưới đây đã chờ quá 48 giờ. Hãy gọi hoặc nhắn Zalo cho nhà cung cấp, rồi ghi \"Đã liên hệ\" trong CRM. Người mua đã được báo là Vexim đang liên hệ.";
   const html = `<p>${escapeHtml(intro)}</p>${rows(entries, "Mở cuộc trò chuyện trong CRM")}${button(`${notificationOrigin()}/crm/tasks`, "Mở Việc cần làm")}`;
-  const res = await transport({ to: [deskInbox()], from: SERVICE_FROM_ADDRESS, subject, html: wrapPlainEmail({ title: escapeHtml(subject), body: html }),
+  const to = deskRecipients(await store.listUsers().catch(() => []));
+  const res = await transport({ to, from: SERVICE_FROM_ADDRESS, subject, html: wrapPlainEmail({ title: escapeHtml(subject), body: html }),
     text: `${intro}\n\n${textRows(entries)}` });
   return res.ok;
 }

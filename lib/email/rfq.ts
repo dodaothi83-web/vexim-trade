@@ -6,10 +6,44 @@ import { escapeHtml, wrapPlainEmail } from "@/lib/email/templates";
 import { SITE_URL } from "@/lib/site";
 import { getStore } from "@/lib/db";
 import { rfqChannel } from "@/lib/rfq/channel";
-import type { Rfq, Buyer } from "@/lib/types";
+import type { AppUser, Rfq, Buyer } from "@/lib/types";
+import { hasPermission } from "@/lib/auth/permissions";
 import { transport } from "./send";
+import { isOwnMailAddress } from "./sender";
 
 const DESK_INBOX = process.env.RFQ_INTERNAL_EMAIL?.trim() || `hello@${MAIL_DOMAIN}`;
+
+/**
+ * Người thật sự đọc được thư báo RFQ của nhân viên.
+ *
+ * Domain gửi (veximtrade.com) là hộp thư catch-all của Resend Inbound: thư gửi tới
+ * hello@veximtrade.com quay về webhook và bị bỏ như thư "tự gửi" (lib/mail/inbound.ts),
+ * nên không ai nhận được. Lỗi thật 18/12/2026: RFQ-20261218-00002 vào mà không ai được báo.
+ * Vì vậy gửi thêm tới email đăng nhập của nhân viên đang hoạt động có quyền xử lý RFQ,
+ * và bỏ mọi địa chỉ thuộc domain gửi. Hộp thư chung chỉ giữ khi nó nằm ngoài domain đó.
+ */
+export function rfqStaffAlertRecipients(
+  users: Pick<AppUser, "email" | "role" | "is_active">[],
+  extra: (string | null | undefined)[] = [],
+  desk: string = DESK_INBOX,
+): string[] {
+  const reachable = (email: string | null | undefined): email is string =>
+    !!email?.trim() && !isOwnMailAddress(email);
+  const staff = users
+    .filter((u) => u.is_active && hasPermission(u.role, "rfq.manage"))
+    .map((u) => u.email);
+  const list = [desk, ...extra, ...staff].filter(reachable).map((e) => e.trim().toLowerCase());
+  // Không còn ai ngoài domain thì vẫn gửi hộp thư chung như trước để không mất dấu.
+  return list.length ? [...new Set(list)] : [desk];
+}
+
+async function rfqStaffInbox(extra: (string | null | undefined)[] = []): Promise<string[]> {
+  const users = await getStore().listUsers().catch((error) => {
+    console.error("[rfq] không đọc được nhân viên để gửi thư báo RFQ", error);
+    return [] as AppUser[];
+  });
+  return rfqStaffAlertRecipients(users, extra);
+}
 const buyerUrl = (id: string) => `${SITE_URL}/buyer/account/requests/${encodeURIComponent(id)}`;
 
 export async function sendRfqAckBuyer({ rfq, buyer }: { rfq: Rfq; buyer: Buyer }): Promise<void> {
@@ -40,11 +74,12 @@ export async function sendRfqNewInternal({ rfq }: { rfq: Rfq; buyer: Buyer }): P
   const link = `${SITE_URL}/crm/rfqs/${encodeURIComponent(rfq.id)}`;
   const html = wrapPlainEmail({ title: escapeHtml(subject), body:
     `<p>Có RFQ chung mới chờ duyệt đăng lên bảng.</p><p><a href="${escapeHtml(link)}">Mở RFQ trong CRM</a></p><p>Thư chỉ để báo tin.</p>` });
-  const result = await transport({ to: [DESK_INBOX], from: FROM_ADDRESS, subject, html, text: `${subject}\n${link}` });
+  const to = await rfqStaffInbox();
+  const result = await transport({ to, from: FROM_ADDRESS, subject, html, text: `${subject}\n${link}` });
   // Ghi kết quả để biết thư nội bộ có đi không (trước đây lỗi bị nuốt, không ai biết).
   await getStore().addAuditLog({ actor_id: null, actor_email: null, entity: "rfq", entity_id: rfq.id,
     action: result.ok ? "internal_notice_sent" : "internal_notice_failed",
-    after: { to: DESK_INBOX, status: result.status, provider: result.provider, error: result.error } })
+    after: { to, status: result.status, provider: result.provider, error: result.error } })
     .catch((error) => console.error("[rfq] không ghi được nhật ký thư nội bộ", error));
   if (!result.ok) throw new Error(`Thư nội bộ RFQ chưa gửi được: ${result.error ?? "không rõ lỗi"}`);
 }
@@ -56,7 +91,7 @@ export async function sendSlaAlert({ rfq, assignedToEmail }: { rfq: Rfq; assigne
   const link = `${SITE_URL}/crm/rfqs/${encodeURIComponent(rfq.id)}`;
   const html = wrapPlainEmail({ title: escapeHtml(subject), body:
     `<p>Một RFQ chung đang chờ duyệt đăng. Nhà cung cấp chưa thấy yêu cầu cho tới khi bài được đăng.</p><p><a href="${escapeHtml(link)}">Mở RFQ trong CRM</a></p>` });
-  const result = await transport({ to: [...new Set([DESK_INBOX, assignedToEmail].filter((s): s is string => !!s))],
+  const result = await transport({ to: await rfqStaffInbox([assignedToEmail]),
     from: FROM_ADDRESS, subject, html, text: `${subject}\n${link}` });
   if (!result.ok || result.status !== "sent") throw new Error(`Cảnh báo SLA chưa được gửi: ${result.error ?? "Resend chưa gửi thật"}`);
 }

@@ -140,6 +140,8 @@ const mail = load('lib/email/rfq.ts', {
   '@/lib/rfq/channel': channel,
   '@/lib/site': { SITE_URL: 'https://www.veximtrade.com' },
   '@/lib/db': { getStore: () => ({ addMessage: async () => ({}) }) },
+  '@/lib/auth/permissions': { hasPermission: (role, p) => p === 'rfq.manage' && (role === 'admin' || role === 'sale') },
+  './sender': { isOwnMailAddress: (a) => /@example\.com>?$/i.test(String(a ?? '').trim()) },
   './send': { transport: async (input) => { sent.push(input); return { ok: true, status: 'simulated' }; } },
 });
 await mail.sendRfqAckBuyer({ rfq: record(), buyer: { id: 'crm-buyer', email: 'buyer@example.com', contact_name: 'Buyer' } });

@@ -35,3 +35,21 @@ export function staffDisplayName(name: string | null | undefined): string {
   const parts = String(name ?? "").trim().split(/\s+/).filter(Boolean);
   return parts.length ? parts[parts.length - 1] : "";
 }
+
+/**
+ * Ai thật sự đọc được thư báo chat của người mua khi chưa nhân viên nào nhận cuộc.
+ * Hộp thư chung mặc định (hello@veximtrade.com) nằm trên domain gửi, là catch-all của Resend
+ * Inbound: thư báo quay về webhook và bị bỏ như thư tự gửi. Nên gửi tới email đăng nhập của nhân
+ * viên đang hoạt động có quyền trả lời chat, bỏ mọi địa chỉ thuộc domain gửi; không còn ai thì
+ * giữ hộp thư chung như cũ.
+ */
+export function staffDeskRecipients(
+  users: { email: string; is_active: boolean; can_reply: boolean }[],
+  desk: string,
+  isOwnAddress: (email: string) => boolean,
+): string[] {
+  const list = [desk, ...users.filter((u) => u.is_active && u.can_reply).map((u) => u.email)]
+    .map((e) => (e ?? "").trim().toLowerCase())
+    .filter((e) => e && !isOwnAddress(e));
+  return list.length ? [...new Set(list)] : [desk];
+}
