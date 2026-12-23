@@ -1,6 +1,7 @@
 import type { Rfq, RfqBoardPost, RfqMatch } from "@/lib/types";
 import type { DataStore } from "@/lib/db/types";
 import { rfqChannel } from "@/lib/rfq/channel";
+import { MANAGED_STAGE_LABEL, managedStage } from "@/lib/rfq/managed";
 import { isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
 import { OPEN_RFQ_STAGE_LABEL, openRfqStage, type OpenRfqStage } from "@/lib/rfq/open-stage";
 
@@ -59,6 +60,10 @@ export function rfqStatusOf(
   if (open) {
     const stage = openRfqStage(rfq, post, matches, now);
     return { statusText: OPEN_RFQ_STAGE_LABEL[stage], tone: STAGE_TONE[stage] };
+  }
+  if (rfqChannel(rfq) === "managed" && rfq.status !== "spam") {
+    const stage = managedStage(rfq);
+    return { statusText: `Qua Vexim: ${MANAGED_STAGE_LABEL[stage]}`, tone: stage === "new" ? "todo" : stage === "delivered" ? "good" : stage === "closed" ? "muted" : "live" };
   }
   return { statusText: DIRECT_RFQ_STATUS[rfq.status] ?? rfq.status, tone: DIRECT_TONE[rfq.status] ?? "muted" };
 }

@@ -13,6 +13,11 @@ export const RFQ_OPEN_POLICY_VERSION = "rfq_open_v1";
  * email, điện thoại của người mua. Dấu này ghi nhận người mua đã đọc câu đồng ý mới.
  */
 export const RFQ_OPEN_REVEAL_VERSION = "rfq_open_reveal_v1";
+/**
+ * Nhờ Vexim tìm nguồn: chỉ Vexim thấy liên hệ. Phiên bản riêng nên mọi cửa cho nhà cung cấp
+ * (authorizedBuyerContact, isOpenPolicyRfq, hàm SQL claim_rfq_quote_slot) đều từ chối.
+ */
+export const RFQ_MANAGED_POLICY_VERSION = "rfq_managed_v1";
 export type RfqContactShare = {
   supplier_id: string;
   at: string;
@@ -72,6 +77,15 @@ export function buyerContactConsentSpec(contact: RfqBuyerContact, consentAt: str
  */
 export function openRevealConsented(rfq: Pick<Rfq, "specs">): boolean {
   return isOpenPolicyRfq(rfq);
+}
+
+export function managedContactConsentSpec(contact: RfqBuyerContact, consentAt: string) {
+  return {
+    buyer_contact: snapshotBuyerContact(contact),
+    buyer_contact_policy_version: RFQ_MANAGED_POLICY_VERSION,
+    buyer_contact_consent_at: consentAt,
+    buyer_contact_consent_source: "rfq_form" as const,
+  };
 }
 
 /**

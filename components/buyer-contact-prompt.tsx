@@ -11,6 +11,7 @@ const COPY = {
     body: "Suppliers reply faster to a named company. This takes a minute and is optional.",
     direct: "Shared only with the supplier(s) you selected, as you agreed when sending.",
     open: "Suppliers see these details only if you share your contact with them or choose their quote.",
+    managedTitle: "Tell Vexim who is asking", managed: "Vexim uses these details to contact you. Suppliers do not see them.", managedSaved: "Saved.",
     company: "Company", name: "Your name", country: "Company country", phone: "Phone / WhatsApp (optional)",
     website: "Website (optional)", type: "Business type (optional)", select: "Select...",
     save: "Save details", saved: "Saved. Suppliers now see who is asking.", error: "Enter your company and your name.",
@@ -21,6 +22,7 @@ const COPY = {
     body: "Nhà cung cấp trả lời nhanh hơn khi biết tên công ty. Chỉ mất một phút và không bắt buộc.",
     direct: "Chỉ chia sẻ với nhà cung cấp bạn đã chọn, như bạn đã đồng ý khi gửi.",
     open: "Nhà cung cấp chỉ thấy các thông tin này khi bạn chia sẻ liên hệ hoặc chọn báo giá của họ.",
+    managedTitle: "Cho Vexim biết ai đang hỏi", managed: "Vexim dùng thông tin này để liên hệ bạn. Nhà cung cấp không thấy.", managedSaved: "Đã lưu.",
     company: "Công ty", name: "Tên của bạn", country: "Nước của công ty", phone: "Điện thoại / WhatsApp (không bắt buộc)",
     website: "Website (không bắt buộc)", type: "Loại hình (không bắt buộc)", select: "Chọn...",
     save: "Lưu thông tin", saved: "Đã lưu. Nhà cung cấp đã thấy ai đang hỏi.", error: "Nhập tên công ty và tên của bạn.",
@@ -33,8 +35,8 @@ export type BuyerContactDraft = { company: string; contact_name: string; country
  * Sau khi gửi thư hỏi hàng (chỉ cần email), người mua bổ sung công ty và tên ở đây, không chặn
  * việc gửi. Form thường, không cần JavaScript; action ghi vào bản liên hệ của chính RFQ này.
  */
-export function BuyerContactPrompt({ rfqId, direct, initial, sent, status, locale, action }: {
-  rfqId: string; direct: boolean; initial: BuyerContactDraft; sent?: boolean; status?: "saved" | "error" | null;
+export function BuyerContactPrompt({ rfqId, direct, managed = false, initial, sent, status, locale, action }: {
+  rfqId: string; direct: boolean; managed?: boolean; initial: BuyerContactDraft; sent?: boolean; status?: "saved" | "error" | null;
   locale: Locale; action: (fd: FormData) => Promise<void>;
 }) {
   const t = COPY[locale === "vi" ? "vi" : "en"];
@@ -43,8 +45,8 @@ export function BuyerContactPrompt({ rfqId, direct, initial, sent, status, local
     <form id="contact" action={action} className="scroll-mt-20 rounded-xl border border-brand-200 bg-brand-50/50 p-5">
       <input type="hidden" name="rfq_id" value={rfqId} />
       {sent && <p role="status" className="mb-3 text-[13.5px] font-semibold text-emerald-700">{t.sent}</p>}
-      <h2 className="text-[15px] font-bold text-ink-900">{t.title}</h2>
-      <p className="mt-1 text-[13px] leading-relaxed text-ink-700">{t.body} {direct ? t.direct : t.open}</p>
+      <h2 className="text-[15px] font-bold text-ink-900">{managed ? t.managedTitle : t.title}</h2>
+      <p className="mt-1 text-[13px] leading-relaxed text-ink-700">{managed ? t.managed : `${t.body} ${direct ? t.direct : t.open}`}</p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <label className="block"><span className={field}>{t.company} <span className="text-red-500">*</span></span>
           <input name="company" required minLength={2} maxLength={LIMITS.company} autoComplete="organization" defaultValue={initial.company} className="input" /></label>
@@ -64,7 +66,7 @@ export function BuyerContactPrompt({ rfqId, direct, initial, sent, status, local
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button type="submit" className="btn btn-primary min-h-10">{t.save}</button>
-        {status === "saved" && <span role="status" className="text-[12.5px] font-semibold text-emerald-700">{t.saved}</span>}
+        {status === "saved" && <span role="status" className="text-[12.5px] font-semibold text-emerald-700">{managed ? t.managedSaved : t.saved}</span>}
         {status === "error" && <span role="alert" className="text-[12.5px] font-semibold text-red-700">{t.error}</span>}
       </div>
     </form>

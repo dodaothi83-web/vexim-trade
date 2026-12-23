@@ -55,6 +55,8 @@ interface Props {
   lang?: RfqLang;
   /** Điền sẵn từ một bài trên bảng yêu cầu công khai (?similar=<id>); mọi ô vẫn sửa được. */
   similar?: SimilarRequestPrefill | null;
+  /** Hiện lựa chọn "Nhờ Vexim tìm" (lib/rfq/managed.ts). Chỉ áp dụng khi không chọn nhà cung cấp. */
+  managedOption?: boolean;
 }
 
 /** Bản nháp giữ qua bước đăng nhập (kể cả khi Google chuyển trang); hết hạn sau 1 ngày. */
@@ -104,6 +106,7 @@ export function RfqForm({
   contextProduct = null,
   lang = "en",
   similar = null,
+  managedOption = false,
 }: Props) {
   const t = rfqFormCopy[lang];
   const directForm = initialSupplierIds.length > 0 || !!contextProduct;
@@ -166,9 +169,13 @@ export function RfqForm({
     email: buyerEmail,
     consent: false,
     marketing_opt_in: false,
+    // Mặc định đăng công khai; "vexim" là nhờ Vexim tìm, không lên bảng.
+    route: "public",
     // Honeypot
     websiteHp: "",
   }));
+
+  const managed = managedOption && !directForm && data.route === "vexim";
 
   const update = (k: keyof typeof data, v: string | boolean | string[]) => {
     // Sửa ô nào thì bỏ lỗi cũ của ô đó; lỗi được kiểm lại khi bấm gửi.
@@ -389,6 +396,7 @@ export function RfqForm({
         share_contact_consent: data.consent,
         // RFQ chung lên bảng ẩn danh; người mua đổi sang công khai trên trang yêu cầu.
         board_display: "anonymous",
+        route: managed ? "vexim" : "public",
         source_page: "/rfq",
         referrer: typeof document !== "undefined" ? document.referrer : null,
         // Đọc từ URL trên trình duyệt: bản dựng sẵn không có searchParams (useSearchParams buộc render phía client).
@@ -535,10 +543,38 @@ export function RfqForm({
             <p className="mt-1 text-[13px] leading-relaxed text-ink-600">
               {directForm
                 ? t.form.inquiryDirect
+                : managed ? t.form.inquiryManaged.join(" ")
                 : t.form.inquiryGeneral.join(" ")}
             </p>
           </div>
 
+          {managedOption && !directForm && (
+            <fieldset>
+              <legend className="mb-2 text-[12.5px] font-semibold text-ink-700">{t.form.routeLegend}</legend>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {(["public", "vexim"] as const).map((route) => {
+                  const option = route === "vexim" ? t.form.routeVexim : t.form.routePublic;
+                  const selected = data.route === route;
+                  return (
+                    <label key={route} className={cx("flex cursor-pointer items-start gap-3 rounded-xl border p-4 focus-within:ring-2 focus-within:ring-brand-500",
+                      selected ? "border-brand-600 bg-brand-50/60" : "border-ink-200 hover:border-brand-300")}>
+                      <input type="radio" name="rfq-route" value={route} checked={selected}
+                        onChange={() => {
+                          // Mỗi lựa chọn chia sẻ thông tin khác nhau: đổi lựa chọn thì phải đồng ý lại.
+                          update("route", route);
+                          update("consent", false);
+                        }} className="mt-1 h-4 w-4 shrink-0 text-brand-600" />
+                      <span className="min-w-0">
+                        <span className="flex flex-wrap items-center gap-2 text-[14px] font-bold text-ink-900">{option.title}
+                          <span className={cx("rounded-full px-2 py-0.5 text-[11.5px] font-semibold", route === "vexim" ? "bg-amber-100 text-amber-900" : "bg-emerald-50 text-emerald-800")}>{option.tag}</span></span>
+                        <span className="mt-1 block text-[12.5px] leading-relaxed text-ink-600">{option.body}</span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
           {!contextProduct && (
             <Field label={t.form.productName} required error={errors.product_name} id="rfq-product_name">
               <input id="rfq-product_name" className="input" maxLength={150} autoComplete="off" value={data.product_name}
@@ -712,6 +748,7 @@ export function RfqForm({
                 <Link prefetch={false} href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-700 underline">{t.form.privacy}</Link>.{" "}
                 {directForm
                   ? t.form.consentDirect.join(" ")
+                  : managed ? t.form.consentManaged.join(" ")
                   : t.form.consentGeneral.join(" ")}{" "}
                 <span className="text-red-500">*</span>
               </span>
@@ -814,7 +851,7 @@ export function RfqForm({
             ))}
           </ul>
           <p className="mt-4 border-t border-ink-100 pt-3 text-[11.5px] leading-relaxed text-ink-500">
-            {t.form.afterSend}
+            {managed ? t.form.afterSendManaged : t.form.afterSend}
           </p>
         </div>
         <Link href={rfqHref("/how-it-works", lang)} className="mt-3 inline-flex items-center gap-1 text-[12.5px] font-semibold text-brand-700 hover:underline lg:mt-4">

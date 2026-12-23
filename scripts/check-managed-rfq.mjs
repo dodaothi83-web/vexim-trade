@@ -1,0 +1,71 @@
+// node --experimental-strip-types scripts/check-managed-rfq.mjs
+// RFQ nhờ Vexim tìm: không bao giờ lên bảng hay tới nhà cung cấp, không nhảy cóc giai đoạn, tắt mặc định.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+import ts from "typescript";
+import * as managed from "../lib/rfq/managed.ts";
+import * as contact from "../lib/rfq/buyer-contact.ts";
+import * as channel from "../lib/rfq/channel.ts";
+import { rfqFormCopy, localizedServerMessage } from "../lib/i18n/rfq-form.ts";
+import { managedBuyerCopy } from "../lib/i18n/managed-rfq.ts";
+
+const read = (file) => fs.readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+function load(file, mocks) {
+  const mod = { exports: {} };
+  vm.runInNewContext(ts.transpileModule(read(file), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText,
+    { module: mod, exports: mod.exports, Date, Number, Set, Math, console, require: (id) => { assert.ok(id in mocks, `Unexpected ${id}`); return mocks[id]; } });
+  return mod.exports;
+}
+
+const buyer = { company: "ACME", contact_name: "A", email: "a@acme.test", phone: null, country: null, website: null, business_type: null };
+const specs = { rfq_route: channel.MANAGED_RFQ_ROUTE, ...contact.managedContactConsentSpec(buyer, new Date().toISOString()) };
+const rfq = { id: "r1", status: "new", source_page: "/rfq", specs, preferred_supplier_ids: [], source_product_id: null, created_at: new Date().toISOString() };
+
+// Phân luồng: dấu của server thắng cả khi dữ liệu có lẫn nhà cung cấp.
+assert.equal(channel.rfqChannel(rfq), "managed");
+assert.equal(channel.rfqChannel({ ...rfq, preferred_supplier_ids: ["s1"] }), "managed");
+assert.equal(channel.rfqChannel({ ...rfq, specs: { rfq_route: "public" } }), "sourcing");
+
+// Mọi cửa cho nhà cung cấp đều đóng.
+assert.equal(contact.isOpenPolicyRfq(rfq), false, "hàm SQL claim_rfq_quote_slot chỉ nhận rfq_open_v1");
+assert.equal(contact.rfqBuyerContact(rfq, "s1"), null);
+const board = load("lib/rfq/board.ts", { "@/lib/rfq/channel": channel, "@/lib/rfq/buyer-contact": contact, "@/lib/buyer/request-summary": {}, "@/lib/countries": {}, "@/lib/public/country": {}, "@/lib/rfq/buyer-labels": {} });
+assert.equal(board.rfqBoardEligible(rfq), false, "không đăng bảng được");
+const staff = load("lib/rfq/staff-access.ts", { "./channel": channel });
+const store = { getRfq: async (id) => (id === "r1" ? rfq : { ...rfq, id, specs: {} }) };
+await assert.rejects(staff.assertStaffMayProcessRfq(store, "r1"), "các nút duyệt đăng từ chối RFQ này");
+assert.equal((await staff.assertStaffMayHandleManagedRfq(store, "r1")).id, "r1");
+await assert.rejects(staff.assertStaffMayHandleManagedRfq(store, "public"));
+assert.equal(load("lib/rfq/buyer-files.ts", { "./channel": channel }).rfqAcceptsBuyerFiles(rfq), true);
+
+// Giai đoạn: tuần tự, có căn cứ khi nhận tiền và khi đóng, không ghi đè thao tác của người khác.
+const { checkManagedMove: move } = managed;
+assert.equal(managed.managedStage(rfq), "new");
+assert.equal(managed.managedStage({ specs: { managed: { stage: "bogus" } } }), "new");
+assert.equal(move("new", "new", "consulted", ""), null);
+assert.equal(move("new", "new", "searching", "x"), "invalid", "chưa nhận tiền thì không tìm");
+assert.equal(move("consulted", "consulted", "searching", "x"), "invalid");
+assert.equal(move("consulted", "consulted", "paid", " "), "note");
+assert.equal(move("consulted", "consulted", "paid", "500 USD, 23/12"), null);
+assert.equal(move("searching", "searching", "paid", ""), null, "lùi một bước để sửa nhầm");
+assert.equal(move("paid", "consulted", "paid", "x"), "stale");
+assert.equal(move("new", "new", "closed", ""), "note");
+assert.equal(move("closed", "closed", "new", "x"), "invalid");
+assert.deepEqual(managed.MANAGED_STAGES.map(managed.managedRfqStatus), ["new", "in_progress", "in_progress", "in_progress", "in_progress", "lost"]);
+
+// Công tắc tắt mặc định, và server tự chặn chứ không dựa vào form.
+delete process.env.VEXIM_MANAGED_SOURCING;
+assert.equal(managed.managedSourcingEnabled(), false);
+process.env.VEXIM_MANAGED_SOURCING = "true";
+assert.equal(managed.managedSourcingEnabled(), true);
+const submit = read("lib/rfq/submit.ts");
+assert.ok(submit.indexOf("managed && !managedSourcingEnabled()") > 0 && submit.indexOf("managed && !managedSourcingEnabled()") < submit.indexOf("store.createRfq("));
+
+// Chữ: đủ hai ngôn ngữ, thông báo lỗi có bản dịch.
+for (const [, message] of submit.matchAll(/message: "([^"]*Vexim sourcing[^"]*)"/g)) assert.notEqual(localizedServerMessage(message, "vi"), message);
+for (const lang of ["en", "vi"]) {
+  assert.ok(rfqFormCopy[lang].form.routeVexim.tag && rfqFormCopy[lang].form.consentManaged.length);
+  assert.deepEqual(Object.keys(managedBuyerCopy[lang].stages), [...managed.MANAGED_STAGES]);
+}
+console.log("✅ RFQ nhờ Vexim tìm: riêng tư, đi đúng giai đoạn, tắt mặc định.");

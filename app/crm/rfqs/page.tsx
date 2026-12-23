@@ -77,8 +77,9 @@ export default async function RfqsPage({
     store.listBuyers().catch(() => [] as Buyer[]),
   ]);
   // RFQ chung (không chọn nhà cung cấp) nằm ở hộp RFQ chung, nơi Vexim duyệt đăng.
-  const rfqs = allRfqs.filter((r) => rfqChannel(r) !== "sourcing");
-  const sourcingCount = allRfqs.length - rfqs.length;
+  // Yêu cầu nhờ Vexim tìm nằm ở /crm/managed-rfqs.
+  const rfqs = allRfqs.filter((r) => rfqChannel(r) !== "sourcing" && rfqChannel(r) !== "managed");
+  const sourcingCount = allRfqs.filter((r) => rfqChannel(r) === "sourcing").length;
   const buyerMap = new Map(buyers.map((b) => [b.id, b]));
   const userMap = new Map(users.map((u) => [u.id, u]));
 

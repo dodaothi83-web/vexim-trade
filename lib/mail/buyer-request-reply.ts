@@ -25,6 +25,13 @@ export async function buyerRequestReply(store: Pick<DataStore, "listRfqs" | "get
       message: `${codes} là RFQ chung trên bảng. Nhà cung cấp báo giá thẳng trong tài khoản người mua, nên AI không viết thư thay.`,
     };
   }
+  const managed = rfqs.filter((r) => rfqChannel(r) === "managed");
+  if (managed.length) {
+    return {
+      kind: "direct",
+      message: `${managed.slice(0, 3).map((r) => r.code).join(", ")} là yêu cầu nhờ Vexim tìm. Người phụ trách tư vấn trực tiếp ở mục RFQ qua Vexim, nên AI không viết thư thay.`,
+    };
+  }
   const supplierIds = [...new Set(rfqs.flatMap((r) => r.preferred_supplier_ids ?? []))];
   const names = (
     await Promise.all(supplierIds.slice(0, 3).map((id) => store.getSupplier(id).catch(() => null)))

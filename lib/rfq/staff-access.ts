@@ -12,3 +12,10 @@ export async function assertStaffMayProcessRfq(store: DataStore, rfqId: string) 
   }
   return rfq;
 }
+
+/** RFQ nhờ Vexim tìm: nhân viên xử lý ở /crm/managed-rfqs. Không dùng cho RFQ công khai hay trực tiếp. */
+export async function assertStaffMayHandleManagedRfq(store: DataStore, rfqId: string) {
+  const rfq = await store.getRfq(rfqId);
+  if (!rfq || rfqChannel(rfq) !== "managed") throw new Error("Không tìm thấy yêu cầu nhờ Vexim tìm.");
+  return rfq;
+}

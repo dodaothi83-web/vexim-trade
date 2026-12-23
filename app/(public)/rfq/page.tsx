@@ -18,6 +18,7 @@ import { isPrebuiltRfqRender } from "@/lib/public/rfq-render-mode";
 import { fill, rfqFormCopy, rfqHref, rfqLang } from "@/lib/i18n/rfq-form";
 import { rfqMetadataFor } from "./rfq-metadata";
 import { demoRfqIds, showDemoEverywhere } from "@/lib/rfq/demo";
+import { managedSourcingEnabled } from "@/lib/rfq/managed";
 import { similarRequestPrefill } from "@/lib/rfq/similar-request";
 
 export async function generateMetadata({ searchParams }: { searchParams?: Promise<{ lang?: string }> }) {
@@ -106,6 +107,8 @@ export default async function RfqPage({
     redirect(rfqHref("/rfq", lang));
   }
 
+  // Mở lựa chọn có phí thì chữ "Miễn phí" nằm trong từng lựa chọn, không gắn cho cả trang.
+  const managedOption = managedSourcingEnabled();
   const directRfq = supplierIds.length > 0 || Boolean(contextProduct);
 
   return (
@@ -124,9 +127,9 @@ export default async function RfqPage({
       </p>
       {/* Ba cam kết có thật: miễn phí, mốc xem xét của Vexim (chỉ RFQ chung), liên hệ không lộ. */}
       <ul aria-label={t.expectLabel} className="mt-4 flex flex-wrap gap-2 text-[12.5px] font-medium text-ink-700">
-        <li className="inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-3 py-1.5">
+        {(directRfq || !managedOption) && <li className="inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-3 py-1.5">
           <VeximPaymentIcon aria-hidden="true" className="h-4 w-4 text-brand-700" /> {t.free}
-        </li>
+        </li>}
         <li className="inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-3 py-1.5">
           {directRfq
             ? <><VeximMessagesIcon aria-hidden="true" className="h-4 w-4 text-brand-700" /> {t.straight}</>
@@ -182,6 +185,7 @@ export default async function RfqPage({
         mode="quote"
         contextProduct={contextProduct}
         lang={lang}
+        managedOption={managedOption}
       /></>}
 
       <p className="mt-6 text-[12.5px] leading-relaxed text-ink-500">
