@@ -102,6 +102,7 @@ mạch riêng, cần Vexim thì tạo RFQ mới.
 | NCC công bố/direct hoặc Vexim công bố/sourcing | Thông báo có giá mới + link tài khoản, **không có bảng giá** | `rfq_portal_alerts` gắn phiên bản bất biến |
 | Tin mạch chưa đọc | Link đúng mạch, **không kèm tin/giá/liên hệ** | Outbox chờ 10 phút, bỏ qua nếu đã đọc |
 | Direct: NCC từ chối hoặc quá hạn phản hồi | Buyer: thông báo + link tài khoản. NCC: một thư nhắc trước hạn 24 giờ + link cổng | `buyer_status_update` theo `direct_declined:<match>` / `direct_no_response:<match>`; nhắc NCC theo `direct_due:<match>` |
+| RFQ chung được duyệt đăng / không được đăng | Buyer: đã lên bảng, số NCC tối đa, link tài khoản và link chat Vexim; hoặc lý do soạn sẵn nhân viên chọn. RFQ nhân viên nhập chỉ gửi khi đã gửi thư xác nhận | `buyer_status_update` theo `board_published` / `board_rejected`, một thư mỗi RFQ |
 | Chọn NCC, gửi mẫu, đóng mất đơn | Thông báo trạng thái và link, không kèm liên hệ buyer/giá/lý do chi tiết | `buyer_status_update` chống gửi lặp theo giai đoạn; mail lỗi không hủy dữ liệu |
 
 Địa chỉ Reply-To RFQ/sourcing cũ (`rfq+…`, `buyer+…`, `sourcing+…`) **không nhận cập nhật

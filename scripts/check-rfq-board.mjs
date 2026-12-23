@@ -156,6 +156,8 @@ assert.match(crm, /rfqBoardEligible/);
 assert.match(crm, /boardTextLeaks/);
 assert.doesNotMatch(crm, /canInviteSupplier|intent === "close"/, "CRM không mời nhà cung cấp, không đóng bài đã đăng");
 assert.match(crm, /existing && existing\.status !== "draft"\) back\("locked"\)/, "Đã quyết định thì không sửa lại");
+assert.match(crm, /intent === "reject" && !isBoardRejectReason\(reason\)\) back\("missing_reason"\)/, "Không đăng phải chọn lý do cho người mua");
+assert.match(crm, /if \(publish\) await afterResponse\("buyer board notice"/, "Chỉ báo người mua khi duyệt đăng, không báo khi lưu nháp");
 assert.match(crm, /publish && !patch.category_slug/, "Đăng bài bắt buộc có ngành hàng");
 const mail = read("lib/rfq/board-mail.ts");
 assert.match(mail, /claimRfqBoardDigest/, "Khoá một thư mỗi ngày");

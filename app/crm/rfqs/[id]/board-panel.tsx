@@ -3,6 +3,7 @@ import { CountryInput } from "@/components/country-input";
 import type { Category, Rfq, RfqBoardPost } from "@/lib/types";
 import { boardDaysLeft, boardPostOpen, draftBoardPost, maskedBuyerContact, rfqBoardEligible } from "@/lib/rfq/board";
 import { buyerCompanyCheck, buyerVolumeNote } from "@/lib/rfq/board-display";
+import { BOARD_REJECT_REASONS, boardRejectReason } from "@/lib/rfq/board-reject";
 import { boardInQueue } from "@/lib/rfq/board-queue";
 import { boardBuyerSettingsAction, saveBoardPostAction } from "./board-actions";
 import { BoardSubmitButton } from "./board-submit";
@@ -14,6 +15,7 @@ const NOTICES: Record<string, { tone: "ok" | "warn"; text: string }> = {
   locked: { tone: "warn", text: "Bài đã đăng hoặc đã chọn không đăng, nên không sửa được nữa." },
   leak: { tone: "warn", text: "Nội dung còn email, website, số điện thoại hoặc tên người mua. Sửa rồi đăng lại." },
   missing_category: { tone: "warn", text: "Chọn ngành hàng trước khi đăng để nhà cung cấp đúng ngành nhận email." },
+  missing_reason: { tone: "warn", text: "Chọn lý do không đăng để người mua biết vì sao." },
   missing_title: { tone: "warn", text: "Cần tên hiển thị và tiêu đề trước khi lưu." },
   bad_country: { tone: "warn", text: "Thị trường phải là một nước trong danh sách (tên tiếng Anh)." },
   not_eligible: { tone: "warn", text: "Yêu cầu này không đăng được: RFQ đã đóng hoặc đang cách ly spam." },
@@ -108,13 +110,21 @@ export function RfqBoardPanel({ rfq, post, categories, canManage, notice }: {
         </label>
         <p className="rounded-md bg-ink-50 px-3 py-2 text-[12px] text-ink-600">Không đăng: tên công ty, người liên hệ, email, điện thoại, website, tệp đính kèm, cảng cụ thể.</p>
         {message && notice !== "buyer_saved" && <p role="status" className={`rounded-md border px-3 py-2 text-[12.5px] ${message.tone === "ok" ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-amber-200 bg-amber-50 text-amber-900"}`}>{message.text}</p>}
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="flex flex-wrap items-end justify-end gap-2">
+          <label className={`${label} w-full`}>Lý do không đăng (người mua sẽ đọc được)
+            <select name="reject_reason" className={input} defaultValue="">
+              <option value="">Chưa chọn</option>
+              {Object.entries(BOARD_REJECT_REASONS).map(([key, text]) => <option key={key} value={key}>{text.vi}</option>)}
+            </select>
+          </label>
           <BoardSubmitButton intent="reject" className="btn btn-ghost" pendingLabel="Đang xử lý…">Không đăng</BoardSubmitButton>
           <BoardSubmitButton intent="save" className="btn btn-ghost" pendingLabel="Đang lưu…">Lưu nháp</BoardSubmitButton>
           {eligible && <BoardSubmitButton intent="publish" className="btn btn-primary" pendingLabel="Đang đăng…">Duyệt và đăng</BoardSubmitButton>}
         </div>
       </form>
     ) : (
+      <>
+      {post?.status === "rejected" && boardRejectReason(rfq) && <p className="mt-4 text-[13px] text-ink-800">Lý do không đăng: {boardRejectReason(rfq)!.vi}</p>}
       <dl className="mt-4 grid gap-x-6 gap-y-2 text-[13px] sm:grid-cols-2">
         {([["Tên hiển thị", values.buyer_label], ["Tiêu đề", values.title], ["Ngành hàng", categories.find((c) => c.slug === values.category_slug)?.name_i18n?.vi ?? values.category_slug],
           ["Số lượng", values.quantity_label], ["Thị trường", values.destination_country], ["Incoterm", values.incoterm], ["Tháng cần hàng", values.shipment_month],
@@ -123,6 +133,7 @@ export function RfqBoardPanel({ rfq, post, categories, canManage, notice }: {
         {values.description && <div className="sm:col-span-2"><dt className="text-[11px] uppercase tracking-wider text-ink-400">Mô tả</dt><dd className="whitespace-pre-line text-ink-800">{values.description}</dd></div>}
         {values.clarification && <div className="sm:col-span-2"><dt className="text-[11px] uppercase tracking-wider text-ink-400">Ghi chú thêm</dt><dd className="whitespace-pre-line text-ink-800">{values.clarification}</dd></div>}
       </dl>
+      </>
     )}
 
   </section>;
