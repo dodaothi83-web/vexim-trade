@@ -69,8 +69,8 @@ const en = {
     inquiryGeneral: ["Tell us what you are looking for in a few lines.", "After Vexim checks your request, suppliers in this product category contact you and chat with you in your Vexim account."],
     managed: {
       label: "Let Vexim find suppliers for me", tag: "Paid service",
-      pitch: ["Save time: get a list of suppliers checked against your requirements.", "Not posted publicly. Agree on the fee before you pay."],
-      more: "See what you get",
+      pitch: ["Spend less time sourcing: the Vexim Trade team searches for and shortlists suppliers that match your requirements, so you can compare and decide faster.", "Not posted publicly. Agree on the fee before you pay."],
+      more: "Learn more",
     },
     inquiryManaged: ["Tell us what you are looking for in a few lines.", "Vexim contacts you to agree on the scope and fee. Sending this request is free."],
     consentManaged: ["Only Vexim sees my contact details.", "Vexim may share my product requirements, without my contact details, with suppliers."],
@@ -202,8 +202,8 @@ const vi: RfqFormCopy = {
     inquiryGeneral: ["Viết vài dòng về hàng bạn cần.", "Sau khi Vexim xem xét, nhà cung cấp đúng ngành hàng liên hệ và chat với bạn trong tài khoản Vexim."],
     managed: {
       label: "Nhờ Vexim tìm nhà cung cấp", tag: "Có phí",
-      pitch: ["Đỡ mất thời gian tìm: nhận danh sách nhà cung cấp đã đối chiếu với yêu cầu của bạn.", "Không đăng công khai. Thống nhất mức phí rồi mới thanh toán."],
-      more: "Xem lợi ích",
+      pitch: ["Tối ưu thời gian tìm kiếm nguồn hàng: Đội ngũ của Vexim Trade hỗ trợ tìm kiếm, chọn lọc các nhà cung cấp phù hợp với yêu cầu của bạn, giúp bạn đối chiếu và ra quyết định nhanh hơn.", "Không đăng công khai. Thống nhất mức phí rồi mới thanh toán."], // copy-allow: chủ sàn chốt nguyên câu 23/12/2026
+      more: "Thông tin chi tiết",
     },
     inquiryManaged: ["Viết vài dòng về hàng bạn cần.", "Vexim liên hệ để thống nhất phạm vi và mức phí. Gửi yêu cầu này không mất phí."],
     consentManaged: ["Chỉ Vexim thấy thông tin liên hệ của tôi.", "Vexim có thể gửi yêu cầu sản phẩm, không kèm liên hệ của tôi, cho nhà cung cấp."],
