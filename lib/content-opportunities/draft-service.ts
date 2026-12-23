@@ -2,7 +2,7 @@ import "server-only";
 import { configuredModel, runStudioAi, type StudioAiRequest, type StudioAiResult } from "@/lib/ai/studio-openai";
 import { ensureUniqueSlug, slugify } from "@/lib/blog/post-payload";
 import { getStore } from "@/lib/db";
-import { DuplicateOperationError, type DataStore } from "@/lib/db/types";
+import { isDuplicateOperationError, type DataStore } from "@/lib/db/types";
 import type { Post, PostInput } from "@/lib/types";
 import { loadKnowledgeBase, type KnowledgeSnapshot } from "@/lib/seo-kb/kb-loader";
 import { briefFingerprint, type BriefContract } from "@/lib/content-opportunities/brief-rules";
@@ -182,7 +182,7 @@ export async function createAiDraftFromBrief(
     try {
       claimedPost = await store.createPost(placeholder);
     } catch (error) {
-      if (error instanceof DuplicateOperationError) return fail("Đang có tác vụ viết cho đề cương này. Chờ hoàn tất rồi tải lại trang.");
+      if (isDuplicateOperationError(error)) return fail("Đang có tác vụ viết cho đề cương này. Chờ hoàn tất rồi tải lại trang.");
       throw error;
     }
     postId = claimedPost.id;

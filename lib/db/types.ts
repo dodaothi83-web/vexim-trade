@@ -140,6 +140,11 @@ export class DuplicateOperationError extends Error {
   }
 }
 
+/** Kiểm tra lỗi trùng thao tác. Chấp nhận cả lỗi được tạo bằng tên (không cần import class ở tầng store). */
+export function isDuplicateOperationError(error: unknown): boolean {
+  return error instanceof DuplicateOperationError || (error instanceof Error && error.name === "DuplicateOperationError");
+}
+
 /** Nhật ký thao tác tri thức ngành (bảng category_knowledge_events). */
 export interface CategoryKnowledgeEventRow {
   id: string;

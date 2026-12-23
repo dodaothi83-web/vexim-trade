@@ -82,7 +82,7 @@ import {
   DEFAULT_CATEGORY_CONFIG,
   PEPPER_CATEGORY_CONFIG,
 } from "./category-seed";
-import { DuplicateOperationError, type CategoryKnowledgeAiJobRow, type CategoryKnowledgeEventRow, type CategoryKnowledgeVersionRow, type DataStore } from "@/lib/db/types";
+import type { CategoryKnowledgeAiJobRow, CategoryKnowledgeEventRow, CategoryKnowledgeVersionRow, DataStore } from "@/lib/db/types";
 import { L2_FACTORY_PHOTO_ITEMS, L3_EXPORT_ITEMS } from "@/lib/types";
 import { effectiveL2Scope, isPartnerL2, l2ScopeMatchesSupplier } from "@/lib/l2-scope";
 import { MAX_ITEMS_PER_KEY } from "@/lib/verification-submission";
@@ -2295,7 +2295,9 @@ export const localStore: DataStore = {
     return mutate((db) => {
       // Kiểm tra và ghi trong cùng một bước đồng bộ: hai yêu cầu không thể cùng lọt qua.
       if (input.ai_operation_key && (db.posts ?? []).some((p) => p.ai_operation_key === input.ai_operation_key)) {
-        throw new DuplicateOperationError();
+        const dup = new Error("duplicate_operation");
+        dup.name = "DuplicateOperationError";
+        throw dup;
       }
       db.posts = [...(db.posts ?? []), post];
       return post;

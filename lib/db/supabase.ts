@@ -68,7 +68,7 @@ import type {
   PostStatus,
   Verification,
 } from "@/lib/types";
-import { DuplicateOperationError, type CategoryKnowledgeAiJobRow, type CategoryKnowledgeEventRow, type CategoryKnowledgeVersionRow, type DataStore } from "@/lib/db/types";
+import type { CategoryKnowledgeAiJobRow, CategoryKnowledgeEventRow, CategoryKnowledgeVersionRow, DataStore } from "@/lib/db/types";
 import type { SeoBrief, SeoBriefInput, SeoBriefRevision, SeoJob, SeoTopic, SeoTopicInput } from "@/lib/types";
 import { isTestOnlyProduct, publicProductCategorySlug, productReviewApproved } from "@/lib/public/product-selection";
 
@@ -1639,7 +1639,11 @@ export const supabaseStore: DataStore = {
     const { data, error } = await must().from("posts").insert(input).select("*").single();
     if (error) {
       // Chỉ coi là trùng thao tác khi đúng chỉ mục khóa AI; trùng slug vẫn báo lỗi thường.
-      if (error.code === "23505" && String(error.message ?? "").includes("uq_posts_ai_operation_key")) throw new DuplicateOperationError();
+      if (error.code === "23505" && String(error.message ?? "").includes("uq_posts_ai_operation_key")) {
+        const dup = new Error("duplicate_operation");
+        dup.name = "DuplicateOperationError";
+        throw dup;
+      }
       fail("createPost", error);
     }
     return data as Post;

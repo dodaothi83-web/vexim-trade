@@ -50,6 +50,7 @@ const state={users:[{id:'u',role:'supplier',is_active:true,supplier_id:'s1'},{id
 const config={intro:'',seo_desc:'',spec_columns:[],spec_rows:[],buying_facts:[],faqs:[],filters:[],product_fields:[]};
 let diskFails=true;
 const local=load('lib/db/local.ts',{
+ '@/lib/content-studio/settings-core': { DEFAULT_STUDIO_VALUES: { automation_paused: false, weekly_post_target: 3, publish_weekdays: [1, 3, 5], run_hour: 7 } }, '@/lib/content-studio/constants': { STUDIO_TIMEZONE: 'Asia/Ho_Chi_Minh' },
  'node:crypto':crypto,'node:fs':{existsSync:()=>false,mkdirSync(){},writeFileSync(){if(diskFails)throw Error('disk denied');},renameSync(){},unlinkSync(){}},'node:path':path,
  '@/lib/db/seed':{SEED_BUYERS:[],SEED_PRODUCTS:[],SEED_SUPPLIERS:[]},'@/lib/db/preview-seed':{PREVIEW_PEPPER_HARVEST:null,previewCategories:()=>[],previewSeedRows:()=>({suppliers:[],products:[]})},
  '@/lib/db/demo-suppliers':{DEMO_SUPPLIERS:[]},'@/lib/l2-scope':{},'@/lib/types':{L2_FACTORY_PHOTO_ITEMS:[],L3_EXPORT_ITEMS:[]},'@/lib/verification-submission':{},
