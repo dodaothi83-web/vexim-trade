@@ -260,3 +260,17 @@ Chưa kiểm chứng:
 - Build font giả lập (`NEXT_FONT_GOOGLE_MOCKED_RESPONSES=/tmp/fontmock/mock.js`, webpack, 3 GB heap): hết thời gian 1200 giây khi tối ưu production; chưa có kết quả đạt. Không đưa mock vào repo.
 - Chưa làm: nghiệm thu trình duyệt (lớp 3); kiểm chứng trên Supabase thật; nghiệm thu lớp 2 đầy đủ (chỉ có PGlite cho migration 20270126 và chuỗi 20270122–20270126).
 - Migration chờ áp dụng (chưa áp dụng production, xem mục Migration bên dưới): 20270122, 20270123, 20270124, 20270125, 20270126.
+
+### Trạng thái cuối lượt (rà soát 5B lần cuối và đối chiếu nhóm 6 lớp 1)
+
+- Đính chính: số liệu "447/0" và "Kraft 14/14" ở các mục trên được ghi trước khi sửa dưới đây. Số liệu hiện tại: `test:content-opportunities` 449/0 (gồm Kraft 15 kiểm tra, trong đó 14 bước B01–B14 PASS); `tsc --noEmit` 0 lỗi.
+- Sửa phân loại thay đổi tri thức (5B):
+  - Quyền công khai (`section_usage` của bản đã duyệt trong chuỗi danh mục) quyết định C. Phần đã dùng mà quyền bị tắt → C (`usage_revoked`), chặn duyệt và AI Writer ở server.
+  - Phần đã dùng mất nội dung nhưng quyền vẫn công khai → B (`knowledge_changed`), chặn duyệt và AI Writer đến khi nghiên cứu lại. Trước đây mọi phần biến mất bị coi là C; đã sửa.
+  - Mất bằng chứng bắt buộc, nguồn bắt buộc bị gỡ hoặc hết hạn → C.
+  - Thuộc tính, tiêu chí so sánh và trường catalog không thuộc nhóm `section_usage` (suy ra từ trường sản phẩm), nên không tính là thu hồi quyền.
+  - Đổi số phiên bản hoặc ID mà nội dung hiệu lực giống nhau → A (không báo).
+  - Kinh nghiệm công khai và thuộc tính catalog đã lọc được đưa vào snapshot (trước đây thiếu, nên đổi kinh nghiệm không kích hoạt B).
+- Kiểm chứng sau sửa: `check:copy` đạt; `check:i18n` đạt; `check:brand` đạt; `check:content-studio` 31/31; Kraft 15/15.
+- B10 (kinh nghiệm công khai đã duyệt vào đoạn AI): một lần chạy trước đó báo FAIL. Sau các sửa trên, B10 PASS ở 4 lần chạy liên tiếp. Chưa xác định được nguyên nhân gốc của lần FAIL trước đó; ghi nhận để theo dõi, không coi là đã giải quyết dứt điểm.
+- Giới hạn không đổi: chưa kiểm trên trình duyệt (lớp 3); chưa kiểm Supabase thật (lớp 2 chỉ PGlite); migration 20270122–20270126 chưa áp dụng production.

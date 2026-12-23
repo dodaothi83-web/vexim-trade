@@ -248,18 +248,22 @@ test("researchBrief: tri thức đổi trong lúc AI đang chạy được phát
 
 // ---------- Cổng mức C và đề cương cũ ----------
 
-test("Mức C: thu hồi tri thức đã dùng, nguồn hết hạn, ngành không công khai đều chặn; đề cương cũ chỉ bị chặn ở AI Writer", () => {
+test("Mức C: thu hồi quyền, nguồn bắt buộc mất/hết hạn, ngành không công khai đều chặn; đề cương cũ chỉ bị chặn ở AI Writer", () => {
   const usage = (over: Partial<KnowledgeUsage> = {}): KnowledgeUsage => ({
-    version: 2, resolvedAt: "2026-12-18T00:00:00Z", resolverVersion: "r", policyVersion: "p", promptDigest: "d1",
+    version: 3, resolvedAt: "2026-12-18T00:00:00Z", resolverVersion: "r", policyVersion: "p", promptDigest: "d1",
+    sections: { terminology: "t1", buyerQuestions: "b1" }, requiredSourceIds: ["s1"],
     industry: null, category: null, path: [], versions: [{ categoryId: "cashew", versionId: "v", version: 1, contentHash: "h", name: "Hạt điều", inherited: true }],
-    attributes: [], expiredSourceIds: [], ...over,
+    attributes: [], expiredSourceIds: [], permissions: { terminology: true, buyerQuestions: true }, ...over,
   });
   const stored = usage();
-  const withdrawn = gateFor({ stored, current: usage({ versions: [] }), categoryPublic: true, verificationFailed: false }, "approval");
-  assert.equal(withdrawn.allowed, false);
-  assert.equal(withdrawn.allowed ? "" : withdrawn.reason, "knowledge_withdrawn");
-  const expired = gateFor({ stored, current: usage({ expiredSourceIds: ["src-1"] }), categoryPublic: true, verificationFailed: false }, "writer");
+  const revoked = gateFor({ stored, current: usage({ sections: { buyerQuestions: "b1" }, permissions: { terminology: false, buyerQuestions: true } }), categoryPublic: true, verificationFailed: false }, "approval");
+  assert.equal(revoked.allowed ? "" : revoked.reason, "usage_revoked");
+  const withdrawn = gateFor({ stored, current: usage({ requiredSourceIds: [] }), categoryPublic: true, verificationFailed: false }, "approval");
+  assert.equal(withdrawn.allowed ? "" : withdrawn.reason, "source_withdrawn");
+  const expired = gateFor({ stored, current: usage({ expiredSourceIds: ["s1"] }), categoryPublic: true, verificationFailed: false }, "writer");
   assert.equal(expired.allowed ? "" : expired.reason, "source_expired");
+  const evidence = gateFor({ stored, current: usage({ sections: { terminology: "t1" } }), categoryPublic: true, verificationFailed: false }, "approval");
+  assert.equal(evidence.allowed ? "" : evidence.reason, "knowledge_changed", "mất nội dung khi quyền vẫn công khai là B: chặn duyệt đến khi rà soát, không phải C");
   const hidden = gateFor({ stored, current: stored, categoryPublic: false, verificationFailed: false }, "approval");
   assert.equal(hidden.allowed ? "" : hidden.reason, "category_not_public");
   const unknown = gateFor({ stored, current: stored, categoryPublic: true, verificationFailed: true }, "writer");

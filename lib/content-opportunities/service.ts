@@ -17,7 +17,7 @@ import { STUDIO_AI_MESSAGES } from "@/lib/content-studio/ai-core";
 import { loadKnowledgeBase, knowledgeUsability, type KnowledgeSnapshot } from "@/lib/seo-kb/kb-loader";
 import { selectKnowledge } from "@/lib/seo-kb/retrieval";
 import { renderKnowledgeForPrompt, resolveFromStoredData } from "@/lib/content-knowledge/adapter";
-import { buildKnowledgeUsage, gateFor, readKnowledgeUsage, compareKnowledgeUsage, GATE_MESSAGES_VI, type GateDecision, type KnowledgeChange, type KnowledgeUsage } from "@/lib/content-opportunities/knowledge-usage";
+import { buildKnowledgeUsage, permissionsFor, gateFor, readKnowledgeUsage, compareKnowledgeUsage, GATE_MESSAGES_VI, type GateDecision, type KnowledgeChange, type KnowledgeUsage } from "@/lib/content-opportunities/knowledge-usage";
 import { isCategoryPublicForAi } from "@/lib/content-knowledge/adapter";
 import { keywordKey, PUBLIC_SITE_ORIGIN } from "@/lib/content-opportunities/normalize";
 import { blogPostPath } from "@/lib/blog/blog-categories";
@@ -618,7 +618,7 @@ export async function resolveBriefKnowledge(
   return {
     text: rendered.text,
     truncated: rendered.truncated,
-    usage: localizeUsage(buildKnowledgeUsage(resolved.result, now, rendered.text), ctx),
+    usage: localizeUsage(buildKnowledgeUsage(resolved.result, now, rendered.text, { experiences: resolved.aiExperiences, catalogFields: resolved.catalogFields, permissions: permissionsFor(versionRows, resolved.result.categoryPath.map((n) => n.id)) }), ctx),
     categoryPublic: !!category && isCategoryPublicForAi(category),
   };
 }

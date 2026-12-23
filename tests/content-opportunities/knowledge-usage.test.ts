@@ -7,7 +7,10 @@ import { compareKnowledgeUsage, knowledgeUsageView, readKnowledgeUsage, promptDi
 
 function base(over: Partial<KnowledgeUsage> = {}): KnowledgeUsage {
   return {
-    version: 2,
+    version: 3,
+    sections: { terminology: "t-1" },
+    requiredSourceIds: [],
+    permissions: { terminology: true },
     resolvedAt: "2026-12-18T03:00:00.000Z",
     resolverVersion: "knowledge-resolver-4b2.1",
     policyVersion: "global-policy-4b2.1",
@@ -28,6 +31,22 @@ test("So sánh theo digest đoạn tri thức gửi cho AI: giống thì A, khá
   assert.equal(compareKnowledgeUsage(stored, base({ promptDigest: promptDigest("đoạn tri thức B") })).level, "important");
   assert.equal(compareKnowledgeUsage(null, base()).level, "unrecorded");
   assert.equal(compareKnowledgeUsage(stored, null).level, "blocking");
+});
+
+test("Đổi số phiên bản hoặc ID mà nội dung hiệu lực giống nhau: không báo", () => {
+  const sameContent = base({ versions: [{ categoryId: "cashew", versionId: "v-2", version: 2, contentHash: "h2", name: "Hạt điều", inherited: true }] });
+  assert.equal(compareKnowledgeUsage(base(), sameContent).level, "none");
+});
+
+test("Đổi nội dung đã dùng khi quyền vẫn công khai là B; thu hồi quyền là C", () => {
+  const dropped = base({ sections: {}, permissions: { terminology: true } });
+  assert.equal(compareKnowledgeUsage(base(), dropped).level, "important");
+  const revoked = base({ sections: {}, permissions: { terminology: false } });
+  assert.equal(compareKnowledgeUsage(base(), revoked).level, "blocking");
+  const unrelated = base({ permissions: { terminology: true, experiences: false } });
+  assert.equal(compareKnowledgeUsage(base(), unrelated).level, "none", "phần chưa từng dùng đổi quyền không kích hoạt");
+  const added = base({ sections: { terminology: "t-1", experiences: "e-9" } });
+  assert.equal(compareKnowledgeUsage(base(), added).level, "important", "thêm phần mới vào đoạn gửi AI là thay đổi thật");
 });
 
 test("Snapshot phiên bản cũ hoặc sai cấu trúc không được đọc như dữ liệu thật", () => {

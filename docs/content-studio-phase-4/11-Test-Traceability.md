@@ -199,6 +199,8 @@ Giới hạn: chưa có kiểm thử đi qua luồng AI đầy đủ (ghi snapsh
 | Chống gọi trùng, idempotency | tests/content-opportunities/idempotency.test.ts | nằm trong 447/0 | |
 | Đề xuất tri thức AI (25 kịch bản) | tests/content-knowledge/ai-proposal.test.ts | nằm trong 447/0 | |
 
-Tổng: `test:content-opportunities` 447/0.
+Tổng: `test:content-opportunities` 449/0 (sau sửa phân loại A/B/C theo quyền công khai; Kraft 15/15 gồm B01–B14).
 
 Chưa có: lớp 2 (database trên Supabase thật); lớp 3 (trình duyệt). Xem docs/content-studio-phase-4/13-Browser-Acceptance.md.
+
+| 5B: phần đã dùng bị thu hồi quyền → C; mất nội dung khi quyền còn → B; đổi version ID không đổi nội dung → A | tests/content-opportunities/knowledge-usage.test.ts, knowledge-impact.test.ts | 3/3 và Mức C | Sau sửa phân loại theo quyền công khai |
