@@ -222,3 +222,14 @@ Chưa kiểm chứng:
 - Chưa kiểm trên trình duyệt: hộp xác nhận, khu vực kết quả, desktop/mobile. Không đánh dấu nghiệm thu giao diện.
 - Build: chưa chạy lại trong lượt này (build thường và build font giả lập đều có vấn đề đã ghi ở trên).
 
+### Lượt nhóm 4 (bổ sung): chỉnh sửa, phạm vi theo trạng thái, demo bốn ngành
+
+- Commit: `8f3031c` (kiểm lại nội dung người dùng sửa trước khi áp dụng), `c464235` (phạm vi mặc định theo trạng thái, sửa từng mục trong khu vực kết quả, demo bốn ngành).
+- Chưa có kiến thức → mặc định "Tổng thể"; đã có → "Bổ sung nhóm còn thiếu"; kế thừa từ cha → hiển thị trạng thái và vẫn cho bổ sung.
+- Sửa mục trước khi đưa vào bản nháp: nội dung sửa được kiểm lại ở server bằng cùng luật với đầu ra AI (tự xác nhận, kinh nghiệm công ty, URL, ngành khác, độ dài).
+- Demo bốn ngành (fixture): Hạt điều (Cashew Kernels), Túi giấy kraft (Kraft Paper Bags), Thớt tre (Bamboo Cutting Boards), Ốc vít công nghiệp (Industrial Fasteners, thiếu kiến thức). Mỗi ngành một lần gọi AI, reserve/settle đúng, không chứa dấu ngành khác.
+- Kiểm chứng: `test:content-opportunities` 419/0; `check:content-studio` 31/31; `check:copy` đạt; `check:i18n` đạt; KB 1.0 khớp 10 tệp; `ai-jobs.sql` 1/1; `tsc --noEmit` 0 lỗi.
+- Build (font giả lập, `/tmp/fontmock/mock.js`): Turbopack lỗi `failed to parse [mock]/loader.js` khi xử lý module CSS của font; webpack bị tiến trình kết thúc (exit 137) khi tối ưu hóa production trong sandbox 3,9 GB RAM. Đây là lỗi môi trường và cấu hình mock, không phải lỗi mã nguồn; không đưa mock vào repo, không sửa cấu hình production.
+- Chưa kiểm trên trình duyệt: hộp xác nhận, khu vực kết quả, chỉnh sửa, desktop và mobile. Không báo nghiệm thu giao diện.
+- Chưa làm: đề xuất nhóm thông số, nguồn và kinh nghiệm; ảnh chụp giao diện.
+

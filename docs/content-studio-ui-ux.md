@@ -301,4 +301,6 @@ Lệnh tối thiểu: `npm run typecheck`, `npm run check:copy`, `npm run check:
 - Hộp xác nhận: ngành, phạm vi (chỉ nhóm còn thiếu / tổng thể / một nhóm), số nhóm sẽ đề xuất, chi phí tối đa theo ngân sách thật, cảnh báo AI không xác nhận giá, MOQ, chứng nhận hay kinh nghiệm công ty. Nút chính: "Tạo đề xuất"; phụ: "Hủy".
 - Kết quả: theo nhóm, mỗi mục có nhãn căn cứ (Có nguồn công khai / Cần kiểm chứng / Câu hỏi cho chuyên gia / Thiếu thông tin), nguồn nếu có, cảnh báo khả năng trùng. Chọn từng mục rồi "Đưa N mục vào bản nháp"; "Bỏ qua" ẩn mục khỏi màn hình.
 - Không hiển thị mã kỹ thuật, khóa, hash hay tên bảng.
+- Phạm vi mặc định: chưa có kiến thức → tổng thể; đã có kiến thức → bổ sung nhóm còn thiếu. Người dùng vẫn chọn lại trong hộp xác nhận.
+- Mỗi mục có "Sửa" để chỉnh tiêu đề và nội dung trước khi đưa vào bản nháp; nội dung sửa được kiểm lại trên máy chủ.
 

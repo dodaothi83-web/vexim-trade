@@ -165,3 +165,11 @@ Chưa có test: giao diện (không có trình duyệt trong phiên này), đề
 
 Giới hạn: chỉ mock OpenAI. Chưa kiểm hộp xác nhận và khu vực kết quả trên trình duyệt.
 
+### Bổ sung nhóm 4 (sửa trước khi áp dụng, demo bốn ngành)
+
+| Kiểm thử | Tệp | Kết quả | Ghi chú |
+|---|---|---|---|
+| Demo Cashew, Kraft, Bamboo, Industrial Fasteners: mỗi ngành một lần gọi AI, không lẫn dấu ngành, reserve/settle đúng | tests/content-knowledge/ai-demo.test.ts | 1/1 | Fixture kiểm thử, không phải dữ liệu thật |
+| Ốc vít công nghiệp thiếu kiến thức: chỉ đề xuất nhóm còn thiếu, không ghi đè tổng quan đã duyệt | ai-demo.test.ts | 1/1 | |
+| Sửa mục trước khi áp dụng: sửa hợp lệ được áp dụng; sửa tự xác nhận/kinh nghiệm Vexim bị chặn, không tạo bản nháp | ai-demo.test.ts | 1/1 | |
+
