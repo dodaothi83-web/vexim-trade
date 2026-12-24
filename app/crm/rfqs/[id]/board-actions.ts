@@ -30,7 +30,7 @@ const optional = (fd: FormData, name: string, max: number) => field(fd, name, ma
 
 /**
  * Lưu nháp / Duyệt và đăng / Không đăng cho bài của một RFQ chung. Đây là việc duy nhất của Vexim:
- * sau khi đăng, bài không sửa hay đóng từ CRM (hết hạn sau BOARD_POST_DAYS ngày hoặc khi người mua chọn).
+ * sau khi đăng, bài không sửa hay đóng từ CRM, trừ cảng đến và tần suất trong board-extra-action.ts (hết hạn sau BOARD_POST_DAYS ngày hoặc khi người mua chọn).
  */
 export async function saveBoardPostAction(fd: FormData) {
   await enforce();
@@ -81,12 +81,13 @@ export async function saveBoardPostAction(fd: FormData) {
     target_price_label: optional(fd, "target_price_label", 80),
     certifications: optional(fd, "certifications", 300),
     frequency: optional(fd, "frequency", 40),
+    destination_port: optional(fd, "destination_port", 120),
     clarification: optional(fd, "clarification", 1000),
   };
   if (!patch.title || !patch.buyer_label) back("missing_title");
   if (field(fd, "destination_country", 80) && !patch.destination_country) back("bad_country");
   const identity = rfqBuyerIdentity(rfq);
-  if (boardTextLeaks([patch.buyer_label, patch.title, patch.description, patch.clarification, patch.certifications], identity)) back("leak");
+  if (boardTextLeaks([patch.buyer_label, patch.title, patch.description, patch.clarification, patch.certifications, patch.destination_port, patch.frequency], identity)) back("leak");
 
   const publish = intent === "publish";
   // Bài không có ngành hàng thì không lọc được và không vào email theo ngành.

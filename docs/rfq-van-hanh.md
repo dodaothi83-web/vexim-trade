@@ -161,6 +161,12 @@ chối" khi mọi NCC được chọn đều từ chối, hoặc "Nhà cung cấ
 NCC nào đang trong hạn. Chỉ quét RFQ `portal_direct_v2` tạo trong 45 ngày gần nhất; thư
 lỗi được thử lại trong 14 ngày. Cron chạy theo ngày thì các mốc trên trễ tối đa một ngày.
 
+### 5.0. Cảng đến và tần suất trên thẻ RFQ chung
+
+Hai ô này chỉ hiện khi người mua cho biết. Điền lúc soạn bài, hoặc bổ sung ở trang RFQ (mục "Bổ sung từ người mua")
+khi bài đang mở; các phần khác của bài đã đăng không sửa được. Mỗi lần bổ sung ghi `audit_log` action
+`board_post_extra_saved`. Cần migration `20270121_rfq_board_destination_port.sql` trước khi deploy.
+
 ### 5a. Thông báo ngay khi duyệt đăng RFQ chung (tắt mặc định)
 
 - Admin bật/tắt tại `/crm/settings/rfq-alerts` (cài đặt: `rfq_alert_settings`, một dòng). Mặc định **tắt**;

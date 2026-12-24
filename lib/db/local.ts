@@ -2846,7 +2846,7 @@ export const localStore: DataStore = {
         : {
             id: randomUUID(), rfq_id: rfqId, status: "draft", buyer_label: "", title: "", description: "",
             category_slug: null, quantity_label: null, destination_country: null, incoterm: null, shipment_month: null,
-            target_price_label: null, certifications: null, frequency: null, clarification: null, published_at: null,
+            target_price_label: null, certifications: null, frequency: null, destination_port: null, clarification: null, published_at: null,
             expires_at: null, reviewed_by: null, created_at: now, updated_at: now, ...cleanPatch(rest),
           } as RfqBoardPost;
       db.rfq_board_posts = [...posts.filter((p) => p.rfq_id !== rfqId), row];
