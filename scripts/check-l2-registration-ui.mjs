@@ -29,7 +29,7 @@ const mocks = {
   '@/components/file-picker': { FilePicker: () => null },
   // `fill` chỉ thay {key} bằng giá trị; bản thật nằm ở lib/i18n/format.ts.
   '@/lib/i18n/format': { fill: (template, values) => template.replace(/\{(\w+)\}/g, (whole, key) => (key in values ? String(values[key]) : whole)) },
-  '@/lib/config': { COMPANY: { email: 'hello@veximtrade.com', phone: '+84373685634', phoneDisplay: '+84 373 685 634' } },
+  '@/lib/config': { COMPANY: { email: 'hello@veximtrade.com', phone: '+84383154311', phoneDisplay: '+84 383 154 311' } },
 };
 vm.runInThisContext(`(function(exports, require, module) { ${source}\n})`)(mod.exports, (id) => mocks[id] ?? require(id), mod);
 function render(supplier, locale = 'en') {

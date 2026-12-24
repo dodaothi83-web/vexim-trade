@@ -78,7 +78,7 @@ assert.equal(buyerManagedStage("paid"), "consulted");
 const wa = (phone, country = "Germany") => whatsappLink(phone, country, "Ref RFQ-1");
 assert.equal(wa("+49 (0)151 234-56789"), "https://wa.me/4915123456789?text=Ref%20RFQ-1");
 assert.equal(wa("0049 15123456789"), "https://wa.me/4915123456789?text=Ref%20RFQ-1");
-assert.equal(wa("0865 334 593", "Vietnam"), "https://wa.me/84865334593?text=Ref%20RFQ-1");
+assert.equal(wa("0912 345 678", "Vietnam"), "https://wa.me/84912345678?text=Ref%20RFQ-1");
 assert.equal(wa("+1 415 555 0100 / +44 20 7946 0000"), "https://wa.me/14155550100?text=Ref%20RFQ-1");
 for (const bad of [null, "", "0151 23456789", "4155550100", "+49 12", "+49 151 2345678 ext 5", "javascript:alert(1)"]) assert.equal(wa(bad), null, String(bad));
 
