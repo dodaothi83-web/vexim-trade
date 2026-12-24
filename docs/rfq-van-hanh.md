@@ -38,6 +38,8 @@ trong Quy chế hoạt động, và sửa các trang đang ghi miễn phí.
   `lib/guides/buyer-pages.ts`. Cờ tắt thì chỉ nhân viên xem trước được.
 - Tắt cờ thì form không nhận yêu cầu mới; yêu cầu đã gửi vẫn mở được.
 
+Dịch vụ làm thêm (tham quan nhà máy, đại diện đàm phán…) do quản trị thêm, sửa, ẩn ở `/crm/buyer-services`. Trang lợi ích chỉ hiện dịch vụ đang bật; để trống giá thì hiện "Báo giá riêng". Cần migration `20270120_buyer_services.sql`.
+
 ## 2. Form, xác thực và consent
 
 - Buyer phải đăng nhập bằng email đã xác minh. Form `/rfq` một trang, hai cột: yêu cầu,

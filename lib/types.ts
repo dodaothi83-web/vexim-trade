@@ -1925,6 +1925,26 @@ export interface SupplierGuide {
 
 export type SupplierGuideInput = Omit<SupplierGuide, "id" | "created_at" | "updated_at">;
 
+/** Dịch vụ làm thêm cho người mua, quản trị sửa ở /crm/buyer-services (bảng buyer_services) */
+export interface BuyerService {
+  id: string;
+  name_en: string;
+  name_vi: string;
+  description_en: string;
+  description_vi: string;
+  /** Rỗng thì trang người mua hiện "Báo giá riêng" */
+  price_en: string;
+  price_vi: string;
+  /** Số nhỏ đứng trước */
+  sort_order: number;
+  /** Chỉ dịch vụ bật mới hiện với người mua */
+  is_visible: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export type BuyerServiceInput = Omit<BuyerService, "id" | "created_at" | "updated_at">;
+
 /** Dữ liệu ghi vào bảng posts (đã qua whitelist ở lib/blog/post-payload.ts) */
 export type PostInput = Omit<Post, "id" | "created_at" | "updated_at">;
 

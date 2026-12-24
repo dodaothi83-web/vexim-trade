@@ -10,9 +10,9 @@ assert.ok(nav, 'CRM navigation exists');
 const hrefs = [...nav.matchAll(/href: "([^"]+)"/g)].map((m) => m[1]);
 assert.deepEqual(hrefs, [
   '/crm/support', '/crm/mail', '/crm/tasks', '/crm/dashboard',
-  '/crm/sourcing', '/crm/rfqs', '/crm/messages', '/crm/buyers', '/crm/prospects',
+  '/crm/sourcing', '/crm/managed-rfqs', '/crm/rfqs', '/crm/messages', '/crm/buyers', '/crm/prospects',
   '/crm/suppliers', '/crm/products', '/crm/verifications', '/crm/verifications/submissions', '/crm/certificates',
-  '/crm/plans', '/crm/service-requests', '/crm/sponsored',
+  '/crm/plans', '/crm/service-requests', '/crm/buyer-services', '/crm/sponsored',
   '/crm/traffic', '/crm/team',
   '/crm/posts', '/crm/guides', '/crm/categories', '/crm/settings',
 ], 'Chats and mail first, then buyers, suppliers, revenue and reports; content and settings last');
