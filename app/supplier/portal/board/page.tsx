@@ -241,6 +241,7 @@ function PostCard({ post, buyer, copy, locale, categoryName, slot, contact, quot
     [copy.specs.neededBy, month ? fill(copy.monthYear, { month: Number(month[2]), year: month[1] }) : null],
     [copy.specs.targetPrice, post.target_price_label],
     [copy.specs.certificates, post.certifications],
+    [copy.specs.destinationPort, post.destination_port ?? null],
     [copy.specs.frequency, post.frequency],
   ];
   const days = boardDaysLeft(post.expires_at);

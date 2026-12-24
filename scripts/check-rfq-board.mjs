@@ -198,6 +198,23 @@ assert.match(read("app/supplier/portal/page.tsx"), /recentBoardPostsForSupplier\
 assert.match(read("app/supplier/portal/board/page.tsx"), /<MarkBoardSeen \/>/);
 assert.match(read("app/supplier/portal/board/page.tsx"), /<GuideHint topic="bao-gia" prefer="yeu-cau-mua-hang" \/>/, "board page links its guide");
 
+// Cảng đến và tần suất (24/12/2026): ô riêng ngoài "Xem thêm", trống thì ẩn; bài đang mở chỉ sửa được hai ô này
+{
+  const src = read("app/(public)/buying-requests/page.tsx");
+  assert.match(src, /clean\(post\.destination_port \?\? null\)/, "Cảng đến được lọc liên hệ");
+  assert.match(src, /\.\.\.keyFacts, \.\.\.extraFacts\.filter\(\(\[, v\]\) => v\)/, "Ô trống tự ẩn");
+  assert.doesNotMatch(src.match(/const moreFacts[\s\S]*?\];/)[0], /t\.frequency/, "Tần suất không còn nằm trong Xem thêm");
+  assert.match(crm, /patch\.destination_port, patch\.frequency\], identity\)\) back\("leak"\)/);
+  const extra = read("app/crm/rfqs/[id]/board-extra-action.ts");
+  assert.match(extra, /guard\("rfq\.manage"\)/);
+  assert.match(extra, /assertStaffMayProcessRfq/);
+  assert.match(extra, /!boardPostOpen\(post, rfq\.status\)\) return back/, "Chỉ bài đang mở");
+  assert.match(extra, /boardTextLeaks/);
+  assert.match(extra, /revalidatePublicBoard\(\)/);
+  assert.match(extra, /const after = \{ destination_port: [^\n]+, frequency: [^\n]+ \};/, "Chỉ sửa hai ô");
+  assert.match(extra, /saveRfqBoardPost\(rfqId, after\)/);
+}
+
 // Trang công khai (17/12/2026): hiện mô tả/giá/chứng nhận/tần suất/phần làm rõ, nhưng luôn lọc lại email, điện thoại, link
 const pub = read("app/(public)/buying-requests/page.tsx").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
 assert.ok(!pub.includes("post.rfq_id"), "Trang công khai không lộ mã RFQ");

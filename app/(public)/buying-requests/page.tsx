@@ -83,7 +83,7 @@ const COPY = {
     unavailable: "Requests could not be loaded. Please try again in a few minutes.",
     buyerIn: (c: string) => `Buyer in ${c}`, buyer: "Buyer",
     quantity: "Quantity", terms: "Delivery terms", market: "Market", neededBy: "Needed by",
-    targetPrice: "Target price", certificates: "Certificates", frequency: "Frequency", clarified: "Vexim note:", buyerContact: "Buyer contact, partly hidden",
+    targetPrice: "Target price", certificates: "Certificates", frequency: "Frequency", destinationPort: "Destination port", clarified: "Vexim note:", buyerContact: "Buyer contact, partly hidden",
     contactHidden: "Open the RFQ to see the full contact and chat with the buyer.",
     quote: "Sign in to open RFQ", openRfq: "Open RFQ", similar: "Post a similar request",
     notStated: "Not stated", more: "More details", less: "Hide details",
@@ -110,7 +110,7 @@ const COPY = {
     unavailable: "Chưa tải được danh sách. Hãy thử lại sau ít phút.",
     buyerIn: (c: string) => `Người mua tại ${c}`, buyer: "Người mua",
     quantity: "Số lượng", terms: "Điều kiện giao", market: "Thị trường", neededBy: "Cần hàng",
-    targetPrice: "Giá mục tiêu", certificates: "Chứng nhận", frequency: "Tần suất", clarified: "Ghi chú của Vexim:", buyerContact: "Liên hệ người mua, đã che một phần",
+    targetPrice: "Giá mục tiêu", certificates: "Chứng nhận", frequency: "Tần suất", destinationPort: "Cảng đến", clarified: "Ghi chú của Vexim:", buyerContact: "Liên hệ người mua, đã che một phần",
     contactHidden: "Mở RFQ để xem đầy đủ liên hệ và chat với người mua.",
     quote: "Đăng nhập để mở RFQ", openRfq: "Mở RFQ", similar: "Đăng yêu cầu tương tự",
     notStated: "Chưa ghi", more: "Xem thêm chi tiết", less: "Thu gọn",
@@ -232,11 +232,15 @@ function PublicPostCard({ post, lang, categoryName }: { post: BoardFeedPost; lan
     [t.neededBy, month ? t.month(Number(month[2]), month[1]) : null],
     [t.certificates, clean(post.certifications)],
   ];
+  // Cảng đến và tần suất nằm hàng dưới, chỉ hiện khi người mua cho biết; 4 cột của hàng trên không xê dịch.
+  const extraFacts: Array<[string, string | null]> = [
+    [t.destinationPort, clean(post.destination_port ?? null)],
+    [t.frequency, lang === "en" ? frequencyEn(clean(post.frequency)) : clean(post.frequency)],
+  ];
   // Phần ít dùng khi lướt, chỉ hiện khi mở "Xem thêm".
   const moreFacts: Array<[string, string | null]> = [
     [t.quantity, lang === "en" ? boardQuantityLabelEn(post.quantity_label) : post.quantity_label],
     [t.market, country],
-    [t.frequency, lang === "en" ? frequencyEn(clean(post.frequency)) : clean(post.frequency)],
   ];
   const description = boardDescription(clean(post.description), post.title, lang);
   const clarification = clean(post.clarification);
@@ -279,7 +283,7 @@ function PublicPostCard({ post, lang, categoryName }: { post: BoardFeedPost; lan
           <TranslatedFields translated={translated} original={bodyFor(post.title, description, clarification)} labels={t.translation} />
         </div>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 self-start sm:grid-cols-4 lg:pt-6">
-          {keyFacts.map(([label, value]) => <div key={label} className="min-w-0">
+          {[...keyFacts, ...extraFacts.filter(([, v]) => v)].map(([label, value]) => <div key={label} className="min-w-0">
             <dt className="text-[11px] text-ink-500">{label}</dt>
             <dd className={`break-words text-[13px] ${value ? "font-semibold text-ink-900" : "text-ink-400"}`}>{value ?? t.notStated}</dd>
           </div>)}

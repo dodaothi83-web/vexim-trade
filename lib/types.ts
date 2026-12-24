@@ -1099,6 +1099,8 @@ export interface RfqBoardPost {
   target_price_label: string | null;
   certifications: string | null;
   frequency: string | null;
+  /** Cảng đến người mua cho biết; trống thì thẻ ẩn ô này. */
+  destination_port?: string | null;
   clarification: string | null;
   translated?: BoardPostTranslation | null;
   published_at: string | null;
