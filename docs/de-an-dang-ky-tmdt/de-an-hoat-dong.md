@@ -28,7 +28,7 @@ Thông tin chủ quản nền tảng:
 - Địa chỉ trụ sở chính: Số 25/6 Ngõ 51 Ngoạ Long, Tây Tựu, Hà Nội, Việt Nam
 - Người đại diện theo pháp luật: Lương Văn Học, chức danh [bổ sung theo Giấy chứng nhận đăng ký doanh nghiệp]
 - Email tiếp nhận thông tin: contact@veximglobal.com
-- Số điện thoại: +84 373 685 634
+- Số điện thoại: +84 383 154 311
 - Website: https://www.veximtrade.com
 
 Vexim Trade là nền tảng thương mại điện tử trung gian hoạt động theo mô hình doanh nghiệp với doanh nghiệp (B2B). Nền tảng giới thiệu nhà cung cấp Việt Nam với doanh nghiệp mua hàng trong nước và nước ngoài, tiếp nhận yêu cầu báo giá (RFQ), hỗ trợ sàng lọc và giới thiệu nhà cung cấp phù hợp. Nền tảng không có chức năng đặt hàng trực tuyến, không nhận thanh toán, không giữ tiền của các bên và không giao kết hợp đồng điện tử.
