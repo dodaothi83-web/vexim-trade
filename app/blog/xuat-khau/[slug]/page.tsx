@@ -1,3 +1,4 @@
+import { AI_COVER_CAPTION_VI, isAiCover } from "@/lib/content-studio/article-images";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -146,6 +147,7 @@ export default async function ViExportPostPage({ params }: PageProps) {
             className="mt-8 w-full rounded-lg object-cover"
           />
         )}
+        {isAiCover(post.featured_image) && <p className="mt-2 text-sm text-ink-500">{AI_COVER_CAPTION_VI}</p>}
 
         {/* Điện thoại và máy tính bảng: mục lục thu gọn ngay đầu bài */}
         {showToc && (

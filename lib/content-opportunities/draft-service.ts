@@ -20,6 +20,7 @@ import {
   publishBlockers,
   type DraftOutput,
 } from "@/lib/content-opportunities/draft-rules";
+import { addProductPhotos, type ImageDeps } from "@/lib/content-studio/article-image-service";
 import { blocksFromContent, postFingerprintFromStored, type ClaimRecord, type ReviewIssue } from "@/lib/content-studio/editorial-rules";
 
 /**
@@ -52,7 +53,12 @@ export interface DraftDeps {
   runAi?: (req: StudioAiRequest) => Promise<StudioAiResult>;
   fetchImpl?: typeof fetch;
   apiKey?: string | null;
+  /** Thay kho ảnh trong test. */
+  images?: Pick<ImageDeps, "readObject" | "writeObject">;
 }
+
+/** Trang CRM chạy tối đa 300 giây. Quá mốc này thì để người dùng bấm chọn ảnh sau. */
+const PHOTO_START_LIMIT_MS = 200_000;
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -140,6 +146,7 @@ export async function createAiDraftFromBrief(
 ): Promise<DraftResult> {
   const store = deps.store ?? getStore();
   const now = deps.now ?? new Date();
+  const startedAt = Date.now();
   const mode: DraftMode = deps.mode ?? "generate";
   const brief = await store.getSeoBrief(briefId);
   if (!brief) return fail("Không tìm thấy đề cương.");
@@ -305,6 +312,8 @@ export async function createAiDraftFromBrief(
     blockers,
     publish_blocked: blockers.length > 0,
     requires_human_review: true,
+    // Bài mới không còn ảnh cũ trong thân bài; ảnh bìa vẫn giữ.
+    images: (Array.isArray(base.images) ? (base.images as { role?: string }[]) : []).filter((i) => i.role === "cover"),
   };
   const generatedFields = contentFields(out);
 
@@ -327,6 +336,14 @@ export async function createAiDraftFromBrief(
     actor_email: actor.email, entity: "post", entity_id: postId, action: "content_studio.draft_generated",
     before: null, after: { mode, origin: "ai", status: "draft", proposal: humanEdited, brief_id: brief.id, revision: brief.revision },
   }).catch(() => undefined);
+
+  // Chọn ảnh là bước phụ: lỗi ở đây không làm hỏng bài vừa viết.
+  if (!humanEdited && Date.now() - startedAt < PHOTO_START_LIMIT_MS) {
+    await addProductPhotos(postId, actor, {
+      store, now, ...deps.images,
+      runAi: deps.runAi ?? ((req) => runStudioAi(req, { store, fetchImpl: deps.fetchImpl, apiKey: deps.apiKey })),
+    }).catch(() => console.error("[content-studio] không chọn được ảnh cho bản nháp"));
+  }
 
   return { ok: true, postId, reused: false, mode, proposal: humanEdited };
 }

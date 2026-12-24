@@ -37,6 +37,7 @@ export interface ResponsesRequestInput {
   schema: Record<string, unknown>;
   maxOutputTokens: number;
   webSearch?: { maxCalls: number };
+  images?: { label: string; dataUrl: string }[];
 }
 
 /**
@@ -47,7 +48,12 @@ export function buildResponsesBody(req: ResponsesRequestInput): Record<string, u
   const body: Record<string, unknown> = {
     model: req.model,
     instructions: req.instructions,
-    input: req.input,
+    input: req.images?.length
+      ? [{ role: "user", content: [
+          { type: "input_text", text: req.input },
+          ...req.images.flatMap((i) => [{ type: "input_text", text: i.label }, { type: "input_image", image_url: i.dataUrl }]),
+        ] }]
+      : req.input,
     max_output_tokens: req.maxOutputTokens,
     store: false,
     text: {

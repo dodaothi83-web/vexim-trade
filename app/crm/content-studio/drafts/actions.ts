@@ -8,6 +8,7 @@ import { recordClaimVerification, recordExpertApproval, recordHumanApproval, run
 import type { ReviewDecision } from "@/lib/content-studio/editorial-rules";
 import { hasPermission, type Permission } from "@/lib/auth/permissions";
 import { applyBlockEdit, keepBlockEdit, proposeBlockEdit } from "@/lib/content-studio/block-edit-service";
+import { addProductPhotos, createAiCover } from "@/lib/content-studio/article-image-service";
 import { insertInternalLink } from "@/lib/content-studio/internal-link-service";
 
 export type DraftActionResult = { ok: boolean; message: string; decision?: ReviewDecision };
@@ -26,6 +27,7 @@ async function actor(perm: Permission = "blog.manage") {
 
 function revalidate(postId: string) {
   revalidatePath(`/crm/content-studio/drafts/${postId}`);
+  revalidatePath(`/crm/posts/${postId}`);
   revalidatePath("/crm/content-studio/opportunities");
 }
 
@@ -148,4 +150,26 @@ export async function insertInternalLinkAction(postId: string, blockId: string, 
   } catch {
     return { ok: false, message: FAILED };
   }
+}
+
+// ---- Hình ảnh ----
+
+async function imageAction(postId: string, fn: typeof addProductPhotos): Promise<DraftActionResult> {
+  const who = await actor();
+  if (!who) return { ok: false, message: DENIED };
+  try {
+    const r = await fn(postId, who);
+    revalidate(postId);
+    return { ok: r.ok, message: r.message };
+  } catch {
+    return { ok: false, message: FAILED };
+  }
+}
+
+export async function addProductPhotosAction(postId: string): Promise<DraftActionResult> {
+  return imageAction(postId, addProductPhotos);
+}
+
+export async function createAiCoverAction(postId: string): Promise<DraftActionResult> {
+  return imageAction(postId, createAiCover);
 }

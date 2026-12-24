@@ -218,9 +218,12 @@ export function blocksToHTML(blocks: Block[], lang: "vi" | "en" = "vi"): string 
           const height = Number(data.height_px) || 0
           const sizeAttrs = width > 0 && height > 0 ? ` width="${width}" height="${height}"` : ""
 
-          return `<figure class="${widthClass} my-8"><img src="${escapeAttr(src)}" alt="${escapeAttr(
+          const img = `<img src="${escapeAttr(src)}" alt="${escapeAttr(
             alt,
-          )}"${sizeAttrs} loading="lazy" decoding="async" class="w-full h-auto rounded-lg shadow-md" />${captionHtml}</figure>`
+          )}"${sizeAttrs} loading="lazy" decoding="async" class="w-full h-auto rounded-lg shadow-md" />`
+          const link = String(data.link ?? "")
+          const linked = /^\/products\/[\w-]+\/[\w-]+$/.test(link) ? `<a href="${escapeAttr(link)}">${img}</a>` : img
+          return `<figure class="${widthClass} my-8">${linked}${captionHtml}</figure>`
         }
 
         case "quote": {

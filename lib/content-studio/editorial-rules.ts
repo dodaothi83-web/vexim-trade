@@ -10,7 +10,7 @@
 import { createHash } from "node:crypto";
 
 export const EDITORIAL_POLICY_VERSION = "editorial-policy-5.0";
-export const REVIEWER_PROMPT_VERSION = "reviewer-5.1";
+export const REVIEWER_PROMPT_VERSION = "reviewer-6.0";
 
 export type ReviewDecision = "BLOCK" | "REVISE" | "HUMAN_REVIEW";
 export type IssueSeverity = "BLOCK" | "REVISE" | "INFO";
@@ -469,6 +469,8 @@ export const REVIEWER_INSTRUCTIONS = [
   "Use BLOCK only for something false or harmful to publish. Use REVISE for improvements.",
   "today is the current date. A date on or before today is not in the future. links lists the pages the article already links to; the section text shows only the words.",
   "Flag as REVISE any wording that exposes how the article was made (supplied evidence, provided listings), any caution stated more than once, and any comparison that never says which option suits which buyer.",
+  "Check the promise: the title names a real buyer choice, the first paragraph answers it, and each section adds something a buyer could not get from a generic guide. Flag as REVISE any section that would read the same for another product.",
+  "Lines starting with 'Photo:' and the line before them are image text. Flag them only if they claim a grade, quality or origin.",
   "Do not declare any claim verified. Do not return a publication decision. Return only the JSON object.",
 ].join("\n");
 
