@@ -1,5 +1,5 @@
 import "server-only";
-import { configuredModel, runStudioAi, type StudioAiRequest, type StudioAiResult } from "@/lib/ai/studio-openai";
+import { runStudioAi, type StudioAiRequest, type StudioAiResult } from "@/lib/ai/studio-openai";
 import { ensureUniqueSlug, slugify } from "@/lib/blog/post-payload";
 import { getStore } from "@/lib/db";
 import { isDuplicateOperationError, type DataStore } from "@/lib/db/types";
@@ -21,6 +21,7 @@ import {
   type DraftOutput,
 } from "@/lib/content-opportunities/draft-rules";
 import { addProductPhotos, type ImageDeps } from "@/lib/content-studio/article-image-service";
+import { WRITING_MODEL } from "@/lib/content-studio/models";
 import { blocksFromContent, postFingerprintFromStored, type ClaimRecord, type ReviewIssue } from "@/lib/content-studio/editorial-rules";
 
 /**
@@ -189,7 +190,6 @@ export async function createAiDraftFromBrief(
   const claimRecords: ClaimRecord[] = payload.claims.map((c) => ({
     statement: c.statement, source_id: c.source_id, scope: c.scope, status: "UNVERIFIED",
   }));
-  const model = configuredModel((await store.getStudioSettings())?.ai_model);
 
   let postId: string;
   let claimedPost: Post;
@@ -206,7 +206,7 @@ export async function createAiDraftFromBrief(
     const placeholderReview = {
       state: "generating", brief_id: brief.id, topic_id: brief.topic_id, revision: brief.revision, fingerprint: brief.fingerprint,
       kb_version: brief.approved_kb_version, prompt_version: WRITER_PROMPT_VERSION, prompt_hash: WRITER_PROMPT_HASH,
-      model: model.id, mode: "generate", attempts: 1, cta_url: payload.cta.url, claims: claimRecords,
+      model: WRITING_MODEL, mode: "generate", attempts: 1, cta_url: payload.cta.url, claims: claimRecords,
       kind: brief.research_decision === "UPDATE" ? "update_proposal" : "new_article",
       target_post_id: target?.id ?? null, target_slug: target?.slug ?? null,
       target_fingerprint: target ? fingerprintOfPost(target) : null,
@@ -279,11 +279,11 @@ export async function createAiDraftFromBrief(
     input,
     schemaName: "seo_draft",
     schema: DRAFT_SCHEMA,
-    maxOutputTokens: 12_000,
+    maxOutputTokens: 20_000,
     timeoutMs: 180_000,
     postId,
     actorName: actor.name,
-    model: model.id,
+    model: WRITING_MODEL,
   });
 
   const markFailed = async (message: string): Promise<DraftResult> => {
@@ -313,6 +313,7 @@ export async function createAiDraftFromBrief(
     publish_blocked: blockers.length > 0,
     requires_human_review: true,
     // Bài mới không còn ảnh cũ trong thân bài; ảnh bìa vẫn giữ.
+    model: WRITING_MODEL,
     images: (Array.isArray(base.images) ? (base.images as { role?: string }[]) : []).filter((i) => i.role === "cover"),
   };
   const generatedFields = contentFields(out);

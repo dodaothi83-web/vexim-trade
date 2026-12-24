@@ -47,7 +47,7 @@ test("Lựa chọn của AI: bỏ nhãn lạ, mục sai, ảnh trùng; tối đa
 });
 
 test("Chèn ảnh sau đoạn đầu của mục, chọn lại không để ảnh trùng, giữ ảnh người dùng thêm", () => {
-  assert.deepEqual(articleSections(CONTENT), ["Which grade", "Packing"]);
+  assert.deepEqual(articleSections(CONTENT), [{ heading: "Which grade", text: "First." }, { heading: "Packing", text: "" }]);
   const ids = (json: string) => (JSON.parse(json) as { id: string }[]).map((b) => b.id);
   const once = insertArticleImages(CONTENT, [placed(1), placed(2)]);
   assert.deepEqual(ids(once), ["h_0", "p_0_0", "img_auto_1", "p_0_1", "h_1", "p_1_0", "img_auto_2", "h_faq"]);

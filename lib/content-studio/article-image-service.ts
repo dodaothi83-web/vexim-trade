@@ -123,7 +123,7 @@ export async function addProductPhotos(postId: string, actor: Actor, deps: Image
     instructions: IMAGE_PICK_INSTRUCTIONS,
     input: JSON.stringify({
       article: post.title, summary: post.excerpt, product: productName,
-      sections: sections.map((heading, i) => ({ section: i + 1, heading })),
+      sections: sections.map((s, i) => ({ section: i + 1, ...s })),
       photos: usable.map((c, i) => ({ label: `I${i + 1}`, listing: c.productName })),
     }),
     images: previews.map((p, i) => ({ label: `I${i + 1}`, dataUrl: p.dataUrl })),

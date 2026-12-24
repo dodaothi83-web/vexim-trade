@@ -168,12 +168,13 @@ function articleFor(extra: string) {
 }
 
 /** Trả lời theo từng bước, đúng như dịch vụ AI thật được gọi qua mạng. */
-function fakeOpenAi(log: string[], opts: { firstDraftBad?: boolean } = {}): typeof fetch {
+function fakeOpenAi(log: string[], opts: { firstDraftBad?: boolean; models?: Record<string, string> } = {}): typeof fetch {
   let drafts = 0;
   return (async (_url: unknown, init: RequestInit) => {
-    const body = JSON.parse(String(init.body)) as { input: string; text: { format: { name: string } } };
+    const body = JSON.parse(String(init.body)) as { model: string; input: string; text: { format: { name: string } } };
     const name = body.text.format.name;
     log.push(name);
+    if (opts.models) opts.models[name] = body.model;
     const input = JSON.parse(body.input) as Record<string, never>;
     let out: unknown;
     if (name === "web_facts") out = { facts: [{ fact: "The association defines bulk density in grams per litre.", url: "https://assoc.example.org/spec", title: "Spec", publisher: "Association" }] };
@@ -222,7 +223,8 @@ test("Một lần bấm: lập dàn ý, viết, tự sửa một lần rồi d�
   assert.equal(topic.ok, true, JSON.stringify(topic));
   if (!topic.ok) return;
   const log: string[] = [];
-  const deps = { store, kb, apiKey: "k", fetchImpl: fakeOpenAi(log, { firstDraftBad: true }) };
+  const models: Record<string, string> = {};
+  const deps = { store, kb, apiKey: "k", fetchImpl: fakeOpenAi(log, { firstDraftBad: true, models }) };
   const outline = await flow.prepareOutline(topic.value.id, who, {}, deps);
   assert.equal(outline.ok, true, JSON.stringify(outline));
   if (!outline.ok) return;
@@ -239,6 +241,7 @@ test("Một lần bấm: lập dàn ý, viết, tự sửa một lần rồi d�
   const post = (await store.getPost(written.postId)) as Post;
   assert.equal(checked.decision, "HUMAN_REVIEW", JSON.stringify((post.ai_review as { editorial: { issues: unknown } }).editorial.issues));
   assert.deepEqual(log, ["web_facts", "opportunity_brief", "seo_draft", "seo_draft", "editorial_review"]);
+  assert.deepEqual(models, { web_facts: "gpt-6-luna", opportunity_brief: "gpt-6-luna", seo_draft: "gpt-6.1-terra", editorial_review: "gpt-6-luna" }, "chỉ bước viết dùng model mạnh hơn");
   assert.equal(post.status, "draft");
   assert.equal(post.category, DEFAULT_BLOG_CATEGORY, "sai mục thì bài đăng xong không mở được");
   assert.deepEqual(post.related_categories, [category.id]);

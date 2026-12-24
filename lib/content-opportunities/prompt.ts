@@ -7,7 +7,7 @@ import { BRIEF_SCHEMA } from "@/lib/content-opportunities/brief-rules";
 import type { SearchIntent } from "@/lib/content-opportunities/intent";
 
 /** Phiên bản chỉ dẫn lập đề cương. Tăng khi đổi nội dung chỉ dẫn. */
-export const OPPORTUNITY_PROMPT_VERSION = "co-3";
+export const OPPORTUNITY_PROMPT_VERSION = "co-4";
 
 /**
  * Chỉ dẫn cho bước lập đề cương. Viết tiếng Anh cho mô hình; đầu ra đề cương bằng tiếng Anh.
@@ -21,6 +21,7 @@ export const BRIEF_INSTRUCTIONS = [
   "Copy each source url exactly from the evidence list. Use only the cta url from the list of allowed links.",
   "Evidence ids that start with W are external standards and official sources. When they contain figures that answer buyer_question, build at least one claim and one outline section on those figures, next to what the listings state.",
   "Each outline section answers a question the buyer has. answer_goal names the specific figures, comparison or decision to give, not a reminder to ask the supplier.",
+  "When the topic compares options, at least one section must say which option suits which use (retail packing, roasting, chopping, reselling) and why. That is editorial advice drawn from the differences in the evidence, so it belongs in answer_goal and not in claims. Never write in decision or answer_goal that the evidence cannot establish a fit.",
   "h1 is the choice or question the buyer is stuck on, in the words they would type, under 60 characters when possible. Good: 'W320 vs W240 Cashew Kernels: Which Grade to Buy'. Weak: 'Cashew Kernel Specification Guide'.",
   "Order the outline the way the buyer decides: the answer first, then the comparison that supports it, then what changes the answer, then what to write in the order. Use 3 to 6 sections and no section named Introduction, Overview or Conclusion.",
   "other_guides says what existing guides already cover and what they leave out. Cover the common points briefly and give the most space to at least one missing point that the evidence can answer. It is direction, not evidence: never turn it into a claim or cite it.",

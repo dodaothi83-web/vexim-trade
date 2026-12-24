@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 
 import { WEEKDAYS } from "@/lib/content-studio/settings-core";
-import { selectableStudioModels } from "@/lib/content-studio/models";
+import { selectableStudioModels, studioModelSpec, WRITING_MODEL } from "@/lib/content-studio/models";
 import { MAX_MONTHLY_BUDGET_USD } from "@/lib/content-studio/constants";
 import { saveStudioSettingsAction, setStudioEmergencyStopAction, type StudioActionResult } from "./actions";
 
@@ -134,6 +134,7 @@ export function StudioSettingsForm({ values }: { values: StudioFormValues }) {
                 <option key={m.id} value={m.id}>{m.label}</option>
               ))}
             </select>
+            <p className="hint">Bước viết bài luôn dùng {studioModelSpec(WRITING_MODEL)?.label}.</p>
             <p className="hint">
               Chỉ hiển thị mô hình đã kiểm tra giá và khả năng tìm kiếm. Hệ thống không tự đổi sang mô hình khác khi lỗi.
               Quyền dùng mô hình trên tài khoản thật cần được kiểm tra bằng khóa thật trước khi bật.
