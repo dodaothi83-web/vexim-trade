@@ -11,6 +11,7 @@ import { rfqChannel } from "@/lib/rfq/channel";
 import { MANAGED_NOTE_MAX, MANAGED_STAGE_LABEL, MANAGED_STEPS, managedStage, nextManagedStages, type ManagedStage } from "@/lib/rfq/managed";
 import { rfqProductParts } from "@/lib/rfq/product-text";
 import { spamFlagDetail } from "@/lib/rfq/spam-flags";
+import { whatsappLink } from "@/lib/whatsapp";
 import { addManagedNoteAction, assignManagedRfqAction, moveManagedStageAction } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -57,6 +58,7 @@ export default async function ManagedRfqPage({ params, searchParams }: {
   const owner = users.find((u) => u.id === rfq.assigned_to);
   const notice = NOTICE[(await searchParams).notice ?? ""];
   const notes = typeof specs.notes_internal === "string" ? specs.notes_internal : "";
+  const whatsapp = whatsappLink(buyer?.phone, buyer?.country, `Ref ${rfq.code}`);
   const facts: Array<[string, React.ReactNode]> = [
     ["Sản phẩm", product.product],
     ["Số lượng", rfq.quantity && rfq.unit ? `${rfq.quantity} ${rfq.unit}` : "—"],
@@ -111,6 +113,8 @@ export default async function ManagedRfqPage({ params, searchParams }: {
         <h2 className="text-sm font-semibold uppercase tracking-wider text-ink-500">Yêu cầu</h2>
         <dl className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2">{facts.map(([label, value]) => <div key={label} className="min-w-0">
           <dt className="text-[11px] uppercase tracking-wider text-ink-500">{label}</dt><dd className="mt-0.5 whitespace-pre-line break-words text-[13.5px] text-ink-800">{value}</dd></div>)}</dl>
+        {whatsapp ? <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="btn btn-soft btn-sm mt-4">Mở WhatsApp</a>
+          : buyer?.phone && <p className="mt-4 text-[12.5px] text-ink-500">Số điện thoại chưa rõ mã nước nên không mở được WhatsApp.</p>}
         {product.requirements && <p className="mt-4 whitespace-pre-line rounded-md bg-ink-50 p-3 text-[13px] text-ink-700">{product.requirements}</p>}
         {files.length > 0 && <ul className="mt-4 space-y-1 text-[13px]">{files.map((f) => <li key={f.id}>
           <a href={`/api/buyer/rfq/${rfq.id}/files/${f.id}`} className="font-semibold text-brand-700 underline">{f.file_name}</a></li>)}</ul>}

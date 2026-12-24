@@ -8,6 +8,7 @@ import * as managed from "../lib/rfq/managed.ts";
 import * as contact from "../lib/rfq/buyer-contact.ts";
 import * as channel from "../lib/rfq/channel.ts";
 import { rfqFormCopy, localizedServerMessage } from "../lib/i18n/rfq-form.ts";
+import { whatsappLink } from "../lib/whatsapp.ts";
 import { managedBuyerCopy } from "../lib/i18n/managed-rfq.ts";
 
 const read = (file) => fs.readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
@@ -68,4 +69,12 @@ for (const lang of ["en", "vi"]) {
   assert.ok(rfqFormCopy[lang].form.managed.label && rfqFormCopy[lang].form.consentManaged.length);
   assert.deepEqual(Object.keys(managedBuyerCopy[lang].stages), [...managed.MANAGED_STAGES]);
 }
+// Nút WhatsApp: chỉ mở khi chắc mã nước, điền sẵn mã RFQ.
+const wa = (phone, country = "Germany") => whatsappLink(phone, country, "Ref RFQ-1");
+assert.equal(wa("+49 (0)151 234-56789"), "https://wa.me/4915123456789?text=Ref%20RFQ-1");
+assert.equal(wa("0049 15123456789"), "https://wa.me/4915123456789?text=Ref%20RFQ-1");
+assert.equal(wa("0865 334 593", "Vietnam"), "https://wa.me/84865334593?text=Ref%20RFQ-1");
+assert.equal(wa("+1 415 555 0100 / +44 20 7946 0000"), "https://wa.me/14155550100?text=Ref%20RFQ-1");
+for (const bad of [null, "", "0151 23456789", "4155550100", "+49 12", "+49 151 2345678 ext 5", "javascript:alert(1)"]) assert.equal(wa(bad), null, String(bad));
+
 console.log("✅ RFQ nhờ Vexim tìm: riêng tư, đi đúng giai đoạn, tắt mặc định.");
