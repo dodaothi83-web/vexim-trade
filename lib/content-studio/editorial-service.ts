@@ -131,9 +131,11 @@ export async function runEditorialReview(postId: string, actor: { email: string;
 
   if (!hasRuleBlock) {
     const aiInput = JSON.stringify({
+      today: now.toISOString().slice(0, 10),
       title: input.title,
       excerpt: input.excerpt,
       sections: input.blocks.map((b) => ({ kind: b.kind, location: b.location, text: b.text })),
+      links: [...new Set([...post.content.matchAll(/href=\\*"([^"\\]+)/g)].map((m) => m[1]))],
       claims: claims.map((c) => ({ statement: c.statement, scope: c.scope, status: c.status })),
     });
     const ai = await (deps.runAi ?? ((req) => runStudioAi(req, { store, fetchImpl: deps.fetchImpl, apiKey: deps.apiKey })))({

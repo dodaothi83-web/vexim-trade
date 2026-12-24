@@ -285,7 +285,11 @@ test("Kiểm duyệt: AI không chạy khi còn lỗi chặn; bài sạch đạt
   // 2) Khôi phục nội dung sạch rồi kiểm duyệt: đạt HUMAN_REVIEW.
   await store.updatePost(bad.id, { content: originalContent });
   const clean = await postById(gen.postId);
-  const ok = await editorial.runEditorialReview(clean.id, who, { store, runAi: async () => { aiCalls += 1; return okAi(SCORES_OK); } });
+  let sent = "";
+  const ok = await editorial.runEditorialReview(clean.id, who, { store, now: future, runAi: async (req) => { aiCalls += 1; sent = req.input; return okAi(SCORES_OK); } });
+  // Người chấm phải biết ngày hôm nay, nếu không sẽ coi ngày truy cập nguồn là ngày trong tương lai.
+  assert.equal(JSON.parse(sent).today, future.toISOString().slice(0, 10));
+  assert.equal(Array.isArray(JSON.parse(sent).links), true);
   assert.equal(ok.ok, true, JSON.stringify(ok));
   if (!ok.ok) return;
   assert.equal(aiCalls, 1);

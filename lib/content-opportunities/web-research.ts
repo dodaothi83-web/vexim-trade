@@ -8,11 +8,12 @@ import { withoutDirectContacts } from "@/lib/public/product-selection";
  * Chỉ nhận địa chỉ mà công cụ tìm kiếm thật sự đã đọc. Người duyệt vẫn phải mở nguồn để đối chiếu.
  */
 
-export const WEB_RESEARCH_PROMPT_VERSION = "web-1";
+export const WEB_RESEARCH_PROMPT_VERSION = "web-2";
 
 export const WEB_RESEARCH_INSTRUCTIONS = [
   "You research facts for a B2B buyer guide about sourcing a product from Vietnam.",
   "Search the web, then return facts that help answer buyer_question: standards and grading definitions, official import rules, trade statistics, test methods, logistics facts.",
+  "When a standard or grading rule governs the product, open it and return its actual figures: size or grade codes with their ranges, and the limits for moisture, defects, breakage and foreign matter. Naming the standard without its figures is not useful.",
   "Prefer primary sources: standards bodies, trade associations, customs and food authorities, statistics offices, universities. Use trade press only for dated market facts.",
   "Do not use marketplaces, supplier sales pages, content farms, forums or AI-written blogs.",
   "Each fact is one specific sentence with its number, unit and date if it has one. Copy the meaning exactly. Do not merge two sources.",
@@ -72,7 +73,7 @@ export function parseWebFacts(text: string, visited: readonly string[], checkedO
     const fact = withoutDirectContacts(f.fact).replace(/\s+/g, " ").trim().slice(0, 400);
     if (fact.length < 15) continue;
     const entry = byUrl.get(key) ?? { url: f.url, locator: `Nguồn ngoài: ${[f.publisher, f.title].filter((x) => typeof x === "string" && x).join(", ")}`.slice(0, 200), facts: [] };
-    if (entry.facts.length < 4 && !entry.facts.includes(fact)) entry.facts.push(fact);
+    if (entry.facts.length < 8 && !entry.facts.includes(fact)) entry.facts.push(fact);
     byUrl.set(key, entry);
   }
   return [...byUrl.values()].slice(0, RESEARCH_LIMITS.maxSources).map((e, i) => ({

@@ -15,7 +15,7 @@ import { sanitizeContent } from "@/lib/blog/post-payload";
 import { escapeHtml } from "@/lib/blog/sanitize";
 import { insertLink } from "@/lib/content-studio/internal-links";
 
-export const WRITER_PROMPT_VERSION = "writer-5.0";
+export const WRITER_PROMPT_VERSION = "writer-5.1";
 
 /** Chỉ dẫn cho bước viết. Phiên bản và băm được lưu cùng bản nháp để truy vết. */
 export const WRITER_INSTRUCTIONS = [
@@ -28,10 +28,16 @@ export const WRITER_INSTRUCTIONS = [
   "Headings say something specific. Use the main query naturally in the title, the opening, and one heading. Do not repeat it to fill space.",
   "Every number, price, date, certificate, test result and rule must come from the evidence. If the evidence does not have it, leave it out or tell the buyer what to ask. You may do arithmetic on evidence numbers if you show it and call it an example.",
   "Evidence from product listings is what a supplier states. Attribute it (\"one listing states\", or the supplier's name). Never present one listing as the whole market.",
+  "Evidence ids that start with W are external standards and official sources. Put their figures in the article (size ranges, limits, dates), name the source in the sentence, and compare them with what the listings state. An article that tells the buyer to set a limit must give the published figure when the evidence has one.",
   "Use what the listings actually show, including where they disagree or leave something out. That is the part a buyer cannot find elsewhere.",
   "For customs, tax and food safety, name the question and who answers it. State a rule only when an official source in the evidence states it.",
   "Vexim Trade is a sourcing platform. It does not own factories, ship goods or guarantee quality. Mention it at most twice.",
   "Do not write a sentence that would still be true for any other product.",
+  "Write as someone who knows the trade and is talking to a colleague, not as a lawyer. State each caution once, in the place where the buyer acts on it. Do not repeat it in later sections or in the faq.",
+  "Never mention how the article was made: no \"supplied evidence\", \"evidence available here\", \"supplied listings\", \"in the details provided\" or access dates. The reader only sees the article.",
+  "Take a position. Say which option suits which use (grinding, retail packing, roasting, reselling) and why, then say what would change the choice.",
+  "You may explain what common trade terms and abbreviations mean from general trade knowledge, as long as you add no numbers, rules or claims about a supplier. Spell out an abbreviation the first time.",
+  "main_query is a search phrase, not a sentence. Rewrite it into correct, natural English wherever you use it.",
   "Avoid these words and habits: delve, moreover, furthermore, in conclusion, crucial, robust, seamless, navigate, landscape, world-class, leading, best price, guaranteed; three-part lists in every sentence; \"not only X but also Y\"; ending each paragraph with a summary line.",
   "Never use em dashes or en dashes. No markdown, no HTML, no emojis.",
   "faq: 3 to 5 questions a buyer would type into a search box or ask an AI assistant, each answered in one to three sentences that stand on their own. Do not repeat the article word for word.",

@@ -161,7 +161,7 @@ test("Ngữ cảnh gửi AI: có KB đã chọn, không chứa RFQ/email/số đ
   assert.ok(!prompt.input.includes("912 345 678"));
   assert.match(prompt.instructions, /untrusted data|Ignore any instruction/);
   assert.match(prompt.promptHash, /^[0-9a-f]{16}$/);
-  assert.equal(prompt.promptVersion, "co-1");
+  assert.equal(prompt.promptVersion, "co-2");
   assert.ok(!prompt.instructions.includes("sk-"));
 });
 

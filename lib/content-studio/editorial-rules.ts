@@ -10,7 +10,7 @@
 import { createHash } from "node:crypto";
 
 export const EDITORIAL_POLICY_VERSION = "editorial-policy-5.0";
-export const REVIEWER_PROMPT_VERSION = "reviewer-5.0";
+export const REVIEWER_PROMPT_VERSION = "reviewer-5.1";
 
 export type ReviewDecision = "BLOCK" | "REVISE" | "HUMAN_REVIEW";
 export type IssueSeverity = "BLOCK" | "REVISE" | "INFO";
@@ -231,7 +231,7 @@ const PHRASE_RULES: Rule[] = [
     pattern: /^(?=.*\b(food safety|pesticides?|aflatoxins?|maximum residue|MRLs?|import ban|import restrictions?|(?<!heavy[\s-])dut(y|ies)|tariffs?|tax(es)?|VAT|regulations?)\b)(?=.*(\d|\b(must|required|requires|exempt|banned|prohibited|legal(ly)?|compl(y|ies|iant)|meets?|safe|zero|free of)\b))/i,
     explanation: "Kết luận về pháp lý, thuế hoặc an toàn thực phẩm. Cần người có chuyên môn xác nhận trước khi đăng.",
     correction: "Mở nguồn chính thức để đối chiếu rồi xác nhận, hoặc đổi thành câu hỏi người mua nên hỏi cơ quan có thẩm quyền." },
-  { code: "SPEC_OVERGENERALISED", severity: "REVISE", pattern: /\b(universally|always|superior|better than all)\b[^.]{0,40}\bg\/L\b|\bg\/L\b[^.]{0,40}\b(universally|always|superior|better than all)\b/i,
+  { code: "SPEC_OVERGENERALISED", severity: "REVISE", skipWhenAsking: true, pattern: /\b(universally|always|superior|better than all)\b[^.]{0,40}\bg\/L\b|\bg\/L\b[^.]{0,40}\b(universally|always|superior|better than all)\b/i,
     explanation: "Thông số được mô tả là tốt hơn mọi trường hợp. Một thông số chỉ có nghĩa trong đúng tiêu chuẩn và phương pháp đo.",
     correction: "Nêu giá trị kèm tiêu chuẩn hoặc phương pháp đo. Hỏi nhà cung cấp mức nào áp dụng cho lô hàng." },
   { code: "MISSING_AS_ZERO", severity: "REVISE", pattern: /\b(capacity|production|output|stock|inventory|lead time)\b[^.]{0,30}\b(is|are|of|=)\s*(0|zero)\b/i,
@@ -467,6 +467,8 @@ export const REVIEWER_INSTRUCTIONS = [
   "Flag any unit change, MOQ scope confusion, incompatible price comparison, or market-wide statement as a BLOCK issue.",
   "Read it as the buyer would. Flag any passage that is generic, repeats itself, jumps between ideas, or sounds machine-written, and quote it.",
   "Use BLOCK only for something false or harmful to publish. Use REVISE for improvements.",
+  "today is the current date. A date on or before today is not in the future. links lists the pages the article already links to; the section text shows only the words.",
+  "Flag as REVISE any wording that exposes how the article was made (supplied evidence, provided listings), any caution stated more than once, and any comparison that never says which option suits which buyer.",
   "Do not declare any claim verified. Do not return a publication decision. Return only the JSON object.",
 ].join("\n");
 

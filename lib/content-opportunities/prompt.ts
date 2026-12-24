@@ -6,7 +6,7 @@ import { BRIEF_SCHEMA } from "@/lib/content-opportunities/brief-rules";
 import type { SearchIntent } from "@/lib/content-opportunities/intent";
 
 /** Phiên bản chỉ dẫn lập đề cương. Tăng khi đổi nội dung chỉ dẫn. */
-export const OPPORTUNITY_PROMPT_VERSION = "co-1";
+export const OPPORTUNITY_PROMPT_VERSION = "co-2";
 
 /**
  * Chỉ dẫn cho bước lập đề cương. Viết tiếng Anh cho mô hình; đầu ra đề cương bằng tiếng Anh.
@@ -18,6 +18,8 @@ export const BRIEF_INSTRUCTIONS = [
   "Write the brief in English for international B2B buyers. Keep it concrete and short.",
   "Use only the evidence items provided. Each claim must reference one evidence id in sources. Do not invent sources, URLs, prices, certifications, dates or numbers.",
   "Copy each source url exactly from the evidence list. Use only the cta url from the list of allowed links.",
+  "Evidence ids that start with W are external standards and official sources. When they contain figures that answer buyer_question, build at least one claim and one outline section on those figures, next to what the listings state.",
+  "Each outline section answers a question the buyer has. answer_goal names the specific figures, comparison or decision to give, not a reminder to ask the supplier.",
   "A supplier statement is not a market fact. Do not turn one listing into a general market price or a guarantee.",
   "Do not infer a certification from a product name. Regulatory, certification and food-safety claims need human specialist review; list them in blockers.",
   "If core evidence is missing or pending, keep the claim out of claims and add a blocker that names the missing item.",
