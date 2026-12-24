@@ -537,7 +537,7 @@ export function RfqForm({
             <p className="mt-1 text-[13px] leading-relaxed text-ink-600">
               {directForm
                 ? t.form.inquiryDirect
-                : managed ? t.form.inquiryManaged.join(" ")
+                : managed ? t.form.inquiryManaged
                 : t.form.inquiryGeneral.join(" ")}
             </p>
           </div>
