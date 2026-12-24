@@ -79,7 +79,7 @@ export async function buildEditorialPanelData(post: Post, store: DataStore): Pro
     blockId: g.blockId, blockLabel: blocks.find((b) => b.id === g.blockId)?.label ?? "Đoạn",
     anchor: g.anchor, url: g.url, targetTitle: g.title, reasonVi: g.reasonVi,
   })) : [];
-  const base = { postId: post.id, reviewed: !!editorial && isAi, decisionLabel: null, decisionTone: null, scores: null, issues: [], claims: [], reviewedAt: null, stale: false, needsExpert: false, expertDone: false, approvedCurrent: false, blocks, proposals, linkSuggestions, depth: null, visualPending: false, guidanceVi: null } satisfies EditorialPanelData;
+  const base = { postId: post.id, reviewed: !!editorial && isAi, decisionLabel: null, decisionTone: null, scores: null, issues: [], claims: [], reviewedAt: null, stale: false, needsExpert: false, expertDone: false, approvedCurrent: false, blocks, proposals, linkSuggestions, depth: null, visualPending: false, canAddImages: isAi && post.status === "draft" && review.state === "ready", guidanceVi: null } satisfies EditorialPanelData;
   if (!isAi) return { ...base, blocks: [], proposals: [], linkSuggestions: [] };
 
   const { input, fingerprint } = await buildReviewInput(post, store);

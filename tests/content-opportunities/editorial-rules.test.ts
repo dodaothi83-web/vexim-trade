@@ -243,3 +243,9 @@ test("'Heavy duty' là độ dày sản phẩm, không phải thuế; thuế nh�
   assert.equal(has("The antidumping duty is 36.51% for this company."), true);
   assert.equal(has("Customs duties are 5% on this product."), true);
 });
+
+test("Câu hỏi so sánh g/L không bị coi là khẳng định quá mức", () => {
+  const has = (text: string) => runDeterministicChecks(withBlock(text)).some((i) => i.code === "SPEC_OVERGENERALISED");
+  assert.equal(has("Is 550 g/L black pepper always better than 500 g/L?"), false);
+  assert.equal(has("550 g/L pepper is always superior."), true);
+});

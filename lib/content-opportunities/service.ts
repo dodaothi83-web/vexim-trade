@@ -30,7 +30,7 @@ import { BRIEF_SCHEMA, briefFingerprint, checkBrief, approvalBlock, type BriefCo
 import { buildBriefPrompt, OPPORTUNITY_PROMPT_VERSION } from "@/lib/content-opportunities/prompt";
 import { subtopicsFor, clusterQuery } from "@/lib/content-opportunities/clusters";
 import { categoryFaqQuestions, hasHarvest, industryReadiness, inferCategorySlugs, pickEvidenceProducts, type IndustryReadiness } from "@/lib/content-opportunities/industry";
-import { researchWeb } from "@/lib/content-opportunities/web-research";
+import { researchWeb, type GuideLandscape } from "@/lib/content-opportunities/web-research";
 import { previewTopicCsv, type CsvPreview, type CsvPreviewRow } from "@/lib/content-opportunities/csv-import";
 import { parseManualTopic, publicCategoryUrl, type ManualTopicRaw } from "@/lib/content-opportunities/topic-input";
 import { PROMPT_VERSION } from "@/lib/content-studio/constants";
@@ -442,7 +442,9 @@ export async function researchBrief(topicId: string, actor: Actor, deps: Researc
     truncated: baseKnowledge.truncated || bk.truncated,
   };
   const knowledgeUsage = bk.usage;
+  let landscape: GuideLandscape = { already_covered: [], missing: [] };
   const promptFor = (evidence: typeof packet.evidence) => buildBriefPrompt({
+    landscape,
     query: topic.query, buyerQuestion: topic.buyer_question ?? "", format: topic.format ?? "guide", ctaLabel: topic.cta_label ?? "",
     intent: topic.intent, topicId: topicCode, kbVersion: kb.version, knowledge, evidence, categoryUrl,
     existingUrls: [...packet.publishedUrls], allowedCtaUrls: [...packet.allowedCtaUrls], today: now.toISOString().slice(0, 10),
@@ -507,7 +509,8 @@ export async function researchBrief(topicId: string, actor: Actor, deps: Researc
   const runAi = (req: Parameters<typeof runStudioAi>[0]) => runStudioAi(req, { store, apiKey: deps.apiKey, fetchImpl: deps.fetchImpl, sleep: deps.sleep });
   if (deps.webResearch) {
     const found = await researchWeb({ query: topic.query, buyerQuestion: topic.buyer_question ?? topic.query, industry: name, today: now.toISOString().slice(0, 10) }, runAi, actor.name);
-    packet.evidence.push(...found);
+    packet.evidence.push(...found.evidence);
+    landscape = found.landscape;
     prompt = promptFor(packet.evidence);
   }
 

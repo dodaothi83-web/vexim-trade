@@ -35,6 +35,9 @@ import { isMissingSchemaError } from "@/lib/content-studio/settings-core";
  * Dịch thuật, tin nhắn, kiểm tra chứng nhận KHÔNG đi qua lớp này nên không bị ảnh hưởng.
  */
 
+/** Số ký tự tương đương khi giữ chỗ chi phí cho một ảnh 512px (khoảng 1.500 token, dư so với thực tế). */
+const IMAGE_INPUT_CHARS = 4500;
+
 const ENDPOINT = "https://api.openai.com/v1/responses";
 
 export interface StudioAiRequest {
@@ -45,6 +48,10 @@ export interface StudioAiRequest {
   schema: Record<string, unknown>;
   maxOutputTokens: number;
   webSearch?: { maxCalls: number };
+  /** Ảnh gửi kèm để AI xem, mỗi ảnh có nhãn. Dữ liệu dạng data URL, không gửi địa chỉ riêng tư. */
+  images?: { label: string; dataUrl: string }[];
+  /** Không thử lại khi lỗi: dùng cho bước phụ, có thể bấm lại bằng tay. */
+  noRetry?: boolean;
   /** Thời gian chờ riêng (mili giây). Tra cứu web và viết bài dài cần lâu hơn mặc định. */
   timeoutMs?: number;
   postId?: string | null;
@@ -117,7 +124,7 @@ export async function runStudioAi(req: StudioAiRequest, deps: StudioAiDeps = {})
   const providerSchema = toProviderSchema(req.schema);
 
   // 3. Giữ chỗ ngân sách
-  const estimate = estimateUsd(model, req.instructions.length + req.input.length, req.maxOutputTokens, { webSearchMaxCalls: webCalls });
+  const estimate = estimateUsd(model, req.instructions.length + req.input.length + (req.images?.length ?? 0) * IMAGE_INPUT_CHARS, req.maxOutputTokens, { webSearchMaxCalls: webCalls });
   if (estimate === null) return fail("price_unknown");
   const limit = settings?.monthly_budget_usd ?? DEFAULT_MONTHLY_BUDGET_USD;
   let reservationId: string;
@@ -159,6 +166,7 @@ export async function runStudioAi(req: StudioAiRequest, deps: StudioAiDeps = {})
       schema: providerSchema,
       maxOutputTokens: req.maxOutputTokens,
       webSearch: req.webSearch,
+      images: req.images,
     }),
   );
   const started = Date.now();
@@ -183,7 +191,7 @@ export async function runStudioAi(req: StudioAiRequest, deps: StudioAiDeps = {})
         await settle({ status: "error", errorCode: "rejected", costUsd: 0, durationMs: Date.now() - started });
         return fail("rejected");
       }
-      const delay = retryDelayMs(attempt);
+      const delay = req.noRetry ? null : retryDelayMs(attempt);
       if (delay === null) {
         await settle({ status: "error", errorCode: "upstream", costUsd: 0, durationMs: Date.now() - started });
         return fail("upstream");
@@ -193,7 +201,7 @@ export async function runStudioAi(req: StudioAiRequest, deps: StudioAiDeps = {})
     } catch (error) {
       // Timeout hoặc lỗi mạng: không biết có bị tính phí hay không, nên tính theo mức ước tính.
       const code: StudioAiErrorCode = isTimeoutError(error) ? "timeout" : "upstream";
-      const delay = retryDelayMs(attempt);
+      const delay = req.noRetry ? null : retryDelayMs(attempt);
       if (delay === null) {
         await settle({ status: "error", errorCode: code, costUsd: estimate, durationMs: Date.now() - started });
         return fail(code);

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 
 import {
-  applyBlockEditAction, approveDraftAction, expertApproveAction, insertInternalLinkAction, keepBlockEditAction, proposeBlockEditAction,
+  addProductPhotosAction, applyBlockEditAction, approveDraftAction, createAiCoverAction, expertApproveAction, insertInternalLinkAction, keepBlockEditAction, proposeBlockEditAction,
   reviewDraftAction, verifyClaimAction, type DraftActionResult,
 } from "@/app/crm/content-studio/drafts/actions";
 
@@ -40,6 +40,8 @@ export interface EditorialPanelData {
   guidanceVi: string | null;
   /** Hình ảnh chưa kiểm tra (giai đoạn 4C). */
   visualPending: boolean;
+  /** Bài còn là bản nháp đã viết xong, có thể chọn ảnh. */
+  canAddImages: boolean;
 }
 
 const SCORE_LABELS: Record<keyof PanelScores, string> = {
@@ -61,6 +63,12 @@ export function EditorialReviewPanel({ data, canExpert }: { data: EditorialPanel
   const [message, setMessage] = useState<DraftActionResult | null>(null);
 
   const run = (fn: () => Promise<DraftActionResult>) => start(async () => setMessage(await fn()));
+  // Ảnh nằm trong bài nên phải tải lại trang, để trình soạn thảo không lưu đè bản cũ.
+  const runImage = (fn: () => Promise<DraftActionResult>) => start(async () => {
+    const r = await fn();
+    setMessage(r);
+    if (r.ok) window.location.reload();
+  });
   const [blockId, setBlockId] = useState(data.blocks[0]?.id ?? "");
   const [op, setOp] = useState(PANEL_BLOCK_OPS[0].id);
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
@@ -83,6 +91,19 @@ export function EditorialReviewPanel({ data, canExpert }: { data: EditorialPanel
       )}
 
       {!data.reviewed && <p className="mt-4 text-sm text-neutral-600">Chưa có kết quả kiểm tra. Bấm “Kiểm tra bài viết” để bắt đầu.</p>}
+
+      {data.canAddImages && (
+        <div className="my-4 rounded-md border border-neutral-200 p-3 text-sm">
+          <p className="font-medium">Hình ảnh</p>
+          <p className="mt-1 text-xs text-neutral-600">Lưu bài trước khi bấm. Ưu tiên ảnh sản phẩm thật. Ảnh AI chỉ làm ảnh bìa và luôn có ghi chú trên trang bài viết.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" disabled={pending} onClick={() => runImage(() => addProductPhotosAction(data.postId))}
+              className="rounded-md border border-neutral-300 px-3 py-1 hover:bg-neutral-50 disabled:opacity-60">Chọn ảnh từ sản phẩm</button>
+            <button type="button" disabled={pending} onClick={() => runImage(() => createAiCoverAction(data.postId))}
+              className="rounded-md border border-neutral-300 px-3 py-1 hover:bg-neutral-50 disabled:opacity-60">Tạo ảnh bìa bằng AI (khoảng 0,05 USD)</button>
+          </div>
+        </div>
+      )}
 
       {data.blocks.length > 0 && (
         <details className="rounded-md border border-neutral-200 p-3 text-sm">
@@ -162,7 +183,7 @@ export function EditorialReviewPanel({ data, canExpert }: { data: EditorialPanel
               </p>
             )}
             {data.visualPending && (
-              <p className="mt-1 text-neutral-600">Hình ảnh: chưa kiểm tra (chờ giai đoạn 4C). Đây không phải lỗi ảnh.</p>
+              <p className="mt-1 text-neutral-600">Hình ảnh: người duyệt tự xem. Kiểm tra này chỉ đọc chữ.</p>
             )}
           </div>
 

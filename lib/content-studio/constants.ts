@@ -18,7 +18,7 @@ export const MAX_MONTHLY_BUDGET_USD = 500;
 export const RESEARCH_LIMITS = {
   minSources: 2,
   maxSources: 6,
-  maxSearchCalls: 3,
+  maxSearchCalls: 5,
   /** Gồm cả token suy luận của mô hình, nên cần rộng hơn độ dài đề cương. */
   maxOutputTokens: 8000,
 } as const;

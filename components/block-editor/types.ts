@@ -31,6 +31,8 @@ export interface ImageData {
   /** Kích thước thật của ảnh — render thành width/height để chống nhảy layout (CLS) */
   width_px?: number
   height_px?: number
+  /** Trang sản phẩm của ảnh do hệ thống chèn. Đổi ảnh thì bỏ liên kết và chú thích cũ. */
+  link?: string
 }
 
 export interface QuoteData {

@@ -16,6 +16,8 @@ interface ImageBlockProps {
 
 export function ImageBlock({ data, onChange }: ImageBlockProps) {
   const { url = "", alt = "", caption = "", align = "center", width = "100%", width_px, height_px } = data
+  // Ảnh khác thì tên nhà cung cấp trong chú thích không còn đúng.
+  const changeUrl = (next: string) => onChange(data.link ? { url: next, link: "", alt: "", caption: "" } : { url: next })
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [isDraggingOver, setIsDraggingOver] = useState(false)
@@ -59,7 +61,7 @@ export function ImageBlock({ data, onChange }: ImageBlockProps) {
         throw new Error(result?.error || "Upload thất bại")
       }
 
-      onChange({ url: result.url })
+      changeUrl(result.url)
     } catch (error) {
       setUploadError(error instanceof Error ? error.message : "Không thể tải ảnh lên, vui lòng thử lại")
     } finally {
@@ -96,7 +98,7 @@ export function ImageBlock({ data, onChange }: ImageBlockProps) {
   const applyUrlDraft = () => {
     const trimmed = urlDraft.trim()
     if (trimmed) {
-      onChange({ url: trimmed })
+      changeUrl(trimmed)
       setUrlDraft("")
     }
   }
@@ -248,7 +250,7 @@ export function ImageBlock({ data, onChange }: ImageBlockProps) {
               <option value="60%">Vừa (60%)</option>
             </select>
           </div>
-          <Button variant="ghost" size="sm" onClick={() => onChange({ url: "" })} className="text-xs h-7">
+          <Button variant="ghost" size="sm" onClick={() => changeUrl("")} className="text-xs h-7">
             Đổi ảnh khác
           </Button>
         </div>
