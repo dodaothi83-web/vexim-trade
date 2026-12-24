@@ -115,7 +115,9 @@ export function checkBrief(raw: unknown, ctx: BriefRuleContext): BriefRuleResult
   }
 
   if (!ctx.allowedCtaUrls.has(input.cta.url)) errors.push("Liên kết kêu gọi không thuộc trang công khai đã duyệt.");
-  if (input.existing_url !== null && !ctx.publishedUrls.has(input.existing_url)) {
+  // Trang cần cập nhật do máy chủ xác định. Bỏ qua giá trị mô hình tự điền để đề cương tốt không bị loại oan.
+  const existingUrl = ctx.duplicate.decision === "UPDATE" ? ctx.duplicate.existingUrl : null;
+  if (existingUrl !== null && !ctx.publishedUrls.has(existingUrl)) {
     errors.push("Trang hiện có không còn công khai hoặc không hợp lệ.");
   }
   if (errors.length > 0) {
@@ -190,7 +192,7 @@ export function checkBrief(raw: unknown, ctx: BriefRuleContext): BriefRuleResult
     ...input,
     claims: supportedClaims,
     status,
-    existing_url: ctx.duplicate.decision === "UPDATE" ? ctx.duplicate.existingUrl : input.existing_url,
+    existing_url: existingUrl,
     sources: sources.map((s) => ({ ...s, state: toContractState(s.state) })),
     blockers: uniqueBlockers,
   };
