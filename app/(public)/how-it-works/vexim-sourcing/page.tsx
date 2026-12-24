@@ -9,7 +9,8 @@ import { getSession } from "@/lib/auth/session";
 import { normalizeBlocksFromStorage } from "@/lib/blog/blocks-from-storage";
 import { blocksToHTML } from "@/lib/blocks-to-html";
 import { managedGuideHref, type BuyerGuideLang } from "@/lib/guides/buyer-pages";
-import { readManagedGuide } from "@/lib/guides/buyer-page-server";
+import { readBuyerServices, readManagedGuide } from "@/lib/guides/buyer-page-server";
+import { buyerServiceText } from "@/lib/buyer-services";
 import { managedSourcingEnabled } from "@/lib/rfq/managed";
 import { pageTitle } from "@/lib/site";
 
@@ -42,7 +43,7 @@ export default async function ManagedSourcingGuidePage({ searchParams }: Props) 
   }
   const lang = await langOf(searchParams);
   const vi = lang === "vi";
-  const guide = await readManagedGuide(lang);
+  const [guide, services] = await Promise.all([readManagedGuide(lang), readBuyerServices()]);
   const html = blocksToHTML(normalizeBlocksFromStorage(guide.content), lang);
   const requestHref = vi ? "/rfq?route=vexim&lang=vi" : "/rfq?route=vexim";
   const cta = (
@@ -72,6 +73,20 @@ export default async function ManagedSourcingGuidePage({ searchParams }: Props) 
         [&_ul>li]:!mb-0 [&_ul>li]:rounded-xl [&_ul>li]:border [&_ul>li]:border-ink-200 [&_ul>li]:bg-white [&_ul>li]:p-5 [&_ul>li]:text-[14px] [&_ul>li]:leading-relaxed
         [&_ul>li>strong:first-child]:mb-1 [&_ul>li>strong:first-child]:block [&_ul>li>strong:first-child]:text-[16px] [&_ul>li>strong:first-child]:text-ink-900"
         dangerouslySetInnerHTML={{ __html: html }} />
+      {/* Quản trị bật từng dịch vụ ở CRM, mục Dịch vụ cho người mua. Chưa bật dịch vụ nào thì ẩn cả phần này. */}
+      {services.length > 0 && <section aria-labelledby="extra-services" className="mt-10">
+        <h2 id="extra-services" className="mb-4 text-2xl font-bold text-ink-900">{vi ? "Dịch vụ thêm" : "Extra services"}</h2>
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {services.map((service) => {
+            const text = buyerServiceText(service, lang);
+            return <li key={service.id} className="flex flex-col rounded-xl border border-ink-200 bg-white p-5 text-[14px] leading-relaxed text-ink-700">
+              <h3 className="text-[16px] font-bold text-ink-900">{text.name}</h3>
+              {text.description && <p className="mt-1">{text.description}</p>}
+              <p className="mt-auto pt-3 font-semibold text-ink-900">{text.price}</p>
+            </li>;
+          })}
+        </ul>
+      </section>}
       <div className="mt-10">{cta}</div>
     </div>
   );

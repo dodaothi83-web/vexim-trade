@@ -28,6 +28,7 @@ import {
   ChartNoAxesColumn,
   Megaphone,
   MessageCircle,
+  HandHelping,
   Headset,
   BookOpen,
   ChevronDown,
@@ -69,6 +70,7 @@ const NAV: {
   // Doanh thu: gói, dịch vụ và đẩy sản phẩm.
   { href: "/crm/plans", label: "Gói thành viên", icon: Crown, perm: "suppliers.view", group: "revenue" },
   { href: "/crm/service-requests", label: "Yêu cầu dịch vụ", icon: BriefcaseBusiness, perm: "suppliers.view", group: "revenue" },
+  { href: "/crm/buyer-services", label: "Dịch vụ cho người mua", icon: HandHelping, perm: "rfq.view", group: "revenue" },
   { href: "/crm/sponsored", label: "Đẩy sản phẩm", icon: Megaphone, perm: "sponsored.view", group: "revenue" },
   { href: "/crm/traffic", label: "Lưu lượng truy cập", icon: ChartNoAxesColumn, perm: "traffic.view", group: "reports" },
   { href: "/crm/team", label: "KPI cá nhân", icon: BarChart3, perm: "kpi.view", group: "reports" },

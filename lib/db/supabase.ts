@@ -59,6 +59,7 @@ import type {
   TemplateOverride,
   Post,
   SupplierGuide,
+  BuyerService,
   PostInput,
   PostStatus,
   Verification,
@@ -1684,6 +1685,31 @@ export const supabaseStore: DataStore = {
   async deleteSupplierGuide(id) {
     const { error } = await must().from("supplier_guides").delete().eq("id", id);
     if (error) fail("deleteSupplierGuide", error);
+  },
+
+  /* ------------------------ dịch vụ làm thêm cho người mua ------------------------ */
+  async listBuyerServices(options) {
+    let query = must().from("buyer_services").select("*")
+      .order("sort_order", { ascending: true }).order("created_at", { ascending: true });
+    if (options?.visibleOnly) query = query.eq("is_visible", true);
+    const { data, error } = await query;
+    if (error) fail("listBuyerServices", error);
+    return (data ?? []) as BuyerService[];
+  },
+  async createBuyerService(input) {
+    const { data, error } = await must().from("buyer_services").insert(input).select("*").single();
+    if (error) fail("createBuyerService", error);
+    return data as BuyerService;
+  },
+  async updateBuyerService(id, input) {
+    const { data, error } = await must().from("buyer_services")
+      .update({ ...input, updated_at: new Date().toISOString() }).eq("id", id).select("*").single();
+    if (error) fail("updateBuyerService", error);
+    return data as BuyerService;
+  },
+  async deleteBuyerService(id) {
+    const { error } = await must().from("buyer_services").delete().eq("id", id);
+    if (error) fail("deleteBuyerService", error);
   },
 
   /* ----------------------- RFQ FOUNDATION (GĐ0-GĐ2) ----------------------- */
