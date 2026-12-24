@@ -24,6 +24,7 @@ const config = { intro: '', seo_desc: '', spec_columns: [], spec_rows: [], buyin
 const local = load('lib/db/local.ts', {
   'node:crypto': crypto, 'node:fs': { existsSync: () => false, mkdirSync() {}, writeFileSync() {} }, 'node:path': path,
   '@/lib/db/seed': { SEED_BUYERS: [], SEED_PRODUCTS: [], SEED_SUPPLIERS: [] },
+  '@/lib/content-studio/settings-core': { DEFAULT_STUDIO_VALUES: {} }, '@/lib/content-studio/constants': { STUDIO_TIMEZONE: 'Asia/Ho_Chi_Minh' },
   '@/lib/db/preview-seed': { PREVIEW_PEPPER_HARVEST: null, previewCategories: () => [], previewSeedRows: () => ({ suppliers: [], products: [] }) },
   '@/lib/db/demo-suppliers': { DEMO_SUPPLIERS: [] }, '@/lib/l2-scope': {},
   '@/lib/types': { L2_FACTORY_PHOTO_ITEMS: [], L3_EXPORT_ITEMS: [] }, '@/lib/verification-submission': {},

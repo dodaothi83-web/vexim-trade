@@ -1,0 +1,188 @@
+{
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "string",
+      "enum": [
+        "1.0"
+      ]
+    },
+    "topic_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "HOLD",
+        "UPDATE",
+        "READY"
+      ]
+    },
+    "existing_url": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "category_url": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "query": {
+      "type": "string",
+      "minLength": 1
+    },
+    "related_queries": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "buyer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "decision": {
+      "type": "string",
+      "minLength": 1
+    },
+    "h1": {
+      "type": "string",
+      "minLength": 1
+    },
+    "outline": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "heading": {
+            "type": "string",
+            "minLength": 1
+          },
+          "answer_goal": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "heading",
+          "answer_goal"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https://"
+          },
+          "locator": {
+            "type": "string",
+            "minLength": 1
+          },
+          "accessed": {
+            "type": "string",
+            "minLength": 1
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "checked",
+              "observed",
+              "pending",
+              "expired",
+              "conflict"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "locator",
+          "accessed",
+          "state"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "statement": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scope": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "statement",
+          "source_id",
+          "scope"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "cta": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://"
+        }
+      },
+      "required": [
+        "label",
+        "url"
+      ],
+      "additionalProperties": false
+    },
+    "blockers": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "required": [
+    "version",
+    "topic_id",
+    "status",
+    "existing_url",
+    "category_url",
+    "query",
+    "related_queries",
+    "buyer",
+    "decision",
+    "h1",
+    "outline",
+    "sources",
+    "claims",
+    "cta",
+    "blockers"
+  ],
+  "additionalProperties": false
+}

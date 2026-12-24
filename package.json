@@ -41,6 +41,8 @@
     "check:product-names": "node --experimental-strip-types --no-warnings scripts/check-quantity-pricing.mjs && node --experimental-strip-types --no-warnings scripts/check-quantity-entry.mjs && node --experimental-strip-types --no-warnings scripts/check-supplier-ai-translation.mjs && node --experimental-strip-types --no-warnings scripts/check-new-quantity-product.mjs && node scripts/check-product-card-grade.mjs && node scripts/check-grade-category.mjs",
     "check:product-card": "node scripts/check-product-card-grade.mjs && node --experimental-strip-types --no-warnings scripts/check-spec-template.mjs",
     "check:copy": "node scripts/check-ui-copy.mjs",
+    "check:content-studio": "node scripts/check-content-studio.mjs",
+    "test:content-opportunities": "tsx --conditions=react-server --experimental-test-module-mocks --test tests/content-opportunities/*.test.ts tests/content-knowledge/*.test.ts",
     "check:i18n": "node --experimental-strip-types --no-warnings scripts/check-auth-i18n.mjs && node --experimental-strip-types --no-warnings scripts/check-portal-i18n.mjs && node --experimental-strip-types --no-warnings scripts/check-supplier-portal-header.mjs",
     "check:email-copy": "node scripts/check-email-copy.mjs",
     "check:buyer-email": "node scripts/check-buyer-email-language.mjs",
@@ -118,6 +120,7 @@
     "jsdom": "^26.1.0",
     "pdfjs-dist": "^6.5.438",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16",
     "typescript": "5.9.3"
   }
 }

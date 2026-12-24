@@ -8,6 +8,10 @@ Keep the original V logo and existing navy palette. Typography is Inter (owner s
 
 No design sample company, number or approved state is real production data. Design changes must not alter authentication, approval rules, pricing, buyer contact disclosure or stored records.
 
+## Content Studio (quản lý nội dung)
+
+Module nội dung của CRM (tổng quan, bài viết, cài đặt nội dung) có tiêu chuẩn riêng. Trước khi sửa hoặc mở rộng, đọc `docs/content-studio-ui-ux.md` (tiêu chuẩn chính thức) và `docs/AI_SEO_MASTER_PLAN.md` (tiến độ, quyết định, migration cần chạy). AI của module không tự đăng bài; mọi bài cần người duyệt.
+
 ## UX Writing and user-facing content
 
 All user-facing content (UI, toasts, errors, emails, i18n strings, backend messages shown to users) follows these rules. Full terminology and examples: `docs/ux-writing.md`. Vietnamese microcopy details (length, units, number format): `docs/copy-style.md`.

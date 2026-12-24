@@ -52,7 +52,7 @@ export interface PublicSupplierCard extends Supplier {
   factory_reviews?: PublicFactoryReview[];
 }
 
-function buyerVisibleProduct(p: SupplierProduct, categories: Category[], demo = false): boolean {
+export function buyerVisibleProduct(p: SupplierProduct, categories: Category[], demo = false): boolean {
   if (!productReviewApproved(p) || (!p.ready_for_buyer && !demo) || isTestOnlyProduct(p.name)) return false;
   const slug = publicProductCategorySlug(p, categories);
   return categories.some((c) => c.slug === slug && c.status === "published" && c.is_published);

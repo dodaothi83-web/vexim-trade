@@ -120,7 +120,7 @@ const allPerms = [
   "products.view","products.manage",
   "media.view","media.manage","media.internal",
   "mail.view","mail.send","templates.manage",
-  "settings.view","users.manage","kpi.view","blog.manage",
+  "settings.view","users.manage","kpi.view","blog.manage","blog.publish","blog.expert_review",
   "categories.manage","categories.publish",
   "verifications.view","verifications.inspect","verifications.approve","rfq.view","rfq.manage",
 ];
