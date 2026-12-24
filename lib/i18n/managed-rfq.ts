@@ -20,7 +20,7 @@ export const managedBuyerCopy: Record<"en" | "vi", Copy> = {
     destination: "Destination", empty: "Not given",
     review: { title: "Checking your request", body: "Vexim is checking your request. It is not public." },
     stages: {
-      new: { title: "Request received", body: "Vexim will message you on WhatsApp to confirm what you need and the fee." },
+      new: { title: "Request received", body: "Vexim will contact you on WhatsApp to confirm what you need and the fee." },
       consulted: { title: "Request confirmed", body: "Vexim is getting ready to find suppliers." },
       searching: { title: "Finding suppliers", body: "Vexim is looking for suppliers that fit your request." },
       delivered: { title: "Supplier list sent", body: "Check WhatsApp, then contact the suppliers directly." },
@@ -33,7 +33,7 @@ export const managedBuyerCopy: Record<"en" | "vi", Copy> = {
     destination: "Nơi giao", empty: "Chưa có",
     review: { title: "Đang kiểm tra yêu cầu", body: "Vexim đang kiểm tra yêu cầu của bạn. Yêu cầu không đăng công khai." },
     stages: {
-      new: { title: "Đã nhận yêu cầu", body: "Vexim sẽ nhắn bạn qua WhatsApp để xác nhận yêu cầu và báo phí." },
+      new: { title: "Đã nhận yêu cầu", body: "Vexim sẽ liên hệ với bạn qua WhatsApp để xác nhận yêu cầu và báo phí." },
       consulted: { title: "Đã xác nhận yêu cầu", body: "Vexim đang chuẩn bị tìm nhà cung cấp." },
       searching: { title: "Đang tìm nhà cung cấp", body: "Vexim đang tìm nhà cung cấp phù hợp với yêu cầu của bạn." },
       delivered: { title: "Đã gửi danh sách", body: "Xem danh sách trong WhatsApp, rồi liên hệ trực tiếp với nhà cung cấp." },

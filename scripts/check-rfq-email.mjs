@@ -73,7 +73,7 @@ assert.equal(audits.at(-1).action, 'internal_notice_sent', 'Thư nội bộ thà
 // RFQ qua Vexim: người mua được báo sẽ nhắn WhatsApp, nhân viên có sẵn link nhắn.
 const viaVexim = { ...sourcing, id: 'rfq-vexim', product_text: 'Cashew', specs: { rfq_route: 'vexim' } };
 await rfqMail.sendRfqAckBuyer({ rfq: viaVexim, buyer });
-assert.match(mails.at(-1).html, /message you on WhatsApp to confirm what you need and the fee/);
+assert.match(mails.at(-1).html, /contact you on WhatsApp to confirm what you need and the fee/);
 await rfqMail.sendRfqNewInternal({ rfq: { ...viaVexim, status: 'needs_review' }, buyer: { ...buyer, phone: '+49 151 23456789' } });
 assert.match(mails.at(-1).subject, /^\[REVIEW\] \[RFQ qua Vexim\]/);
 assert.match(mails.at(-1).html, /Cashew.*https:\/\/wa\.me\/4915123456789/s);

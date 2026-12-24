@@ -607,7 +607,7 @@ async function submitRfqChecked(input: SubmitRfqInput): Promise<SubmitRfqResult>
   let message = direct
     ? portalReleased === preferredIds.length ? "Your request is available to the selected supplier(s) in their portals."
       : "Your direct request is saved; portal delivery is pending an automatic retry."
-    : managed ? "Your request is with Vexim. We will message you on WhatsApp."
+    : managed ? "Your request is with Vexim. We will contact you on WhatsApp."
     : "Your buying request is saved in your account. After Vexim reviews it, suppliers can quote you directly.";
   if (rfqStatus === "needs_review") message = "Your buying request is saved and under review in your account.";
   if (rfqStatus === "spam") message = "Your request has been received and is under review.";
