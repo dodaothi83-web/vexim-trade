@@ -83,6 +83,7 @@ function primaryBadge(s: Supplier) {
 
 export function SupplierTable({
   suppliers,
+  categoryText = {},
   reviewedAt = {},
   lastSeen = {},
   canManage = false,
@@ -93,6 +94,8 @@ export function SupplierTable({
   distributeSlot,
 }: {
   suppliers: Supplier[];
+  /** Tên ngành hàng đã chọn, hiện khi hồ sơ không có mặt hàng (ô này đã bỏ khỏi form đăng ký). */
+  categoryText?: Record<string, string>;
   /** Current onboarding decision time from the audit log, keyed by supplier. */
   reviewedAt?: Record<string, string>;
   /** Lần cuối nhà cung cấp mở cổng hoặc chat (chat presence), theo nhà cung cấp. */
@@ -163,7 +166,7 @@ export function SupplierTable({
       if (!ownerMatch(s, ownerFilter)) return false;
       if (!needle) return true;
       if (taxIdMatches(s.tax_id, taxNeedle)) return true;
-      return [s.name, s.products, s.province, s.contact_name, s.email, s.tax_id]
+      return [s.name, s.products, categoryText[s.id], s.province, s.contact_name, s.email, s.tax_id]
         .filter(Boolean)
         .some((x) => (x as string).toLowerCase().includes(needle));
     });
@@ -386,7 +389,7 @@ export function SupplierTable({
                       )}
                     </td>
                     <td className="table-td max-w-[180px]">
-                      <p className="truncate text-[12.5px] text-ink-700" title={s.products || undefined}>{s.products || "—"}</p>
+                      <p className="truncate text-[12.5px] text-ink-700" title={s.products || categoryText[s.id] || undefined}>{s.products || categoryText[s.id] || "—"}</p>
                     </td>
                     <td className="table-td max-w-[200px]">
                       {s.contact_name && <p className="truncate text-[12.5px] text-ink-800">{s.contact_name}</p>}

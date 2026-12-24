@@ -58,6 +58,20 @@ function publicSummaryValidationError(summary: string, confirmed: boolean): stri
   return null;
 }
 
+const PROFILE_FIELD_LABELS: Record<string, string> = {
+  name: "tên doanh nghiệp", phone: "số điện thoại", tax_id: "mã số thuế",
+  supplier_type: "loại hình", category: "ngành hàng", account: "tài khoản nhà cung cấp đang hoạt động",
+};
+
+/** Chỉ nêu mục còn thiếu mà CSDL báo; CSDL chưa cập nhật thì liệt kê đủ điều kiện. */
+function incompleteProfileMessage(reason: string): string {
+  const keys = /PROFILE_INCOMPLETE:([a-z_,]+)/i.exec(reason)?.[1].split(",") ?? [];
+  const missing = keys.map((key) => PROFILE_FIELD_LABELS[key]).filter(Boolean);
+  return missing.length
+    ? `Chưa xác thực doanh nghiệp: hồ sơ còn thiếu ${missing.join(", ")}. Bổ sung rồi duyệt lại.`
+    : "Chưa xác thực doanh nghiệp: hồ sơ cần đủ tên, điện thoại, mã số thuế, loại hình, ngành hàng. Bổ sung rồi duyệt lại.";
+}
+
 /** Gợi ý đúng việc cần làm khi CSDL chưa khớp mã nguồn (lỗi hay gặp ở production). */
 function technicalHint(message: string): string {
   if (/schema cache|PGRST204|does not exist|column .* of relation/i.test(message)) {
@@ -269,7 +283,7 @@ export async function approveVerificationAction(fd: FormData): Promise<{ ok: boo
     console.error("[verification] approve action failed", error);
     const reason = briefReason(error);
     if (!committed && /L1_AUTO_PUBLICATION_PORTAL_NOT_APPROVED/i.test(reason)) return { ok: false, message: "Chưa duyệt xác thực doanh nghiệp: cần mở quyền cổng nhà cung cấp trước khi công khai hồ sơ mới. Sau đó duyệt lại." };
-    if (!committed && /L1_AUTO_PUBLICATION_PROFILE_INCOMPLETE/i.test(reason)) return { ok: false, message: "Chưa xác thực doanh nghiệp: hồ sơ cần đủ tên, số điện thoại, mã số thuế, sản phẩm, loại hình và tài khoản hoạt động." + " Kiểm tra rồi duyệt lại." };
+    if (!committed && /L1_AUTO_PUBLICATION_PROFILE_INCOMPLETE/i.test(reason)) return { ok: false, message: incompleteProfileMessage(reason) };
     // CSDL chặn duyệt L1 khi chưa ghi căn cứ xác minh pháp nhân (trigger guard_l1_identity_before_approval).
     if (!committed && /L1 approval requires a recorded legal identity check|verifications_identity_check_ck/i.test(reason)) {
       return { ok: false, message: "Chưa duyệt: chưa ghi căn cứ xác minh pháp nhân. Ở mục \"Đã xác minh thông tin pháp nhân\", chọn Đạt, chọn cách xác minh, ghi nguồn và kết quả, bấm \"Lưu bản kiểm\", rồi duyệt lại. Bản kiểm vẫn đang chờ duyệt." };
