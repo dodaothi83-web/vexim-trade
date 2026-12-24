@@ -44,6 +44,7 @@ export default async function ContentStudioSettingsPage() {
   const stored: SeoAgentSettings | null = settingsRead.state === "ok" ? settingsRead.value : null;
   const formValues = {
     automation_paused: stored?.automation_paused ?? DEFAULT_STUDIO_VALUES.automation_paused,
+    auto_generate_enabled: stored?.auto_generate_enabled ?? DEFAULT_STUDIO_VALUES.auto_generate_enabled,
     weekly_post_target: stored?.weekly_post_target ?? DEFAULT_STUDIO_VALUES.weekly_post_target,
     publish_weekdays: stored?.publish_weekdays ?? [...DEFAULT_STUDIO_VALUES.publish_weekdays],
     run_hour: stored?.run_hour ?? DEFAULT_STUDIO_VALUES.run_hour,
@@ -51,7 +52,7 @@ export default async function ContentStudioSettingsPage() {
     ai_model: stored?.ai_model ?? DEFAULT_STUDIO_MODEL,
   };
   const emergency = stored?.emergency_stopped ?? false;
-  const automation = automationState({ emergency_stopped: emergency, automation_paused: formValues.automation_paused });
+  const automation = automationState({ emergency_stopped: emergency, automation_paused: formValues.automation_paused, auto_generate_enabled: formValues.auto_generate_enabled });
   const hasKey = Boolean(process.env.OPENAI_API_KEY?.trim());
   const resolvedModel = resolveStudioModel(stored?.ai_model, process.env.OPENAI_CONTENT_STUDIO_MODEL);
   const activeModelLabel = resolvedModel.valid
@@ -119,7 +120,6 @@ export default async function ContentStudioSettingsPage() {
             <h2 className="text-[13px] font-bold uppercase tracking-wide text-ink-500">Cố định</h2>
             <dl className="mt-3 space-y-3 text-sm">
               <Fixed label="Trạng thái" value={automation.label} />
-              <Fixed label="Tự động tạo bài" value="Tắt. Chưa mở trong giai đoạn này." />
               <Fixed label="Tự động đăng" value="Tắt. AI không tự đăng bài." />
               <Fixed label="Duyệt bài" value="Bắt buộc có người duyệt trước khi đăng." />
               <Fixed label="Ngôn ngữ nội dung" value="Tiếng Anh" />
@@ -171,7 +171,7 @@ export default async function ContentStudioSettingsPage() {
             <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
               <Fixed label="Thử lại tối đa" value={`${RETRY_CONFIG.maxRetries} lần`} />
               <Fixed label="Thời gian chờ mỗi lần gọi" value={`${RETRY_CONFIG.timeoutMs / 1000} giây`} />
-              <Fixed label="Giờ chạy (nếu được mở)" value={formatRunTime(formValues.run_hour)} />
+              <Fixed label="Giờ chạy (khi bật tự viết)" value={formatRunTime(formValues.run_hour)} />
             </dl>
           </section>
 

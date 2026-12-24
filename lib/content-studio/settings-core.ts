@@ -8,6 +8,7 @@ import { DEFAULT_STUDIO_MODEL, selectableStudioModels } from "./models";
 
 export interface StudioSettingsValues {
   automation_paused: boolean;
+  auto_generate_enabled: boolean;
   weekly_post_target: number;
   publish_weekdays: number[];
   run_hour: number;
@@ -18,6 +19,7 @@ export interface StudioSettingsValues {
 /** Mặc định theo đặc tả: 3 bài/tuần, Thứ Hai–Tư–Sáu, 07:00, 20 USD/tháng. */
 export const DEFAULT_STUDIO_VALUES: StudioSettingsValues = {
   automation_paused: false,
+  auto_generate_enabled: false,
   weekly_post_target: 3,
   publish_weekdays: [1, 3, 5],
   run_hour: 7,
@@ -53,6 +55,7 @@ export type SettingsParseResult =
  */
 export function parseStudioSettings(raw: {
   automation_paused?: string | null;
+  auto_generate_enabled?: string | null;
   weekly_post_target?: string | null;
   publish_weekdays?: string[];
   run_hour?: string | null;
@@ -89,6 +92,7 @@ export function parseStudioSettings(raw: {
     ok: true,
     values: {
       automation_paused: raw.automation_paused === "on" || raw.automation_paused === "true",
+      auto_generate_enabled: raw.auto_generate_enabled === "on" || raw.auto_generate_enabled === "true",
       weekly_post_target: weekly,
       publish_weekdays: days.sort((a, b) => a - b),
       run_hour: hour,
@@ -98,7 +102,7 @@ export function parseStudioSettings(raw: {
   };
 }
 
-export type AutomationKey = "emergency" | "paused" | "ready";
+export type AutomationKey = "emergency" | "paused" | "running" | "ready";
 
 export interface AutomationState {
   key: AutomationKey;
@@ -107,20 +111,23 @@ export interface AutomationState {
 }
 
 /**
- * Trạng thái tự động hóa hiển thị cho người dùng. Giai đoạn 2 chưa có lịch chạy,
- * nên trạng thái "sẵn sàng" KHÔNG có nghĩa là đang tự chạy.
+ * Trạng thái tự động hóa hiển thị cho người dùng.
+ * "ready" là chưa bật tự viết, KHÔNG có nghĩa là đang tự chạy.
  */
-export function automationState(settings: { emergency_stopped: boolean; automation_paused: boolean }): AutomationState {
+export function automationState(settings: { emergency_stopped: boolean; automation_paused: boolean; auto_generate_enabled?: boolean }): AutomationState {
   if (settings.emergency_stopped) {
     return { key: "emergency", label: "Đã dừng khẩn cấp", hint: "Mọi yêu cầu AI của Content Studio đang bị chặn." };
   }
   if (settings.automation_paused) {
     return { key: "paused", label: "Tạm dừng", hint: "Không chạy tác vụ theo lịch mới." };
   }
+  if (settings.auto_generate_enabled) {
+    return { key: "running", label: "Đang tự viết bản nháp", hint: "Bản nháp được viết theo lộ trình vào ngày đã chọn. Bài chỉ đăng sau khi bạn duyệt." };
+  }
   return {
     key: "ready",
     label: "Chưa tự động chạy",
-    hint: "Tự động tạo bài chưa được mở trong giai đoạn này. Mọi bài vẫn do người viết và người duyệt.",
+    hint: "Bài chỉ được viết khi bạn bấm “Viết bài”.",
   };
 }
 

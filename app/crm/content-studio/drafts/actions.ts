@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { guard, getSession } from "@/lib/auth/session";
+import { rewriteArticle } from "@/lib/content-opportunities/article-flow";
 import { createAiDraftFromBrief } from "@/lib/content-opportunities/draft-service";
 import { recordClaimVerification, recordExpertApproval, recordHumanApproval, runEditorialReview } from "@/lib/content-studio/editorial-service";
 import type { ReviewDecision } from "@/lib/content-studio/editorial-rules";
@@ -93,6 +94,20 @@ export async function retryOrRegenerateAction(briefId: string, mode: "retry" | "
     revalidatePath("/crm/content-studio/opportunities");
     if (!r.ok) return { ok: false, message: r.message };
     return { ok: true, message: r.proposal ? "Bạn đã sửa bản nháp trong lúc AI viết. Kết quả mới được lưu thành đề xuất riêng để so sánh." : "Đã viết lại bản nháp." };
+  } catch {
+    return { ok: false, message: FAILED };
+  }
+}
+
+/** Viết lại cả bài theo lỗi của lần kiểm tra và góp ý của người duyệt. Kiểm tra lại là một yêu cầu riêng. */
+export async function rewriteDraftAction(postId: string, note: string): Promise<DraftActionResult> {
+  const who = await actor();
+  if (!who) return { ok: false, message: DENIED };
+  try {
+    const r = await rewriteArticle(postId, String(note ?? ""), who);
+    revalidate(postId);
+    if (!r.ok) return { ok: false, message: r.message };
+    return { ok: true, message: "Đã viết lại bài." };
   } catch {
     return { ok: false, message: FAILED };
   }

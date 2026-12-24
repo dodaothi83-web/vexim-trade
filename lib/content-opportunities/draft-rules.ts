@@ -245,9 +245,20 @@ export function parseDraftOutput(text: string, allowedSourceIds: string[], allow
   return { ok: true, value: { title, excerpt, meta_title: metaTitle, meta_description: metaDescription, sections, faq, links, source_ids: sourceIds } };
 }
 
-/** Chuyển bản nháp thành khối chuẩn của CMS (đoạn, danh sách, bảng, liên kết), đi qua bộ lọc khối hiện có. */
-export function draftContentJson(out: DraftOutput): string {
-  const pending = [...out.links];
+/** Trang bài nào cũng phải dẫn tới: danh mục của ngành và bài ở bước kế tiếp. */
+export interface FollowUpLink {
+  url: string;
+  label: string;
+  /** Câu dẫn tiếng Anh đứng trước liên kết khi không có chỗ chèn trong bài. */
+  lead: string;
+}
+
+/**
+ * Chuyển bản nháp thành khối chuẩn của CMS (đoạn, danh sách, bảng, liên kết), đi qua bộ lọc khối hiện có.
+ * `followUps`: AI quên liên kết nào thì chèn vào cụm từ có sẵn, không có thì thêm một câu cuối phần thân bài.
+ */
+export function draftContentJson(out: DraftOutput, followUps: FollowUpLink[] = []): string {
+  const pending = [...out.links, ...followUps.filter((f) => !out.links.some((l) => l.url === f.url)).map((f) => ({ anchor: f.label, url: f.url }))];
   // Mỗi đoạn tối đa một liên kết, mỗi địa chỉ dùng một lần.
   const withLink = (raw: string): string => {
     const text = escapeHtml(raw);
@@ -270,6 +281,12 @@ export function draftContentJson(out: DraftOutput): string {
       else if (b.type === "table") blocks.push({ id, type: "table", data: { content: b.rows.map((r) => r.map(escapeHtml)), hasHeader: true, align: "left" } });
       else blocks.push({ id, type: "list", data: { style: b.type === "steps" ? "ordered" : "unordered", items: b.items.map(escapeHtml), align: "left" } });
     });
+  });
+  followUps.forEach((f, i) => {
+    const at = pending.findIndex((l) => l.url === f.url);
+    if (at < 0) return;
+    pending.splice(at, 1);
+    blocks.push({ id: `next_${i}`, type: "paragraph", data: { text: `${escapeHtml(f.lead)} <a href="${escapeHtml(f.url)}">${escapeHtml(f.label)}</a>`, align: "left" } });
   });
   if (out.faq.length > 0) {
     heading("h_faq", 2, "Frequently asked questions");

@@ -119,10 +119,13 @@ await test("kiểm tra form cấu hình", async () => {
 await test("trạng thái tự động hóa: dừng khẩn cấp có ưu tiên cao nhất", async () => {
   assert.equal(settings.automationState({ emergency_stopped: true, automation_paused: true }).key, "emergency");
   assert.equal(settings.automationState({ emergency_stopped: false, automation_paused: true }).key, "paused");
-  // Giai đoạn 2 chưa có lịch chạy: trạng thái sẵn sàng không được gọi là đang chạy.
+  // Chưa bật tự viết thì không được gọi là đang chạy.
   const ready = settings.automationState({ emergency_stopped: false, automation_paused: false });
   assert.equal(ready.key, "ready");
   assert.match(ready.label, /Chưa tự động chạy/);
+  assert.equal(settings.automationState({ emergency_stopped: false, automation_paused: false, auto_generate_enabled: true }).key, "running");
+  assert.equal(settings.automationState({ emergency_stopped: false, automation_paused: true, auto_generate_enabled: true }).key, "paused");
+  assert.equal(settings.DEFAULT_STUDIO_VALUES.auto_generate_enabled, false, "mặc định phải tắt");
 });
 
 await test("nhận diện lỗi thiếu bảng hoặc hàm", async () => {

@@ -1,6 +1,7 @@
 import type { Post } from "@/lib/types";
 import type { DataStore } from "@/lib/db/types";
 import type { EditorialPanelData, PanelClaim, PanelIssue, PanelScores } from "@/components/content-studio/editorial-review-panel";
+import { rewriteState } from "@/lib/content-opportunities/article-flow";
 import { buildReviewInput } from "@/lib/content-studio/editorial-service";
 import { BLOCK_EDIT_LABELS, editableBlocksFromContent } from "@/lib/content-studio/block-edit";
 import type { BlockEditProposal } from "@/lib/content-studio/block-edit-service";
@@ -79,7 +80,7 @@ export async function buildEditorialPanelData(post: Post, store: DataStore): Pro
     blockId: g.blockId, blockLabel: blocks.find((b) => b.id === g.blockId)?.label ?? "Đoạn",
     anchor: g.anchor, url: g.url, targetTitle: g.title, reasonVi: g.reasonVi,
   })) : [];
-  const base = { postId: post.id, reviewed: !!editorial && isAi, decisionLabel: null, decisionTone: null, scores: null, issues: [], claims: [], reviewedAt: null, stale: false, needsExpert: false, expertDone: false, approvedCurrent: false, blocks, proposals, linkSuggestions, depth: null, visualPending: false, canAddImages: isAi && post.status === "draft" && review.state === "ready", guidanceVi: null } satisfies EditorialPanelData;
+  const base = { postId: post.id, reviewed: !!editorial && isAi, decisionLabel: null, decisionTone: null, scores: null, issues: [], claims: [], reviewedAt: null, stale: false, needsExpert: false, expertDone: false, approvedCurrent: false, blocks, proposals, linkSuggestions, depth: null, visualPending: false, canAddImages: isAi && post.status === "draft" && review.state === "ready", rewrite: isAi && post.status === "draft" && review.state === "ready" ? rewriteState(post) : null, guidanceVi: null } satisfies EditorialPanelData;
   if (!isAi) return { ...base, blocks: [], proposals: [], linkSuggestions: [] };
 
   const { input, fingerprint } = await buildReviewInput(post, store);

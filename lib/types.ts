@@ -1927,7 +1927,7 @@ export interface SeoAgentSettings {
   emergency_stopped: boolean;
   emergency_stopped_at: string | null;
   emergency_stopped_by: string | null;
-  /** Chưa mở trong giai đoạn này. Luôn false. */
+  /** Tự viết bản nháp theo lộ trình. Mặc định tắt, bật trong Cài đặt nội dung. */
   auto_generate_enabled: boolean;
   /** Không bao giờ bật: AI không tự xuất bản. Ràng buộc bằng CHECK trong CSDL. */
   auto_publish_enabled: boolean;

@@ -87,7 +87,7 @@ Tóm tắt:
 | 2 | Nền tảng và giao diện quản trị | Migration, lớp AI dùng chung, dừng khẩn cấp, nhật ký, lịch sử bài, Tổng quan, Cài đặt, quyền `seo.manage` | Hoàn thành về mã; chờ duyệt giao diện và chạy migration |
 | 3 | Cơ hội nội dung | Nhập CSV, phân loại, chấm ưu tiên, kiểm kê chỉ đọc, nhóm chủ đề, đề cương có kiểm tra, duyệt, chống gọi AI trùng, analytics readiness, kiểm kê ảnh (chỉ đọc) | Hoàn thành trong mã (3A–3D và bản sửa chống gọi AI trùng). Chờ: chạy migration trên Supabase, build đầy đủ, kiểm thử trình duyệt, gọi OpenAI thật. Chi tiết: `docs/content-studio-phase-3.md` |
 | 4 | Nghiên cứu và viết bản nháp có nguồn | Research có trích dẫn, viết bản nháp, panel rà soát biên tập | Chưa bắt đầu |
-| 5 | Tự động hóa | Cron theo lịch, lịch đăng, vận hành ngân sách, bật tự động tạo bài | Chưa bắt đầu; cron chưa kích hoạt |
+| 5 | Tự động hóa | Cron theo lịch, lịch đăng, vận hành ngân sách, bật tự động tạo bài | Có lộ trình theo ngành và lịch tự viết bản nháp (`lib/content-opportunities/roadmap.ts`, `roadmap-run.ts`, `/api/cron/content-roadmap`); mặc định tắt, cron chưa kích hoạt |
 | 6 | Liên kết nội bộ, thư viện ảnh, phân tích | Gợi ý liên kết sản phẩm/NCC, thư viện ảnh có quyền sử dụng, hiệu quả bài viết | Chưa bắt đầu |
 
 ## 7. Tiến độ giai đoạn 2

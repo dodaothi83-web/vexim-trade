@@ -7,7 +7,7 @@ import type { Post, PostInput } from "@/lib/types";
 import { loadKnowledgeBase, type KnowledgeSnapshot } from "@/lib/seo-kb/kb-loader";
 import { briefFingerprint, type BriefContract } from "@/lib/content-opportunities/brief-rules";
 import { keyOverlap, keywordKey, PUBLIC_SITE_ORIGIN } from "@/lib/content-opportunities/normalize";
-import { knowledgeGateFor, loadOpportunityContext, resolveBriefKnowledge } from "@/lib/content-opportunities/service";
+import { categoryName, knowledgeGateFor, loadOpportunityContext, resolveBriefKnowledge } from "@/lib/content-opportunities/service";
 import { blogPostPath, DEFAULT_BLOG_CATEGORY } from "@/lib/blog/blog-categories";
 import {
   DRAFT_SCHEMA,
@@ -19,7 +19,9 @@ import {
   parseDraftOutput,
   publishBlockers,
   type DraftOutput,
+  type FollowUpLink,
 } from "@/lib/content-opportunities/draft-rules";
+import { nextArticleFor } from "@/lib/content-opportunities/roadmap";
 import { addProductPhotos, type ImageDeps } from "@/lib/content-studio/article-image-service";
 import { WRITING_MODEL } from "@/lib/content-studio/models";
 import { blocksFromContent, postFingerprintFromStored, type ClaimRecord, type ReviewIssue } from "@/lib/content-studio/editorial-rules";
@@ -90,11 +92,11 @@ export function fingerprintOfPost(post: Post): string {
   return postFingerprintFromStored(post, [], typeof r.cta_url === "string" ? r.cta_url : null);
 }
 
-function contentFields(out: DraftOutput) {
+function contentFields(out: DraftOutput, followUps: FollowUpLink[]) {
   return {
     title: out.title,
     excerpt: out.excerpt,
-    content: draftContentJson(out),
+    content: draftContentJson(out, followUps),
     meta_title: out.meta_title,
     meta_description: out.meta_description,
   };
@@ -113,7 +115,7 @@ function evidenceOf(meta: Record<string, unknown>): WriterEvidence[] {
 const MAX_LINK_OPTIONS = 12;
 
 /** Trang được phép dẫn link: danh mục, bài đã đăng cùng ngành và nguồn ngoài trong đề cương. */
-async function linkOptionsFor(store: DataStore, categoryId: string | null, payload: BriefContract, now: Date): Promise<{ url: string; title: string }[]> {
+async function linkOptionsFor(store: DataStore, categoryId: string | null, payload: BriefContract, followUps: FollowUpLink[], now: Date): Promise<{ url: string; title: string }[]> {
   const path = (url: string) => (url.startsWith(`${PUBLIC_SITE_ORIGIN}/`) ? url.slice(PUBLIC_SITE_ORIGIN.length) : url);
   const posts = (await store.listPosts({ status: "published" }))
     .filter((p) => p.category === DEFAULT_BLOG_CATEGORY && (!p.published_at || new Date(p.published_at) <= now))
@@ -124,6 +126,7 @@ async function linkOptionsFor(store: DataStore, categoryId: string | null, paylo
     .map((x) => ({ url: blogPostPath(x.post), title: x.post.title }));
   const all = [
     { url: path(payload.category_url), title: "Category page: compare suppliers and listings" },
+    ...followUps.slice(1).map((f) => ({ url: f.url, title: `Next article to read: ${f.label}` })),
     ...posts,
     ...payload.sources.filter((s) => s.state === "checked").map((s) => ({ url: path(s.url), title: s.locator })),
   ];
@@ -132,10 +135,11 @@ async function linkOptionsFor(store: DataStore, categoryId: string | null, paylo
 }
 
 /** Viết lại: gửi bản hiện tại kèm lỗi của lần kiểm tra gần nhất để sửa đúng chỗ. */
-function revisionInput(post: Post): { previous_draft: { kind: string; text: string }[]; revision_notes: string[] } | null {
+function revisionInput(post: Post, note: string): { previous_draft: { kind: string; text: string }[]; revision_notes: string[] } | null {
   const editorial = reviewOf(post).editorial as { issues?: ReviewIssue[] } | undefined;
   const notes = (editorial?.issues ?? []).filter((i) => i.severity !== "INFO").slice(0, 20)
     .map((i) => [i.code, i.original && `Text: "${i.original}"`, i.explanation, i.correction].filter(Boolean).join(" | "));
+  if (note) notes.unshift(`EDITOR_REQUEST | ${note}`);
   if (notes.length === 0) return null;
   return { previous_draft: blocksFromContent(post.content).map((b) => ({ kind: b.kind, text: b.text })), revision_notes: notes };
 }
@@ -143,7 +147,7 @@ function revisionInput(post: Post): { previous_draft: { kind: string; text: stri
 export async function createAiDraftFromBrief(
   briefId: string,
   actor: { email: string; name: string | null },
-  deps: DraftDeps & { mode?: DraftMode } = {},
+  deps: DraftDeps & { mode?: DraftMode; /** Góp ý thêm của người duyệt khi viết lại. */ note?: string } = {},
 ): Promise<DraftResult> {
   const store = deps.store ?? getStore();
   const now = deps.now ?? new Date();
@@ -184,7 +188,10 @@ export async function createAiDraftFromBrief(
 
   const key = draftOperationKey(brief.id, brief.revision, brief.fingerprint);
   const all = await store.listPosts();
-  const existing = all.find((p) => p.ai_operation_key === key) ?? null;
+  // Thử lại hoặc viết lại: bài viết bằng phiên bản prompt cũ vẫn là bài đó, không mất dấu khi prompt đổi.
+  const existing = all.find((p) => p.ai_operation_key === key)
+    ?? (mode === "generate" ? null : all.filter((p) => p.ai_operation_key?.startsWith(key.slice(0, -WRITER_PROMPT_VERSION.length))).sort((a, b) => b.created_at.localeCompare(a.created_at))[0])
+    ?? null;
   const sources = payload.sources.map((s) => ({ id: s.id, url: s.url, state: s.state }));
   // Claim do AI soạn luôn lưu ở trạng thái unverified (quy định 4A). Trạng thái kiểm chứng được tính lại khi kiểm duyệt, không do AI đặt.
   const claimRecords: ClaimRecord[] = payload.claims.map((c) => ({
@@ -251,11 +258,17 @@ export async function createAiDraftFromBrief(
   // Gọi AI chỉ với đề cương đã duyệt và chỉ dẫn viết. Không đưa dữ liệu người mua, RFQ hay ghi chú nội bộ.
   const topic = await store.getSeoTopic(brief.topic_id);
   const evidence = evidenceOf(brief.meta);
-  const linkOptions = await linkOptionsFor(store, topic?.category_id ?? null, payload, now);
+  const ctx = await loadOpportunityContext(store);
+  const next = topic ? nextArticleFor(ctx, topic, now) : null;
+  const followUps: FollowUpLink[] = [
+    { url: payload.category_url.replace(PUBLIC_SITE_ORIGIN, ""), label: categoryName(ctx.categories.find((c) => c.id === topic?.category_id)) || payload.query, lead: "Compare suppliers and current listings:" },
+    ...(next ? [{ url: next.path, label: next.title, lead: "Read next:" }] : []),
+  ];
+  const linkOptions = await linkOptionsFor(store, topic?.category_id ?? null, payload, followUps, now);
   const knowledge = topic?.category_id
-    ? (await resolveBriefKnowledge(store, await loadOpportunityContext(store), topic.category_id, topic.intent, now)).text
+    ? (await resolveBriefKnowledge(store, ctx, topic.category_id, topic.intent, now)).text
     : "";
-  const previous = mode === "regenerate" ? revisionInput(claimedPost) : null;
+  const previous = mode === "regenerate" ? revisionInput(claimedPost, (deps.note ?? "").replace(/\s+/g, " ").trim().slice(0, 1000)) : null;
   const input = JSON.stringify({
     today: now.toISOString().slice(0, 10),
     main_query: topic?.query ?? payload.query,
@@ -316,7 +329,7 @@ export async function createAiDraftFromBrief(
     model: WRITING_MODEL,
     images: (Array.isArray(base.images) ? (base.images as { role?: string }[]) : []).filter((i) => i.role === "cover"),
   };
-  const generatedFields = contentFields(out);
+  const generatedFields = contentFields(out, followUps);
 
   // Người đã sửa bản nháp sau lần viết trước (hoặc trong lúc AI chạy): lưu đề xuất riêng, không ghi đè.
   const humanEdited = fingerprintOfPost(latest) !== base.generated_fingerprint;

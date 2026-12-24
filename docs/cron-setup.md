@@ -117,3 +117,13 @@ Response có `updated`, `unchanged` và chi tiết `results[].code`. `unchanged`
   thư mời đã ghi nhận lỗi. Kết quả nằm ở trường `directFollowUps` của response.
 - Lịch `0 2 * * *` làm các mốc này trễ tối đa một ngày. Đặt `0 * * * *` (mỗi giờ) nếu
   muốn sát giờ hơn; chạy dày hơn không gửi trùng thư.
+
+## Cron tự viết bản nháp theo lộ trình (`/api/cron/content-roadmap`)
+- **URL**: `https://www.veximtrade.com/api/cron/content-roadmap`
+- **Method**: `GET`, **Schedule**: `*/15 * * * *` (mỗi 15 phút)
+- **Headers**: `Authorization: Bearer <CRON_SECRET>` (dùng chung mã đã cài)
+- Mặc định không làm gì. Chỉ chạy khi bật **Tự viết bản nháp theo lộ trình** trong Cài đặt nội dung, đúng ngày và từ giờ đã chọn (giờ Việt Nam).
+- Mỗi lần gọi làm một chặng: lập dàn ý, viết, rồi tự kiểm tra. Một bài xong sau khoảng 45 phút. Vì vậy cần gọi mỗi 15 phút, không gọi một lần mỗi ngày.
+- Mỗi ngày trong lịch tối đa một bài, mỗi tuần tối đa bằng mục tiêu tuần. Bài luôn là bản nháp, người duyệt mới đăng được.
+- Lỗi lặp lại không tốn tiền vô hạn: tối đa 3 lần lập dàn ý mỗi ngày, 3 lần viết mỗi bài, 2 lần kiểm tra. Ngân sách tháng và Dừng khẩn cấp vẫn áp dụng.
+- Response `state`: `off` (chưa bật), `paused`, `stopped`, `not_due` (chưa tới lịch), `due` (đang chạy phía sau). Kết quả từng chặng nằm trong log Vercel, tìm `[content-roadmap]`.
