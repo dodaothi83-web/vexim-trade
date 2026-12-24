@@ -20,6 +20,7 @@ import type { SimilarRequestPrefill } from "@/lib/rfq/similar-request";
 import { cx } from "@/components/ui";
 import { CountryInput } from "@/components/country-input";
 import { canonicalCountryName } from "@/lib/countries";
+import { whatsappLink } from "@/lib/whatsapp";
 import type { RfqProductContext } from "@/lib/public/rfq-product-context";
 import { fill, localizedCategoryHint, localizedServerMessage, rfqFormCopy, rfqHref, type RfqLang } from "@/lib/i18n/rfq-form";
 
@@ -172,6 +173,8 @@ export function RfqForm({
     marketing_opt_in: false,
     // Mặc định đăng công khai; "vexim" là nhờ Vexim tìm, không lên bảng.
     route: "public",
+    // Chỉ hỏi khi nhờ Vexim tìm: nhân viên nhắn người mua qua WhatsApp.
+    phone: "",
     // Honeypot
     websiteHp: "",
   }));
@@ -197,7 +200,10 @@ export function RfqForm({
     fetch("/api/buyer/rfq/profile", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((body: { profile?: RfqContactProfile | null } | null) => {
-        if (active && body?.profile) setProfile(body.profile);
+        if (!active || !body?.profile) return;
+        const saved = body.profile;
+        setProfile(saved);
+        setData((d) => (d.phone || !saved.phone ? d : { ...d, phone: saved.phone }));
       })
       .catch(() => {});
     return () => { active = false; };
@@ -256,6 +262,7 @@ export function RfqForm({
     if (!data.destination_country.trim()) e.destination_country = t.errors.destination;
     else if (!canonicalCountryName(data.destination_country)) e.destination_country = t.errors.destinationList;
     if (!EMAIL_RE.test(data.email)) e.email = t.errors.email;
+    if (managed && !whatsappLink(data.phone, profile?.country, "")) e.phone = t.errors.whatsapp;
     if (!data.consent) e.consent = t.errors.consent;
     return e;
   }
@@ -393,7 +400,7 @@ export function RfqForm({
         company: profile?.company ?? "",
         contact_name: profile?.contact_name ?? "",
         email,
-        phone: profile?.phone ?? null,
+        phone: managed ? data.phone.trim() : profile?.phone ?? null,
         country: profile?.country ?? null,
         website: profile?.website ?? null,
         business_type: profile?.business_type ?? null,
@@ -724,6 +731,14 @@ export function RfqForm({
                   <Link href={managedGuideHref(lang)} prefetch={false} target="_blank" rel="noopener noreferrer"
                     className="mt-1 inline-block font-semibold text-brand-700 underline">{t.form.managed.more}</Link>
                 </div>
+                {managed && (
+                  <div className="ml-8 mt-3">
+                    <Field label={t.form.whatsapp} required error={errors.phone} id="rfq-phone" hint={t.form.whatsappHint}>
+                      <input id="rfq-phone" type="tel" autoComplete="tel" maxLength={LIMITS.phone} className="input bg-white"
+                        value={data.phone} onChange={(e) => update("phone", e.target.value)} placeholder={t.form.whatsappPlaceholder} />
+                    </Field>
+                  </div>
+                )}
               </div>
             )}
             <label className="flex items-start gap-2 text-[12.5px] leading-relaxed text-ink-700">

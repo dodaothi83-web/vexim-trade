@@ -18,6 +18,7 @@ import ts from 'typescript';
 import * as rfqShippingModule from "../lib/rfq/shipping.ts";
 import * as boardDisplayModule from "../lib/rfq/board-display.ts";
 import * as countriesModule from "../lib/countries.ts";
+import * as whatsappModule from "../lib/whatsapp.ts";
 
 const requireHost = createRequire(import.meta.url);
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
@@ -153,7 +154,7 @@ function makeSubmit({ afterImpl }) {
     './submit-input': inputMod,
     './shipping': rfqShippingModule,
     './board-display': boardDisplayModule,
-    '@/lib/countries': countriesModule,
+    '@/lib/countries': countriesModule, '@/lib/whatsapp': whatsappModule,
   }, { RFQ_REJECT_WEBMAIL: 'false' });
   return { submit, state };
 }
@@ -208,10 +209,17 @@ function makeSubmit({ afterImpl }) {
   state.managedOn = true;
   const named = await submit.submitRfq({ ...raw, route: 'vexim', preferred_supplier_ids: ['s1'], challenge_token: await solve() });
   assert.equal(named.ok, false, 'A managed request never carries a named supplier');
-  const viaVexim = await submit.submitRfq({ ...raw, route: 'vexim', challenge_token: await solve() });
+  for (const phone of [null, '', '0151 23456789']) {
+    const noNumber = await submit.submitRfq({ ...raw, phone, route: 'vexim', challenge_token: await solve() });
+    assert.equal(noNumber.ok, false, 'Vexim needs a WhatsApp number with a country code');
+    assert.match(noNumber.message, /WhatsApp number/);
+  }
+  assert.equal(state.created.length, before);
+  const viaVexim = await submit.submitRfq({ ...raw, phone: '+49 151 23456789', route: 'vexim', challenge_token: await solve() });
   assert.equal(viaVexim.ok, true);
   const managedRow = state.created.at(-1);
   assert.equal(managedRow.specs.rfq_route, 'vexim');
+  assert.equal(managedRow.specs.buyer_contact.phone, '+49 151 23456789');
   assert.equal(managedRow.specs.buyer_contact_policy_version, 'rfq_managed_v1');
   assert.equal('board_display' in managedRow.specs, false);
   assert.equal(letterRow.specs.rfq_route, undefined, 'Default stays public');

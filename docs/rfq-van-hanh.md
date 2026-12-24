@@ -30,7 +30,8 @@ trong Quy chế hoạt động, và sửa các trang đang ghi miễn phí.
 - Lưu `specs.rfq_route = "vexim"`, consent `rfq_managed_v1`. Không lên bảng công khai, NCC không
   thấy yêu cầu hay liên hệ người mua.
 - Nhân viên xử lý ở CRM, mục **RFQ qua Vexim**: Mới, Đã tư vấn, Đã nhận tiền (bắt buộc ghi chú),
-  Đang tìm, Đã giao danh sách. Người mua thấy giai đoạn trong tài khoản, không thấy ghi chú nội bộ.
+  Đang tìm, Đã giao danh sách. Người mua thấy giai đoạn trong tài khoản, không thấy bước nhận tiền và ghi chú nội bộ.
+- RFQ chỉ để Vexim biết người mua cần tìm nguồn. Nhân viên liên hệ qua WhatsApp; sàn không thu phí và không ghi mức phí.
 - Tư vấn, thu phí, tìm NCC và gửi danh sách làm ngoài hệ thống. Trước khi giao, tự loại các NCC
   người mua đã gặp qua RFQ trực tiếp hoặc bảng công khai.
 - Trang lợi ích `/how-it-works/vexim-sourcing` (Anh, Việt) mở từ ô tick trong form. Nhân viên sửa ở CRM, mục

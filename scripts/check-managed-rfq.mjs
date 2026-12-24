@@ -9,7 +9,7 @@ import * as contact from "../lib/rfq/buyer-contact.ts";
 import * as channel from "../lib/rfq/channel.ts";
 import { rfqFormCopy, localizedServerMessage } from "../lib/i18n/rfq-form.ts";
 import { whatsappLink } from "../lib/whatsapp.ts";
-import { managedBuyerCopy } from "../lib/i18n/managed-rfq.ts";
+import { buyerManagedStage, managedBuyerCopy } from "../lib/i18n/managed-rfq.ts";
 
 const read = (file) => fs.readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 function load(file, mocks) {
@@ -64,11 +64,16 @@ const submit = read("lib/rfq/submit.ts");
 assert.ok(submit.indexOf("managed && !managedSourcingEnabled()") > 0 && submit.indexOf("managed && !managedSourcingEnabled()") < submit.indexOf("store.createRfq("));
 
 // Chữ: đủ hai ngôn ngữ, thông báo lỗi có bản dịch.
-for (const [, message] of submit.matchAll(/message: "([^"]*Vexim sourcing[^"]*)"/g)) assert.notEqual(localizedServerMessage(message, "vi"), message);
+const managedErrors = [...submit.matchAll(/if \(managed &&[^\n]*\n\s*return \{ ok: false, message: "([^"]*)"/g)].map((m) => m[1]);
+assert.equal(managedErrors.length, 3);
+for (const message of managedErrors) assert.notEqual(localizedServerMessage(message, "vi"), message);
 for (const lang of ["en", "vi"]) {
   assert.ok(rfqFormCopy[lang].form.managed.label && rfqFormCopy[lang].form.consentManaged.length);
-  assert.deepEqual(Object.keys(managedBuyerCopy[lang].stages), [...managed.MANAGED_STAGES]);
+  assert.deepEqual(Object.keys(managedBuyerCopy[lang].stages), managed.MANAGED_STAGES.filter((s) => s !== "paid"));
+  assert.doesNotMatch(JSON.stringify(managedBuyerCopy[lang].stages), /payment|thanh toán/i, "sàn không thu phí nên người mua không thấy bước tiền");
 }
+assert.equal(buyerManagedStage("paid"), "consulted");
+
 // Nút WhatsApp: chỉ mở khi chắc mã nước, điền sẵn mã RFQ.
 const wa = (phone, country = "Germany") => whatsappLink(phone, country, "Ref RFQ-1");
 assert.equal(wa("+49 (0)151 234-56789"), "https://wa.me/4915123456789?text=Ref%20RFQ-1");

@@ -211,7 +211,7 @@ export function Sidebar({
                   // Badge = số việc đang chờ đúng khu vực đó, chỉ hiện số (như số thư chưa đọc); ý nghĩa nằm ở title.
                   const badge = item.href === "/crm/mail" ? (unreadMail > 0 ? { text: String(unreadMail), title: "Thư đến chưa đọc" } : null)
                     : item.href === "/crm/sourcing" ? (pendingSourcing === null ? { text: "!", title: "Chưa tải được RFQ chung chờ duyệt" } : pendingSourcing > 0 ? { text: String(pendingSourcing), title: "RFQ chung chờ duyệt đăng" } : null)
-                    : item.href === "/crm/managed-rfqs" ? (newManagedRfqs > 0 ? { text: String(newManagedRfqs), title: "Người mua nhờ Vexim tìm, chưa tư vấn" } : null)
+                    : item.href === "/crm/managed-rfqs" ? (newManagedRfqs > 0 ? { text: String(newManagedRfqs), title: "RFQ qua Vexim chưa tư vấn" } : null)
                     : item.href === "/crm/support" ? (pendingSupport > 0 ? { text: String(pendingSupport), title: "Người mua đang chờ trả lời" } : null)
                     : item.href === "/crm/buyers" ? (newBuyers > 0 ? { text: String(newBuyers), title: "Người mua mới chưa xử lý" } : null)
                     : item.href === "/crm/suppliers" ? (pendingSuppliers > 0 ? { text: String(pendingSuppliers), title: "Hồ sơ nhà cung cấp chờ xác nhận quyền cổng" } : null)

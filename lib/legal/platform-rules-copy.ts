@@ -28,7 +28,7 @@ export const PLATFORM_RULES_COPY: Record<PlatformRulesLocale, PlatformRulesCopy>
   vi: {
     eyebrow: "Vexim Trade · Quy định nền tảng",
     title: "Quy chế hoạt động",
-    updated: "Cập nhật ngày 01 tháng 11 năm 2026 · Phiên bản 2",
+    updated: "Cập nhật ngày 24 tháng 12 năm 2026 · Phiên bản 3",
     intro: "Quy chế này giải thích cách Vexim Trade kết nối doanh nghiệp mua hàng với nhà cung cấp, cách thông tin được kiểm tra và những điều mỗi bên cần lưu ý khi sử dụng nền tảng.",
     sections: [
       {
@@ -97,7 +97,7 @@ export const PLATFORM_RULES_COPY: Record<PlatformRulesLocale, PlatformRulesCopy>
         id: "rules-fees-and-reports",
         title: "8. Phí, nội dung vi phạm và phản ánh",
         paragraphs: [
-          "Hiện tại, Vexim không thu phí tạo tài khoản nhà cung cấp hoặc gửi yêu cầu báo giá. Vexim không thu hoa hồng hay phí tính theo giao dịch giữa nhà cung cấp và doanh nghiệp mua hàng. Nếu có dịch vụ tính phí trong tương lai, Vexim sẽ công bố rõ mức phí và thời điểm áp dụng trước khi thu.",
+          "Hiện tại, Vexim không thu phí tạo tài khoản nhà cung cấp hoặc gửi yêu cầu báo giá. Vexim không thu hoa hồng hay phí tính theo giao dịch giữa nhà cung cấp và doanh nghiệp mua hàng. Dịch vụ Vexim tìm nhà cung cấp có phí. Vexim báo phí để người mua đồng ý trước khi bắt đầu, và không thu phí này qua nền tảng. Nếu có dịch vụ tính phí khác trong tương lai, Vexim sẽ công bố rõ mức phí và thời điểm áp dụng trước khi thu.",
           "Vexim có thể yêu cầu sửa, tạm ẩn hoặc gỡ thông tin sai lệch, hết hiệu lực hoặc vi phạm quy định; đồng thời có thể hạn chế tài khoản khi cần thiết. Người dùng có thể gửi phản ánh hoặc khiếu nại qua trang Khiếu nại và báo cáo vi phạm hoặc email contact@veximglobal.com.",
         ],
       },
@@ -119,7 +119,7 @@ export const PLATFORM_RULES_COPY: Record<PlatformRulesLocale, PlatformRulesCopy>
   en: {
     eyebrow: "Vexim Trade · Platform rules",
     title: "Platform Operating Rules",
-    updated: "Updated November 1, 2026 · Version 2",
+    updated: "Updated December 24, 2026 · Version 3",
     intro: "These rules explain how Vexim Trade connects business buyers with suppliers, how information is reviewed, and what each side should know when using the platform.",
     sections: [
       {
@@ -188,7 +188,7 @@ export const PLATFORM_RULES_COPY: Record<PlatformRulesLocale, PlatformRulesCopy>
         id: "rules-fees-and-reports",
         title: "8. Fees, unsuitable content and reports",
         paragraphs: [
-          "Vexim currently does not charge to create a supplier account or submit a quote request. Vexim does not take commission or charge any fee based on transactions between suppliers and buyers. If paid services are introduced, Vexim will publish the fees and start date before charging.",
+          "Vexim currently does not charge to create a supplier account or submit a quote request. Vexim does not take commission or charge any fee based on transactions between suppliers and buyers. Vexim charges a fee to find suppliers for a buyer. Vexim tells the buyer the fee and starts only after the buyer agrees. This fee is not paid through the platform. If other paid services are introduced, Vexim will publish the fees and start date before charging.",
           "Vexim may ask users to correct, temporarily hide or remove inaccurate, outdated or rule-breaking information, and may restrict an account when necessary. Users can send a report or complaint through the Complaints and Violation Reports page or email contact@veximglobal.com.",
         ],
       },

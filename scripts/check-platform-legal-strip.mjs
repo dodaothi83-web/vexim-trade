@@ -19,7 +19,7 @@ const simpleFooter = read("app/(public)/simple-footer.tsx");
 const siteFooter = read("components/site-footer.tsx");
 
 assert.match(config, /platformResponsible:.*Lương Văn Học/, "Platform responsible person defaults to Lương Văn Học");
-assert.match(config, /platformRulesEffectiveDate:.*01\/11\/2026/, "Platform rules effective date is configured");
+assert.match(config, /platformRulesEffectiveDate:.*24\/12\/2026/, "Platform rules effective date is configured");
 
 for (const text of [
   "Copyright ©",
@@ -84,7 +84,7 @@ const company = {
   registrationDate: "29/04/2025",
   legalRepresentative: "Lương Văn Học",
   platformResponsible: "Lương Văn Học",
-  platformRulesEffectiveDate: "01/11/2026",
+  platformRulesEffectiveDate: "24/12/2026",
 };
 
 function renderStrip(lang, pathname = "/", variant = "strip") {
@@ -121,7 +121,7 @@ for (const text of [
   "Enterprise Registration Certificate No. 0111040294, first issued on 29/04/2025.",
   "Legal representative: Mr. Lương Văn Học",
   "Person responsible for the e-commerce platform: Mr. Lương Văn Học",
-  "The Platform Operating Regulations are effective from 01/11/2026.",
+  "The Platform Operating Regulations are effective from 24/12/2026.",
   "Please credit “veximtrade.com” when republishing information from this website.",
   "Platform Regulations",
   "Platform Owner Information",
@@ -138,7 +138,7 @@ for (const text of [
   "Giấy chứng nhận đăng ký doanh nghiệp số 0111040294, cấp lần đầu ngày 29/04/2025.",
   "Người đại diện theo pháp luật: Ông Lương Văn Học",
   "Chịu trách nhiệm sàn giao dịch thương mại điện tử: Ông Lương Văn Học",
-  "Quy chế hoạt động có hiệu lực từ ngày 01/11/2026.",
+  "Quy chế hoạt động có hiệu lực từ ngày 24/12/2026.",
   "Ghi rõ nguồn “veximtrade.com” khi phát hành lại thông tin từ website này.",
   "Quy định của nền tảng",
   "Thông tin chủ quản",

@@ -7,6 +7,7 @@ import { headers } from "next/headers";
 
 import { getStore } from "@/lib/db";
 import { canonicalCountryName } from "@/lib/countries";
+import { whatsappLink } from "@/lib/whatsapp";
 import { listPublicSuppliers, type PublicSupplierCard } from "@/lib/public/catalog";
 import { listPublicCategoryProducts } from "@/lib/public/product-catalog";
 import {
@@ -209,10 +210,14 @@ async function submitRfqChecked(input: SubmitRfqInput): Promise<SubmitRfqResult>
   // Chặn trước khi lưu, không âm thầm chuyển sang công khai: người mua đã chọn không đăng bảng.
   const managed = raw.route === MANAGED_RFQ_ROUTE;
   if (managed && !managedSourcingEnabled()) {
-    return { ok: false, message: "Vexim sourcing is not available right now. Please post a buying request instead." };
+    return { ok: false, message: "Vexim cannot take this request right now. Please post it publicly instead." };
   }
   if (managed && (raw.preferred_supplier_ids?.length || raw.source_product_id)) {
-    return { ok: false, message: "A request to a chosen supplier goes straight to that supplier. Please send a new request for Vexim sourcing." };
+    return { ok: false, message: "This request goes to the supplier you chose. To ask Vexim to find suppliers, send a new request." };
+  }
+  // Vexim nhắn người mua qua WhatsApp nên số phải dùng được, không chỉ dựa vào form.
+  if (managed && !whatsappLink(raw.phone, raw.country, "")) {
+    return { ok: false, message: "Enter your WhatsApp number with the country code, for example +49 151 23456789." };
   }
   // Phần người mua tự viết (có thể rỗng khi họ vào từ trang sản phẩm).
   const extraText = typeof raw.product_text === "string" ? raw.product_text.trim() : "";
@@ -602,7 +607,7 @@ async function submitRfqChecked(input: SubmitRfqInput): Promise<SubmitRfqResult>
   let message = direct
     ? portalReleased === preferredIds.length ? "Your request is available to the selected supplier(s) in their portals."
       : "Your direct request is saved; portal delivery is pending an automatic retry."
-    : managed ? "Your request is with Vexim. We contact you to agree on the scope and fee before the search starts."
+    : managed ? "Your request is with Vexim. We will message you on WhatsApp."
     : "Your buying request is saved in your account. After Vexim reviews it, suppliers can quote you directly.";
   if (rfqStatus === "needs_review") message = "Your buying request is saved and under review in your account.";
   if (rfqStatus === "spam") message = "Your request has been received and is under review.";
