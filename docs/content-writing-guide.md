@@ -15,6 +15,8 @@ Người mua đọc xong phải chọn được loại hàng và biết ghi gì 
 | Tự chấm | Chỉ ra đoạn chung chung, lặp, hoặc không trả lời câu hỏi | `lib/content-studio/editorial-rules.ts` |
 | Người duyệt | Đọc, xem ảnh, rồi mới đăng | CRM |
 
+Bước viết và viết lại dùng model mạnh hơn (`WRITING_MODEL` trong `lib/content-studio/models.ts`). Các bước khác dùng model chọn trong Cài đặt nội dung.
+
 Hướng dẫn không nhắc riêng ngành nào, nên ngành mới có sản phẩm và danh mục là dùng được.
 
 ## Quy tắc ảnh

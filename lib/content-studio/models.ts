@@ -12,6 +12,9 @@
 
 export const DEFAULT_STUDIO_MODEL = "gpt-6-luna";
 
+/** Bước viết và viết lại dùng model viết tốt hơn. Tra nguồn, dàn ý, chọn ảnh và tự chấm theo model trong Cài đặt. */
+export const WRITING_MODEL = "gpt-6.1-terra";
+
 export interface StudioModelSpec {
   id: string;
   label: string;

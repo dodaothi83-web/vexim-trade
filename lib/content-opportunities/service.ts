@@ -820,7 +820,7 @@ export async function rejectBrief(briefId: string, reason: string, actor: Actor,
 }
 
 /** Nghiên cứu lại: lưu đề cương cũ vào lịch sử rồi lưu trữ, sau đó nghiên cứu lại (có kiểm soát chi phí như lần đầu). */
-export async function researchBriefAgain(briefId: string, actor: Actor, deps: { store?: DataStore; now?: Date; kb?: KnowledgeSnapshot; apiKey?: string | null; fetchImpl?: typeof fetch } = {}): Promise<ServiceResult<ResearchOutcome>> {
+export async function researchBriefAgain(briefId: string, actor: Actor, deps: Omit<ResearchDeps, "manual" | "replaceBriefId"> = {}): Promise<ServiceResult<ResearchOutcome>> {
   const store = deps.store ?? getStore();
   const brief = await store.getSeoBrief(briefId);
   if (!brief) return fail("Không tìm thấy đề cương.");

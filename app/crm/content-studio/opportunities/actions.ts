@@ -116,7 +116,7 @@ export async function researchAction(topicId: string): Promise<OpportunityAction
 }
 
 export async function researchAgainAction(briefId: string): Promise<OpportunityActionResult> {
-  return run((actor) => researchBriefAgain(briefId, actor), "Đã nghiên cứu lại. Đề cương mới đang chờ xem.");
+  return run((actor) => researchBriefAgain(briefId, actor, { webResearch: true }), "Đã nghiên cứu lại. Đề cương mới đang chờ xem.");
 }
 
 export async function approveBriefAction(briefId: string): Promise<OpportunityActionResult> {

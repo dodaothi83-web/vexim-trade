@@ -6,7 +6,7 @@
  */
 import { cleanDraftText } from "@/lib/content-opportunities/draft-rules";
 
-export const IMAGE_PROMPT_VERSION = "images-1.0";
+export const IMAGE_PROMPT_VERSION = "images-1.1";
 export const MIN_IMAGE_WIDTH = 800;
 export const MAX_CANDIDATES = 10;
 export const MAX_BODY_IMAGES = 3;
@@ -78,6 +78,7 @@ export const IMAGE_PICK_INSTRUCTIONS = [
   "Look at every photo before choosing. A photo earns its place only if it helps the buyer see what the section talks about: product form, colour, breakage, cut, packing.",
   "Reject a photo that has text or a logo laid over it, a phone number, email, website, watermark, price, QR code, certificate, seal, a recognisable face, a collage of several pictures, heavy blur, or that looks computer-generated.",
   "Reject a photo that shows a different product or a different form from the one in the article.",
+  "Each section comes with the text that sits next to the photo. The photo must show what that text describes: whole pieces next to text about whole product, broken pieces only next to text about breakage or pieces, packing next to text about packing. The colour and state must match the product, so never use a roasted or seasoned product for a raw one.",
   "cover: the label of the clearest wide photo of the product, or an empty string if none is good enough.",
   "placements: up to 3 photos, each for a different section, using the section number given. Do not reuse the cover. Return an empty list rather than a weak photo.",
   "alt: one plain English sentence of 6 to 20 words saying only what is visible. Never state a grade, origin, quality, weight, certificate or test result, because a photo cannot show them.",
@@ -156,12 +157,15 @@ function parseBlocks(content: string): CmsBlock[] {
 
 const isAuto = (b: CmsBlock) => b.type === "image" && String(b.id ?? "").startsWith(AUTO_IMAGE_PREFIX);
 
-/** Tiêu đề các mục lớn, theo thứ tự. Phần câu hỏi thường gặp không cần ảnh. */
-export function articleSections(content: string): string[] {
-  return parseBlocks(content)
-    .filter((b) => b.type === "heading" && Number(b.data?.level) === 2)
-    .map((b) => String(b.data?.text ?? "").replace(/<[^>]*>/g, "").trim())
-    .filter((t) => !/^frequently asked questions$/i.test(t));
+/** Các mục lớn theo thứ tự, kèm đoạn văn đầu tiên (chỗ ảnh sẽ đứng cạnh). Phần câu hỏi thường gặp không cần ảnh. */
+export function articleSections(content: string): { heading: string; text: string }[] {
+  const plain = (b: CmsBlock) => String(b.data?.text ?? "").replace(/<[^>]*>/g, "").trim();
+  const sections: { heading: string; text: string }[] = [];
+  for (const b of parseBlocks(content)) {
+    if (b.type === "heading" && Number(b.data?.level) === 2) sections.push({ heading: plain(b), text: "" });
+    else if (b.type === "paragraph" && sections.length > 0 && !sections[sections.length - 1].text) sections[sections.length - 1].text = plain(b).slice(0, 500);
+  }
+  return sections.filter((s) => !/^frequently asked questions$/i.test(s.heading));
 }
 
 export interface PlacedImage { section: number; url: string; alt: string; caption: string; href: string; width: number; height: number }
