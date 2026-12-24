@@ -42,3 +42,9 @@ export const INITIAL_DOCUMENT_KEYS = ["business_license", "food_safety", "haccp_
  * hai lần ở hai chỗ. Key cũ vẫn nằm trong `INITIAL_DOCUMENT_KEYS` để đọc tệp đã tải trước đây.
  */
 export const COMPANY_DOCUMENT_KEYS = ["business_license"] as const;
+
+/**
+ * Trần mỗi tệp trên form đăng ký. Vercel chặn mọi yêu cầu trên khoảng 4,5 MB (lỗi 413) trước khi
+ * tới API, nên form phải báo ngay từ lúc chọn tệp.
+ */
+export const PROFILE_FORM_FILE_MAX_BYTES = 4 * 1024 * 1024;
