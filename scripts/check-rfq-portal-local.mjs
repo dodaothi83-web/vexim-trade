@@ -48,6 +48,8 @@ const state = { buyers: [], suppliers: [], products: [], media: [], rfqs: [direc
   audit_log: [], categories: [{ slug: 'nuts-kernels', status: 'published', is_published: true }] };
 const config = { intro: '', seo_desc: '', spec_columns: [], spec_rows: [], buying_facts: [], faqs: [], filters: [], product_fields: [] };
 const store = load('lib/db/local.ts', {
+  '@/lib/content-studio/settings-core': { DEFAULT_STUDIO_VALUES: {} },
+  '@/lib/content-studio/constants': { STUDIO_TIMEZONE: 'Asia/Ho_Chi_Minh' },
   'node:crypto': crypto, 'node:path': path, 'node:fs': { existsSync: () => false, mkdirSync() {}, writeFileSync() {} },
   '@/lib/db/seed': { SEED_BUYERS: [], SEED_PRODUCTS: [], SEED_SUPPLIERS: [] },
   '@/lib/db/preview-seed': { PREVIEW_PEPPER_HARVEST: null, previewCategories: () => [], previewSeedRows: () => ({ suppliers: [], products: [] }) },
