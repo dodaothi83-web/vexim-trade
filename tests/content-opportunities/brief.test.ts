@@ -101,6 +101,15 @@ test("UPDATE không được trỏ tới URL không công khai: bị từ chối
   assert.equal(result.ok, false);
 });
 
+test("Bài mới: bỏ qua trang hiện có do mô hình tự điền, đề cương vẫn READY", () => {
+  for (const existing_url of ["", CAT, PUB, "https://www.veximtrade.com/blog/da-go"]) {
+    const result = checkBrief(cleanBrief({ existing_url }), context());
+    assert.equal(result.ok, true, result.errors.join("; "));
+    assert.equal(result.status, "READY");
+    assert.equal(result.brief?.existing_url, null);
+  }
+});
+
 test("Nguồn không có trong bằng chứng (mô hình bịa) bị từ chối", () => {
   const brief = cleanBrief({ sources: [{ id: "X9", url: "https://example.com/fake", locator: "x", accessed: "2026-12-18", state: "checked" }] });
   const result = checkBrief(brief, context());
