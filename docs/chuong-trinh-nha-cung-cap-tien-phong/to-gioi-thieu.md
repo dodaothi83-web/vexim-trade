@@ -32,5 +32,5 @@ Vexim Trade là nền tảng kết nối nhà sản xuất và doanh nghiệp xu
 Thông tin doanh nghiệp được kiểm soát chặt chẽ: giá tham khảo và thông tin liên hệ mặc định không hiển thị công khai, chỉ hiển thị khi doanh nghiệp đồng ý bằng văn bản.
 
 **VEXIM GLOBAL CO., LTD** | veximtrade.com
-Email: contact@veximglobal.com | Điện thoại: +84 373 685 634
+Email: contact@veximglobal.com | Điện thoại: +84 383 154 311
 Số 25/6 Ngõ 51 Ngoạ Long, Tây Tựu, Hà Nội, Việt Nam

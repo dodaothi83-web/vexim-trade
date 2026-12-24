@@ -39,7 +39,7 @@ Em xin phép gửi kèm tờ giới thiệu chương trình và rất mong có m
 
 Trân trọng,
 [họ tên] | Vexim Trade
-contact@veximglobal.com | +84 373 685 634
+contact@veximglobal.com | +84 383 154 311
 
 ## 5. Xử lý các câu hỏi thường gặp
 
