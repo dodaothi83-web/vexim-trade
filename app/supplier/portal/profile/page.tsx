@@ -10,6 +10,7 @@ import { effectiveL2Scope, l2ScopeForSupplier } from "@/lib/l2-scope";
 import { migrationHint } from "@/lib/db/migration-hints";
 import { getPortalMessages } from "@/lib/i18n/server";
 import { fill } from "@/lib/i18n/format";
+import { categoryProposalOptions, supplierCategoryText } from "@/lib/supplier-portal/category-proposals";
 import { Info, LevelChip, Panel, VerifyRow } from "../portal-ui";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +34,7 @@ export default async function SupplierProfilePage() {
   const access = await supplierPortalAccess();
   if (!access) redirect("/login");
   if (!portalApproved(access.supplier)) redirect("/supplier/portal");
-  const { m } = await getPortalMessages();
+  const { m, locale } = await getPortalMessages();
   const copy = m.profile;
   const view = copy.view;
   const f = view.info.fields;
@@ -47,7 +48,7 @@ export default async function SupplierProfilePage() {
       return fallback;
     }
   }
-  const [requestRows, submissionRows, certificateRows, productRows] = await Promise.all([
+  const [requestRows, submissionRows, certificateRows, productRows, categoryRows] = await Promise.all([
     optional("verification requests", [] as Awaited<ReturnType<typeof store.listSupplierVerificationRequests>>,
       () => store.listSupplierVerificationRequests(supplier.id)),
     optional("self-submitted profiles", [] as Awaited<ReturnType<typeof store.listSubmissions>>,
@@ -56,6 +57,8 @@ export default async function SupplierProfilePage() {
       () => store.listCertificates(supplier.id)),
     optional("products", [] as Awaited<ReturnType<typeof store.listProductsBySupplier>>,
       () => store.listProductsBySupplier(supplier.id)),
+    optional("categories", [] as Awaited<ReturnType<typeof store.listCategories>>,
+      () => store.listCategories({ publishedOnly: true })),
   ]);
 
   const l1Approved = reviews.some((v) => v.target_level === 1 && v.status === "approved");
@@ -119,7 +122,8 @@ export default async function SupplierProfilePage() {
 
           <p className="mt-5 text-[10.5px] font-bold tracking-[0.14em] text-ink-400 uppercase">{view.info.groups.trade}</p>
           <dl className="mt-2 grid gap-3 text-sm sm:grid-cols-2">
-            <Info label={f.products} value={supplier.products} />
+            <Info label={f.categories} value={supplierCategoryText(supplier, categoryProposalOptions(categoryRows), locale)} />
+            {supplier.products && <Info label={f.products} value={supplier.products} />}
             <Info label={f.markets} value={marketText} />
             <Info label={f.annualOutput} value={supplier.annual_output} />
             <Info label={f.paymentTerms} value={supplier.payment_terms} />

@@ -4,7 +4,7 @@ import { requirePagePermission } from "@/lib/auth/session";
 import { hasPermission } from "@/lib/auth/permissions";
 import { PageHeader } from "@/components/page-header";
 import { SupplierTable } from "@/components/supplier-table";
-import { categoryProposalOptions } from "@/lib/supplier-portal/category-proposals";
+import { categoryProposalOptions, supplierCategoryText } from "@/lib/supplier-portal/category-proposals";
 import { groupPendingCategoryRequests } from "@/lib/supplier-portal/requested-category";
 import { isRenewalNote, requestedPlanOf } from "@/lib/supplier-services";
 import { IndustryRequests } from "./industry-requests";
@@ -70,11 +70,13 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
       console.error("[crm-suppliers] cannot load industry requests", error);
       return [];
     }),
-    canManage ? store.listCategories({ publishedOnly: true }).catch(() => []) : Promise.resolve([]),
+    store.listCategories({ publishedOnly: true }).catch(() => []),
   ]);
   const industryGroups = canManage && !scoped ? groupPendingCategoryRequests(categoryRows, publishedCategories) : [];
   const supplierNames = Object.fromEntries(suppliers.map((supplier) => [supplier.id, supplier.name]));
-  const categoryOptions = categoryProposalOptions(publishedCategories).map((option) => ({ slug: option.slug, label: option.label }));
+  const publishedOptions = categoryProposalOptions(publishedCategories);
+  const categoryText = Object.fromEntries(suppliers.map((s) => [s.id, supplierCategoryText(s, publishedOptions)]));
+  const categoryOptions = publishedOptions.map((option) => ({ slug: option.slug, label: option.label }));
 
   return (
     <>
@@ -101,7 +103,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
           <IndustryRequests groups={industryGroups} supplierNames={supplierNames} options={categoryOptions} />
         </div>
       </details>}
-      <SupplierTable key={initialPlanFilter ?? "all"} suppliers={suppliers} reviewedAt={reviewedAt} lastSeen={lastSeen} canManage={canManage}
+      <SupplierTable key={initialPlanFilter ?? "all"} suppliers={suppliers} categoryText={categoryText} reviewedAt={reviewedAt} lastSeen={lastSeen} canManage={canManage}
         upgradeRequests={upgradeRequests} initialPlanFilter={initialPlanFilter}
         owners={scoped ? undefined : staff} ownerNames={scoped ? {} : ownerNames}
         distributeSlot={canAssign ? <DistributeSuppliersButton unassigned={unassigned} staffCount={staff.length} /> : null} />

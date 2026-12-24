@@ -207,3 +207,15 @@ export function parseProductCategoryProposal(form: FormData, options: CategoryPr
     throw new Error(rules.needLeaf ?? "Danh mục này đã chia nhóm nhỏ. Chọn nhóm nhỏ phù hợp với sản phẩm.");
   return raw;
 }
+
+/** Tên ngành hàng NCC đã khai (danh mục đã chọn, rồi ngành tự ghi) để hiện trong hồ sơ. */
+export function supplierCategoryText(
+  supplier: Pick<Supplier, "requested_category_slugs" | "requested_category_other">,
+  options: Pick<CategoryProposalOption, "slug" | "label" | "label_en">[], locale: "vi" | "en" = "vi",
+): string {
+  const names = (supplier.requested_category_slugs ?? []).map((slug) => {
+    const option = options.find((c) => c.slug === slug);
+    return (locale === "en" ? option?.label_en : null) || option?.label || slug;
+  });
+  return [...names, supplier.requested_category_other?.trim()].filter(Boolean).join(", ");
+}

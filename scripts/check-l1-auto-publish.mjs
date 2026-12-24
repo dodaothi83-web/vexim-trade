@@ -6,7 +6,7 @@ const db = new PGlite();
 await db.exec(`
 create role anon; create role authenticated;
 create table public.suppliers (id uuid primary key, status text not null, onboarding_status text not null,
- name text, products text, phone text, tax_id text, supplier_type text, is_demo boolean default false, slug text, summary_i18n jsonb default '{}');
+ name text, products text, requested_category_slugs text[] not null default '{}', requested_category_other text, phone text, tax_id text, supplier_type text, is_demo boolean default false, slug text, summary_i18n jsonb default '{}');
 create table public.app_users (id uuid primary key, email text not null, role text not null, is_active boolean not null, supplier_id uuid);
 create table public.audit_log (id bigserial primary key, actor_id uuid references public.app_users(id), actor_email text, entity text not null, entity_id text not null, action text not null, before jsonb, after jsonb);
 create table public.verifications (id uuid primary key, supplier_id uuid not null, target_level integer not null, status text not null, inspector_id uuid, approved_by uuid, approved_at timestamptz, self_approved boolean default false not null, legacy_self_approved boolean default false not null);
@@ -14,7 +14,7 @@ create function public.check_verification_self_approval() returns trigger langua
 create trigger verifications_self_approval_guard before insert or update of status, inspector_id, approved_by, self_approved, legacy_self_approved on public.verifications for each row execute function public.check_verification_self_approval();
 insert into app_users values ('00000000-0000-4000-8000-000000000001', 'lead@example.com','reviewer',true,null);
 `);
-for (const file of ['20261049_review_lead_and_sourcing_hold.sql','20261050_l1_auto_publish_new_supplier.sql']) await db.exec(await readFile(new URL('../supabase/migrations/'+file, import.meta.url), 'utf8'));
+for (const file of ['20261049_review_lead_and_sourcing_hold.sql','20261050_l1_auto_publish_new_supplier.sql','20270122_l1_publish_accepts_categories.sql']) await db.exec(await readFile(new URL('../supabase/migrations/'+file, import.meta.url), 'utf8'));
 const uid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 const actor=uid(1);
 async function setup(n,{status='draft',onboarding='approved',eligible=true,active=true,demo=false,level=1}={}) {
@@ -43,6 +43,14 @@ assert.equal((await row(13)).review,'submitted');
 await db.exec(`update suppliers set onboarding_status='approved' where id='${uid(13)}'`); await approve(13);
 assert.equal((await row(13)).status,'published');
 await setup(14,{active:false}); await assert.rejects(approve(14),/L1_AUTO_PUBLICATION_PROFILE_INCOMPLETE/);
+// Ô "Mặt hàng chính" đã bỏ: danh mục đã chọn hoặc ngành tự ghi là đủ; thiếu cả ba mới chặn và chỉ đúng mục thiếu.
+await setup(18); await db.exec(`update suppliers set products=null, requested_category_slugs='{cinnamon-star-anise}' where id='${uid(18)}'`); await approve(18);
+assert.equal((await row(18)).status,'published');
+await setup(19); await db.exec(`update suppliers set products=null, requested_category_other='Macca' where id='${uid(19)}'`); await approve(19);
+assert.equal((await row(19)).status,'published');
+await setup(20); await db.exec(`update suppliers set products=null, phone=' ' where id='${uid(20)}'`);
+await assert.rejects(approve(20),/L1_AUTO_PUBLICATION_PROFILE_INCOMPLETE:phone,category$/);
+assert.deepEqual(await row(20),{status:'draft',auto_publish_after_l1:true,review:'submitted'});
 await setup(15,{demo:true}); await assert.rejects(approve(15),/L1_AUTO_PUBLICATION_TEST_PROFILE/);
 await setup(16,{level:2}); await approve(16); assert.equal((await row(16)).status,'draft');
 // Failure to write publication log rolls back supplier, L1 and confirmation log.

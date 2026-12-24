@@ -85,6 +85,8 @@ const mocks = {
   '@/lib/verification-evidence': { hasDocumentAuditEvidence: () => true, hasDeliveryAuditEvidence: () => true },
   '@/lib/media/verification-access': { verificationMediaEditError: async () => null },
   '@/lib/auth/supplier-access': { supplierGate: async () => null, verificationGate: async () => null },
+  '@/lib/public/revalidate-supplier': { revalidateSupplierProfile: () => {} },
+  '@/lib/supplier-portal/lifecycle-mail': { notifySupplierPublished: async () => 'sent' },
   '@/lib/supplier-portal/notify': {
     notifyStaffVerificationSubmission: async () => { staffMails++; return 'sent'; },
     notifySupplierDecision: async (input) => {
@@ -142,7 +144,7 @@ function reset() {
 reset();
 let result = await approve();
 assert.equal(result.ok, true, 'duyệt hợp lệ phải thành công');
-assert.match(result.message, /Đã duyệt L1; hồ sơ doanh nghiệp đang công khai/);
+assert.match(result.message, /Hồ sơ đang công khai/);
 assert.equal(updates.length, 1);
 assert.equal(updates[0].patch.status, 'approved');
 assert.equal(updates[0].patch.approved_by, admin.uid, 'ghi đúng người duyệt cho quyết định độc lập');
@@ -151,10 +153,10 @@ assert.equal(mails.length, 1);
 
 /* Legacy, locked portal and read failures do not report a false publication. */
 reset(); supplierStatus = 'draft'; result = await approve();
-assert.equal(result.ok, true); assert.match(result.message, /hồ sơ chưa công khai/);
+assert.equal(result.ok, true); assert.match(result.message, /Hồ sơ chưa công khai/);
 reset(); supplierReadError = true; result = await approve();
-assert.equal(result.ok, true); assert.match(result.message, /chưa đọc lại được trạng thái/);
-for (const [code, hint] of [['L1_AUTO_PUBLICATION_PORTAL_NOT_APPROVED', /mở quyền cổng/], ['L1_AUTO_PUBLICATION_PROFILE_INCOMPLETE', /hồ sơ cần đủ/], ['L1_AUTO_PUBLICATION_TEST_PROFILE', /demo hoặc thử nghiệm/]]) {
+assert.equal(result.ok, true); assert.match(result.message, /Chưa đọc lại được trạng thái/);
+for (const [code, hint] of [['L1_AUTO_PUBLICATION_PORTAL_NOT_APPROVED', /mở quyền cổng/], ['L1_AUTO_PUBLICATION_PROFILE_INCOMPLETE', /hồ sơ cần đủ.*ngành hàng/], ['L1_AUTO_PUBLICATION_PROFILE_INCOMPLETE:phone,category', /còn thiếu số điện thoại, ngành hàng\./], ['L1_AUTO_PUBLICATION_TEST_PROFILE', /demo hoặc thử nghiệm/]]) {
   reset(); updateError = new Error(code); result = await approve();
   assert.equal(result.ok, false); assert.match(result.message, hint); assert.equal(review.status, 'submitted');
 }

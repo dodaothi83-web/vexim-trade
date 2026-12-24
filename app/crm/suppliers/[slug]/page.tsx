@@ -53,6 +53,7 @@ import { canDecideSupplierRole } from "@/lib/auth/supplier-scope";
 import { ownerScopeOf } from "@/lib/auth/scope";
 import { ownerCandidates } from "@/lib/crm/supplier-owner-rules";
 import { SupplierOwnerCard } from "../owner-controls";
+import { categoryProposalOptions, supplierCategoryText } from "@/lib/supplier-portal/category-proposals";
 import { publicMediaUrl } from "@/lib/media/public-url";
 
 export const dynamic = "force-dynamic";
@@ -117,10 +118,11 @@ export default async function SupplierDetailPage({
   await requireSupplierInScope(session, supplier.id);
   const canAssignOwner = hasPermission(session.role, "suppliers.assign");
 
-  const [buyers, products, staffUsers] = await Promise.all([
+  const [buyers, products, staffUsers, publishedCategories] = await Promise.all([
     canSeeBuyers ? listBuyersWithSupplier(ownerScopeOf(session)) : Promise.resolve([]),
     store.listProductsBySupplier(id),
     store.listUsers().catch((error) => { console.error("[supplier-owner] cannot load staff", error); return []; }),
+    store.listCategories({ publishedOnly: true }).catch((error) => { console.error("[supplier] cannot load categories", error); return []; }),
   ]);
   const ownerCandidatesList = ownerCandidates(staffUsers).map((u) => ({ id: u.id, name: u.name?.trim() || u.email }));
   const ownerUser = supplier.owner_user_id ? staffUsers.find((u) => u.id === supplier.owner_user_id) ?? null : null;
@@ -547,7 +549,8 @@ export default async function SupplierDetailPage({
               <Row icon={<Anchor className="h-3.5 w-3.5" />} label="Thị trường" value={supplier.markets} />
               <Row icon={<FileText className="h-3.5 w-3.5" />} label="Mã số thuế" value={supplier.tax_id} />
               <Row icon={<Banknote className="h-3.5 w-3.5" />} label="Thanh toán" value={supplier.payment_terms} />
-              <Row icon={<Clock className="h-3.5 w-3.5" />} label="Mặt hàng" value={supplier.products} />
+              <Row icon={<Clock className="h-3.5 w-3.5" />} label="Ngành hàng" value={supplierCategoryText(supplier, categoryProposalOptions(publishedCategories))} />
+              {supplier.products && <Row icon={<Clock className="h-3.5 w-3.5" />} label="Mặt hàng" value={supplier.products} />}
             </ul>
             {supplier.notes && (
               <div className="border-t border-ink-200 bg-amber-50/50 px-4 py-3">
