@@ -54,10 +54,11 @@ test("Điểm cao không ghi đè lỗi chặn", () => {
   assert.equal(decideReview(issues, ALL_TOP), "BLOCK");
 });
 
-test("Điểm 0 hoặc tổng dưới 9 thì phải sửa, không chuyển người duyệt", () => {
+test("Điểm 0 hoặc tổng dưới 7 thì phải sửa, không chuyển người duyệt", () => {
   assert.equal(decideReview([], { ...ALL_TOP, reading_experience: 0 }), "REVISE");
-  assert.equal(decideReview([], { ...ALL_TOP, reading_experience: 1 }), "HUMAN_REVIEW"); // tổng 9 đạt ngưỡng
-  assert.equal(decideReview([], { ...ALL_TOP, reading_experience: 1, buyer_decision: 1 }), "REVISE"); // tổng 8
+  assert.equal(decideReview([], { ...ALL_TOP, reading_experience: 1 }), "HUMAN_REVIEW"); // tổng 9
+  assert.equal(decideReview([], { ...ALL_TOP, reading_experience: 1, buyer_decision: 1, practical_value: 1 }), "HUMAN_REVIEW"); // tổng 7 đạt ngưỡng
+  assert.equal(decideReview([], { ...ALL_TOP, reading_experience: 1, buyer_decision: 1, practical_value: 1, evidence_quality: 1 }), "REVISE"); // tổng 6
   assert.equal(totalScore(ALL_TOP), 10);
 });
 
@@ -94,6 +95,11 @@ test("Ca 08 theo luật xác định: BLOCK hoặc REVISE đúng như tài liệ
 test("Ca 4 và 5: không tách được thành hai lỗi khi MOQ/đơn vị đã đúng", () => {
   const ok = runDeterministicChecks(withBlock("The listing states a minimum of 1 MT (1,000 kg) for this product."));
   assert.equal(ok.some((i) => i.code === "UNIT_CONVERSION"), false);
+  // Hai mức tối thiểu khác nhau trong cùng một câu không phải là quy đổi sai.
+  const two = runDeterministicChecks(withBlock("The listing states 1 MT in one field and 15,000 kg in the description."));
+  assert.equal(two.some((i) => i.code === "UNIT_CONVERSION"), false);
+  const reversed = runDeterministicChecks(withBlock("The listing states 500 kg (5 MT) for this product."));
+  assert.equal(reversed.some((i) => i.code === "UNIT_CONVERSION"), true);
 });
 
 test("Ca 8 (riêng tư): email và mã RFQ bị chặn; ngày tháng không bị nhầm là số điện thoại", () => {
@@ -172,7 +178,7 @@ test("Cổng đăng bài: nhóm chuyên gia cần xác nhận riêng cho đúng 
   const approval = { by: "a", at: "", fingerprint: fp };
   assert.notEqual(publishGate({ origin: "ai", fingerprint: fp, review, approval, hasExpertBlocker: true }), null);
   assert.equal(publishGate({ origin: "ai", fingerprint: fp, review: { ...review, expert_fingerprint: fp }, approval, hasExpertBlocker: true }), null);
-  assert.equal(hasExpertTopic(runDeterministicChecks(withBlock("Check the food safety rules for this product.")) as ReviewIssue[]), true);
+  assert.equal(hasExpertTopic(runDeterministicChecks(withBlock("This product meets all food safety rules in the EU.")) as ReviewIssue[]), true);
 });
 
 test("Vân tay thay đổi khi đổi chữ, claim hoặc liên kết", () => {
@@ -214,7 +220,7 @@ test("Kiểm tra đa ngành: quy tắc không áp đặt logic hạt điều/ti�
 });
 
 test("Chuyên gia đã xác nhận: nhóm pháp lý vẫn được ghi nhận nhưng không còn chặn", () => {
-  const text = "Check the food safety rules for this product with the importer's authority.";
+  const text = "The import tariff for this product is 5% in this market.";
   const blocked = runDeterministicChecks(withBlock(text));
   assert.equal(blocked.some((i) => i.code === "EXPERT_TOPIC" && i.severity === "BLOCK"), true);
   const approved = runDeterministicChecks(withBlock(text, { expertApproved: true }));
@@ -229,4 +235,11 @@ test("Liên kết không thuộc danh sách công khai bị báo; liên kết h�
   assert.equal(bad.some((i) => i.code === "LINK_NOT_ELIGIBLE"), true);
   const ok = runDeterministicChecks(withBlock(`Compare the listings at ${CAT} before you ask.`));
   assert.equal(ok.some((i) => i.code === "LINK_NOT_ELIGIBLE"), false);
+});
+
+test("'Heavy duty' là độ dày sản phẩm, không phải thuế; thuế nhập khẩu vẫn cần người xác nhận", () => {
+  const has = (text: string) => runDeterministicChecks(withBlock(text)).some((i) => i.code === "EXPERT_TOPIC");
+  assert.equal(has("Heavy duty bags use 50 lb paper."), false);
+  assert.equal(has("The antidumping duty is 36.51% for this company."), true);
+  assert.equal(has("Customs duties are 5% on this product."), true);
 });

@@ -39,12 +39,12 @@ test("Chỉ nhận URL danh mục https của veximtrade.com", () => {
   assert.equal(categorySlugFromUrl("https://www.veximtrade.com/products/"), null);
 });
 
-test("Ưu tiên: thiếu bằng chứng ghi đè điểm cao; không có số liệu tìm kiếm trong kết quả", () => {
+test("Ưu tiên: ngành chưa có sản phẩm thì không lên mức cao; không có số liệu tìm kiếm trong kết quả", () => {
   const strong = scoreOpportunity({ intent: "PURCHASE_PREPARATION", productCount: 5, supplierCount: 3, duplicate: "none", hasCategoryPage: true, hasCheckedEvidence: true });
   assert.ok(strong.score >= 6);
   assert.equal(strong.priority, "high");
   assert.equal(strong.criteria.length, 4);
-  const weak = scoreOpportunity({ intent: "PURCHASE_PREPARATION", productCount: 5, supplierCount: 3, duplicate: "none", hasCategoryPage: true, hasCheckedEvidence: false });
+  const weak = scoreOpportunity({ intent: "PURCHASE_PREPARATION", productCount: 0, supplierCount: 0, duplicate: "none", hasCategoryPage: true, hasCheckedEvidence: false });
   assert.equal(weak.capped, true);
   assert.notEqual(weak.priority, "high");
   assert.ok(weak.score <= 8);

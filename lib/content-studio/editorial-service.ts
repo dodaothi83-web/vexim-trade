@@ -1,5 +1,5 @@
 import "server-only";
-import { runStudioAi, type StudioAiRequest, type StudioAiResult } from "@/lib/ai/studio-openai";
+import { configuredModel, runStudioAi, type StudioAiRequest, type StudioAiResult } from "@/lib/ai/studio-openai";
 import { getStore } from "@/lib/db";
 import type { DataStore } from "@/lib/db/types";
 import type { Post } from "@/lib/types";
@@ -97,7 +97,12 @@ export async function buildReviewInput(post: Post, store: DataStore): Promise<{ 
   };
   const fingerprint = editorialFingerprint(base);
   const expert = review.expert as { fingerprint?: string } | undefined;
-  const input: ReviewInput = { ...base, allowedUrls, sources, expertApproved: expert?.fingerprint === fingerprint };
+  const saved = (Array.isArray(brief?.meta.evidence) ? brief.meta.evidence : []) as { summary?: unknown }[];
+  const summaries = saved.map((e) => e.summary).filter((x): x is string => typeof x === "string");
+  const evidenceText = summaries.length > 0
+    ? [...summaries, ...stored.map((c) => c.statement), payload.query ?? "", payload.h1 ?? ""].join("\n")
+    : undefined;
+  const input: ReviewInput = { ...base, evidenceText, allowedUrls, sources, expertApproved: expert?.fingerprint === fingerprint };
   return { input, claims, fingerprint };
 }
 
@@ -137,7 +142,9 @@ export async function runEditorialReview(postId: string, actor: { email: string;
       input: aiInput,
       schemaName: "editorial_review",
       schema: AI_REVIEW_SCHEMA,
-      maxOutputTokens: 3000,
+      maxOutputTokens: 8000,
+      timeoutMs: 120_000,
+      model: configuredModel((await store.getStudioSettings())?.ai_model).id,
       postId,
       actorName: actor.name,
     });

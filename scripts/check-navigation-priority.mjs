@@ -15,7 +15,7 @@ assert.deepEqual(hrefs, [
   '/crm/plans', '/crm/service-requests', '/crm/buyer-services', '/crm/sponsored',
   '/crm/traffic', '/crm/team',
   // Quản lý nội dung (Content Studio) đứng sau báo cáo, trước nhóm nội dung & cài đặt.
-  '/crm/content-studio', '/crm/posts', '/crm/content-studio/settings',
+  '/crm/content-studio', '/crm/posts', '/crm/content-studio/opportunities', '/crm/content-studio/settings', '/crm/content-studio/knowledge-review',
   '/crm/guides', '/crm/categories', '/crm/settings',
 ], 'Chats and mail first, then buyers, suppliers, revenue and reports; content studio next; content and settings last');
 assert.match(sidebar, /\{ key: "content", label: "NỘI DUNG & CÀI ĐẶT", collapsible: true \}/, 'Rarely used group is collapsible');

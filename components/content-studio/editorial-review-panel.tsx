@@ -168,7 +168,7 @@ export function EditorialReviewPanel({ data, canExpert }: { data: EditorialPanel
 
           {data.scores && (
             <div>
-              <h3 className="text-sm font-semibold">Điểm chất lượng (mỗi tiêu chí 0–2, tổng cần từ 9/10 và không có tiêu chí 0)</h3>
+              <h3 className="text-sm font-semibold">Điểm chất lượng (mỗi tiêu chí 0–2, tổng cần từ 7/10 và không có tiêu chí 0)</h3>
               <ul className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
                 {(Object.keys(SCORE_LABELS) as (keyof PanelScores)[]).map((k) => (
                   <li key={k} className="flex justify-between gap-3 border-b border-neutral-100 py-1">

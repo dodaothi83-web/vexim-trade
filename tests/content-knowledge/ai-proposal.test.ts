@@ -2,6 +2,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import fs from "node:fs";
+import os from "node:os";
 
 import type { DataStore, CategoryKnowledgeVersionRow } from "@/lib/db/types";
 import { EMPTY_PAYLOAD, validatePayload, type CategoryKnowledgePayload } from "@/lib/content-knowledge/schema";
@@ -29,6 +30,8 @@ before(async () => {
 });
 
 // Store Local đọc tệp cố định theo thư mục làm việc lúc nạp module: xóa trạng thái và tệp trước mỗi kịch bản.
+// Thư mục riêng, để không giẫm lên tệp dữ liệu của các tệp test chạy song song.
+process.chdir(fs.mkdtempSync(path.join(os.tmpdir(), "ck-proposal-")));
 const DB_FILE = path.join(process.cwd(), "data", "local-db.json");
 after(() => { fs.rmSync(DB_FILE, { force: true }); });
 

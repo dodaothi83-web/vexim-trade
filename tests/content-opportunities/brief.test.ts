@@ -66,13 +66,13 @@ test("Kịch bản READY: đủ nguồn công khai đã kiểm chứng, không c
   assert.deepEqual(result.blockers, []);
 });
 
-test("Kịch bản HOLD: nguồn sản phẩm thiếu dữ liệu (pending) và có nhận định dựa vào nó → HOLD", () => {
+test("Kịch bản HOLD: nguồn sản phẩm thiếu dữ liệu (pending) và mọi nhận định đều dựa vào nó → HOLD", () => {
   const ctx = context({ products: [listing({ complete: false, moq: null, updatedAt: null })] });
   const brief = cleanBrief({ sources: [{ id: "P1", url: "https://www.veximtrade.com/products/raw-cashew-kernels/w320-a", locator: "MOQ", accessed: "2026-12-18", state: "checked" }] });
   const result = checkBrief(brief, ctx);
   assert.equal(result.ok, true, result.errors.join("; "));
   assert.equal(result.status, "HOLD");
-  assert.ok(result.blockers.some((b) => /đối chiếu lại|chưa có nguồn/.test(b)));
+  assert.ok(result.blockers.some((b) => /đối chiếu/.test(b)));
 });
 
 test("Kịch bản HOLD: giá thị trường quá 7 ngày → HOLD, đề nghị đối chiếu lại", () => {

@@ -20,7 +20,7 @@ test("Mặc định là gpt-6-luna và đã xác minh giá", () => {
 
 test("Chỉ model đã xác minh mới chọn được; model ngừng hỗ trợ không xuất hiện", () => {
   const ids = selectableStudioModels().map((m) => m.id);
-  assert.deepEqual(ids, ["gpt-6-luna"]);
+  assert.deepEqual(ids, ["gpt-6-luna", "gpt-6.1-terra"]);
   assert.equal(studioModelSpec("gpt-4.1-mini")?.status, "deprecated");
 });
 

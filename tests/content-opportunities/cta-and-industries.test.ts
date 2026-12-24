@@ -65,7 +65,7 @@ test("Đơn vị theo ngành không bị nhầm: gsm, mm, count per pound đều
 });
 
 test("Ngành thực phẩm/pháp lý vẫn cần chuyên gia; ngành nội thất thì không bị coi là pháp lý", () => {
-  const seafoodFood = industry("Seafood import rules", "Check the food safety rules and the import ban list for frozen shrimp before you order.");
+  const seafoodFood = industry("Seafood import rules", "Frozen shrimp from this area is exempt from the import ban.");
   assert.equal(runDeterministicChecks(seafoodFood).some((i) => i.code === "EXPERT_TOPIC" && i.severity === "BLOCK"), true);
   const furniture = FIXTURES[3].input;
   assert.equal(runDeterministicChecks(furniture).some((i) => i.code === "EXPERT_TOPIC"), false);

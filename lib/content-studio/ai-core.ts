@@ -58,6 +58,9 @@ export function buildResponsesBody(req: ResponsesRequestInput): Record<string, u
     // Công cụ web_search (Responses API). web_search_preview chỉ còn cho tích hợp cũ.
     body.tools = [{ type: "web_search" }];
     body.max_tool_calls = req.webSearch.maxCalls;
+    // Bắt buộc tra cứu, và trả về danh sách địa chỉ đã đọc để máy chủ đối chiếu.
+    body.tool_choice = "required";
+    body.include = ["web_search_call.action.sources"];
   }
   return body;
 }
@@ -113,6 +116,27 @@ export function readUsage(data: unknown): UsageReading | null {
 export function countWebSearchCalls(data: unknown): number {
   const output = (data as ResponsesPayload | null)?.output ?? [];
   return output.filter((item) => (item as { type?: string })?.type === "web_search_call").length;
+}
+
+/** Địa chỉ web mà công cụ tìm kiếm thật sự đã đọc. Địa chỉ không có ở đây là do mô hình tự viết ra. */
+export function extractWebSources(data: unknown): string[] {
+  const output = (data as { output?: unknown[] } | null)?.output ?? [];
+  const urls = new Set<string>();
+  for (const raw of output) {
+    const item = (raw ?? {}) as {
+      type?: string;
+      action?: { url?: unknown; sources?: { url?: unknown }[] };
+      content?: { annotations?: { type?: string; url?: unknown }[] }[];
+    };
+    if (item.type === "web_search_call") {
+      if (typeof item.action?.url === "string") urls.add(item.action.url);
+      for (const s of item.action?.sources ?? []) if (typeof s?.url === "string") urls.add(s.url);
+    }
+    for (const part of item.content ?? []) {
+      for (const a of part?.annotations ?? []) if (a?.type === "url_citation" && typeof a.url === "string") urls.add(a.url);
+    }
+  }
+  return [...urls];
 }
 
 /** Lỗi tạm thời nên thử lại: quá tải, lỗi máy chủ, hoặc mạng/timeout. */

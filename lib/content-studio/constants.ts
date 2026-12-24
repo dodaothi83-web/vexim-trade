@@ -19,7 +19,8 @@ export const RESEARCH_LIMITS = {
   minSources: 2,
   maxSources: 6,
   maxSearchCalls: 3,
-  maxOutputTokens: 4000,
+  /** Gồm cả token suy luận của mô hình, nên cần rộng hơn độ dài đề cương. */
+  maxOutputTokens: 8000,
 } as const;
 
 /** Thử lại có giới hạn: tối đa 2 lần, cách nhau 1 giây rồi 3 giây. */

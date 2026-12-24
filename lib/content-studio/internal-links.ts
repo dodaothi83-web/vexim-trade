@@ -54,7 +54,7 @@ function findOutsideLinks(text: string, anchor: string): number {
 }
 
 function hasLinkTo(text: string, url: string): boolean {
-  return text.includes(`](${url})`);
+  return text.includes(`href="${url}"`) || text.includes(`](${url})`);
 }
 
 export function suggestInternalLinks(
@@ -85,17 +85,19 @@ export function insertLink(text: string, anchor: string, url: string): string | 
   const idx = findOutsideLinks(text, anchor);
   if (idx < 0) return null;
   const matched = text.slice(idx, idx + anchor.length);
-  return `${text.slice(0, idx)}[${matched}](${url})${text.slice(idx + anchor.length)}`;
+  // Khối nội dung lưu HTML. Liên kết kiểu markdown sẽ hiện nguyên ký hiệu [..](..) trên trang công khai.
+  return `${text.slice(0, idx)}<a href="${url}">${matched}</a>${text.slice(idx + anchor.length)}`;
 }
 
 /** Thay URL của một liên kết đã có, giữ nguyên chữ anchor. */
 export function replaceLinkUrl(text: string, oldUrl: string, newUrl: string): string | null {
-  const from = `](${oldUrl})`;
-  if (!text.includes(from)) return null;
-  return text.split(from).join(`](${newUrl})`);
+  const html = `href="${oldUrl}"`;
+  const markdown = `](${oldUrl})`; // bài cũ có thể còn kiểu markdown
+  if (!text.includes(html) && !text.includes(markdown)) return null;
+  return text.split(html).join(`href="${newUrl}"`).split(markdown).join(`](${newUrl})`);
 }
 
 /** Đếm liên kết nội bộ đã có trong đoạn (để không chèn quá nhiều). */
 export function countInternalLinks(text: string): number {
-  return (text.match(/\]\(\/[^)\s]*\)/g) ?? []).length;
+  return (text.match(/\]\(\/[^)\s]*\)|href="\/[^"]*"/g) ?? []).length;
 }

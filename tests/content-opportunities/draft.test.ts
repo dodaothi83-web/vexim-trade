@@ -17,6 +17,11 @@ const actor = { email: "qa@vexim.test", name: "QA" };
 const CAT = "https://www.veximtrade.com/products/raw-cashew-kernels";
 const DAY = 24 * 60 * 60 * 1000;
 
+/** Đoạn văn theo cấu trúc khối của bước viết. */
+function paras(texts: string[]) {
+  return texts.map((text) => ({ type: "paragraph", text, items: [], rows: [] }));
+}
+
 before(async () => {
   const repoRoot = process.cwd();
   process.chdir(fs.mkdtempSync(path.join(os.tmpdir(), "co-draft-")));
@@ -67,8 +72,8 @@ const GOOD = JSON.stringify({
   meta_title: "W320 cashew MOQ check",
   meta_description: "Check whether a W320 cashew minimum applies to the full order or each pack size.",
   sections: [
-    { heading: "What the listing states", paragraphs: ["The W320 listing states a MOQ of 1000 kg."] },
-    { heading: "Ask before ordering", paragraphs: ["Ask whether the minimum applies per pack size.", "Limit: this covers one listing only."] },
+    { heading: "What the listing states", blocks: paras(["The W320 listing states a MOQ of 1000 kg."]) },
+    { heading: "Ask before ordering", blocks: paras(["Ask whether the minimum applies per pack size.", "Limit: this covers one listing only."]) },
   ],
   source_ids: ["P1"],
   status: "published",
@@ -147,12 +152,17 @@ test("Cùng đề cương/revision/vân tay/phiên bản: trả bản nháp cũ,
   }
 });
 
-test("Giới hạn một bản nháp AI mỗi ngày: đề cương khác cùng ngày bị chặn", async () => {
-  const b = await approvedBrief("second brief same day");
+test("Nhịp viết theo mục tiêu tuần: bài thứ hai trong ngày được viết, vượt mục tiêu tuần thì dừng", async () => {
+  const second = await approvedBrief("second brief same day");
   const calls = { n: 0 };
-  const r = await draft.createAiDraftFromBrief(b.id, who, deps(calls));
-  assert.equal(r.ok, false);
-  assert.equal(calls.n, 0);
+  assert.equal((await draft.createAiDraftFromBrief(second.id, who, deps(calls))).ok, true);
+  const target = (await store.getStudioSettings())?.weekly_post_target ?? 3;
+  let last: { ok: boolean; message?: string } = { ok: true };
+  for (let i = 0; i <= target && last.ok; i += 1) {
+    last = await draft.createAiDraftFromBrief((await approvedBrief(`weekly pace brief number ${i}`)).id, who, deps(calls));
+  }
+  assert.equal(last.ok, false);
+  assert.match(last.message ?? "", /trong tuần này/);
 });
 
 test("Đầu ra sai cấu trúc hoặc nguồn lạ: không tạo bản nháp", async () => {

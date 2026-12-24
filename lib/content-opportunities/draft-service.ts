@@ -6,9 +6,9 @@ import { isDuplicateOperationError, type DataStore } from "@/lib/db/types";
 import type { Post, PostInput } from "@/lib/types";
 import { loadKnowledgeBase, type KnowledgeSnapshot } from "@/lib/seo-kb/kb-loader";
 import { briefFingerprint, type BriefContract } from "@/lib/content-opportunities/brief-rules";
-import { PUBLIC_SITE_ORIGIN } from "@/lib/content-opportunities/normalize";
-import { knowledgeGateFor } from "@/lib/content-opportunities/service";
-import { blogPostPath } from "@/lib/blog/blog-categories";
+import { keyOverlap, keywordKey, PUBLIC_SITE_ORIGIN } from "@/lib/content-opportunities/normalize";
+import { knowledgeGateFor, loadOpportunityContext, resolveBriefKnowledge } from "@/lib/content-opportunities/service";
+import { blogPostPath, DEFAULT_BLOG_CATEGORY } from "@/lib/blog/blog-categories";
 import {
   DRAFT_SCHEMA,
   WRITER_INSTRUCTIONS,
@@ -18,10 +18,9 @@ import {
   draftEligibility,
   parseDraftOutput,
   publishBlockers,
-  vietnamDay,
   type DraftOutput,
 } from "@/lib/content-opportunities/draft-rules";
-import { postFingerprintFromStored, type ClaimRecord } from "@/lib/content-studio/editorial-rules";
+import { blocksFromContent, postFingerprintFromStored, type ClaimRecord, type ReviewIssue } from "@/lib/content-studio/editorial-rules";
 
 /**
  * Viết bản nháp AI từ đề cương đã duyệt (Phase 4A, mở rộng 4B).
@@ -75,11 +74,13 @@ function reviewOf(post: Post): Record<string, unknown> {
   return (post.ai_review ?? {}) as Record<string, unknown>;
 }
 
-/** Vân tay nội dung đã lưu, dùng để biết người đã sửa hay chưa. */
+/**
+ * Vân tay nội dung đã lưu, dùng để biết người đã sửa hay chưa.
+ * Không tính khẳng định: bước kiểm tra tự cập nhật trạng thái khẳng định, đó không phải là người sửa bài.
+ */
 export function fingerprintOfPost(post: Post): string {
   const r = reviewOf(post);
-  const claims = (Array.isArray(r.claims) ? r.claims : []) as ClaimRecord[];
-  return postFingerprintFromStored(post, claims, typeof r.cta_url === "string" ? r.cta_url : null);
+  return postFingerprintFromStored(post, [], typeof r.cta_url === "string" ? r.cta_url : null);
 }
 
 function contentFields(out: DraftOutput) {
@@ -90,6 +91,46 @@ function contentFields(out: DraftOutput) {
     meta_title: out.meta_title,
     meta_description: out.meta_description,
   };
+}
+
+interface WriterEvidence { id: string; where: string; accessed: string; says: string }
+
+/** Nội dung bằng chứng đã lưu cùng đề cương. Đây là dữ kiện duy nhất bài viết được dùng. */
+function evidenceOf(meta: Record<string, unknown>): WriterEvidence[] {
+  const list = Array.isArray(meta.evidence) ? meta.evidence : [];
+  return (list as { id?: unknown; locator?: unknown; accessed?: unknown; state?: unknown; summary?: unknown }[])
+    .filter((e) => typeof e.id === "string" && typeof e.summary === "string" && e.state === "checked")
+    .map((e) => ({ id: String(e.id), where: String(e.locator ?? ""), accessed: String(e.accessed ?? ""), says: String(e.summary) }));
+}
+
+const MAX_LINK_OPTIONS = 12;
+
+/** Trang được phép dẫn link: danh mục, bài đã đăng cùng ngành và nguồn ngoài trong đề cương. */
+async function linkOptionsFor(store: DataStore, categoryId: string | null, payload: BriefContract, now: Date): Promise<{ url: string; title: string }[]> {
+  const path = (url: string) => (url.startsWith(`${PUBLIC_SITE_ORIGIN}/`) ? url.slice(PUBLIC_SITE_ORIGIN.length) : url);
+  const posts = (await store.listPosts({ status: "published" }))
+    .filter((p) => p.category === DEFAULT_BLOG_CATEGORY && (!p.published_at || new Date(p.published_at) <= now))
+    .map((p) => ({ post: p, related: categoryId !== null && (p.related_categories ?? []).includes(categoryId), shared: keyOverlap(keywordKey(p.title), keywordKey(payload.query)) }))
+    .filter((x) => x.related || x.shared >= 0.15)
+    .sort((a, b) => b.shared - a.shared)
+    .slice(0, 6)
+    .map((x) => ({ url: blogPostPath(x.post), title: x.post.title }));
+  const all = [
+    { url: path(payload.category_url), title: "Category page: compare suppliers and listings" },
+    ...posts,
+    ...payload.sources.filter((s) => s.state === "checked").map((s) => ({ url: path(s.url), title: s.locator })),
+  ];
+  const seen = new Set<string>();
+  return all.filter((l) => !seen.has(l.url) && seen.add(l.url)).slice(0, MAX_LINK_OPTIONS);
+}
+
+/** Viết lại: gửi bản hiện tại kèm lỗi của lần kiểm tra gần nhất để sửa đúng chỗ. */
+function revisionInput(post: Post): { previous_draft: { kind: string; text: string }[]; revision_notes: string[] } | null {
+  const editorial = reviewOf(post).editorial as { issues?: ReviewIssue[] } | undefined;
+  const notes = (editorial?.issues ?? []).filter((i) => i.severity !== "INFO").slice(0, 20)
+    .map((i) => [i.code, i.original && `Text: "${i.original}"`, i.explanation, i.correction].filter(Boolean).join(" | "));
+  if (notes.length === 0) return null;
+  return { previous_draft: blocksFromContent(post.content).map((b) => ({ kind: b.kind, text: b.text })), revision_notes: notes };
 }
 
 export async function createAiDraftFromBrief(
@@ -147,14 +188,11 @@ export async function createAiDraftFromBrief(
   let claimedPost: Post;
   if (!existing) {
     if (mode !== "generate") return fail("Chưa có bản nháp để thử lại hoặc viết lại. Dùng Viết bản nháp trước.");
-    // Giới hạn theo ngày (một bản mới mỗi ngày Việt Nam) và theo tuần.
+    // Nhịp viết theo mục tiêu tuần trong Cài đặt nội dung.
     const aiDrafts = all.filter((p) => p.origin === "ai");
-    if (aiDrafts.some((p) => vietnamDay(new Date(p.created_at)) === vietnamDay(now))) {
-      return fail("Hôm nay đã có bản nháp AI. Mỗi ngày chỉ tạo một bản mới.");
-    }
     const weeklyTarget = (await store.getStudioSettings())?.weekly_post_target ?? 3;
     const recent = aiDrafts.filter((p) => now.getTime() - new Date(p.created_at).getTime() < WEEK_MS).length;
-    if (recent >= weeklyTarget) return fail(`Đã đủ ${weeklyTarget} bản nháp AI trong tuần này.`);
+    if (recent >= weeklyTarget) return fail(`Đã đủ ${weeklyTarget} bản nháp AI trong tuần này. Tăng mục tiêu tuần trong Cài đặt nội dung nếu cần thêm.`);
 
     const slug = await ensureUniqueSlug(store, slugify(payload.h1));
     const topic = await store.getSeoTopic(brief.topic_id);
@@ -170,7 +208,7 @@ export async function createAiDraftFromBrief(
     // Vân tay lúc tạo hàng chờ là mốc để phát hiện người sửa trong lúc AI chạy.
     const placeholder: PostInput = {
       title: payload.h1.slice(0, 120), slug, excerpt: null, content: "[]",
-      category: topic?.category_id ?? "", related_categories: topic?.category_id ? [topic.category_id] : [],
+      category: DEFAULT_BLOG_CATEGORY, related_categories: topic?.category_id ? [topic.category_id] : [],
       featured_image: null, featured_image_alt: null, meta_title: null, meta_description: null,
       focus_keyword: topic?.query ?? null, author_name: null, reviewer_name: null,
       status: "draft", published_at: null, origin: "ai",
@@ -204,7 +242,17 @@ export async function createAiDraftFromBrief(
   }
 
   // Gọi AI chỉ với đề cương đã duyệt và chỉ dẫn viết. Không đưa dữ liệu người mua, RFQ hay ghi chú nội bộ.
+  const topic = await store.getSeoTopic(brief.topic_id);
+  const evidence = evidenceOf(brief.meta);
+  const linkOptions = await linkOptionsFor(store, topic?.category_id ?? null, payload, now);
+  const knowledge = topic?.category_id
+    ? (await resolveBriefKnowledge(store, await loadOpportunityContext(store), topic.category_id, topic.intent, now)).text
+    : "";
+  const previous = mode === "regenerate" ? revisionInput(claimedPost) : null;
   const input = JSON.stringify({
+    today: now.toISOString().slice(0, 10),
+    main_query: topic?.query ?? payload.query,
+    buyer_question: topic?.buyer_question ?? payload.decision,
     h1: payload.h1,
     buyer: payload.buyer,
     buyer_decision: payload.decision,
@@ -212,7 +260,11 @@ export async function createAiDraftFromBrief(
     outline: payload.outline,
     claims: payload.claims.map((c) => ({ statement: c.statement, source_id: c.source_id, scope: c.scope })),
     sources: payload.sources.map((s) => ({ id: s.id, url: s.url, locator: s.locator, accessed: s.accessed, state: s.state })),
+    evidence,
+    industry_notes: knowledge,
+    link_options: linkOptions,
     cta: payload.cta,
+    ...(previous ?? {}),
   });
   const ai = await (deps.runAi ?? ((req) => runStudioAi(req, { store, fetchImpl: deps.fetchImpl, apiKey: deps.apiKey })))({
     feature: "writing",
@@ -220,7 +272,8 @@ export async function createAiDraftFromBrief(
     input,
     schemaName: "seo_draft",
     schema: DRAFT_SCHEMA,
-    maxOutputTokens: 6000,
+    maxOutputTokens: 12_000,
+    timeoutMs: 180_000,
     postId,
     actorName: actor.name,
     model: model.id,
@@ -233,7 +286,7 @@ export async function createAiDraftFromBrief(
   };
 
   if (!ai.ok) return markFailed(ai.message);
-  const parsed = parseDraftOutput(ai.text, payload.sources.map((s) => s.id));
+  const parsed = parseDraftOutput(ai.text, [...payload.sources.map((s) => s.id), ...evidence.map((e) => e.id)], linkOptions.map((l) => l.url));
   if (!parsed.ok) return markFailed(`Bản nháp AI không đạt kiểm tra nội bộ: ${parsed.reason}`);
   const out = parsed.value;
   const blockers = publishBlockers(payload.claims, payload.sources);

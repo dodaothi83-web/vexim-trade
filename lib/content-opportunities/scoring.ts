@@ -101,13 +101,11 @@ export function scoreOpportunity(facts: OpportunityFacts): OpportunityScore {
       : "Chưa có trang danh mục công khai để gắn liên kết.",
   });
 
-  if (!facts.hasCheckedEvidence) missing.push("Nguồn đã đối chiếu cho kết luận chính");
-
   const score = criteria.reduce((sum, c) => sum + c.points, 0);
   let priority = priorityFromScore(score);
   let capped = false;
-  // Thiếu bằng chứng cốt lõi thì không để chủ đề lên mức cao.
-  if ((facts.productCount === 0 || !facts.hasCheckedEvidence) && priority !== "low") {
+  // Ngành chưa có sản phẩm thì không để chủ đề lên mức cao. Nguồn được tra ở bước viết nên không hạ điểm trước.
+  if (facts.productCount === 0 && priority !== "low") {
     priority = "low";
     capped = true;
   }

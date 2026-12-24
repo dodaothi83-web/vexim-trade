@@ -14,6 +14,8 @@ export interface ClusterSubtopic {
   requiredEvidence: string;
   ctaLabel: string;
   format: "guide" | "compare" | "update";
+  /** Chỉ dùng cho ngành có lịch thu hoạch (nông sản). */
+  needsHarvest?: boolean;
 }
 
 export const CLUSTER_SUBTOPICS: ClusterSubtopic[] = [
@@ -53,7 +55,7 @@ export const CLUSTER_SUBTOPICS: ClusterSubtopic[] = [
     ctaLabel: "Review supplier verification",
   },
   {
-    key: "season", label: "Thời vụ", intent: "MARKET_RESEARCH", format: "guide",
+    key: "season", label: "Thời vụ", intent: "MARKET_RESEARCH", format: "guide", needsHarvest: true,
     queryTemplate: "{category} harvest season Vietnam",
     buyerQuestion: "When is the harvest and when should I order?",
     requiredEvidence: "Harvest calendar from an official statistics source or association",
@@ -67,6 +69,11 @@ export const CLUSTER_SUBTOPICS: ClusterSubtopic[] = [
     ctaLabel: "Request a quotation",
   },
 ];
+
+/** Chủ đề mẫu hợp với ngành: ngành không có mùa thu hoạch thì không gợi ý bài về thời vụ. */
+export function subtopicsFor(category: { hasHarvest: boolean }): ClusterSubtopic[] {
+  return CLUSTER_SUBTOPICS.filter((s) => !s.needsHarvest || category.hasHarvest);
+}
 
 export function clusterQuery(template: string, categoryName: string): string {
   return template.replace("{category}", categoryName.trim());

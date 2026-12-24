@@ -69,7 +69,7 @@ export default async function BriefDetailPage({ params }: { params: Promise<{ id
           <Crumbs
             items={[
               { label: "Quản lý nội dung", href: "/crm/content-studio" },
-              { label: "Cơ hội nội dung", href: "/crm/content-studio/opportunities?tab=briefs" },
+              { label: "Cơ hội nội dung", href: "/crm/content-studio/opportunities" },
               { label: "Đề cương" },
             ]}
           />

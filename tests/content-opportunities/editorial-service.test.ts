@@ -21,6 +21,11 @@ const who = { email: actor.email, name: actor.name };
 const CAT = "https://www.veximtrade.com/products/raw-cashew-kernels";
 const DAY = 24 * 60 * 60 * 1000;
 
+/** Đoạn văn theo cấu trúc khối của bước viết. */
+function paras(texts: string[]) {
+  return texts.map((text) => ({ type: "paragraph", text, items: [], rows: [] }));
+}
+
 before(async () => {
   const repoRoot = process.cwd();
   process.chdir(fs.mkdtempSync(path.join(os.tmpdir(), "co-editorial-")));
@@ -69,8 +74,8 @@ const SHALLOW_DRAFT = JSON.stringify({
   meta_title: "W320 cashew MOQ check",
   meta_description: "Check whether a W320 cashew minimum applies to the full order or each pack size before you order.",
   sections: [
-    { heading: "What the listing states", paragraphs: ["The W320 listing states a MOQ of 1000 kg."] },
-    { heading: "Ask before ordering", paragraphs: ["Ask whether the minimum applies per pack size.", "Limit: this covers one listing only."] },
+    { heading: "What the listing states", blocks: paras(["The W320 listing states a MOQ of 1000 kg."]) },
+    { heading: "Ask before ordering", blocks: paras(["Ask whether the minimum applies per pack size.", "Limit: this covers one listing only."]) },
   ],
   source_ids: ["P1"],
 });
@@ -82,27 +87,27 @@ const DRAFT = JSON.stringify({
   meta_title: "W320 cashew MOQ check",
   meta_description: "Check whether a W320 cashew minimum applies to the full order or each pack size before a trial order.",
   sections: [
-    { heading: "Decide the trial order size first", paragraphs: [
+    { heading: "Decide the trial order size first", blocks: paras([
       "Before you decide the size of a trial order, confirm how the supplier applies the minimum: per order, per pack size, or per SKU.",
       "The listing states a MOQ of 1000 kg per order. That figure does not tell you whether a 250 g pack and a 500 g pack can each meet the minimum on their own.",
-    ] },
-    { heading: "Compare the terms each supplier states", paragraphs: [
+    ]) },
+    { heading: "Compare the terms each supplier states", blocks: paras([
       "Compare each supplier on the same specification: W320 grade, a 1000 kg order, and the same delivery basis.",
       "Ask each supplier three questions before you request a quote: does the minimum apply per pack size? What is the lead time in working days? Which packaging is included in the price?",
-    ] },
-    { heading: "Price the split with a simple calculation", paragraphs: [
+    ]) },
+    { heading: "Price the split with a simple calculation", blocks: paras([
       "Example, assumed for illustration: 2,400 bags x 250 g = 600 kg, and 800 bags x 500 g = 400 kg, so the split totals 1,000 kg.",
       "Check the same arithmetic against each supplier's pack list before you assume the split is allowed.",
-    ] },
-    { heading: "Commercial and inventory risks", paragraphs: [
+    ]) },
+    { heading: "Commercial and inventory risks", blocks: paras([
       "Risk to check: a split order can leave you with stock in two pack sizes, which raises inventory cost if one size sells slowly.",
       "Printing and setup costs for private label packaging are usually charged per format. Confirm these costs in writing before you approve a sample.",
-    ] },
-    { heading: "Sample approval and next step", paragraphs: [
+    ]) },
+    { heading: "Sample approval and next step", blocks: paras([
       "Ask for a sample of each pack size and confirm the approval basis in writing. Lot consistency is a separate question from the sample.",
       "Next step: send the three questions above to the shortlisted suppliers, then compare their written quotes on the same basis.",
       "Limitation: this covers one listing and one date. Confirm the current terms before you place an order.",
-    ] },
+    ]) },
   ],
   source_ids: ["P1"],
 });
@@ -369,7 +374,7 @@ test("Chiều sâu trong pipeline: bài nông bị hạ điểm, quyết định
   const stored = (await postById(gen.postId)).ai_review as { editorial: Record<string, unknown> };
   assert.deepEqual(stored.editorial.scores_raw, { buyer_decision: 2, evidence_quality: 2, industry_knowledge: 2, practical_value: 2, reading_experience: 2 });
   assert.equal((stored.editorial.depth as { shallow: boolean }).shallow, true);
-  assert.equal(stored.editorial.reviewer_policy, "editorial-policy-4b-1.1");
+  assert.equal(stored.editorial.reviewer_policy, "editorial-policy-5.0");
 
   // Không ghi nhận duyệt được khi quyết định là REVISE.
   const approval = await editorial.recordHumanApproval(gen.postId, who, { store });

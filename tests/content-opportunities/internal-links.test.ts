@@ -56,7 +56,7 @@ test("Lý do giải thích bằng tiếng Việt; anchor là tiếng Anh", () =>
 });
 
 test("Chèn liên kết: đúng một lần xuất hiện; không lồng vào liên kết sẵn có", () => {
-  assert.equal(insertLink("Compare raw cashew kernels now.", "raw cashew kernels", "/products/raw-cashew-kernels"), "Compare [raw cashew kernels](/products/raw-cashew-kernels) now.");
+  assert.equal(insertLink("Compare raw cashew kernels now.", "raw cashew kernels", "/products/raw-cashew-kernels"), 'Compare <a href="/products/raw-cashew-kernels">raw cashew kernels</a> now.');
   assert.equal(insertLink("See [raw cashew kernels](/x) here.", "raw cashew kernels", "/y"), null);
   assert.equal(insertLink("Nothing relevant.", "raw cashew kernels", "/y"), null);
 });
@@ -105,7 +105,7 @@ test("Chèn liên kết: URL không có trong danh sách bị từ chối; URL �
   const ok = await svc.insertInternalLink(post.id, "p1", "W320 MOQ check", pub.url, { store });
   assert.equal(ok.ok, true, JSON.stringify(ok));
   const after = await store.getPost(post.id);
-  assert.match(JSON.parse(after.content)[0].data.text, /\[W320 MOQ check\]\(/);
+  assert.match(JSON.parse(after.content)[0].data.text, /<a href="[^"]+">W320 MOQ check<\/a>/);
 });
 
 test("Thay liên kết: URL mới phải công khai", async () => {

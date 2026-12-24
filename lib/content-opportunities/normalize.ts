@@ -12,15 +12,16 @@ const SYNONYMS: Record<string, string> = {
   manufacturer: "supplier",
   vietnamese: "vietnam",
   vietnam: "vietnam",
-  cashews: "cashew",
-  cashew: "cashew",
-  kernels: "kernel",
-  kernel: "kernel",
-  peppers: "pepper",
-  pepper: "pepper",
-  cassias: "cassia",
-  cassia: "cassia",
 };
+
+/** Đưa danh từ số nhiều tiếng Anh về số ít theo quy tắc chung, dùng được cho mọi ngành. */
+export function singular(token: string): string {
+  if (token.length <= 3 || !/^[a-z]+$/.test(token)) return token;
+  if (token.endsWith("ies") && token.length > 4) return `${token.slice(0, -3)}y`;
+  if (/(?:ss|us|is)$/.test(token)) return token;
+  if (/(?:ches|shes|xes|sses|zes)$/.test(token)) return token.slice(0, -2);
+  return token.endsWith("s") ? token.slice(0, -1) : token;
+}
 
 const STOP_WORDS = new Set(["a", "an", "the", "of", "in", "from", "for", "on", "to", "with", "and", "how", "what", "which", "my", "i", "do", "does", "is", "are", "can", "should"]);
 
@@ -42,7 +43,7 @@ export function keywordKey(input: string): string {
   const tokens = normalizeKeyword(input)
     .split(/[\s-]+/)
     .filter(Boolean)
-    .map((token) => SYNONYMS[token] ?? token)
+    .map((token) => SYNONYMS[token] ?? singular(token))
     .filter((token) => !STOP_WORDS.has(token));
   return [...new Set(tokens)].sort().join(" ");
 }

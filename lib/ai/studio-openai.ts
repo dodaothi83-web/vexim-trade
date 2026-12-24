@@ -7,6 +7,7 @@ import {
   buildResponsesBody,
   countWebSearchCalls,
   extractOutputText,
+  extractWebSources,
   isRetryableStatus,
   readUsage,
   retryDelayMs,
@@ -44,13 +45,15 @@ export interface StudioAiRequest {
   schema: Record<string, unknown>;
   maxOutputTokens: number;
   webSearch?: { maxCalls: number };
+  /** Thời gian chờ riêng (mili giây). Tra cứu web và viết bài dài cần lâu hơn mặc định. */
+  timeoutMs?: number;
   postId?: string | null;
   actorName?: string | null;
   model?: string;
 }
 
 export type StudioAiResult =
-  | { ok: true; text: string; costUsd: number; usageId: string }
+  | { ok: true; text: string; costUsd: number; usageId: string; webSources?: string[] }
   | { ok: false; code: StudioAiErrorCode; message: string };
 
 export interface StudioAiDeps {
@@ -168,7 +171,7 @@ export async function runStudioAi(req: StudioAiRequest, deps: StudioAiDeps = {})
         method: "POST",
         headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
         body,
-        signal: AbortSignal.timeout(RETRY_CONFIG.timeoutMs),
+        signal: AbortSignal.timeout(req.timeoutMs ?? RETRY_CONFIG.timeoutMs),
       });
       if (res.ok) {
         // Đã được tính phí; JSON hỏng không được thử lại mà xử lý là invalid_response.
@@ -213,5 +216,5 @@ export async function runStudioAi(req: StudioAiRequest, deps: StudioAiDeps = {})
     return fail("invalid_response");
   }
   await settle({ status: "ok", inputTokens: usage?.inputTokens ?? null, outputTokens: usage?.outputTokens ?? null, costUsd: billed, durationMs: Date.now() - started });
-  return { ok: true, text, costUsd: billed, usageId: reservationId };
+  return { ok: true, text, costUsd: billed, usageId: reservationId, webSources: extractWebSources(data) };
 }

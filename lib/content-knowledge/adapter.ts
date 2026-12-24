@@ -230,7 +230,7 @@ export function renderKnowledgeForPrompt(result: ResolveResult, budget = DEFAULT
   const lines: string[] = [];
   lines.push(`Claim scope: ${result.claimScope}. Readiness: ${result.readiness.status}.`);
   if (result.claimScope !== "category_approved") {
-    lines.push("Do NOT state category-specific technical thresholds, certifications, regulations or food-safety conclusions. Use general B2B wording only.");
+    lines.push("Do NOT state category-specific technical thresholds, certifications, regulations or food-safety conclusions unless an evidence item states them.");
   }
   lines.push(...list("Global safeguards:", result.globalPolicies.safeguards.map((g) => ({ text: g.rule }))));
   const ck = result.categoryKnowledge;

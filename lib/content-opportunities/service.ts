@@ -28,7 +28,9 @@ import { classifyAll, type InventoryResult } from "@/lib/content-opportunities/i
 import { buildPacket, type PacketProduct } from "@/lib/content-opportunities/packet";
 import { BRIEF_SCHEMA, briefFingerprint, checkBrief, approvalBlock, type BriefContract, type ResearchDecisionStatus } from "@/lib/content-opportunities/brief-rules";
 import { buildBriefPrompt, OPPORTUNITY_PROMPT_VERSION } from "@/lib/content-opportunities/prompt";
-import { CLUSTER_SUBTOPICS, clusterQuery } from "@/lib/content-opportunities/clusters";
+import { subtopicsFor, clusterQuery } from "@/lib/content-opportunities/clusters";
+import { categoryFaqQuestions, hasHarvest, industryReadiness, inferCategorySlugs, pickEvidenceProducts, type IndustryReadiness } from "@/lib/content-opportunities/industry";
+import { researchWeb } from "@/lib/content-opportunities/web-research";
 import { previewTopicCsv, type CsvPreview, type CsvPreviewRow } from "@/lib/content-opportunities/csv-import";
 import { parseManualTopic, publicCategoryUrl, type ManualTopicRaw } from "@/lib/content-opportunities/topic-input";
 import { PROMPT_VERSION } from "@/lib/content-studio/constants";
@@ -103,13 +105,16 @@ export function buildCorpus(ctx: OpportunityContext, excludeTopicId?: string | n
     });
   }
   const slugById = new Map(ctx.categories.map((c) => [c.id, c.slug]));
+  const named = ctx.categories.map((c) => ({ id: c.id, parent_id: c.parent_id, slug: c.slug, name: categoryName(c) }));
   for (const post of ctx.posts) {
     const categorySlug = (post.related_categories ?? []).map((id) => slugById.get(id)).find(Boolean) ?? null;
     const text = post.focus_keyword || post.title;
+    const textKey = keywordKey(text);
     items.push({
       kind: post.status === "published" ? "post" : "draft",
       id: post.id, title: post.title, url: post.status === "published" ? `${ORIGIN}/blog/${post.slug}` : null,
-      keyKey: keywordKey(text), categorySlug, intent: classifyIntent({ query: text, buyerQuestion: post.excerpt }),
+      keyKey: textKey, categorySlug, intent: classifyIntent({ query: text }) ?? classifyIntent({ query: text, buyerQuestion: post.excerpt }),
+      inferredCategorySlugs: categorySlug ? [] : inferCategorySlugs(textKey, named),
       state: post.status === "published" ? "published" : "draft",
     });
   }
@@ -135,11 +140,20 @@ export function buildCorpus(ctx: OpportunityContext, excludeTopicId?: string | n
 }
 
 export function duplicateFor(topic: { normalized_key: string; intent: SearchIntent | null; category_id: string | null; id?: string }, ctx: OpportunityContext): DuplicateAssessment {
-  const slug = topic.category_id ? ctx.categories.find((c) => c.id === topic.category_id)?.slug ?? null : null;
+  const category = topic.category_id ? ctx.categories.find((c) => c.id === topic.category_id) ?? null : null;
   return assessDuplicateIntent(
-    { keyKey: topic.normalized_key, categorySlug: slug, intent: topic.intent, excludeId: topic.id ?? null },
+    { keyKey: topic.normalized_key, categorySlug: category?.slug ?? null, categoryTokens: keywordKey(categoryName(category)).split(" "), intent: topic.intent, excludeId: topic.id ?? null },
     buildCorpus(ctx, topic.id ?? null),
   );
+}
+
+/** Ngành này đã đủ dữ liệu để viết bài chưa, và còn thiếu gì. */
+export function readinessFor(ctx: OpportunityContext, category: Category): IndustryReadiness {
+  const questions = new Set([
+    ...categoryFaqQuestions(category),
+    ...ctx.topics.filter((t) => t.category_id === category.id && t.status !== "archived").map((t) => t.buyer_question ?? ""),
+  ].filter(Boolean).map((q) => q.toLowerCase()));
+  return industryReadiness(publicProductsIn(ctx, category.slug), questions.size);
 }
 
 /** Điểm ưu tiên cho một chủ đề. Thiếu bằng chứng đã đối chiếu thì bị giới hạn (không khẳng định nhu cầu cao). */
@@ -267,7 +281,7 @@ export async function discoverOpportunities(actor: Actor, store: DataStore = get
     if (!category.is_published) continue;
     const name = categoryName(category);
     if (publicProductsIn(ctx, category.slug).length === 0) continue;
-    for (const sub of CLUSTER_SUBTOPICS) {
+    for (const sub of subtopicsFor({ hasHarvest: hasHarvest(category, ctx.categories) })) {
       if (inputs.length >= MAX_NEW_TOPICS_PER_RUN) break;
       const query = clusterQuery(sub.queryTemplate, name);
       const base: SeoTopicInput = {
@@ -333,6 +347,10 @@ interface ResearchDeps {
   manual?: boolean;
   /** Đề cương cũ sẽ được lưu trữ khi (và chỉ khi) tác vụ mới được tạo. */
   replaceBriefId?: string;
+  /** Tra cứu thêm nguồn ngoài (tốn phí tìm kiếm). */
+  webResearch?: boolean;
+  /** Người dùng xác nhận chủ đề khác bài gần giống đã có. Không áp dụng khi trùng hẳn. */
+  confirmDistinct?: boolean;
 }
 
 /** Lưu trữ đề cương cũ khi nghiên cứu lại. Trả false nếu đề cương vừa thay đổi. */
@@ -372,16 +390,20 @@ export async function researchBrief(topicId: string, actor: Actor, deps: Researc
 
   // Lọc trước khi gọi: chỉ dữ liệu công khai; không đưa RFQ, chat, liên hệ hay tài liệu riêng.
   const products = publicProductsIn(ctx, category.slug);
-  const packetProducts: PacketProduct[] = products.slice(0, 8).map((p) => ({
+  const packetProducts: PacketProduct[] = pickEvidenceProducts(products, 8).map((p) => ({
     id: p.id,
     name: (p.display_name || p.name).trim(),
-    grade: p.spec ?? null,
+    grade: typeof p.specs?.grade === "string" ? p.specs.grade : null,
+    detail: p.spec_i18n?.en || p.spec || null,
     moq: p.moq ?? null,
-    pack: p.packaging ?? null,
+    pack: p.packaging_i18n?.en || p.packaging || null,
+    leadTimeDays: p.lead_time_days ?? null,
+    port: p.export_port ?? null,
     supplierName: ctx.supplierNames.get(p.supplier_id) ?? "Nhà cung cấp",
     path: `/products/${category.slug}/${p.id}`,
     complete: Boolean(p.name && (p.moq || p.packaging || p.spec)),
-    updatedAt: (p as { updated_at?: string | null }).updated_at ?? null,
+    // Trang niêm yết được đọc trực tiếp lúc này, nên ngày đối chiếu là hôm nay. Bài viết ghi rõ đây là lời nhà cung cấp.
+    updatedAt: null,
   }));
   const existingContent = ctx.posts
     .filter((p) => (p.related_categories ?? []).includes(category.id))
@@ -398,7 +420,10 @@ export async function researchBrief(topicId: string, actor: Actor, deps: Researc
     existingContent,
   });
 
-  const duplicate = duplicateFor(topic, ctx);
+  let duplicate = duplicateFor(topic, ctx);
+  if (deps.confirmDistinct && duplicate.decision === "HOLD" && !duplicate.matches.some((m) => m.match === "exact_key")) {
+    duplicate = { ...duplicate, decision: "RESEARCH", reason: "Người dùng xác nhận chủ đề khác các bài gần giống." };
+  }
   const base = { created_by: actor.email, topic_id: topic.id };
   if (duplicate.decision === "HOLD" || (duplicate.decision === "UPDATE" && !duplicate.existingUrl)) {
     // Trùng rõ hoặc chưa chắc: không gọi AI (tiết kiệm chi phí), lưu đề cương ở trạng thái cần bổ sung.
@@ -417,11 +442,12 @@ export async function researchBrief(topicId: string, actor: Actor, deps: Researc
     truncated: baseKnowledge.truncated || bk.truncated,
   };
   const knowledgeUsage = bk.usage;
-  const prompt = buildBriefPrompt({
+  const promptFor = (evidence: typeof packet.evidence) => buildBriefPrompt({
     query: topic.query, buyerQuestion: topic.buyer_question ?? "", format: topic.format ?? "guide", ctaLabel: topic.cta_label ?? "",
-    intent: topic.intent, topicId: topicCode, kbVersion: kb.version, knowledge, evidence: packet.evidence, categoryUrl,
+    intent: topic.intent, topicId: topicCode, kbVersion: kb.version, knowledge, evidence, categoryUrl,
     existingUrls: [...packet.publishedUrls], allowedCtaUrls: [...packet.allowedCtaUrls], today: now.toISOString().slice(0, 10),
   });
+  let prompt = promptFor(packet.evidence);
 
   // Chống gọi trả phí trùng (xem lib/content-opportunities/idempotency.ts).
   const fingerprint = researchFingerprint({
@@ -478,7 +504,14 @@ export async function researchBrief(topicId: string, actor: Actor, deps: Researc
     return fail("Đề cương vừa thay đổi. Tải lại trang.");
   }
 
-  const ai = await runStudioAi({
+  const runAi = (req: Parameters<typeof runStudioAi>[0]) => runStudioAi(req, { store, apiKey: deps.apiKey, fetchImpl: deps.fetchImpl, sleep: deps.sleep });
+  if (deps.webResearch) {
+    const found = await researchWeb({ query: topic.query, buyerQuestion: topic.buyer_question ?? topic.query, industry: name, today: now.toISOString().slice(0, 10) }, runAi, actor.name);
+    packet.evidence.push(...found);
+    prompt = promptFor(packet.evidence);
+  }
+
+  const ai = await runAi({
     feature: "research",
     instructions: prompt.instructions,
     input: prompt.input,
@@ -487,7 +520,9 @@ export async function researchBrief(topicId: string, actor: Actor, deps: Researc
     maxOutputTokens: RESEARCH_LIMITS.maxOutputTokens,
     postId: null,
     actorName: actor.name,
-  }, { store, apiKey: deps.apiKey, fetchImpl: deps.fetchImpl, sleep: deps.sleep });
+    model: configuredModel(settings?.ai_model).id,
+    timeoutMs: 120_000,
+  });
 
   if (!ai.ok) {
     await store.updateSeoJob(job.job.id, { status: "failed", error_code: ai.code, finished_at: new Date().toISOString() });
@@ -511,7 +546,7 @@ export async function researchBrief(topicId: string, actor: Actor, deps: Researc
     return fail(`Kết quả nghiên cứu chưa đạt kiểm tra nội bộ (${sanitizeError(checked.ok ? "" : checked.errors.join("; "))}). Thử lại hoặc bổ sung thông tin nguồn.`);
   }
 
-  const saved = await saveBrief(store, topic, actor, now, checked.brief, checked.status, kb, ai.usageId, prompt, { duplicate, reason: "researched", knowledgeUsage }, packet.evidence);
+  const saved = await saveBrief(store, topic, actor, now, checked.brief, checked.status, kb, ai.usageId, prompt, { duplicate, reason: "researched", knowledgeUsage, modelNotes: checked.modelNotes, model: configuredModel(settings?.ai_model).id }, packet.evidence);
   if (!saved.ok) {
     await store.updateSeoJob(job.job.id, { status: "failed", error_code: "conflict", finished_at: new Date().toISOString(), usage_id: ai.usageId });
     return saved;
@@ -524,6 +559,8 @@ interface SaveMeta {
   duplicate: DuplicateAssessment;
   reason: string;
   knowledgeUsage?: KnowledgeUsage | null;
+  modelNotes?: string[];
+  model?: string;
 }
 
 async function saveBrief(
@@ -537,7 +574,7 @@ async function saveBrief(
   usageId: string | null,
   prompt: { promptHash: string; promptVersion: string } | null,
   meta: SaveMeta,
-  evidence: { id: string; url: string; locator: string; accessed: string; state: string }[],
+  evidence: { id: string; url: string; locator: string; accessed: string; state: string; summary: string }[],
 ): Promise<ServiceResult<ResearchOutcome>> {
   const status: SeoBrief["status"] = decision === "HOLD" ? "DRAFT" : "PENDING_REVIEW";
   const fingerprint = briefFingerprint(payload, kb.version);
@@ -551,10 +588,11 @@ async function saveBrief(
       kb_integrity: kb.integrity,
       prompt_version: prompt?.promptVersion ?? null,
       prompt_hash: prompt?.promptHash ?? null,
-      model: DEFAULT_STUDIO_MODEL,
+      model: meta.model ?? DEFAULT_STUDIO_MODEL,
+      model_notes: meta.modelNotes ?? [],
       duplicate_decision: meta.duplicate.decision,
       duplicate_matches: meta.duplicate.matches.map((m) => ({ kind: m.kind, title: m.title, url: m.url, state: m.state, match: m.match })),
-      evidence: evidence.map((e) => ({ id: e.id, url: e.url, locator: e.locator, accessed: e.accessed, state: e.state })),
+      evidence: evidence.map((e) => ({ id: e.id, url: e.url, locator: e.locator, accessed: e.accessed, state: e.state, summary: e.summary })),
       generated_at: now.toISOString(),
       studio_prompt_version: PROMPT_VERSION,
       opportunity_prompt_version: OPPORTUNITY_PROMPT_VERSION,
@@ -565,7 +603,7 @@ async function saveBrief(
     kb_version: kb.version,
     prompt_version: prompt?.promptVersion ?? null,
     prompt_hash: prompt?.promptHash ?? null,
-    model: DEFAULT_STUDIO_MODEL,
+    model: meta.model ?? DEFAULT_STUDIO_MODEL,
     usage_id: usageId,
     reject_reason: null,
     approved_by: null, approved_at: null, approved_revision: null, approved_kb_version: null, approved_fingerprint: null,
@@ -706,7 +744,9 @@ export async function approveBrief(briefId: string, actor: Actor, deps: { store?
   });
   if (block) return fail(block);
   const updated = await store.updateSeoBrief(brief.id, {
-    status: "APPROVED", approved_by: actor.email, approved_at: now.toISOString(), approved_revision: brief.revision,
+    status: "APPROVED", approved_by: actor.email, approved_at: now.toISOString(),
+    // Lưu trạng thái duyệt làm phiên bản tăng một; ghi đúng phiên bản sau khi lưu, nếu không bước viết sẽ coi là đã đổi.
+    approved_revision: brief.revision + 1,
     approved_kb_version: kb.version, approved_fingerprint: brief.fingerprint, updated_by: actor.email,
   }, brief.revision);
   if (!updated.ok) return fail("Đề cương vừa thay đổi. Tải lại trang rồi duyệt lại.");

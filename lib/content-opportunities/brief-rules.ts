@@ -69,6 +69,8 @@ export interface BriefRuleResult {
   status: ResearchDecisionStatus | null;
   blockers: string[];
   modelStatus: string | null;
+  /** Ghi chú của mô hình về thông tin còn thiếu. Không chặn, chỉ để người duyệt đọc. */
+  modelNotes?: string[];
 }
 
 export const BRIEF_SCHEMA = briefSchema as unknown as Record<string, unknown>;
@@ -142,7 +144,8 @@ export function checkBrief(raw: unknown, ctx: BriefRuleContext): BriefRuleResult
   const stateById = new Map(sources.map((s) => [s.id, s.state]));
   const blocksCore = (sourceId: string) => coreBlock.get(sourceId) ?? false;
 
-  const blockers = [...input.blockers];
+  // Ghi chú của mô hình chỉ để người duyệt đọc (meta.model_notes). Chỉ luật của máy chủ mới chặn.
+  const blockers: string[] = [];
   if (input.outline.length === 0) blockers.push("Chưa có đề cương bài viết.");
   // Nguồn "checked" dùng được. Nguồn đến hạn kiểm tra lại: không đồng nghĩa sai, nhưng nếu là thông tin
   // thương mại hoặc phải đối chiếu trước khi xuất bản thì chặn khẳng định cốt lõi cho tới khi kiểm tra lại.
@@ -151,18 +154,17 @@ export function checkBrief(raw: unknown, ctx: BriefRuleContext): BriefRuleResult
     return state === "checked" || (state === "review_due" && !blocksCore(sourceId));
   };
   const supportedClaims = input.claims.filter((c) => usable(c.source_id));
-  const unsupportedClaims = input.claims.filter((c) => !usable(c.source_id));
-  if (unsupportedClaims.length > 0) {
-    blockers.push(`${unsupportedClaims.length} nhận định cần đối chiếu lại hoặc chưa có nguồn đã kiểm chứng.`);
-  }
+  // Nhận định chưa có nguồn dùng được thì bỏ khỏi đề cương, không đưa cho bước viết. Chỉ chặn khi không còn nhận định nào.
+  const usedSources = new Set(input.claims.map((c) => c.source_id));
   for (const source of sources) {
+    if (!usedSources.has(source.id)) continue;
     if (source.state === "expired") blockers.push(`Nguồn ${source.id} đã hết hiệu lực. Thay bằng bản mới.`);
     if (source.state === "review_before_publish") blockers.push(`Nguồn ${source.id} (quy định) cần đối chiếu lại và chuyên gia duyệt trước khi xuất bản.`);
     if (source.state === "review_due" && blocksCore(source.id)) blockers.push(`Nguồn ${source.id} (thông tin thương mại) đến hạn kiểm tra lại. Đối chiếu trước khi xuất bản.`);
   }
   if (supportedClaims.length === 0) blockers.push("Chưa có nhận định nào dựa trên nguồn đã đối chiếu.");
   // Nhận định so sánh (tốt hơn, cao hơn, so với...) cần ít nhất hai nguồn đã kiểm chứng khác nhau.
-  const comparative = /\b(better|superior|more than|less than|vs\.?|versus|higher than|lower than|cheaper|universally)\b/i;
+  const comparative = /\b(better|superior|(?<!not |no )(?:more|less) than(?! \d)|vs\.?|versus|higher than(?! \d)|lower than(?! \d)|cheaper|universally)\b/i;
   const comparisons = supportedClaims.filter((c) => comparative.test(c.statement));
   if (comparisons.length > 0 && new Set(comparisons.map((c) => c.source_id)).size < 2) {
     blockers.push("Nhận định so sánh cần ít nhất hai nguồn đã kiểm chứng. Thiếu bằng chứng so sánh.");
@@ -186,6 +188,7 @@ export function checkBrief(raw: unknown, ctx: BriefRuleContext): BriefRuleResult
   // payload giữ đúng enum của 05-Brief.schema.json; chi tiết chính sách nằm trong meta (ngoài hợp đồng).
   const brief: BriefContract = {
     ...input,
+    claims: supportedClaims,
     status,
     existing_url: ctx.duplicate.decision === "UPDATE" ? ctx.duplicate.existingUrl : input.existing_url,
     sources: sources.map((s) => ({ ...s, state: toContractState(s.state) })),
@@ -194,7 +197,7 @@ export function checkBrief(raw: unknown, ctx: BriefRuleContext): BriefRuleResult
   if (status === "UPDATE" && !brief.existing_url) {
     return { ok: false, errors: ["Quyết định cập nhật cần trang hiện có hợp lệ."], brief: null, status: null, blockers: [], modelStatus: input.status };
   }
-  return { ok: true, errors: [], brief, status, blockers: uniqueBlockers, modelStatus: input.status };
+  return { ok: true, errors: [], brief, status, blockers: uniqueBlockers, modelStatus: input.status, modelNotes: input.blockers.slice(0, 10) };
 }
 
 /** Ánh xạ trạng thái chi tiết sang enum của hợp đồng đề cương. */

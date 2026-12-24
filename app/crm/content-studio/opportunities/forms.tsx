@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useActionState, useState, useTransition } from "react";
 
 import { Button } from "@/components/ui";
@@ -9,8 +11,11 @@ import type { CsvPreview } from "@/lib/content-opportunities/csv-import";
 import {
   adjustPriorityAction,
   approveBriefAction,
+  checkStepAction,
   discoverAction,
-  researchAction,
+  outlineStepAction,
+  suggestTopicsAction,
+  writeStepAction,
   researchAgainAction,
   setTopicStatusAction,
   createDraftAction,
@@ -275,21 +280,86 @@ export function RejectBriefForm({ briefId }: { briefId: string }) {
   );
 }
 
+export function SuggestTopicsForm({ categories }: { categories: { slug: string; name: string }[] }) {
+  const [result, action, pending] = useActionState(suggestTopicsAction, initial);
+  return (
+    <form action={action} className="flex flex-wrap items-end gap-3">
+      <label className="flex min-w-[220px] flex-col gap-1 text-sm">
+        <span className="font-medium">Ngành hàng</span>
+        <select name="categorySlug" required className="input" defaultValue="">
+          <option value="" disabled>Chọn ngành</option>
+          {categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+        </select>
+      </label>
+      <Button type="submit" variant="primary" disabled={pending}>{pending ? "Đang tìm câu hỏi của người mua…" : "Gợi ý chủ đề"}</Button>
+      <Notice result={result} />
+    </form>
+  );
+}
+
+const STEP_LABELS = { outline: "1/3 Đang tra nguồn và lập dàn ý…", write: "2/3 Đang viết bài…", check: "3/3 Đang tự kiểm tra và sửa…" } as const;
+
+/** Một nút cho cả phần việc của AI. Từng chặng gửi riêng nên không bị quá thời gian chờ. */
+export function WriteArticleButton({ topicId, label = "Viết bài" }: { topicId: string; label?: string }) {
+  const router = useRouter();
+  const [step, setStep] = useState<keyof typeof STEP_LABELS | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [similar, setSimilar] = useState<{ title: string; url: string | null }[]>([]);
+  const [postId, setPostId] = useState<string | null>(null);
+
+  const run = async (confirmDistinct: boolean) => {
+    setError(null);
+    setSimilar([]);
+    try {
+      setStep("outline");
+      const outline = await outlineStepAction(topicId, confirmDistinct);
+      if (!outline.ok) {
+        setError(outline.message);
+        setSimilar(outline.similar ?? []);
+        return;
+      }
+      setStep("write");
+      const article = await writeStepAction(outline.briefId);
+      if (!article.ok) { setError(article.message); return; }
+      setPostId(article.postId);
+      setStep("check");
+      const checked = await checkStepAction(article.postId);
+      if (!checked.ok) { setError(`Bài đã viết xong nhưng chưa kiểm tra được. ${checked.message}`); return; }
+      router.push(`/crm/posts/${article.postId}`);
+    } catch {
+      setError("Mất kết nối khi đang xử lý. Tải lại trang để xem kết quả.");
+    } finally {
+      setStep(null);
+    }
+  };
+
+  return (
+    <div className="flex max-w-[260px] flex-col items-start gap-1">
+      <Button type="button" variant="primary" size="sm" disabled={step !== null} onClick={() => run(false)}>
+        {step ? STEP_LABELS[step] : label}
+      </Button>
+      {step && <p role="status" className="text-xs text-slate-600">Mất vài phút. Giữ trang này mở.</p>}
+      {error && <p role="alert" className="text-xs font-medium text-rose-700">{error}</p>}
+      {postId && !step && <Link className="text-xs font-medium text-[#1F3E74] underline" href={`/crm/posts/${postId}`}>Mở bản nháp</Link>}
+      {similar.length > 0 && (
+        <div className="text-xs text-slate-700">
+          <ul className="list-disc pl-4">
+            {similar.map((s) => <li key={s.title}>{s.url ? <a className="underline" href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a> : s.title}</li>)}
+          </ul>
+          <Button type="button" variant="ghost" size="sm" className="mt-1" onClick={() => run(true)}>Khác nội dung, vẫn viết</Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* Nút theo từng hành động. Bọc trong client component để không truyền hàm qua ranh giới server/client. */
 export function DiscoverButton() {
-  return <ActionButton run={() => discoverAction()} label="Tìm cơ hội nội dung" variant="primary" size="md" />;
-}
-
-export function ResearchTopicButton({ topicId }: { topicId: string }) {
-  return <ActionButton run={() => researchAction(topicId)} label="Tạo đề cương" variant="primary" />;
-}
-
-export function ApproveTopicButton({ topicId }: { topicId: string }) {
-  return <ActionButton run={() => setTopicStatusAction(topicId, "approved")} label="Duyệt cơ hội" variant="soft" />;
+  return <ActionButton run={() => discoverAction()} label="Thêm chủ đề mẫu" variant="ghost" size="sm" />;
 }
 
 export function ArchiveTopicButton({ topicId }: { topicId: string }) {
-  return <ActionButton run={() => setTopicStatusAction(topicId, "archived")} label="Lưu trữ" variant="ghost" confirm="Lưu trữ cơ hội này? Có thể thêm lại sau." />;
+  return <ActionButton run={() => setTopicStatusAction(topicId, "archived")} label="Bỏ qua" variant="ghost" confirm="Bỏ chủ đề này khỏi danh sách? Có thể thêm lại sau." />;
 }
 
 export function ApproveBriefButton({ briefId }: { briefId: string }) {

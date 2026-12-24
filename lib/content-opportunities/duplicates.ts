@@ -18,6 +18,8 @@ export interface CorpusItem {
   url: string | null;
   keyKey: string;
   categorySlug: string | null;
+  /** Các ngành suy ra từ tiêu đề khi bài chưa được gắn ngành. */
+  inferredCategorySlugs?: string[];
   intent: SearchIntent | null;
   /** published: đang công khai; draft/queued: chưa công khai hoặc đang chờ xử lý. */
   state: "published" | "draft" | "queued";
@@ -29,6 +31,17 @@ export interface DuplicateCandidate {
   intent: SearchIntent | null;
   /** Bỏ qua chính chủ đề đang xét (khi chạy lại cho cùng chủ đề). */
   excludeId?: string | null;
+  /** Từ trong tên ngành. Chỉ trùng các từ này thì chưa phải trùng chủ đề. */
+  categoryTokens?: string[];
+}
+
+const GENERIC_TOKENS = new Set(["vietnam", "guide", "buyer", "bulk", "sourcing"]);
+
+/** Hai chủ đề có chung ít nhất một từ ngoài tên ngành và các từ chung chung hay không. */
+function sharesTopicWord(a: string, b: string, categoryTokens: string[]): boolean {
+  const skip = new Set(categoryTokens);
+  const other = new Set(b.split(" "));
+  return a.split(" ").some((t) => t && other.has(t) && !skip.has(t) && !GENERIC_TOKENS.has(t) && !/^20\d\d$/.test(t));
 }
 
 export interface DuplicateMatch {
@@ -66,7 +79,10 @@ export function assessDuplicateIntent(candidate: DuplicateCandidate, corpus: Cor
       matches.push({ id: item.id, kind: item.kind, title: item.title, url: item.url, state: item.state, match: "category_covers_intent" });
       continue;
     }
-    if (item.categorySlug && item.categorySlug === candidate.categorySlug && item.intent && item.intent === candidate.intent) {
+    const sameCategory = Boolean(candidate.categorySlug)
+      && (item.categorySlug === candidate.categorySlug || (item.inferredCategorySlugs ?? []).includes(candidate.categorySlug ?? ""));
+    if (sameCategory && item.intent && item.intent === candidate.intent
+      && (!candidate.categoryTokens || sharesTopicWord(item.keyKey, candidate.keyKey, candidate.categoryTokens))) {
       const overlap = keyOverlap(item.keyKey, candidate.keyKey);
       if (overlap >= 0.6) matches.push({ id: item.id, kind: item.kind, title: item.title, url: item.url, state: item.state, match: "similar_key" });
       else if (overlap >= 0.34) matches.push({ id: item.id, kind: item.kind, title: item.title, url: item.url, state: item.state, match: "same_intent_category" });

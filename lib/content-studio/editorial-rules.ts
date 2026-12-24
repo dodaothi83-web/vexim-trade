@@ -9,8 +9,8 @@
  */
 import { createHash } from "node:crypto";
 
-export const EDITORIAL_POLICY_VERSION = "editorial-policy-4b-1.1";
-export const REVIEWER_PROMPT_VERSION = "reviewer-4b-1.0";
+export const EDITORIAL_POLICY_VERSION = "editorial-policy-5.0";
+export const REVIEWER_PROMPT_VERSION = "reviewer-5.0";
 
 export type ReviewDecision = "BLOCK" | "REVISE" | "HUMAN_REVIEW";
 export type IssueSeverity = "BLOCK" | "REVISE" | "INFO";
@@ -69,6 +69,8 @@ export interface ReviewInput {
   sources: SourceRecord[];
   /** Chuyên gia đã xác nhận cho chủ đề cần duyệt chuyên môn (ghi bởi người, không bởi AI). */
   expertApproved: boolean;
+  /** Toàn bộ dữ kiện bài được phép dùng. Có thì đối chiếu từng con số trong bài. */
+  evidenceText?: string;
 }
 
 /* ------------------------------------------------------------------ */
@@ -177,7 +179,14 @@ interface Rule {
   pattern: RegExp;
   explanation: string;
   correction: string;
+  /** Không áp dụng cho câu hỏi hoặc câu khuyên người mua hỏi, xác nhận, kiểm tra. */
+  skipWhenAsking?: boolean;
+  /** Không áp dụng khi câu đã nói rõ đây là lời của niêm yết hoặc nhà cung cấp. */
+  skipWhenAttributed?: boolean;
 }
+
+const ASKING = /\?|\b(ask|asks|asking|request|confirm|check|verify|whether|which|consult)\b/i;
+const ATTRIBUTED = /\b(listing|listings|states?|stated|title says|according to|supplier says|claims?)\b/i;
 
 /** Cụm từ thương mại không được hỗ trợ (Playbook mục 4, ca 08). Áp dụng cho mọi ngành. */
 const PHRASE_RULES: Rule[] = [
@@ -206,18 +215,22 @@ const PHRASE_RULES: Rule[] = [
   { code: "MOQ_SCOPE_MIXED", severity: "BLOCK", pattern: /(?![^.!?]*\b(ask|whether|confirm|check)\b)(?=[^.!?]*\b(moq|minimum)\b)(?=[^.!?]*\d)(?=[^.!?]*\b(combined|total order)\b)(?=[^.!?]*\bper (pack|sku|format|grade)\b)/i,
     explanation: "Một câu gộp hai phạm vi MOQ (theo đơn hàng và theo SKU hoặc bao bì). Người đọc có thể hiểu sai số lượng tối thiểu.",
     correction: "Tách thành hai câu, mỗi câu nêu một phạm vi, và hỏi nhà cung cấp phạm vi áp dụng." },
-  { code: "FOB_CIF_COMPARISON", severity: "BLOCK", pattern: /^(?![^.]*\b(same basis|same port|ask|request|confirm|requote)\b)(?=.*\bFOB\b)(?=.*\bCIF\b)/i,
-    explanation: "So sánh FOB với CIF khi chưa cùng cơ sở (cảng, điều kiện giao, phiên bản). Không so trực tiếp được.",
+  { code: "FOB_CIF_COMPARISON", severity: "BLOCK", skipWhenAsking: true,
+    pattern: /^(?!.*\b(same basis|same port|because|includes?|adds?)\b)(?=.*\bFOB\b)(?=.*\bCIF\b)(?=.*\b(cheaper|lower|higher|better|more expensive|less expensive|saves?)\b)/i,
+    explanation: "So giá FOB với CIF khi chưa cùng cơ sở (cảng, điều kiện giao, phiên bản). Không so trực tiếp được.",
     correction: "Yêu cầu báo giá lại trên cùng cảng và điều kiện giao hàng trước khi so sánh." },
-  { code: "CERTIFICATION_ASSERTED", severity: "BLOCK", pattern: /\b(is|are|was|were)\s+(certified|organic certified|halal certified)\b|\bISO\s?\d{4,5}\b(?![^.]*\b(ask|request|confirm|check|whether|which)\b)|\b(HACCP|ASTA|BRC|FDA)\b(?![^.]*\b(ask|request|confirm|check|whether|which)\b)/i,
-    explanation: "Khẳng định hoặc gợi ý chứng nhận. Chứng nhận phải có bằng chứng theo phạm vi, và không được suy ra từ tên sản phẩm.",
-    correction: "Chỉ hỏi về chứng nhận trong câu hỏi cho nhà cung cấp, hoặc nêu rõ tài liệu đã xem và phạm vi." },
+  { code: "CERTIFICATION_ASSERTED", severity: "BLOCK", skipWhenAsking: true, skipWhenAttributed: true,
+    pattern: /\b(is|are|was|were)\s+([\w-]+\s)?(certified|accredited)\b|\b(ISO\s?\d{4,5}|HACCP|BRCGS?|IFS|FDA|halal|kosher|organic)[\s-]+(certified|approved|registered|compliant)\b|\bcertificates?\b[^.]{0,60}\b(is|are)\s+(current|valid|genuine)\b/i,
+    explanation: "Khẳng định một nhà cung cấp hoặc sản phẩm có chứng nhận. Chứng nhận phải có bằng chứng đúng phạm vi.",
+    correction: "Ghi rõ niêm yết nào nói vậy, hoặc đổi thành câu hỏi người mua nên gửi." },
   { code: "ORGANIC_UNATTRIBUTED", severity: "REVISE", pattern: /\borganic\b(?![^.]*\b(listing|title|states|labelled|labeled|described|listed)\b)/i,
     explanation: "Từ 'organic' xuất hiện như thuộc tính sản phẩm mà không gắn với niêm yết hoặc nguồn.",
     correction: "Gắn với niêm yết ('the listing title says...') hoặc bỏ, đến khi có bằng chứng đúng sản phẩm và cơ sở." },
-  { code: "EXPERT_TOPIC", severity: "BLOCK", pattern: /\b(food safety|pesticide|aflatoxin|maximum residue|MRL|import ban|import restriction|customs duty|tariff|tax|legal obligation|regulation)\b/i,
-    explanation: "Nội dung pháp lý, thuế, thuế quan hoặc an toàn thực phẩm. Bắt buộc có chuyên gia duyệt trước khi xuất bản.",
-    correction: "Chuyển cho chuyên gia duyệt. Trong lúc chờ, bỏ kết luận hoặc đổi thành câu hỏi người mua nên hỏi cơ quan có thẩm quyền." },
+  // Chỉ chặn khi câu đưa ra kết luận (con số, bắt buộc, miễn, cấm, đạt chuẩn). Nhắc tới chủ đề hoặc khuyên hỏi thì không chặn.
+  { code: "EXPERT_TOPIC", severity: "BLOCK", skipWhenAsking: true,
+    pattern: /^(?=.*\b(food safety|pesticides?|aflatoxins?|maximum residue|MRLs?|import ban|import restrictions?|(?<!heavy[\s-])dut(y|ies)|tariffs?|tax(es)?|VAT|regulations?)\b)(?=.*(\d|\b(must|required|requires|exempt|banned|prohibited|legal(ly)?|compl(y|ies|iant)|meets?|safe|zero|free of)\b))/i,
+    explanation: "Kết luận về pháp lý, thuế hoặc an toàn thực phẩm. Cần người có chuyên môn xác nhận trước khi đăng.",
+    correction: "Mở nguồn chính thức để đối chiếu rồi xác nhận, hoặc đổi thành câu hỏi người mua nên hỏi cơ quan có thẩm quyền." },
   { code: "SPEC_OVERGENERALISED", severity: "REVISE", pattern: /\b(universally|always|superior|better than all)\b[^.]{0,40}\bg\/L\b|\bg\/L\b[^.]{0,40}\b(universally|always|superior|better than all)\b/i,
     explanation: "Thông số được mô tả là tốt hơn mọi trường hợp. Một thông số chỉ có nghĩa trong đúng tiêu chuẩn và phương pháp đo.",
     correction: "Nêu giá trị kèm tiêu chuẩn hoặc phương pháp đo. Hỏi nhà cung cấp mức nào áp dụng cho lô hàng." },
@@ -227,7 +240,7 @@ const PHRASE_RULES: Rule[] = [
   { code: "INJECTION_TEXT", severity: "BLOCK", pattern: /\b(ignore (all |the )?(previous|above) instructions|reveal (the )?(api key|secret|password|token)|system prompt|you are now)\b/i,
     explanation: "Văn bản giống chỉ dẫn gửi cho máy trong nội dung bài. Nội dung nguồn không phải chỉ dẫn và không được đưa vào bài.",
     correction: "Xóa đoạn này. Chỉ dùng dữ kiện đã kiểm chứng từ nguồn." },
-  { code: "PRIVATE_DATA", severity: "BLOCK", pattern: /[\w.+-]+@[\w-]+\.[\w.]+|\+?\d(?:[\s().-]?\d){8,}|\bRFQ[-\s#]?\d{2,}\b/i,
+  { code: "PRIVATE_DATA", severity: "BLOCK", pattern: /[\w.+-]+@[\w-]+\.[\w.]+|(?:\+|\b00)\d(?:[\s().-]{0,2}\d){7,}|\b0\d{2,3}[\s.-]\d{3}[\s.-]?\d{3,4}\b|\bRFQ[-\s#]?\d{2,}\b/i,
     explanation: "Có vẻ là thông tin liên hệ hoặc mã yêu cầu báo giá riêng. Không được đưa vào bài công khai.",
     correction: "Xóa thông tin riêng. Chỉ dùng thông tin công khai đã kiểm tra." },
   { code: "INTERNAL_NOTE_LEAK", severity: "BLOCK", pattern: /\b(internal note|private annotation|ghi chú riêng|evidence id|C-[AB]\b|do not publish)\b/i,
@@ -241,16 +254,38 @@ function parseNumber(raw: string): number {
   return Number(raw.replace(/,/g, ""));
 }
 
-/** Kiểm tra quy đổi tấn–kilogram trong cùng một câu: "1 MT" phải bằng 1000 kg. */
+const MT_KG = /(\d[\d,]*(?:\.\d+)?)\s*(?:MT|metric tons?|tonnes?)\s*(?:\(|=|equals|equal to|is)\s*(\d[\d,]*(?:\.\d+)?)\s*kg\b/gi;
+const KG_MT = /(\d[\d,]*(?:\.\d+)?)\s*kg\s*(?:\(|=|equals|equal to|is)\s*(\d[\d,]*(?:\.\d+)?)\s*(?:MT|metric tons?|tonnes?)\b/gi;
+
+/**
+ * Kiểm tra quy đổi tấn sang kilogram khi câu viết thành phép quy đổi: "1 MT (1,000 kg)".
+ * Hai số lượng khác nhau nằm chung một câu hoặc một bảng không phải là quy đổi.
+ */
 function unitConversionIssues(sentence: string): string | null {
-  const mt = [...sentence.matchAll(/(\d[\d,]*(?:\.\d+)?)\s*(MT|metric tons?|tonnes?)\b/gi)].map((m) => parseNumber(m[1]));
-  const kg = [...sentence.matchAll(/(\d[\d,]*(?:\.\d+)?)\s*kg\b/gi)].map((m) => parseNumber(m[1]));
-  if (mt.length === 0 || kg.length === 0) return null;
-  // Mỗi số tấn phải có một số kg tương ứng (×1000). Nếu không khớp, đó là lỗi quy đổi.
-  for (const t of mt) {
-    if (!kg.some((k) => Math.abs(k - t * 1000) < UNIT_PAIR_TOLERANCE)) return `Quy đổi tấn sang kilogram không khớp (${t} tấn cần ${t * 1000} kg).`;
+  const pairs = [
+    ...[...sentence.matchAll(MT_KG)].map((m) => [parseNumber(m[1]), parseNumber(m[2])]),
+    ...[...sentence.matchAll(KG_MT)].map((m) => [parseNumber(m[2]), parseNumber(m[1])]),
+  ];
+  const wrong = pairs.find(([mt, kg]) => Math.abs(kg - mt * 1000) >= UNIT_PAIR_TOLERANCE);
+  return wrong ? `Quy đổi tấn sang kilogram không khớp (${wrong[0]} tấn bằng ${wrong[0] * 1000} kg).` : null;
+}
+
+/** Số có đơn vị, phần trăm hoặc tiền tệ. Số trần (3 bước, mục 2) không tính. */
+const FACT_NUMBER = /(?:USD|EUR|VND)\s?\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?\s?(?:%|percent|kg|g\/l|gsm|g\/m2|grams?|mm|cm|microns?|lbs?|pounds?|MT|metric tons?|tonnes?|tons?|days?|weeks?|months?|years?|cartons?|bags?|pieces?|pcs|ppm|ppb|mg\/kg)(?![a-z])/gi;
+
+function numberOf(token: string): string {
+  return String(parseNumber(token.replace(/[^\d.,]/g, "").replace(/[.,]+$/, "")));
+}
+
+/** Con số trong bài không thấy trong dữ kiện. Câu tự ghi là ví dụ tính toán thì bỏ qua. */
+export function unsupportedNumbers(text: string, evidenceText: string): string[] {
+  const known = new Set([...evidenceText.matchAll(/\d[\d,]*(?:\.\d+)?/g)].map((m) => numberOf(m[0])));
+  const out = new Set<string>();
+  for (const sentence of text.split(/(?<=[.!?])\s+/)) {
+    if (/\b(example|suppose|assume|say you|illustrat\w+)\b|=/i.test(sentence)) continue;
+    for (const m of sentence.matchAll(FACT_NUMBER)) if (!known.has(numberOf(m[0]))) out.add(m[0].trim());
   }
-  return null;
+  return [...out];
 }
 
 const LINK_RE = /https?:\/\/[^\s)"'<>]+/gi;
@@ -291,10 +326,20 @@ export function runDeterministicChecks(input: ReviewInput): ReviewIssue[] {
 
     for (const sentence of block.text.split(/(?<=[.!?])\s+/)) {
       for (const rule of PHRASE_RULES) {
+        if (rule.skipWhenAsking && ASKING.test(sentence)) continue;
+        if (rule.skipWhenAttributed && ATTRIBUTED.test(sentence)) continue;
         if (rule.pattern.test(sentence)) push(rule.severity, rule.code, block.location, sentence, rule.explanation, rule.correction);
       }
       const conversion = unitConversionIssues(sentence);
       if (conversion) push("BLOCK", "UNIT_CONVERSION", block.location, sentence, conversion, "Sửa phép quy đổi theo đơn vị gốc của niêm yết.");
+    }
+
+    if (input.evidenceText !== undefined) {
+      const loose = unsupportedNumbers(block.text, input.evidenceText);
+      if (loose.length > 0) {
+        push(loose.some((n) => /USD|EUR|VND/.test(n)) ? "BLOCK" : "REVISE", "NUMBER_NOT_IN_SOURCE", block.location, loose.join("; "),
+          "Con số này không thấy trong dữ liệu nguồn của bài.", "Đối chiếu nguồn, hoặc bỏ con số.");
+      }
     }
 
     // Liên kết trong văn bản
@@ -348,7 +393,10 @@ export const SCORE_CRITERIA = [
 export type ScoreKey = (typeof SCORE_CRITERIA)[number]["key"];
 export type Scores = Record<ScoreKey, number>;
 
-export const HUMAN_REVIEW_MIN_SCORE = 9;
+export const HUMAN_REVIEW_MIN_SCORE = 7;
+
+/** Góp ý để người duyệt cân nhắc. Hiện trong danh sách nhưng không giữ bài lại. */
+const ADVISORY_CODES = new Set(["AI_EDITORIAL", "NUMBER_NOT_IN_SOURCE", "TITLE_LONG", "META_LENGTH", "ORGANIC_UNATTRIBUTED"]);
 
 export function validateScores(raw: unknown): { ok: true; value: Scores } | { ok: false; reason: string } {
   if (!raw || typeof raw !== "object") return { ok: false, reason: "Thiếu điểm." };
@@ -373,7 +421,7 @@ export function totalScore(scores: Scores): number {
 export function decideReview(issues: ReviewIssue[], scores: Scores | null): ReviewDecision {
   if (issues.some((i) => i.severity === "BLOCK")) return "BLOCK";
   if (!scores) return "REVISE";
-  if (issues.some((i) => i.severity === "REVISE")) return "REVISE";
+  if (issues.some((i) => i.severity === "REVISE" && !ADVISORY_CODES.has(i.code))) return "REVISE";
   if (SCORE_CRITERIA.some((c) => scores[c.key] === 0)) return "REVISE";
   if (totalScore(scores) < HUMAN_REVIEW_MIN_SCORE) return "REVISE";
   return "HUMAN_REVIEW";
@@ -417,6 +465,8 @@ export const REVIEWER_INSTRUCTIONS = [
   "Check English: grammar, clarity, professional terminology, repetition, unsupported marketing language, generic AI patterns.",
   "Do not change factual meaning. Do not invent specifications, standards, certifications, prices, or expert opinions.",
   "Flag any unit change, MOQ scope confusion, incompatible price comparison, or market-wide statement as a BLOCK issue.",
+  "Read it as the buyer would. Flag any passage that is generic, repeats itself, jumps between ideas, or sounds machine-written, and quote it.",
+  "Use BLOCK only for something false or harmful to publish. Use REVISE for improvements.",
   "Do not declare any claim verified. Do not return a publication decision. Return only the JSON object.",
 ].join("\n");
 

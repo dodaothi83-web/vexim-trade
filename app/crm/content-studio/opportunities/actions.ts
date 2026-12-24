@@ -3,7 +3,9 @@
 import { revalidatePath } from "next/cache";
 
 import { guard, getSession } from "@/lib/auth/session";
+import { checkArticle, prepareOutline, writeArticle, type OutlineResult, type SelfCheckResult } from "@/lib/content-opportunities/article-flow";
 import { createAiDraftFromBrief } from "@/lib/content-opportunities/draft-service";
+import { suggestTopics } from "@/lib/content-opportunities/topic-suggestions";
 import {
   adjustTopicPriority,
   approveBrief,
@@ -42,6 +44,46 @@ async function run<T>(fn: (actor: { email: string; name: string | null }) => Pro
   } catch {
     return { ok: false, message: FAILED };
   }
+}
+
+/** Người chạy luồng viết bài: cần cả quyền chọn chủ đề và quyền quản lý bài viết. */
+async function writer(): Promise<{ email: string; name: string | null } | null> {
+  if ((await guard("seo.manage")) || (await guard("blog.manage"))) return null;
+  const session = await getSession();
+  return session ? { email: session.email, name: session.name ?? null } : null;
+}
+
+async function flow<T extends { ok: boolean }>(fn: (actor: { email: string; name: string | null }) => Promise<T>): Promise<T | { ok: false; message: string }> {
+  const who = await writer();
+  if (!who) return { ok: false, message: DENIED };
+  try {
+    return await fn(who);
+  } catch {
+    console.error("[content-opportunities] luồng viết bài gặp lỗi");
+    return { ok: false, message: FAILED };
+  } finally {
+    revalidatePath("/crm/content-studio/opportunities");
+  }
+}
+
+/** Ba chặng của nút "Viết bài". Không chặng nào đăng bài. */
+export async function outlineStepAction(topicId: string, confirmDistinct: boolean): Promise<OutlineResult> {
+  return flow((who) => prepareOutline(topicId, who, { confirmDistinct }));
+}
+
+export async function writeStepAction(briefId: string): Promise<{ ok: true; postId: string } | { ok: false; message: string }> {
+  return flow((who) => writeArticle(briefId, who));
+}
+
+export async function checkStepAction(postId: string): Promise<SelfCheckResult> {
+  return flow((who) => checkArticle(postId, who));
+}
+
+export async function suggestTopicsAction(_prev: OpportunityActionResult, formData: FormData): Promise<OpportunityActionResult> {
+  const r = await flow((who) => suggestTopics(text(formData, "categorySlug"), who));
+  if (!r.ok) return { ok: false, message: r.message };
+  if (r.created === 0) return { ok: true, message: "Chưa có chủ đề mới nào khác với bài đã có." };
+  return { ok: true, message: `Đã thêm ${r.created} chủ đề.${r.skipped > 0 ? ` Bỏ qua ${r.skipped} chủ đề trùng.` : ""}` };
 }
 
 export async function createTopicAction(_prev: OpportunityActionResult, formData: FormData): Promise<OpportunityActionResult> {

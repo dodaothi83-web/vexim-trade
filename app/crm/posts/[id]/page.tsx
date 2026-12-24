@@ -11,6 +11,8 @@ import { EditorialReviewPanel } from "@/components/content-studio/editorial-revi
 import { buildEditorialPanelData } from "@/lib/content-studio/editorial-panel-data";
 
 export const dynamic = "force-dynamic";
+/** Kiểm tra và viết lại bằng AI cần lâu hơn mặc định. */
+export const maxDuration = 300;
 
 /** Ngành lớn đang đăng, để gắn bài viết với ngành hàng. */
 async function loadProductCategories() {

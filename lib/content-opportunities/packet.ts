@@ -16,6 +16,10 @@ export interface PacketProduct {
   grade: string | null;
   moq: string | null;
   pack: string | null;
+  /** Đoạn quy cách nhà cung cấp tự khai, ngày giao và cảng, nếu có. */
+  detail?: string | null;
+  leadTimeDays?: number | null;
+  port?: string | null;
   supplierName: string;
   /** Đường dẫn công khai đã kiểm tra (/products/<danh mục>/<id>). */
   path: string;
@@ -57,8 +61,8 @@ function absolute(path: string): string {
   return `${PUBLIC_SITE_ORIGIN}${path}`;
 }
 
-function clean(value: string): string {
-  return withoutDirectContacts(value).replace(/\s+/g, " ").trim().slice(0, 240);
+function clean(value: string, max = 240): string {
+  return withoutDirectContacts(value).replace(/\s+/g, " ").trim().slice(0, max);
 }
 
 export function buildPacket(input: PacketInput): BuiltPacket {
@@ -87,6 +91,9 @@ export function buildPacket(input: PacketInput): BuiltPacket {
       product.grade ? `quy cách ${clean(product.grade)}` : null,
       product.moq ? `MOQ ghi là ${clean(product.moq)}` : "MOQ chưa có dữ liệu",
       product.pack ? `đóng gói ${clean(product.pack)}` : null,
+      product.leadTimeDays ? `thời gian giao ${product.leadTimeDays} ngày` : null,
+      product.port ? `cảng xuất ${clean(product.port)}` : null,
+      product.detail ? `quy cách nhà cung cấp ghi: ${clean(product.detail, 600)}` : null,
       `nhà cung cấp ${clean(product.supplierName)}`,
     ].filter(Boolean);
     evidence.push({
