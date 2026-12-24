@@ -21,11 +21,10 @@ RFQ đích danh **không tự rơi về hàng tìm nguồn hoặc email** nếu 
 lỗi. Nếu giao dịch trực tiếp không thành, buyer tạo **RFQ tìm nguồn MỚI** qua form chung.
 Báo giá, câu trả lời và quyết định được lưu trên cổng; thư chỉ dẫn về trang cần đăng nhập.
 
-### 1a. Nhờ Vexim tìm (có phí, tắt mặc định)
+### 1a. Vexim tìm nhà cung cấp (có phí)
 
-Ô tick cuối form `/rfq`, chỉ hiện khi `VEXIM_MANAGED_SOURCING=true`. Không tick thì yêu cầu
-đăng công khai như mặc định. Chỉ bật sau khi đã công bố mức phí, ngày áp dụng và điều kiện hoàn tiền
-trong Quy chế hoạt động, và sửa các trang đang ghi miễn phí.
+Ô tick cuối form `/rfq`, mở từ 24/12/2026. Không tick thì yêu cầu đăng công khai như mặc định.
+Khi không có người trực WhatsApp, đặt `VEXIM_MANAGED_SOURCING=false` rồi triển khai lại để tạm đóng.
 
 - Lưu `specs.rfq_route = "vexim"`, consent `rfq_managed_v1`. Không lên bảng công khai, NCC không
   thấy yêu cầu hay liên hệ người mua.
