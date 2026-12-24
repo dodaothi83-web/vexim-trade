@@ -99,7 +99,7 @@ runUpdate(true);
 assert.equal(emitted[0], '<p>Legacy description</p>', 'Actual document edits still propagate');
 
 const actions = fs.readFileSync(new URL('../app/actions.ts', import.meta.url), 'utf8');
-const preserve = actions.slice(actions.indexOf('    const existingDescriptionDetail ='), actions.indexOf('    const identityChanged', actions.indexOf('    const existingDescriptionDetail =')));
+const preserve = actions.slice(actions.indexOf('    const existingDescriptionDetail ='), actions.indexOf('    // Sửa tên, mô tả hay quy cách không ẩn', actions.indexOf('    const existingDescriptionDetail =')));
 for (const original of ['Legacy description', '<p>Legacy description</p>', null]) {
   const input = { description_detail: sanitizeProductDescriptionForSave(original) || null };
   vm.runInNewContext(preserve, { input, existing: { description_detail: original }, sanitizeProductDescriptionHtml });
