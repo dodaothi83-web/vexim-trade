@@ -9,7 +9,7 @@ import type { Supplier, SupplierType } from "@/lib/types";
 import type { CategoryProposalOption } from "@/lib/supplier-portal/category-proposals";
 import { SUPPLIER_TYPES } from "@/lib/supplier";
 import { COMPANY } from "@/lib/config";
-import { COMPANY_DOCUMENT_KEYS, INITIAL_DOCUMENT_KEYS, PROFILE_FORM_FILE_MAX_BYTES } from "@/lib/supplier-portal/policy";
+import { COMPANY_DOCUMENT_KEYS, INITIAL_DOCUMENT_KEYS, PORTAL_FILE_MAX_BYTES } from "@/lib/supplier-portal/policy";
 import { fill } from "@/lib/i18n/format";
 import type { Locale } from "@/lib/i18n/config";
 import type { OnboardingMessages } from "@/lib/i18n/portal/onboarding";
@@ -98,7 +98,7 @@ export function SupplierProfileFields({ supplier, email, categories, categoryReq
         accept=".pdf,image/jpeg,image/png,image/webp"
         title={m.docs[key as (typeof INITIAL_DOCUMENT_KEYS)[number]]}
         hint={m.fileHint}
-        maxBytes={PROFILE_FORM_FILE_MAX_BYTES}
+        maxBytes={PORTAL_FILE_MAX_BYTES}
         tooLargeMessage={m.fileTooLarge}
       />)}</div>
     </section>

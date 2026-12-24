@@ -6,6 +6,7 @@ import { FileText, Info, Trash2 } from "lucide-react";
 import { VeximDocumentIcon } from "@/components/brand/vexim-icons";
 
 import { FilePicker } from "@/components/file-picker";
+import { PORTAL_FILE_MAX_BYTES } from "@/lib/supplier-portal/policy";
 import { fill } from "@/lib/i18n/format";
 import type { VerificationMessages } from "@/lib/i18n/portal/verification";
 import type { PortalItemView } from "@/lib/supplier-portal/submission-view";
@@ -99,6 +100,7 @@ export function ExportUploadBox({ submissionId, rows, editable, paused, onChange
     {editable && !full && <FilePicker multiple busy={busy} disabled={paused} accept="image/jpeg,image/png,image/webp,application/pdf"
       title={copy.pick} hint={copy.pickHint}
       labels={{ choose: copy.choose, uploading: progress ? fill(copy.uploading, progress) : copy.choose, empty: copy.pickHint }}
+      maxBytes={PORTAL_FILE_MAX_BYTES} tooLargeMessage={copy.fileTooLarge}
       onPick={(list) => upload(list)} />}
     {editable && full && <p className="rounded-lg bg-ink-50 px-3 py-2 text-[12.5px] text-ink-700">{fill(copy.full, { max: EXPORT_MAX_FILES })}</p>}
 

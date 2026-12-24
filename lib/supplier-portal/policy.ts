@@ -44,7 +44,15 @@ export const INITIAL_DOCUMENT_KEYS = ["business_license", "food_safety", "haccp_
 export const COMPANY_DOCUMENT_KEYS = ["business_license"] as const;
 
 /**
- * Trần mỗi tệp trên form đăng ký. Vercel chặn mọi yêu cầu trên khoảng 4,5 MB (lỗi 413) trước khi
- * tới API, nên form phải báo ngay từ lúc chọn tệp.
+ * Trần dung lượng một lần gửi giấy tờ trong cổng nhà cung cấp (form đăng ký, giấy tờ, chứng nhận,
+ * chứng từ xác thực). Vercel chặn mọi yêu cầu trên khoảng 4,5 MB (lỗi 413) trước khi tới API, nên
+ * form phải báo ngay từ lúc chọn tệp. Form gửi hai tệp cùng lúc thì tính tổng (`overPortalUploadLimit`).
  */
-export const PROFILE_FORM_FILE_MAX_BYTES = 4 * 1024 * 1024;
+export const PORTAL_FILE_MAX_BYTES = 4 * 1024 * 1024;
+
+/** Tổng các tệp trong form có vượt trần một lần gửi không. */
+export function overPortalUploadLimit(form: FormData): boolean {
+  let total = 0;
+  for (const value of form.values()) if (typeof value !== "string") total += value.size;
+  return total > PORTAL_FILE_MAX_BYTES;
+}
