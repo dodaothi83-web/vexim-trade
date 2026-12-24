@@ -117,8 +117,8 @@ export default async function HowItWorksPage({
         </h1>
         <p className="mt-3 max-w-2xl text-base leading-relaxed text-ink-600">
           {isVi
-            ? "Tìm nhà cung cấp thực phẩm và nông sản Việt Nam, xem hồ sơ đã kiểm tra và gửi yêu cầu báo giá trực tiếp. Người mua sử dụng hoàn toàn miễn phí."
-            : "Find Vietnamese food and agricultural suppliers, check their verified records, and request quotes directly. Sourcing on this platform is free for buyers."}
+            ? "Tìm nhà cung cấp thực phẩm và nông sản Việt Nam, xem hồ sơ đã kiểm tra và gửi yêu cầu báo giá trực tiếp. Người mua tra cứu và gửi yêu cầu báo giá miễn phí."
+            : "Find Vietnamese food and agricultural suppliers, check their verified records, and request quotes directly. Browsing and requesting quotes are free for buyers."}
         </p>
       </div>
 

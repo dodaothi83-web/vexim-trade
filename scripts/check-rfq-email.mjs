@@ -53,6 +53,7 @@ const common = {
 };
 const channel = load('../lib/rfq/channel.ts');
 const rfqMail = load('../lib/email/rfq.ts', { ...common, './send': { transport: mail }, '@/lib/rfq/channel': channel,
+  '@/lib/rfq/product-text': { rfqProductParts: (r) => ({ product: r.product_text ?? '' }) }, '@/lib/whatsapp': load('../lib/whatsapp.ts'),
   '@/lib/auth/permissions': { hasPermission: (role, p) => p === 'rfq.manage' && role === 'admin' },
   './sender': { isOwnMailAddress: (a) => /@veximtrade\.com>?$/i.test(String(a ?? '').trim()) } });
 const sourcing = { id: 'rfq-sourcing', code: 'RFQ-20261109-00001', buyer_id: buyer.id, status: 'new',
@@ -69,6 +70,13 @@ await rfqMail.sendRfqNewInternal({ rfq: sourcing, buyer });
 assert.equal(mails.length, 3);
 assert.match(mails.at(-1).html, /\/crm\/rfqs\/rfq-sourcing/);
 assert.equal(audits.at(-1).action, 'internal_notice_sent', 'Thư nội bộ thành công được ghi nhật ký');
+// RFQ qua Vexim: người mua được báo sẽ nhắn WhatsApp, nhân viên có sẵn link nhắn.
+const viaVexim = { ...sourcing, id: 'rfq-vexim', product_text: 'Cashew', specs: { rfq_route: 'vexim' } };
+await rfqMail.sendRfqAckBuyer({ rfq: viaVexim, buyer });
+assert.match(mails.at(-1).html, /contact you on WhatsApp to confirm what you need and the fee/);
+await rfqMail.sendRfqNewInternal({ rfq: { ...viaVexim, status: 'needs_review' }, buyer: { ...buyer, phone: '+49 151 23456789' } });
+assert.match(mails.at(-1).subject, /^\[REVIEW\] \[RFQ qua Vexim\]/);
+assert.match(mails.at(-1).html, /Cashew.*https:\/\/wa\.me\/4915123456789/s);
 const lifecycle = load('../lib/rfq/buyer-notify.ts', { ...common, '@/lib/rfq/channel': channel,
   '@/lib/rfq/board': { BOARD_POST_DAYS: 30 }, '@/lib/rfq/slots': { RFQ_QUOTE_SLOTS: 8 }, '@/lib/rfq/board-reject': load('../lib/rfq/board-reject.ts') });
 assert.equal((await lifecycle.notifyBuyerRfqStatus(direct, 'lost')).sent, false, 'Staff cannot notify a direct transaction as mediated sourcing');

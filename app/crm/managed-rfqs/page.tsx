@@ -32,8 +32,8 @@ export default async function ManagedRfqInbox({ searchParams }: { searchParams: 
   return <div className="min-w-0 space-y-4">
     <header>
       <h1 className="text-2xl font-bold">RFQ qua Vexim</h1>
-      <p className="mt-2 max-w-3xl text-sm text-ink-500">Người mua nhờ Vexim tìm nhà cung cấp. Yêu cầu không lên bảng công khai. Tư vấn, thu phí và tìm nguồn làm ngoài hệ thống.</p>
-      {!managedSourcingEnabled() && <p role="status" className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Lựa chọn “Nhờ Vexim tìm” chưa mở cho người mua.</p>}
+      <p className="mt-2 max-w-3xl text-sm text-ink-500">Người mua yêu cầu Vexim tìm nhà cung cấp. Nhắn WhatsApp để xác nhận yêu cầu và báo phí, rồi cập nhật giai đoạn ở đây.</p>
+      {!managedSourcingEnabled() && <p role="status" className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Lựa chọn “Yêu cầu Vexim tìm nhà cung cấp” chưa mở cho người mua.</p>}
     </header>
     <nav aria-label="Lọc theo giai đoạn" className="flex gap-1 overflow-x-auto border-b border-ink-200">
       {tabs.map((t) => <Link key={t.label} href={t.key ? `/crm/managed-rfqs?stage=${t.key}` : "/crm/managed-rfqs"} aria-current={t.key === tab ? "page" : undefined}

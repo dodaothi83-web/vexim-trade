@@ -154,7 +154,7 @@ export function GuideEditor({ guide, draft = null }: { guide: SupplierGuide | nu
           <section className="card p-4 text-[12px] leading-5 text-ink-600">
             <h2 className="mb-1 text-[13px] font-bold uppercase tracking-wide text-ink-500">Ai thấy bài này</h2>
             {buyerPage
-              ? "Người mua, sau khi mở lựa chọn Nhờ Vexim tìm trên form yêu cầu mua hàng. Trước đó chỉ nhân viên xem trước được."
+              ? "Người mua, sau khi mở lựa chọn Yêu cầu Vexim tìm nhà cung cấp trên form yêu cầu mua hàng. Trước đó chỉ nhân viên xem trước được."
               : "Chỉ nhà cung cấp đã đăng nhập, trong mục Hướng dẫn của cổng nhà cung cấp. Bài không lên blog, không vào Google và không gửi cho người mua."}
           </section>
         </aside>

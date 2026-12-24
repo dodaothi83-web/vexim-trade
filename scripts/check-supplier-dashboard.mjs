@@ -252,7 +252,7 @@ const submit = load('../lib/rfq/submit.ts', {
   './submit-input': { parseSubmitRfqInput: (raw) => ({ ok: true, data: raw }) },
   './shipping': rfqShippingModule,
   './board-display': boardDisplayModule,
-  '@/lib/countries': countriesModule,
+  '@/lib/countries': countriesModule, '@/lib/whatsapp': { whatsappLink: () => null },
   '@/lib/security/challenge': { consumeFormChallenge: () => {}, verifyFormChallenge: () => ({ ok: true }) },
   '@/lib/email/rfq': { sendRfqAckBuyer: async () => null, sendRfqNewInternal: async () => null },
   './buyer-contact': contact,

@@ -92,7 +92,7 @@ const en = {
     shellPoints: [
       "Buyers: ask a chosen supplier for a quote, or post a buying request for suppliers to quote.",
       "Suppliers: sign up free, get reviewed within one working day, then list products and receive quote requests.",
-      "Buyers pay nothing and contract directly with the supplier they choose.",
+      "Buyers request quotes for free and contract directly with the supplier they choose.",
     ],
   },
   supplierRegister: {
@@ -410,7 +410,7 @@ const vi: AuthMessages = {
     shellPoints: [
       "Người mua: hỏi giá nhà cung cấp mình chọn, hoặc gửi yêu cầu mua hàng để nhiều nhà cung cấp báo giá.",
       "Nhà cung cấp: đăng ký miễn phí, duyệt hồ sơ trong 1 ngày làm việc, rồi đăng sản phẩm và nhận yêu cầu báo giá.",
-      "Người mua không mất phí và ký hợp đồng trực tiếp với nhà cung cấp mình chọn.",
+      "Người mua gửi yêu cầu báo giá không mất phí và ký hợp đồng trực tiếp với nhà cung cấp mình chọn.",
     ],
   },
   supplierRegister: {

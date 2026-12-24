@@ -25,7 +25,7 @@ import type { Rfq } from "@/lib/types";
 import { buyerDirectOutcome, buyerMatchHasNewQuote } from "@/lib/rfq/portal-core";
 import { rfqChannel } from "@/lib/rfq/channel";
 import { managedStage } from "@/lib/rfq/managed";
-import { managedBuyerCopy } from "@/lib/i18n/managed-rfq";
+import { buyerManagedStage, managedBuyerCopy } from "@/lib/i18n/managed-rfq";
 import { rfqProductParts } from "@/lib/rfq/product-text";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -41,7 +41,7 @@ function requestStatus(rfq: Rfq, vi: boolean, published: boolean, outcome: "decl
   }
   if (rfqChannel(rfq) === "managed") {
     const copy = managedBuyerCopy[vi ? "vi" : "en"];
-    return rfq.status === "spam" || rfq.status === "needs_review" ? copy.review.title : copy.stages[managedStage(rfq)].title;
+    return rfq.status === "spam" || rfq.status === "needs_review" ? copy.review.title : copy.stages[buyerManagedStage(managedStage(rfq))].title;
   }
   switch (rfq.status) {
     case "new": return direct

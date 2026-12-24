@@ -10,6 +10,7 @@ import ts from 'typescript';
 import * as rfqShippingModule from "../lib/rfq/shipping.ts";
 import * as boardDisplayModule from "../lib/rfq/board-display.ts";
 import * as countriesModule from "../lib/countries.ts";
+import * as whatsappModule from "../lib/whatsapp.ts";
 
 function load(file, mocks = {}, env = {}) {
   const module = { exports: {} };
@@ -251,7 +252,7 @@ const submit = load('../lib/rfq/submit.ts', {
   './submit-input': { parseSubmitRfqInput: (raw) => ({ ok: true, data: raw }) },
   './shipping': rfqShippingModule,
   './board-display': boardDisplayModule,
-  '@/lib/countries': countriesModule,
+  '@/lib/countries': countriesModule, '@/lib/whatsapp': whatsappModule,
   '@/lib/security/challenge': { consumeFormChallenge: () => {}, verifyFormChallenge: () => ({ ok: true }) },
   // Đây là kịch bản xấu nhất: mã AI ném lỗi đồng bộ ngay tại dòng gọi.
   './enrich': { scheduleRfqEnrichment: () => { throw new Error('AI module exploded'); } },

@@ -29,6 +29,7 @@ const { sendSlaAlert, sendRfqNewInternal, rfqStaffAlertRecipients } = load('../l
   '@/lib/email/templates': { escapeHtml: String, wrapPlainEmail: ({ body }) => body },
   '@/lib/site': { SITE_URL: 'https://example.com' },
   '@/lib/rfq/channel': load('../lib/rfq/channel.ts', {}),
+  '@/lib/rfq/product-text': { rfqProductParts: () => ({ product: 'Cashew' }) }, '@/lib/whatsapp': load('../lib/whatsapp.ts', {}),
   '@/lib/email/threading': { mailTopic: () => 'rfq.rfq-q-001', openThread: async () => ({ messageId: '<rfq.rfq-q-001.1@example.com>', headers: {}, seq: 1 }) },
   '@/lib/db': { getStore: () => ({ addMessage: async () => ({}), addAuditLog: async () => ({}), listUsers: async () => staffUsers }) },
   '@/lib/rfq/reply-routing': { buyerReplyAddress: (code) => `buyer+${String(code).toLowerCase()}@veximtrade.com`, supplierReplyAddress: (code, matchId) => `rfq+${String(code).toLowerCase()}-m${String(matchId).replace(/-/g, '')}@veximtrade.com` },
