@@ -125,7 +125,7 @@ export default async function RfqPage({
       <p className="mt-3 max-w-2xl text-[15.5px] leading-relaxed text-ink-700">
         {directRfq ? t.introDirect : t.introGeneral}
       </p>
-      {/* Lợi ích có thật: 8 là số nhà cung cấp tối đa mở được một yêu cầu, nên luôn viết "tối đa"; liên hệ chỉ ẩn với công chúng. */}
+      {/* Lợi ích có thật: 8 là số nhà cung cấp tối đa mở được một yêu cầu, nên luôn viết "tối đa". */}
       <ul aria-label={t.expectLabel} className="mt-4 flex flex-wrap gap-2 text-[12.5px] font-medium text-ink-700">
         {(directRfq || !managedOption) && <li className="inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-3 py-1.5">
           <VeximPaymentIcon aria-hidden="true" className="h-4 w-4 text-brand-700" /> {t.free}
@@ -136,9 +136,9 @@ export default async function RfqPage({
             <li className="inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-3 py-1.5"><VeximFactoryIcon aria-hidden="true" className="h-4 w-4 text-brand-700" /> {t.matching}</li>
             <li className="inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-3 py-1.5"><VeximMessagesIcon aria-hidden="true" className="h-4 w-4 text-brand-700" /> {t.upTo}</li>
           </>}
-        <li className="inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-3 py-1.5">
-          <ShieldCheck aria-hidden="true" className="h-4 w-4 text-brand-700" /> {directRfq ? t.contactDirect : t.contactGeneral}
-        </li>
+        {directRfq && <li className="inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-3 py-1.5">
+          <ShieldCheck aria-hidden="true" className="h-4 w-4 text-brand-700" /> {t.contactDirect}
+        </li>}
       </ul>
 
       {unavailableDirect ? <div role="alert" className="mt-8 rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm leading-6 text-amber-950">
