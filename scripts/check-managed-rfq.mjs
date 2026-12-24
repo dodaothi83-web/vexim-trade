@@ -1,5 +1,5 @@
 // node --experimental-strip-types scripts/check-managed-rfq.mjs
-// RFQ nhờ Vexim tìm: không bao giờ lên bảng hay tới nhà cung cấp, không nhảy cóc giai đoạn, tắt mặc định.
+// RFQ nhờ Vexim tìm: không bao giờ lên bảng hay tới nhà cung cấp, không nhảy cóc giai đoạn, đóng được khi cần.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
@@ -55,11 +55,11 @@ assert.equal(move("new", "new", "closed", ""), "note");
 assert.equal(move("closed", "closed", "new", "x"), "invalid");
 assert.deepEqual(managed.MANAGED_STAGES.map(managed.managedRfqStatus), ["new", "in_progress", "in_progress", "in_progress", "in_progress", "lost"]);
 
-// Công tắc tắt mặc định, và server tự chặn chứ không dựa vào form.
+// Mở mặc định, đặt false thì đóng, và server tự chặn chứ không dựa vào form.
 delete process.env.VEXIM_MANAGED_SOURCING;
-assert.equal(managed.managedSourcingEnabled(), false);
-process.env.VEXIM_MANAGED_SOURCING = "true";
 assert.equal(managed.managedSourcingEnabled(), true);
+process.env.VEXIM_MANAGED_SOURCING = "false";
+assert.equal(managed.managedSourcingEnabled(), false);
 const submit = read("lib/rfq/submit.ts");
 assert.ok(submit.indexOf("managed && !managedSourcingEnabled()") > 0 && submit.indexOf("managed && !managedSourcingEnabled()") < submit.indexOf("store.createRfq("));
 
@@ -82,4 +82,4 @@ assert.equal(wa("0865 334 593", "Vietnam"), "https://wa.me/84865334593?text=Ref%
 assert.equal(wa("+1 415 555 0100 / +44 20 7946 0000"), "https://wa.me/14155550100?text=Ref%20RFQ-1");
 for (const bad of [null, "", "0151 23456789", "4155550100", "+49 12", "+49 151 2345678 ext 5", "javascript:alert(1)"]) assert.equal(wa(bad), null, String(bad));
 
-console.log("✅ RFQ nhờ Vexim tìm: riêng tư, đi đúng giai đoạn, tắt mặc định.");
+console.log("✅ RFQ nhờ Vexim tìm: riêng tư, đi đúng giai đoạn, đóng được khi cần.");
