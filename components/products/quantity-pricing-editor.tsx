@@ -203,7 +203,7 @@ export function QuantityPricingEditor({ value, onChange, standardGrades, policy,
   };
   return <section id="quantity-pricing-table" className="space-y-3">
     <div className={showPreview ? "grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(220px,0.72fr)]" : "grid gap-4"}>
-      <div className="space-y-3">
+      <div className="min-w-0 space-y-3">
         <div className="grid items-start gap-3 grid-cols-2 sm:grid-cols-[minmax(0,1fr)_104px_104px]">
           <div className="col-span-2 text-sm font-semibold text-ink-800 sm:col-span-1">
             <label htmlFor="quantity-grade">Grade <span className="text-rose-700">*</span></label>
@@ -264,7 +264,7 @@ export function QuantityPricingEditor({ value, onChange, standardGrades, policy,
           </div>
         </div>
         {showTitle && <h3 className="text-sm font-bold text-ink-900">{copy.title}</h3>}
-        <div className="overflow-x-auto"><table className="w-full min-w-[520px] table-fixed text-left text-sm">
+        <div className="relative overflow-x-auto"><table className="w-full min-w-[520px] table-fixed text-left text-sm">
           <colgroup>
             <col className="w-[96px]" />
             <col />

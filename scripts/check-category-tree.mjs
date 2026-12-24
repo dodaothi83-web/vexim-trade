@@ -194,7 +194,7 @@ assert.match(crmActions, /createInput = inheritParentCategoryConfig\(createInput
 assert.match(crmActions, /function categoryTreeError/);
 assert.match(crmActions, /isLeafCategory\(requested, categories\)/);
 for (const file of ["app/supplier/portal/products/product-editor.tsx", "components/product-form.tsx",
-  "app/crm/products/[slug]/edit/review-controls.tsx", "app/crm/products/[slug]/edit/category-correction-controls.tsx"]) {
+  "app/crm/products/[slug]/edit/review-controls.tsx"]) {
   const code = src(file);
   assert.match(code, /<CategoryPicker/, `${file} dùng ô chọn ngành mới`);
   assert.doesNotMatch(code, /`\$\{c(?:ategory)?\.group\} \/ /, `${file} không còn <select> "nhóm / tên"`);

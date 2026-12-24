@@ -4,8 +4,6 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  CheckCircle2,
-  CircleAlert,
   Eye,
   FileText,
   ImageIcon,
@@ -206,17 +204,14 @@ export function MediaManager({
         <span className="text-[12px] text-ink-500">
           {items.length ? `${items.length} tệp` : "chưa có tệp nào"}
         </span>
+        {ownerType === "product" && !readOnly && featuredMediaId && <button type="button" disabled={busy} onClick={() => void chooseCover(null)} className="ml-auto text-[12px] font-semibold text-brand-700 hover:underline disabled:opacity-50">Bỏ chọn ảnh đại diện</button>}
         {note && <span className="ml-auto text-[11.5px] text-ink-400">{note}</span>}
       </div>
       {scopeHint && <p className="border-b border-brand-100 bg-brand-50/60 px-4 py-3 text-[12.5px] leading-relaxed text-brand-900">{scopeHint}</p>}
-      {ownerType === "product" && !readOnly && <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-100 bg-brand-50/50 px-4 py-3 text-[12.5px] text-brand-900">
-        <p>Ảnh đại diện sản phẩm: chọn trong các ảnh đã <strong>chia sẻ người mua</strong> bên dưới. Nếu chưa chọn, dùng ảnh hợp lệ đầu tiên. Chọn ảnh không tự công khai sản phẩm.</p>
-        {featuredMediaId && <button type="button" disabled={busy} onClick={() => void chooseCover(null)} className="shrink-0 font-semibold underline disabled:opacity-50">Dùng ảnh đầu tiên</button>}
-      </div>}
 
       {/* Khu tải lên */}
       {!readOnly && <div className="border-b border-ink-200 bg-ink-50/60 px-4 py-3">
-        <p className="mb-2.5 text-[11.5px] text-ink-500">Tệp và các thay đổi trong khu này được lưu ngay, tách biệt với nút Lưu thay đổi của hồ sơ.</p>
+        {ownerType !== "product" && <p className="mb-2.5 text-[11.5px] text-ink-500">Tệp và các thay đổi trong khu này được lưu ngay, tách biệt với nút Lưu thay đổi của hồ sơ.</p>}
         <div className="mb-2.5 flex flex-wrap gap-1.5">
           {MEDIA_KINDS.filter((k) => ownerType !== "verification" || ["image", "document", "certificate", "video"].includes(k.value)).map((k) => (
             <button
@@ -250,7 +245,7 @@ export function MediaManager({
                 )}
               >
                 <Eye className="h-3.5 w-3.5" />
-                Chia sẻ buyer
+                Hiện với người mua
               </button>
               <button
                 type="button"
@@ -266,12 +261,13 @@ export function MediaManager({
               </button>
             </div>
           )}
-          <input
+          {/* Trang sản phẩm: chú thích sửa ngay ở từng tệp bên dưới. */}
+          {ownerType !== "product" && <input
             className="input w-56 flex-1 py-1.5 text-[12.5px]"
             placeholder="Chú thích (VD: ảnh bao bì 25kg)"
             value={caption}
             onChange={(e) => setCaption(e.target.value)}
-          />
+          />}
           {(kind === "certificate" || kind === "document") && (
             <label className="flex items-center gap-1.5 text-[12px] text-ink-500">
               Hết hạn
@@ -412,6 +408,8 @@ function MediaRow({
       ? `/api/media/file/${asset.storage_path}`
       : null;
   const fileUrl = asset.storage_path ? `/api/media/file/${asset.storage_path}` : null;
+  // Ô chọn bên dưới đã ghi rõ tệp hiện hay ẩn thì không lặp lại bằng nhãn.
+  const audienceSelect = asset.owner_type === "product" && asset.kind !== "document";
   const canPreview = asset.kind === "image" && !!fileUrl;
   const previewName = asset.caption?.trim() || (asset.owner_type === "product" ? "Ảnh sản phẩm" : "Ảnh đính kèm");
 
@@ -442,7 +440,7 @@ function MediaRow({
             {MEDIA_KINDS.find((k) => k.value === asset.kind)?.label ?? asset.kind}
           </Badge>
           {status === "expired" && <Badge className={EXPIRED_META.className}>{EXPIRED_META.label}</Badge>}
-          {asset.audience === "internal" ? (
+          {audienceSelect ? null : asset.audience === "internal" ? (
             <Badge className="bg-ink-900 text-white">Ẩn với người mua</Badge>
           ) : (
             <Badge className="bg-brand-50 text-brand-700">Hiện với người mua</Badge>
@@ -570,35 +568,5 @@ function MediaImageLightbox({ src, name, onClose }: { src: string; name: string;
       </figure>
     </div>,
     document.body,
-  );
-}
-
-/** Nhắc nhở dùng ở trang sản phẩm: còn thiếu gì để được đánh dấu sẵn sàng. */
-export function ReadyHint({ ready, shareable }: { ready: boolean; shareable: number }) {
-  return (
-    <div
-      className={cx(
-        "flex items-start gap-2 rounded-xl border p-3 text-[12.5px]",
-        ready ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-amber-200 bg-amber-50 text-amber-900",
-      )}
-    >
-      {ready ? (
-        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-      ) : (
-        <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-      )}
-      <span>
-        {ready ? (
-          <>
-            Đủ điều kiện gửi buyer ({shareable} tệp chia sẻ được). Video vẫn là tuỳ chọn.
-          </>
-        ) : (
-          <>
-            Chưa thể đánh dấu <strong>“Sẵn sàng gửi người mua”</strong>: cần ít nhất 1 ảnh sản phẩm
-            hoặc catalogue ở chế độ <strong>Chia sẻ người mua</strong> và chưa hết hạn.
-          </>
-        )}
-      </span>
-    </div>
   );
 }

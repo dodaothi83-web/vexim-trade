@@ -20,7 +20,7 @@ export function CrmAplusReview({ productId, modules, galleryVideo = null, visibl
   productId: string; modules: AplusModule[]; galleryVideo?: ProductGalleryVideo | null; visible: boolean; canManage: boolean;
 }) {
   // Soạn A+ hộ nhà cung cấp (dịch vụ Vexim): mở trang soạn riêng, lưu là đăng ngay.
-  const editLink = canManage && <Link href={`/crm/products/${productId}/aplus`} className="btn btn-primary btn-sm shrink-0">{modules.length ? "Sửa content A+" : "Soạn content A+"}</Link>;
+  const editLink = canManage && <Link href={`/crm/products/${productId}/aplus`} className="btn btn-soft btn-sm shrink-0">{modules.length ? "Sửa content A+" : "Soạn content A+"}</Link>;
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);

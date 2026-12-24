@@ -128,8 +128,10 @@ assert.match(actions, /\.\.\.extras,/, 'giá trị Phase 2 được ghi cùng s�
 
 /* 7. CRM thấy được dữ liệu mới. */
 const crm = read('app/crm/products/[slug]/edit/page.tsx');
-assert.match(crm, /Từ khoá và đóng gói/, 'trang sửa sản phẩm trong CRM hiển thị từ khoá và đóng gói');
-assert.match(crm, /packagingSummary/, 'CRM dùng chung câu mô tả đóng gói');
+const crmForm = read('components/product-form.tsx');
+assert.match(crm, /<ProductForm/, 'trang sửa sản phẩm trong CRM dùng form chung');
+for (const label of ['Từ khoá tìm kiếm', 'Đóng gói người mua thấy', 'Giá mẫu (USD)'])
+  assert.ok(crmForm.includes(label), `CRM có mục ${label}`);
 
 /* 8. Văn phong: chuỗi mới dùng "người mua", không lộ từ nội bộ. */
 const moduleSource = read('lib/products/product-extras.ts');
