@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
@@ -131,6 +131,7 @@ export default async function RfqDetailPage({
   const store = getStore();
   const rfq = await store.getRfq(id);
   if (!rfq) notFound();
+  if (rfqChannel(rfq) === "managed") redirect(`/crm/managed-rfqs/${encodeURIComponent(rfq.id)}`);
   const open = rfqChannel(rfq) === "sourcing" && isOpenPolicyRfq(rfq);
   const canManage = hasPermission(session.role, "rfq.manage") && open;
   const [buyer, matches, suppliers, users, attachments, category, messages, leadRatings, post] = await Promise.all([
@@ -315,7 +316,7 @@ export default async function RfqDetailPage({
             )}
           </section>
 
-          {open && <RfqBoardPanel rfq={rfq} post={post} categories={await store.listCategories().catch(() => [])} canManage={canManage && !posted && rfq.status !== "spam"} notice={sp?.board} />}
+          {open && <RfqBoardPanel rfq={rfq} post={post} categories={await store.listCategories().catch(() => [])} canManage={canManage && !posted && rfq.status !== "spam"} canEditExtra={canManage} notice={sp?.board} />}
 
           <section className="card scroll-mt-20 p-4 sm:p-5" id="suppliers">
             <h2 className="text-sm font-semibold uppercase tracking-wider text-ink-500">

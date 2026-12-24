@@ -20,7 +20,8 @@ const en = {
     product_certs: "Product certificates (if any)",
     export_license: "Export licence (if applicable)",
   },
-  fileHint: "PDF, JPG, PNG or WEBP, up to 15 MB",
+  fileHint: "PDF, JPG, PNG or WEBP, up to 4 MB",
+  fileTooLarge: "This file is over 4 MB. Choose a smaller file.",
   company: {
     title: "Company information",
     intro: "Enter it exactly as it appears on your documents.",
@@ -170,6 +171,7 @@ const en = {
         "Please tick the box accepting responsibility for the truthfulness of product names, prices and delivery times.",
       requiredInStepShort: "A required field is empty or malformed. Please check this step again.",
       generic: "Could not connect to the server. Please try again.",
+      tooLarge: "The document is too large to send. Go back to step 2 and choose a file under 4 MB.",
     },
     noNotification: "The internal notification email may not have been sent; the profile is still in the review queue.",
   },
@@ -208,8 +210,8 @@ type DeepStrings<T> = {
 export type OnboardingMessages = DeepStrings<typeof en>;
 
 const vi: OnboardingMessages = {
-  steps: ["Thông tin doanh nghiệp", "Xác minh doanh nghiệp", "Hiển thị cho người mua & gửi hồ sơ"],
-  progressSteps: ["Thông tin doanh nghiệp", "Xác minh doanh nghiệp", "Gửi duyệt"],
+  steps: ["Thông tin doanh nghiệp", "Xác thực doanh nghiệp", "Hiển thị cho người mua & gửi hồ sơ"],
+  progressSteps: ["Thông tin doanh nghiệp", "Xác thực doanh nghiệp", "Gửi duyệt"],
   unlock: [
     "Đăng sản phẩm và ảnh lên gian hàng của bạn.",
     "Nhận yêu cầu mua hàng và gửi báo giá.",
@@ -223,7 +225,8 @@ const vi: OnboardingMessages = {
     product_certs: "Chứng chỉ sản phẩm (nếu có)",
     export_license: "Giấy phép xuất khẩu (nếu áp dụng)",
   },
-  fileHint: "PDF, JPG, PNG hoặc WEBP, tối đa 15 MB",
+  fileHint: "PDF, JPG, PNG hoặc WEBP, tối đa 4 MB",
+  fileTooLarge: "Tệp nặng hơn 4 MB. Chọn tệp nhẹ hơn.",
   company: {
     title: "Thông tin doanh nghiệp",
     intro: "Khai đúng như trên giấy tờ.",
@@ -266,9 +269,9 @@ const vi: OnboardingMessages = {
     emailHint: "Bạn nhận kết quả duyệt và thông báo qua email này.",
   },
   documents: {
-    title: "Xác minh doanh nghiệp",
+    title: "Xác thực doanh nghiệp",
     intro: [
-      "Người mua tin doanh nghiệp đã xác thực hơn. Khi Vexim xác minh xong, trang của bạn hiện nhãn Verified.",
+      "Người mua tin doanh nghiệp đã xác thực hơn. Khi Vexim xác thực xong, trang của bạn hiện nhãn Verified.",
       "Vexim đối chiếu doanh nghiệp qua mã số thuế và thông tin đăng ký.",
       "Chứng nhận chất lượng (HACCP, ISO, BRC, Halal) tải sau khi tài khoản được duyệt.",
     ],
@@ -373,6 +376,7 @@ const vi: OnboardingMessages = {
         "Vui lòng tích ô chịu trách nhiệm về tính trung thực của tên, giá sản phẩm và thời gian giao hàng.",
       requiredInStepShort: "Còn trường bắt buộc chưa điền hoặc chưa đúng định dạng. Vui lòng kiểm tra lại bước này.",
       generic: "Không kết nối được máy chủ. Vui lòng thử lại.",
+      tooLarge: "Giấy tờ quá nặng nên chưa gửi được. Quay lại bước 2 và chọn tệp dưới 4 MB.",
     },
     noNotification: "Email thông báo nội bộ có thể chưa gửi; hồ sơ vẫn nằm trong hàng chờ duyệt.",
   },

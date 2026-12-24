@@ -40,6 +40,7 @@ const detailComponent = load('components/buyer-enquiry-detail.tsx', {
   'lucide-react': new Proxy({}, { get: () => () => null }),
   '@/components/ui': { Breadcrumbs: () => null },
   '@/lib/rfq/portal-copy': copy,
+  '@/lib/rfq/board-reject': load('lib/rfq/board-reject.ts', {}),
   '@/lib/rfq/channel': channel,
   '@/lib/rfq/product-text': load('lib/rfq/product-text.ts', {}),
   '@/components/rfq-supplier-chat-button': { RfqSupplierChatButton: ({ children, href }) => React.createElement('a', { href }, children) },
@@ -70,6 +71,7 @@ const detail = load('app/(public)/buyer/account/requests/[id]/page.tsx', {
   '@/lib/rfq/portal-core': core, '@/lib/rfq/channel': channel,
   '@/lib/rfq/chat-link': load('lib/rfq/chat-link.ts', {}), '@/lib/chat/service': { supplierChatAvailable: async () => true },
   './actions': { buyerContactAction: async () => {} },
+  '@/components/managed-enquiry-detail': { ManagedEnquiryDetail: () => React.createElement('div', { 'data-managed': true }) },
   '@/components/buyer-contact-prompt': { BuyerContactPrompt: () => React.createElement('form', { 'data-contact-prompt': true }) },
   '@/components/buyer-board-display': { BuyerBoardDisplay: () => React.createElement('section', { 'data-board-display': true }) },
   '@/lib/rfq/board': { rfqBoardEligible: () => true, maskedBuyerContact: () => ({ company: 'G*** GmbH', contact: null, email: 'j***@g***.de', phone: null }) },
@@ -138,8 +140,11 @@ const mail = load('lib/email/rfq.ts', {
   '@/lib/config': { COMPANY: { name: 'Vexim' }, FROM_ADDRESS: 'hello@example.com', MAIL_DOMAIN: 'example.com' },
   '@/lib/email/templates': { escapeHtml: (v) => String(v ?? '').replace(/</g, '&lt;'), wrapPlainEmail: ({ body }) => body },
   '@/lib/rfq/channel': channel,
+  '@/lib/rfq/product-text': { rfqProductParts: () => ({ product: 'Cashew' }) }, '@/lib/whatsapp': { whatsappLink: () => null },
   '@/lib/site': { SITE_URL: 'https://www.veximtrade.com' },
   '@/lib/db': { getStore: () => ({ addMessage: async () => ({}) }) },
+  '@/lib/auth/permissions': { hasPermission: (role, p) => p === 'rfq.manage' && (role === 'admin' || role === 'sale') },
+  './sender': { isOwnMailAddress: (a) => /@example\.com>?$/i.test(String(a ?? '').trim()) },
   './send': { transport: async (input) => { sent.push(input); return { ok: true, status: 'simulated' }; } },
 });
 await mail.sendRfqAckBuyer({ rfq: record(), buyer: { id: 'crm-buyer', email: 'buyer@example.com', contact_name: 'Buyer' } });

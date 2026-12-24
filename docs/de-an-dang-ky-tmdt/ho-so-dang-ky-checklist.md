@@ -23,7 +23,7 @@ Phần 1. Thông tin chủ quản nền tảng:
 - Mã số thuế: 0111040294. Đã có.
 - Địa chỉ trụ sở chính: Số 25/6 Ngõ 51 Ngoạ Long, Tây Tựu, Hà Nội, Việt Nam. Đã có.
 - Email tiếp nhận thông tin: contact@veximglobal.com. Đã có.
-- Số điện thoại: +84 373 685 634. Đã có, cần xác nhận đây là số dùng để cơ quan nhà nước liên hệ về hồ sơ.
+- Số điện thoại: +84 383 154 311. Đã có, cần xác nhận đây là số dùng để cơ quan nhà nước liên hệ về hồ sơ.
 - Tên website: Vexim Trade, https://www.veximtrade.com. Đã có.
 
 Bảng thông tin người đại diện pháp luật và nhân sự liên quan. Mỗi người cần: họ và tên, chức danh, số căn cước công dân hoặc số hộ chiếu, địa chỉ, số điện thoại, email.

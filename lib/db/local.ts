@@ -36,6 +36,7 @@ import type {
   Post,
   PostStatus,
   SupplierGuide,
+  BuyerService,
   Rfq,
   RfqAttachment,
   RfqBoardPost,
@@ -135,6 +136,7 @@ interface LocalShape {
   seo_jobs?: SeoJob[];
   post_revisions?: PostRevision[];
   supplier_guides?: SupplierGuide[];
+  buyer_services?: BuyerService[];
   attachments: EmailAttachment[];
   mail_blocked_senders?: MailBlockedSender[];
   // RFQ FOUNDATION
@@ -2647,6 +2649,29 @@ export const localStore: DataStore = {
     mutate((db) => { db.supplier_guides = (db.supplier_guides ?? []).filter((g) => g.id !== id); });
   },
 
+  /* ------------------------ dịch vụ làm thêm cho người mua ------------------------ */
+  async listBuyerServices(options) {
+    const all = load().buyer_services ?? [];
+    return all.filter((s) => !options?.visibleOnly || s.is_visible)
+      .sort((a, b) => a.sort_order - b.sort_order || a.created_at.localeCompare(b.created_at));
+  },
+  async createBuyerService(input) {
+    const now = new Date().toISOString();
+    const service: BuyerService = { ...input, id: randomUUID(), created_at: now, updated_at: now };
+    mutate((db) => { db.buyer_services = [...(db.buyer_services ?? []), service]; });
+    return service;
+  },
+  async updateBuyerService(id, input) {
+    const current = (load().buyer_services ?? []).find((s) => s.id === id);
+    if (!current) throw new Error("Không tìm thấy dịch vụ để cập nhật.");
+    const updated: BuyerService = { ...current, ...input, updated_at: new Date().toISOString() };
+    mutate((db) => { db.buyer_services = (db.buyer_services ?? []).map((s) => (s.id === id ? updated : s)); });
+    return updated;
+  },
+  async deleteBuyerService(id) {
+    mutate((db) => { db.buyer_services = (db.buyer_services ?? []).filter((s) => s.id !== id); });
+  },
+
   /* ----------------------- RFQ FOUNDATION --------------------------------- */
   async listCategories(options?: { publishedOnly?: boolean }): Promise<Category[]> {
     const db = load();
@@ -3140,7 +3165,7 @@ export const localStore: DataStore = {
         : {
             id: randomUUID(), rfq_id: rfqId, status: "draft", buyer_label: "", title: "", description: "",
             category_slug: null, quantity_label: null, destination_country: null, incoterm: null, shipment_month: null,
-            target_price_label: null, certifications: null, frequency: null, clarification: null, published_at: null,
+            target_price_label: null, certifications: null, frequency: null, destination_port: null, clarification: null, published_at: null,
             expires_at: null, reviewed_by: null, created_at: now, updated_at: now, ...cleanPatch(rest),
           } as RfqBoardPost;
       db.rfq_board_posts = [...posts.filter((p) => p.rfq_id !== rfqId), row];

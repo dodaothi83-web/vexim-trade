@@ -167,7 +167,8 @@ const notify = loader({
   '@/lib/site': { SITE_URL: 'https://www.veximtrade.com' },
   './translate': { translateChatMessage: async () => null },
   './service': { buyerLabel: async () => 'Acme GmbH', supplierSideBuyerLabel: async () => 'Acme GmbH', supplierName: (s) => s.name },
-  './support': { deskInbox: () => 'hello@veximtrade.com' },
+  './support': { deskRecipients: () => ['hello@veximtrade.com'] },
+  '@/lib/email/sender': { isOwnMailAddress: (a) => /@veximtrade\.com>?$/i.test(String(a ?? '').trim()) },
 })('lib/chat/notify.ts');
 const nowMs = Date.parse(T) + 1000;
 assert.equal(await notify.notifyFollowingSupplier(nstore, 'c1', nowMs), true, 'Gửi ngay');

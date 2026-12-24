@@ -9,7 +9,7 @@ import type { Supplier, SupplierType } from "@/lib/types";
 import type { CategoryProposalOption } from "@/lib/supplier-portal/category-proposals";
 import { SUPPLIER_TYPES } from "@/lib/supplier";
 import { COMPANY } from "@/lib/config";
-import { COMPANY_DOCUMENT_KEYS, INITIAL_DOCUMENT_KEYS } from "@/lib/supplier-portal/policy";
+import { COMPANY_DOCUMENT_KEYS, INITIAL_DOCUMENT_KEYS, PORTAL_FILE_MAX_BYTES } from "@/lib/supplier-portal/policy";
 import { fill } from "@/lib/i18n/format";
 import type { Locale } from "@/lib/i18n/config";
 import type { OnboardingMessages } from "@/lib/i18n/portal/onboarding";
@@ -98,6 +98,8 @@ export function SupplierProfileFields({ supplier, email, categories, categoryReq
         accept=".pdf,image/jpeg,image/png,image/webp"
         title={m.docs[key as (typeof INITIAL_DOCUMENT_KEYS)[number]]}
         hint={m.fileHint}
+        maxBytes={PORTAL_FILE_MAX_BYTES}
+        tooLargeMessage={m.fileTooLarge}
       />)}</div>
     </section>
     <section className="border-t border-ink-200 pt-6"><h2 className="text-base font-bold text-ink-900">{m.documents.extraTitle}</h2>
@@ -261,6 +263,8 @@ export function SupplierProfileForm({ supplier, email, categories, categoryReque
     setBusy(true); setResult(null);
     try {
       const response = await fetch("/api/supplier-portal/profile", { method: "POST", body: new FormData(form) });
+      // Máy chủ chặn yêu cầu quá nặng bằng trang chữ, không phải JSON.
+      if (response.status === 413) { setResult({ ok: false, message: m.form.errors.tooLarge }); return; }
       const data = await response.json() as { ok: boolean; message: string; notification?: string };
       setResult(data);
       if (data.ok) router.refresh();

@@ -34,5 +34,5 @@ export function publishQuantityPreview(snapshot: QuantityPreviewSnapshot | null)
 }
 
 export function useQuantityPreview(initial: QuantityPreviewSnapshot | null): QuantityPreviewSnapshot | null {
-  return useSyncExternalStore(subscribe, () => current, () => initial);
+  return useSyncExternalStore(subscribe, () => current ?? initial, () => initial);
 }

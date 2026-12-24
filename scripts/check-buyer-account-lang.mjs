@@ -81,7 +81,7 @@ const mocks = {
   "react/jsx-runtime": jsx,
   "next/link": { default: ({ children, prefetch, ...props }) => React.createElement("a", props, children) },
   "next/navigation": { useRouter: () => ({ refresh() {} }) },
-  react: { useState: (v) => [v, () => {}], useTransition: () => [false, () => {}] },
+  react: { useState: (v) => [v, () => {}], useTransition: () => [false, () => {}], useRef: (v) => ({ current: v }), useEffect: () => {} },
   "lucide-react": new Proxy({}, { get: () => noOp }),
   "@/app/(public)/buyer/introductions/actions": {},
   "@/lib/i18n/format": { fill },

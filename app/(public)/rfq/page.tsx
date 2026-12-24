@@ -2,7 +2,7 @@ import { getBuyerSession } from "@/lib/auth/buyer-session";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
-import { VeximLeadTimeIcon, VeximMessagesIcon, VeximPaymentIcon } from "@/components/brand/vexim-icons";
+import { VeximFactoryIcon, VeximMessagesIcon, VeximPaymentIcon } from "@/components/brand/vexim-icons";
 import { RfqForm } from "./rfq-form";
 import { Breadcrumbs } from "@/components/ui";
 import { getStore } from "@/lib/db";
@@ -18,6 +18,7 @@ import { isPrebuiltRfqRender } from "@/lib/public/rfq-render-mode";
 import { fill, rfqFormCopy, rfqHref, rfqLang } from "@/lib/i18n/rfq-form";
 import { rfqMetadataFor } from "./rfq-metadata";
 import { demoRfqIds, showDemoEverywhere } from "@/lib/rfq/demo";
+import { managedSourcingEnabled } from "@/lib/rfq/managed";
 import { similarRequestPrefill } from "@/lib/rfq/similar-request";
 
 export async function generateMetadata({ searchParams }: { searchParams?: Promise<{ lang?: string }> }) {
@@ -106,10 +107,12 @@ export default async function RfqPage({
     redirect(rfqHref("/rfq", lang));
   }
 
+  // Mở lựa chọn có phí thì chữ "Miễn phí" không gắn cho cả trang.
+  const managedOption = managedSourcingEnabled();
   const directRfq = supplierIds.length > 0 || Boolean(contextProduct);
 
   return (
-    <div className="mx-auto max-w-[1120px] px-5 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-[880px] px-5 py-10 sm:px-6 lg:px-8">
       <Breadcrumbs
         items={[
           { label: t.home, href: rfqHref("/", lang) },
@@ -122,19 +125,20 @@ export default async function RfqPage({
       <p className="mt-3 max-w-2xl text-[15.5px] leading-relaxed text-ink-700">
         {directRfq ? t.introDirect : t.introGeneral}
       </p>
-      {/* Ba cam kết có thật: miễn phí, mốc xem xét của Vexim (chỉ RFQ chung), liên hệ không lộ. */}
+      {/* Lợi ích có thật: 8 là số nhà cung cấp tối đa mở được một yêu cầu, nên luôn viết "tối đa". */}
       <ul aria-label={t.expectLabel} className="mt-4 flex flex-wrap gap-2 text-[12.5px] font-medium text-ink-700">
-        <li className="inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-3 py-1.5">
+        {(directRfq || !managedOption) && <li className="inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-3 py-1.5">
           <VeximPaymentIcon aria-hidden="true" className="h-4 w-4 text-brand-700" /> {t.free}
-        </li>
-        <li className="inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-3 py-1.5">
-          {directRfq
-            ? <><VeximMessagesIcon aria-hidden="true" className="h-4 w-4 text-brand-700" /> {t.straight}</>
-            : <><VeximLeadTimeIcon aria-hidden="true" className="h-4 w-4 text-brand-700" /> {t.review}</>}
-        </li>
-        <li className="inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-3 py-1.5">
-          <ShieldCheck aria-hidden="true" className="h-4 w-4 text-brand-700" /> {directRfq ? t.contactDirect : t.contactGeneral}
-        </li>
+        </li>}
+        {directRfq
+          ? <li className="inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-3 py-1.5"><VeximMessagesIcon aria-hidden="true" className="h-4 w-4 text-brand-700" /> {t.straight}</li>
+          : <>
+            <li className="inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-3 py-1.5"><VeximFactoryIcon aria-hidden="true" className="h-4 w-4 text-brand-700" /> {t.matching}</li>
+            <li className="inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-3 py-1.5"><VeximMessagesIcon aria-hidden="true" className="h-4 w-4 text-brand-700" /> {t.upTo}</li>
+          </>}
+        {directRfq && <li className="inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-3 py-1.5">
+          <ShieldCheck aria-hidden="true" className="h-4 w-4 text-brand-700" /> {t.contactDirect}
+        </li>}
       </ul>
 
       {unavailableDirect ? <div role="alert" className="mt-8 rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm leading-6 text-amber-950">
@@ -146,7 +150,7 @@ export default async function RfqPage({
         <p className="mt-1 text-[13.5px] leading-relaxed text-ink-600">
           {fill(t.choiceIntro, { supplier: initialSuppliers[0].name })}
         </p>
-        <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {productChoices.map((choice) => <li key={choice.id}>
             <Link href={choiceHref(choice)} prefetch={false}
               className="flex h-full items-center gap-3 rounded-lg border border-ink-200 p-2.5 transition hover:border-brand-400 hover:bg-brand-50/40">
@@ -182,6 +186,7 @@ export default async function RfqPage({
         mode="quote"
         contextProduct={contextProduct}
         lang={lang}
+        managedOption={managedOption}
       /></>}
 
       <p className="mt-6 text-[12.5px] leading-relaxed text-ink-500">

@@ -13,7 +13,7 @@ function load(file, mocks = {}) {
   return mod.exports;
 }
 const config = { MAIL_DOMAIN: 'veximtrade.com', FROM_ADDRESS: 'Vexim <hello@veximtrade.com>',
-  resendConfigured: () => true, COMPANY: { name: 'Vexim Trade' } };
+  resendConfigured: () => true, COMPANY: { name: 'Vexim Trade', whatsappUrl: 'https://wa.me/84383154311' } };
 const routing = load('../lib/rfq/reply-routing.ts', { '@/lib/config': config });
 assert.equal(routing.supplierReplyAddress, undefined, 'The app cannot mint a new RFQ reply alias');
 assert.equal(routing.buyerReplyAddress, undefined);
@@ -52,7 +52,10 @@ const common = {
   '@/lib/site': { SITE_URL: 'https://www.veximtrade.com' },
 };
 const channel = load('../lib/rfq/channel.ts');
-const rfqMail = load('../lib/email/rfq.ts', { ...common, './send': { transport: mail }, '@/lib/rfq/channel': channel });
+const rfqMail = load('../lib/email/rfq.ts', { ...common, './send': { transport: mail }, '@/lib/rfq/channel': channel,
+  '@/lib/rfq/product-text': { rfqProductParts: (r) => ({ product: r.product_text ?? '' }) }, '@/lib/whatsapp': load('../lib/whatsapp.ts'),
+  '@/lib/auth/permissions': { hasPermission: (role, p) => p === 'rfq.manage' && role === 'admin' },
+  './sender': { isOwnMailAddress: (a) => /@veximtrade\.com>?$/i.test(String(a ?? '').trim()) } });
 const sourcing = { id: 'rfq-sourcing', code: 'RFQ-20261109-00001', buyer_id: buyer.id, status: 'new',
   source_page: '/rfq', source_product_id: null, preferred_supplier_ids: [], specs: { notes: 'SECRET PRICE 6.25 USD' }, access_token: 'SECRET-TOKEN' };
 const direct = { ...sourcing, id: 'rfq-direct', status: 'matching', source_product_id: 'p1', preferred_supplier_ids: [supplier.id] };
@@ -67,11 +70,33 @@ await rfqMail.sendRfqNewInternal({ rfq: sourcing, buyer });
 assert.equal(mails.length, 3);
 assert.match(mails.at(-1).html, /\/crm\/rfqs\/rfq-sourcing/);
 assert.equal(audits.at(-1).action, 'internal_notice_sent', 'Thư nội bộ thành công được ghi nhật ký');
-const lifecycle = load('../lib/rfq/buyer-notify.ts', { ...common, '@/lib/rfq/channel': channel });
+// RFQ qua Vexim: người mua được báo sẽ nhắn WhatsApp, nhân viên có sẵn link nhắn.
+const viaVexim = { ...sourcing, id: 'rfq-vexim', product_text: 'Cashew', specs: { rfq_route: 'vexim' } };
+await rfqMail.sendRfqAckBuyer({ rfq: viaVexim, buyer });
+assert.match(mails.at(-1).html, /contact you on WhatsApp to confirm what you need and the fee/);
+await rfqMail.sendRfqNewInternal({ rfq: { ...viaVexim, status: 'needs_review' }, buyer: { ...buyer, phone: '+49 151 23456789' } });
+assert.match(mails.at(-1).subject, /^\[REVIEW\] \[RFQ qua Vexim\]/);
+assert.match(mails.at(-1).html, /Cashew.*https:\/\/wa\.me\/4915123456789/s);
+const lifecycle = load('../lib/rfq/buyer-notify.ts', { ...common, '@/lib/rfq/channel': channel,
+  '@/lib/rfq/board': { BOARD_POST_DAYS: 30 }, '@/lib/rfq/slots': { RFQ_QUOTE_SLOTS: 8 }, '@/lib/rfq/board-reject': load('../lib/rfq/board-reject.ts') });
 assert.equal((await lifecycle.notifyBuyerRfqStatus(direct, 'lost')).sent, false, 'Staff cannot notify a direct transaction as mediated sourcing');
 assert.equal((await lifecycle.notifyBuyerRfqStatus(sourcing, 'sampling')).sent, true);
 assert.equal((await lifecycle.notifyBuyerRfqStatus(sourcing, 'sampling')).reason, 'already_sent');
 assert.match(mails.at(-1).html, /\/buyer\/account\/requests\/rfq-sourcing/);
+// RFQ chung: duyệt đăng và không đăng, mỗi mốc một thư.
+const posted = { ...sourcing, id: 'rfq-posted' };
+assert.equal((await lifecycle.notifyBuyerRfqStatus(posted, 'board_published')).sent, true);
+assert.match(mails.at(-1).subject, /^Your buying request is posted \(Ref /);
+assert.match(mails.at(-1).html, /for 30 days[\s\S]*Up to 8 suppliers[\s\S]*requests\/rfq-posted[\s\S]*If you have not found a suitable supplier, you can <a href="[^"]*\/\?support=1">contact Vexim Trade<\/a> or message us on <a href="https:\/\/wa\.me\/84383154311\?text=Ref%20RFQ-20261109-00001">WhatsApp<\/a> for support\./);
+assert.equal((await lifecycle.notifyBuyerRfqStatus(posted, 'board_published')).reason, 'already_sent');
+assert.equal((await lifecycle.notifyBuyerRfqStatus(direct, 'board_published')).sent, false, 'RFQ trực tiếp không lên bảng');
+const rejected = { ...sourcing, id: 'rfq-rejected', specs: { ...sourcing.specs, board_reject_reason: 'duplicate' } };
+assert.equal((await lifecycle.notifyBuyerRfqStatus(rejected, 'board_rejected')).sent, true);
+assert.match(mails.at(-1).html, /Reason: The request duplicates one you have already sent\./);
+const staffEntry = { ...sourcing, id: 'rfq-staff', specs: { staff_intake: { channel: 'phone' } } };
+assert.equal((await lifecycle.notifyBuyerRfqStatus(staffEntry, 'board_published')).reason, 'staff_entry_no_ack', 'Người mua chưa nhận thư xác nhận thì không gửi');
+await rfqMail.sendRfqAckBuyer({ rfq: staffEntry, buyer });
+assert.equal((await lifecycle.notifyBuyerRfqStatus(staffEntry, 'board_published')).sent, true);
 mailWorks = false;
 await assert.rejects(() => rfqMail.sendRfqNewInternal({ rfq: { ...sourcing, id: 'rfq-internal-fail' }, buyer }), /chưa gửi được/);
 assert.equal(audits.at(-1).action, 'internal_notice_failed', 'Thư nội bộ lỗi được ghi nhật ký');

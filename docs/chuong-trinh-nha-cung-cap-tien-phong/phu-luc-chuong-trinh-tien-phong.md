@@ -8,7 +8,7 @@
 - Giấy chứng nhận đăng ký doanh nghiệp số: 0111040294, cấp ngày 29 tháng 04 năm 2025 tại [nơi cấp: bổ sung]
 - Địa chỉ trụ sở chính: Số 25/6 Ngõ 51 Ngoạ Long, Tây Tựu, Hà Nội, Việt Nam
 - Người đại diện theo pháp luật: Lương Văn Học, chức danh [bổ sung]
-- Email tiếp nhận: contact@veximglobal.com. Điện thoại: +84 373 685 634
+- Email tiếp nhận: contact@veximglobal.com. Điện thoại: +84 383 154 311
 
 **Bên B: Nhà cung cấp**
 

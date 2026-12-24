@@ -13,6 +13,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import * as jsx from 'react/jsx-runtime';
 import * as rfqShippingModule from "../lib/rfq/shipping.ts";
 import * as countriesModule from "../lib/countries.ts";
+import * as whatsappModule from "../lib/whatsapp.ts";
 
 const file = 'app/(public)/rfq/rfq-form.tsx';
 const output = ts.transpileModule(readFileSync(new URL('../' + file, import.meta.url), 'utf8'), {
@@ -33,7 +34,7 @@ const mocks = {
   '@/components/brand/vexim-icons': { VeximPaymentIcon: () => null },
   '@/app/(public)/buyer/sign-in/actions': { requestBuyerSignInAction: async () => ({ ok: true }), verifyBuyerCodeAction: async () => ({ ok: true }) },
   '@/lib/i18n/buyer-auth': { buyerAuthMessages: { en: { errors: { generic: 'x' }, challenge: {} }, vi: { errors: { generic: 'y' }, challenge: {} } } },
-  '@/lib/countries': countriesModule,
+  '@/lib/countries': countriesModule, '@/lib/whatsapp': whatsappModule,
   // Ô chọn nước thật có datalist 250 nước; ở đây chỉ cần ô nhập đúng id và giá trị.
   '@/components/country-input': { CountryInput: ({ id, value }) => React.createElement('input', { id, value, readOnly: true, 'data-country-input': '' }) },
   '@/lib/buyer/public-session-context': { usePublicSession: () => ({ buyerEmail: null }), usePublicSessionActions: () => ({ setSignedIn() {} }) },
@@ -42,6 +43,7 @@ const mocks = {
   '@/lib/rfq/grade-tags': await import('../lib/rfq/grade-tags.ts'),
   '@/lib/rfq/category-detect': await import('../lib/rfq/category-detect.ts'),
   '@/lib/i18n/rfq-form': await import('../lib/i18n/rfq-form.ts'),
+  '@/lib/guides/buyer-pages': await import('../lib/guides/buyer-pages.ts'),
   '@/lib/rfq/shipping': rfqShippingModule,
 };
 const mod = { exports: {} };
@@ -91,7 +93,6 @@ for (const html of [withCard, menuOnly]) {
   assert.equal((html.match(/type="checkbox"/g) ?? []).length, 2, 'Một ô đồng ý bắt buộc và một ô nhận tin tuỳ chọn');
   assert.ok(html.includes('Confirm with Google') && html.includes('/api/auth/google/buyer/start?next='), 'Vẫn có lựa chọn Google');
   assert.ok(!html.includes('id="rfq-code"'), 'Ô mã chỉ hiện sau khi đã gửi mã');
-  assert.ok(html.includes('href="/how-it-works"'));
   assert.ok(!/quote within|within 24 hours/i.test(html), 'Không hứa thời gian báo giá');
 }
 
@@ -99,17 +100,23 @@ for (const html of [withCard, menuOnly]) {
 assert.ok(menuOnly.includes('id="rfq-product_name"') && menuOnly.includes('Product name'), 'RFQ chung hỏi tên sản phẩm');
 assert.match(menuOnly, /Your requirements <span class="text-red-500">\*<\/span>/, 'Yêu cầu bắt buộc ở RFQ chung');
 assert.ok(menuOnly.includes('Spec sheet or photos (optional)') && menuOnly.includes('Up to 3 files, 2 MB each.'), 'RFQ chung có ô đính kèm');
-assert.ok(menuOnly.includes('0/5 required'), 'RFQ chung: 5 ô bắt buộc (tên, yêu cầu, số lượng, nơi giao, email)');
 assert.ok(menuOnly.includes('appears on the buying requests board after Vexim checks it, with my contact details partly hidden'), 'Ô đồng ý RFQ chung nói rõ lên bảng, liên hệ che một phần');
 assert.ok(menuOnly.includes('Up to 8 suppliers can open it to see my company, name, email and phone'), 'Nói rõ nhà cung cấp mở RFQ thấy liên hệ');
-assert.ok(menuOnly.includes('After you send, add your company and name on the request page'), 'Nói trước việc bổ sung công ty sau khi gửi');
 for (const absent of ['You are asking about', 'Supplier holds:', 'Supplier MOQ:']) assert.ok(!menuOnly.includes(absent), `Menu không có "${absent}"`);
+
+assert.ok(!menuOnly.includes('<aside') && !/\d\/\d required/.test(menuOnly), 'Bỏ thẻ tiến độ cạnh form (chủ sàn 23/12/2026)');
+assert.ok(!menuOnly.includes('id="rfq-managed"'), 'Dịch vụ chưa mở thì không có ô tick nhờ Vexim');
+const managedMenu = render({ ...baseProps, initialProductId: null, initialGrade: '', initialSupplierIds: [], initialSuppliers: [], managedOption: true });
+assert.ok(managedMenu.indexOf('id="rfq-managed"') > managedMenu.indexOf('id="rfq-email"') && managedMenu.indexOf('id="rfq-managed"') < managedMenu.indexOf('id="rfq-consent"'), 'Ô tick nằm cuối form, ngay trên ô đồng ý');
+assert.ok(!managedMenu.includes('id="rfq-phone"'), 'Chưa tick thì không hỏi số WhatsApp');
+assert.ok(managedMenu.includes('appears on the buying requests board'), 'Chưa tick thì vẫn là đăng công khai');
+assert.ok(!render({ ...baseProps, contextProduct, managedOption: true }).includes('id="rfq-managed"'), 'Hỏi giá đích danh không có ô tick này');
 
 /* Mở từ trang sản phẩm */
 for (const needle of ['You are asking about', 'Cashew Kernels W320', 'Bình Phước Kernel Co.', '✓ Documents checked', 'Supplier holds:', 'HACCP',
   'See certificates', '/suppliers/binh-phuoc#certificates', 'Your requirements (optional)', 'Anything specific about this product?',
   'Supplier MOQ: 1 MT', 'Packaging and lead time', '$6.90–7.10/kg', 'updated 2 Nov 2026', 'reference price is FOB.',
-  'This request goes straight to the selected supplier.', 'If it does not work out, post a buying request instead.', '1/4 required']) {
+  'This request goes straight to the selected supplier.', 'If it does not work out, post a buying request instead.']) {
   assert.ok(withCard.includes(needle), `Thẻ sản phẩm phải render "${needle}"`);
 }
 assert.ok(!withCard.includes('id="rfq-product_name"'), 'Có thẻ sản phẩm thì không hỏi tên sản phẩm');
@@ -119,8 +126,6 @@ assert.ok(withCard.includes('with only the supplier(s) I selected') && withCard.
 /* Đã đăng nhập: không hỏi email, gửi ngay */
 assert.ok(!signedIn.includes('id="rfq-email"') && signedIn.includes('Sending as') && signedIn.includes('buyer@example.com'), 'Đã đăng nhập: hiện email của phiên');
 assert.ok(signedIn.includes('Send inquiry') && !signedIn.includes('Verify email and send') && !signedIn.includes('Confirm with Google'));
-assert.ok(signedIn.includes('2/4 required'), 'Email của phiên được tính là đã điền');
-assert.ok(signedInMenu.includes('1/5 required'));
 
 /* Chip grade chỉ thuộc đúng ngành hàng đang hỏi */
 const { relevantGradeTags } = await import('../lib/rfq/grade-tags.ts');
@@ -183,13 +188,14 @@ assert.match(route, /"Cache-Control": "no-store"/);
 
 /* Tiếng Việt (?lang=vi): toàn bộ chữ trên form theo từ điển lib/i18n/rfq-form.ts, link giữ ?lang=vi */
 const viMenu = render({ ...baseProps, initialProductId: null, initialGrade: '', initialSupplierIds: [], initialSuppliers: [], lang: 'vi' });
-for (const text of ['Yêu cầu của bạn', 'Tên sản phẩm', 'Số lượng', 'Nước nhận hàng', 'Email công việc', 'Xác minh email và gửi', 'Dùng mẫu', 'Cách hoạt động']) {
+for (const text of ['Yêu cầu của bạn', 'Tên sản phẩm', 'Số lượng', 'Nước nhận hàng', 'Email công việc', 'Xác minh email và gửi', 'Dùng mẫu']) {
   assert.ok(viMenu.includes(text), `Form tiếng Việt có "${text}"`);
 }
 for (const text of ['Verify email and send', 'Use a template', 'Your inquiry', 'Destination country']) {
   assert.ok(!viMenu.includes(text), `Form tiếng Việt không còn "${text}"`);
 }
-assert.ok(viMenu.includes('href="/how-it-works?lang=vi"'), 'Link trong form giữ tiếng Việt');
+assert.ok(render({ ...baseProps, initialProductId: null, initialGrade: '', initialSupplierIds: [], initialSuppliers: [], lang: 'vi', managedOption: true })
+  .includes('href="/how-it-works/vexim-sourcing?lang=vi"'), 'Link trong form giữ tiếng Việt');
 const viDirect = render({ ...baseProps, lang: 'vi' });
 assert.ok(viDirect.includes('Bạn đang hỏi giá') && !viDirect.includes('RFQ'), 'Hỏi giá nhà cung cấp, không dùng chữ RFQ');
 

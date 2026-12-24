@@ -72,6 +72,8 @@ import type {
   AiUsageStatus,
   SupplierGuide,
   SupplierGuideInput,
+  BuyerService,
+  BuyerServiceInput,
   Verification,
 } from "@/lib/types";
 
@@ -571,6 +573,11 @@ export interface DataStore {
   createSupplierGuide(input: SupplierGuideInput): Promise<SupplierGuide>;
   updateSupplierGuide(id: string, patch: Partial<SupplierGuideInput>): Promise<SupplierGuide>;
   deleteSupplierGuide(id: string): Promise<void>;
+  /** Dịch vụ làm thêm cho người mua, theo thứ tự hiện trên trang */
+  listBuyerServices(options?: { visibleOnly?: boolean }): Promise<BuyerService[]>;
+  createBuyerService(input: BuyerServiceInput): Promise<BuyerService>;
+  updateBuyerService(id: string, input: BuyerServiceInput): Promise<BuyerService>;
+  deleteBuyerService(id: string): Promise<void>;
 
   /* ----------------------- RFQ FOUNDATION (GĐ0-GĐ2) ----------------------- */
   // Categories (2 cấp)

@@ -21,6 +21,25 @@ RFQ đích danh **không tự rơi về hàng tìm nguồn hoặc email** nếu 
 lỗi. Nếu giao dịch trực tiếp không thành, buyer tạo **RFQ tìm nguồn MỚI** qua form chung.
 Báo giá, câu trả lời và quyết định được lưu trên cổng; thư chỉ dẫn về trang cần đăng nhập.
 
+### 1a. Vexim tìm nhà cung cấp (có phí)
+
+Ô tick cuối form `/rfq`, mở từ 24/12/2026. Không tick thì yêu cầu đăng công khai như mặc định.
+Khi không có người trực WhatsApp, đặt `VEXIM_MANAGED_SOURCING=false` rồi triển khai lại để tạm đóng.
+
+- Lưu `specs.rfq_route = "vexim"`, consent `rfq_managed_v1`. Không lên bảng công khai, NCC không
+  thấy yêu cầu hay liên hệ người mua.
+- Nhân viên xử lý ở CRM, mục **RFQ qua Vexim**: Mới, Đã tư vấn, Đã nhận tiền (bắt buộc ghi chú),
+  Đang tìm, Đã giao danh sách. Người mua thấy giai đoạn trong tài khoản, không thấy bước nhận tiền và ghi chú nội bộ.
+- RFQ chỉ để Vexim biết người mua cần tìm nguồn. Nhân viên liên hệ qua WhatsApp; sàn không thu phí và không ghi mức phí.
+- Tư vấn, thu phí, tìm NCC và gửi danh sách làm ngoài hệ thống. Trước khi giao, tự loại các NCC
+  người mua đã gặp qua RFQ trực tiếp hoặc bảng công khai.
+- Trang lợi ích `/how-it-works/vexim-sourcing` (Anh, Việt) mở từ ô tick trong form. Nhân viên sửa ở CRM, mục
+  **Hướng dẫn**, phần Trang cho người mua; chưa xuất bản bản sửa thì trang dùng nội dung mặc định trong
+  `lib/guides/buyer-pages.ts`. Cờ tắt thì chỉ nhân viên xem trước được.
+- Tắt cờ thì form không nhận yêu cầu mới; yêu cầu đã gửi vẫn mở được.
+
+Dịch vụ làm thêm (tham quan nhà máy, đại diện đàm phán…) do quản trị thêm, sửa, ẩn ở `/crm/buyer-services`. Trang lợi ích chỉ hiện dịch vụ đang bật; để trống giá thì hiện "Báo giá riêng". Cần migration `20270120_buyer_services.sql`.
+
 ## 2. Form, xác thực và consent
 
 - Buyer phải đăng nhập bằng email đã xác minh. Form `/rfq` một trang, hai cột: yêu cầu,
@@ -102,6 +121,7 @@ mạch riêng, cần Vexim thì tạo RFQ mới.
 | NCC công bố/direct hoặc Vexim công bố/sourcing | Thông báo có giá mới + link tài khoản, **không có bảng giá** | `rfq_portal_alerts` gắn phiên bản bất biến |
 | Tin mạch chưa đọc | Link đúng mạch, **không kèm tin/giá/liên hệ** | Outbox chờ 10 phút, bỏ qua nếu đã đọc |
 | Direct: NCC từ chối hoặc quá hạn phản hồi | Buyer: thông báo + link tài khoản. NCC: một thư nhắc trước hạn 24 giờ + link cổng | `buyer_status_update` theo `direct_declined:<match>` / `direct_no_response:<match>`; nhắc NCC theo `direct_due:<match>` |
+| RFQ chung được duyệt đăng / không được đăng | Buyer: đã lên bảng, số NCC tối đa, link tài khoản và link chat Vexim, link WhatsApp có sẵn mã RFQ; hoặc lý do soạn sẵn nhân viên chọn. RFQ nhân viên nhập chỉ gửi khi đã gửi thư xác nhận | `buyer_status_update` theo `board_published` / `board_rejected`, một thư mỗi RFQ |
 | Chọn NCC, gửi mẫu, đóng mất đơn | Thông báo trạng thái và link, không kèm liên hệ buyer/giá/lý do chi tiết | `buyer_status_update` chống gửi lặp theo giai đoạn; mail lỗi không hủy dữ liệu |
 
 Địa chỉ Reply-To RFQ/sourcing cũ (`rfq+…`, `buyer+…`, `sourcing+…`) **không nhận cập nhật
@@ -140,6 +160,12 @@ Trang `/buyer/account/requests/[id]` và danh sách RFQ trực tiếp hiện "Nh
 chối" khi mọi NCC được chọn đều từ chối, hoặc "Nhà cung cấp chưa phản hồi" khi không còn
 NCC nào đang trong hạn. Chỉ quét RFQ `portal_direct_v2` tạo trong 45 ngày gần nhất; thư
 lỗi được thử lại trong 14 ngày. Cron chạy theo ngày thì các mốc trên trễ tối đa một ngày.
+
+### 5.0. Cảng đến và tần suất trên thẻ RFQ chung
+
+Hai ô này chỉ hiện khi người mua cho biết. Điền lúc soạn bài, hoặc bổ sung ở trang RFQ (mục "Bổ sung từ người mua")
+khi bài đang mở; các phần khác của bài đã đăng không sửa được. Mỗi lần bổ sung ghi `audit_log` action
+`board_post_extra_saved`. Cần migration `20270121_rfq_board_destination_port.sql` trước khi deploy.
 
 ### 5a. Thông báo ngay khi duyệt đăng RFQ chung (tắt mặc định)
 

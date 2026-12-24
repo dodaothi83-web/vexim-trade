@@ -3,13 +3,14 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, Check, Loader2, MailCheck, Paperclip, X } from "lucide-react";
+import { Loader2, MailCheck, Paperclip, X } from "lucide-react";
 
 import { submitRfqAction } from "./actions";
 import { FormChallenge } from "@/components/form-challenge";
 import { useBuyerEnquiryAuth } from "@/components/buyer-enquiry-auth";
 import { GoogleGIcon } from "@/components/google-g-icon";
 import { requestBuyerSignInAction, verifyBuyerCodeAction } from "@/app/(public)/buyer/sign-in/actions";
+import { managedGuideHref } from "@/lib/guides/buyer-pages";
 import { buyerAuthMessages, type BuyerAuthErrorKey } from "@/lib/i18n/buyer-auth";
 import { usePublicSession, usePublicSessionActions } from "@/lib/buyer/public-session-context";
 import { RFQ_FIELD_LIMITS as LIMITS } from "@/lib/rfq/input-limits";
@@ -19,6 +20,7 @@ import type { SimilarRequestPrefill } from "@/lib/rfq/similar-request";
 import { cx } from "@/components/ui";
 import { CountryInput } from "@/components/country-input";
 import { canonicalCountryName } from "@/lib/countries";
+import { whatsappLink } from "@/lib/whatsapp";
 import type { RfqProductContext } from "@/lib/public/rfq-product-context";
 import { fill, localizedCategoryHint, localizedServerMessage, rfqFormCopy, rfqHref, type RfqLang } from "@/lib/i18n/rfq-form";
 
@@ -55,6 +57,8 @@ interface Props {
   lang?: RfqLang;
   /** Điền sẵn từ một bài trên bảng yêu cầu công khai (?similar=<id>); mọi ô vẫn sửa được. */
   similar?: SimilarRequestPrefill | null;
+  /** Hiện ô tick "Nhờ Vexim tìm" (lib/rfq/managed.ts). Chỉ áp dụng khi không chọn nhà cung cấp. */
+  managedOption?: boolean;
 }
 
 /** Bản nháp giữ qua bước đăng nhập (kể cả khi Google chuyển trang); hết hạn sau 1 ngày. */
@@ -104,6 +108,7 @@ export function RfqForm({
   contextProduct = null,
   lang = "en",
   similar = null,
+  managedOption = false,
 }: Props) {
   const t = rfqFormCopy[lang];
   const directForm = initialSupplierIds.length > 0 || !!contextProduct;
@@ -166,9 +171,15 @@ export function RfqForm({
     email: buyerEmail,
     consent: false,
     marketing_opt_in: false,
+    // Mặc định đăng công khai; "vexim" là nhờ Vexim tìm, không lên bảng.
+    route: "public",
+    // Chỉ hỏi khi nhờ Vexim tìm: nhân viên nhắn người mua qua WhatsApp.
+    phone: "",
     // Honeypot
     websiteHp: "",
   }));
+
+  const managed = managedOption && !directForm && data.route === "vexim";
 
   const update = (k: keyof typeof data, v: string | boolean | string[]) => {
     // Sửa ô nào thì bỏ lỗi cũ của ô đó; lỗi được kiểm lại khi bấm gửi.
@@ -189,7 +200,10 @@ export function RfqForm({
     fetch("/api/buyer/rfq/profile", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((body: { profile?: RfqContactProfile | null } | null) => {
-        if (active && body?.profile) setProfile(body.profile);
+        if (!active || !body?.profile) return;
+        const saved = body.profile;
+        setProfile(saved);
+        setData((d) => (d.phone || !saved.phone ? d : { ...d, phone: saved.phone }));
       })
       .catch(() => {});
     return () => { active = false; };
@@ -208,6 +222,12 @@ export function RfqForm({
   useEffect(() => {
     if (verifiedEmail) setData((d) => (d.email === verifiedEmail ? d : { ...d, email: verifiedEmail }));
   }, [verifiedEmail]);
+
+  // Vào từ trang lợi ích (?route=vexim): tick sẵn ô "Nhờ Vexim tìm". Đọc từ URL trình duyệt vì /rfq là bản dựng sẵn;
+  // chạy trước bước khôi phục nháp bên dưới để lựa chọn người mua đã lưu được giữ.
+  useEffect(() => {
+    if (managedOption && new URLSearchParams(window.location.search).get("route") === "vexim") setData((d) => ({ ...d, route: "vexim" }));
+  }, [managedOption]);
 
   // Quay lại sau đăng nhập Google: khôi phục bản nháp đúng URL này để người mua bấm gửi.
   // Chỉ ghép các khoá form đang có; không bao giờ khôi phục honeypot hay email.
@@ -242,6 +262,7 @@ export function RfqForm({
     if (!data.destination_country.trim()) e.destination_country = t.errors.destination;
     else if (!canonicalCountryName(data.destination_country)) e.destination_country = t.errors.destinationList;
     if (!EMAIL_RE.test(data.email)) e.email = t.errors.email;
+    if (managed && !whatsappLink(data.phone, profile?.country, "")) e.phone = t.errors.whatsapp;
     if (!data.consent) e.consent = t.errors.consent;
     return e;
   }
@@ -379,7 +400,7 @@ export function RfqForm({
         company: profile?.company ?? "",
         contact_name: profile?.contact_name ?? "",
         email,
-        phone: profile?.phone ?? null,
+        phone: managed ? data.phone.trim() : profile?.phone ?? null,
         country: profile?.country ?? null,
         website: profile?.website ?? null,
         business_type: profile?.business_type ?? null,
@@ -389,6 +410,7 @@ export function RfqForm({
         share_contact_consent: data.consent,
         // RFQ chung lên bảng ẩn danh; người mua đổi sang công khai trên trang yêu cầu.
         board_display: "anonymous",
+        route: managed ? "vexim" : "public",
         source_page: "/rfq",
         referrer: typeof document !== "undefined" ? document.referrer : null,
         // Đọc từ URL trên trình duyệt: bản dựng sẵn không có searchParams (useSearchParams buộc render phía client).
@@ -424,24 +446,11 @@ export function RfqForm({
   const hintText = contextProduct ? null : localizedCategoryHint(categoryHint(data.category_slug), lang);
 
   // Tiến độ các ô bắt buộc, hiển thị ngay để người mua biết còn thiếu gì.
-  const requiredChecks = [
-    ...(contextProduct
-      ? [{ key: "product", label: t.checks.product, done: true }]
-      : [
-        { key: "product_name", label: t.checks.productName, done: Boolean(data.product_name.trim()) },
-        { key: "product_text", label: t.checks.requirements, done: data.product_text.trim().length >= MIN_DETAILS },
-      ]),
-    { key: "quantity", label: t.checks.quantity, done: Boolean(data.quantity) && Number(data.quantity) > 0 },
-    { key: "destination_country", label: t.checks.destination, done: Boolean(canonicalCountryName(data.destination_country)) },
-    // Chưa đăng nhập: email được xác minh lúc gửi, nên dòng này tick khi email hợp lệ.
-    { key: "email", label: t.checks.email, done: EMAIL_RE.test(data.email) },
-  ];
-  const completed = requiredChecks.filter((c) => c.done).length;
   const authMessages = buyerAuthMessages[lang];
   const sendDisabled = busy || authBusy || !challengeToken || !!heldMsg || !!uploadFailedUrl;
 
   return (
-    <form onSubmit={submit} noValidate className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1fr)_290px] lg:items-start">
+    <form onSubmit={submit} noValidate className="mt-8">
       <div className="min-w-0 space-y-4">
         {similar && !restoredMsg && (
           <div role="status" className="rounded-md border border-brand-200 bg-brand-50 px-4 py-3 text-[13.5px] text-ink-800">
@@ -535,6 +544,7 @@ export function RfqForm({
             <p className="mt-1 text-[13px] leading-relaxed text-ink-600">
               {directForm
                 ? t.form.inquiryDirect
+                : managed ? t.form.inquiryManaged
                 : t.form.inquiryGeneral.join(" ")}
             </p>
           </div>
@@ -703,6 +713,34 @@ export function RfqForm({
                   className={cx("input", codeSent && "bg-ink-50")} value={data.email} onChange={(e) => update("email", e.target.value)} placeholder="name@company.com" />
               </Field>
             )}
+            {/* Không tick thì yêu cầu lên bảng công khai như mặc định. Đặt ngay trên ô đồng ý vì ô đó đổi nội dung theo lựa chọn này. */}
+            {managedOption && !directForm && (
+              <div className={cx("rounded-xl border p-4", managed ? "border-brand-600 bg-brand-50" : "border-brand-200 bg-brand-50/50")}>
+                <label className="flex cursor-pointer items-start gap-3">
+                  <input id="rfq-managed" type="checkbox" checked={managed} aria-describedby="rfq-managed-info"
+                    onChange={(e) => {
+                      // Mỗi lựa chọn chia sẻ thông tin khác nhau: đổi lựa chọn thì phải đồng ý lại.
+                      update("route", e.target.checked ? "vexim" : "public");
+                      update("consent", false);
+                    }} className="mt-0.5 h-5 w-5 shrink-0 rounded border-ink-300 text-brand-600 focus:ring-brand-500" />
+                  <span className="text-[15px] font-bold leading-snug text-ink-900">{t.form.managed.label}</span>
+                </label>
+                <div id="rfq-managed-info" className="ml-8 mt-1 text-[13px] leading-relaxed text-ink-700">
+                  <p>{t.form.managed.pitch}</p>
+                  {/* Mở tab mới để không mất nội dung đang nhập. */}
+                  <Link href={managedGuideHref(lang)} prefetch={false} target="_blank" rel="noopener noreferrer"
+                    className="mt-1 inline-block font-semibold text-brand-700 underline">{t.form.managed.more}</Link>
+                </div>
+                {managed && (
+                  <div className="ml-8 mt-3">
+                    <Field label={t.form.whatsapp} required error={errors.phone} id="rfq-phone" hint={t.form.whatsappHint}>
+                      <input id="rfq-phone" type="tel" autoComplete="tel" maxLength={LIMITS.phone} className="input bg-white"
+                        value={data.phone} onChange={(e) => update("phone", e.target.value)} placeholder={t.form.whatsappPlaceholder} />
+                    </Field>
+                  </div>
+                )}
+              </div>
+            )}
             <label className="flex items-start gap-2 text-[12.5px] leading-relaxed text-ink-700">
               <input id="rfq-consent" type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 rounded border-ink-300 text-brand-600 focus:ring-brand-500"
                 checked={data.consent} onChange={(e) => update("consent", e.target.checked)} />
@@ -712,6 +750,7 @@ export function RfqForm({
                 <Link prefetch={false} href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-700 underline">{t.form.privacy}</Link>.{" "}
                 {directForm
                   ? t.form.consentDirect.join(" ")
+                  : managed ? t.form.consentManaged.join(" ")
                   : t.form.consentGeneral.join(" ")}{" "}
                 <span className="text-red-500">*</span>
               </span>
@@ -788,39 +827,6 @@ export function RfqForm({
         <FormChallenge purpose="rfq" messages={authMessages.challenge} onChange={setChallengeToken} refreshKey={challengeRound} />
       </div>
 
-      {/* Cột phải gọn: tiến độ ô bắt buộc, việc sau khi gửi, link tới trang quy trình. */}
-      <aside aria-label={t.form.asideLabel} className="order-first card p-4 lg:order-none lg:sticky lg:top-24 lg:p-5">
-        <p className="text-[14px] font-bold text-ink-900">{t.form.inquiryTitle}</p>
-        <div className="mt-3 flex items-center gap-2">
-          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-ink-200">
-            <span className="block h-full rounded-full bg-emerald-600 transition-all" style={{ width: `${(completed / requiredChecks.length) * 100}%` }} />
-          </span>
-          <span className="text-[11.5px] font-semibold tabular-nums text-ink-600">{fill(t.form.required, { done: completed, total: requiredChecks.length })}</span>
-        </div>
-        {/* Điện thoại: chỉ giữ thanh tiến độ cho gọn; danh sách hiện từ màn hình lớn. */}
-        <div className="hidden lg:block">
-          <ul className="mt-3 space-y-2">
-            {requiredChecks.map((check) => (
-              <li key={check.key} className="flex items-center gap-2 text-[12.5px] text-ink-700">
-                <span aria-hidden="true" className={cx(
-                  "flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border",
-                  check.done ? "border-emerald-600 bg-emerald-600" : "border-ink-300",
-                )}>
-                  {check.done && <Check className="h-2.5 w-2.5 text-white" />}
-                </span>
-                <span className={check.done ? "text-ink-500 line-through" : undefined}>{check.label}</span>
-                <span className="sr-only">{check.done ? t.form.filled : t.form.stillRequired}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-4 border-t border-ink-100 pt-3 text-[11.5px] leading-relaxed text-ink-500">
-            {t.form.afterSend}
-          </p>
-        </div>
-        <Link href={rfqHref("/how-it-works", lang)} className="mt-3 inline-flex items-center gap-1 text-[12.5px] font-semibold text-brand-700 hover:underline lg:mt-4">
-          {t.form.howItWorks} <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
-        </Link>
-      </aside>
     </form>
   );
 }

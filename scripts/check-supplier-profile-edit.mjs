@@ -42,7 +42,7 @@ const action = module.exports.saveSupplierProfileEditAction;
 access = { supplier, store, user: { id: 'user-1', email: 'owner@example.com' } };
 const form = new FormData();
 for (const [key, value] of Object.entries({
-  contact_name: 'New contact', phone: '0911111111', products: 'Cashew and pepper', trade_name: 'New trade name',
+  contact_name: 'New contact', phone: '0911111111', trade_name: 'New trade name',
   display_name: 'New display name', province: 'Bình Phước', intro_source: 'New story', moq_text: '1 tấn',
   export_markets: 'Hoa Kỳ, Nhật Bản', ports: 'Cát Lái', incoterms: 'FOB', private_label: 'yes',
 })) form.set(key, value);
@@ -50,7 +50,7 @@ const result = await action(form);
 assert.equal(result.ok, true);
 assert.equal(result.message, copy.saved, 'Thông báo lưu hồ sơ theo ngôn ngữ đang chọn');
 assert.equal(patch.contact_name, 'New contact');
-assert.equal(patch.products, 'Cashew and pepper');
+assert.ok(!('products' in patch), 'Form không còn ô Mặt hàng chính: lưu được và không xoá mặt hàng của hồ sơ cũ');
 assert.equal(JSON.stringify(patch.export_markets), JSON.stringify(['Hoa Kỳ', 'Nhật Bản']));
 assert.equal(patch.private_label, true);
 for (const locked of ['name', 'tax_id', 'address', 'status', 'onboarding_status', 'supplier_type', 'verification_level'])

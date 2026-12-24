@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowRight, BadgeCheck, ChevronLeft, ChevronRight, Clock3, EyeOff, FileText, ImageIcon, PackagePlus, Plus, Search, SlidersHorizontal } from "lucide-react";
+import { ComparePlansLink } from "@/components/supplier-portal/compare-plans-link";
 import type { MediaAsset, SupplierProduct } from "@/lib/types";
 import { PRODUCT_STATUS, SUPPLIER_PRODUCTS_PER_PAGE, privateMediaUrl, productReview, supplierProductPage, type ProductReviewFilter } from "@/lib/supplier-portal/product-view";
 import { completenessSummary, productCompleteness } from "@/lib/products/completeness";
@@ -99,6 +100,7 @@ export function SupplierProductStorefront({ products, media, supplierPublished, 
     {planFull && plan && <p role="status" className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-900">
       <span>{fill(copy.planFull, { plan: plan.label, max: plan.max ?? 0 })}</span>
       <Link href="/supplier/portal/services" className="font-bold underline">{copy.planUpgrade}</Link>
+      <ComparePlansLink copy={copy} />
     </p>}
 
     {outsideScope.length > 0 && <p className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-900">

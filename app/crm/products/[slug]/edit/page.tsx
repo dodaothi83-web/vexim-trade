@@ -10,19 +10,17 @@ import { getStore } from "@/lib/db";
 import { getSupabaseClient, supabaseStore } from "@/lib/db/supabase";
 import { Breadcrumbs } from "@/components/ui";
 import { PageHeader } from "@/components/page-header";
-import { ProductForm } from "@/components/product-form";
+import { ProductForm, READY_SLOT_ID } from "@/components/product-form";
 import { readQuantityEditorData } from "@/lib/products/quantity-editor-data";
 import { assignProductCategory, assignSupplierCategories } from "@/lib/public/category-assignment";
 import { isTestOnlyProduct, productReviewApproved, productPriceBlockers, publicProductPrice } from "@/lib/public/product-selection";
 import { isSyntheticSupplier } from "@/lib/public/supplier-seo";
 import { DeleteProductButton } from "@/components/product-actions";
-import { MediaManager, ReadyHint } from "@/components/media-manager";
+import { MediaManager } from "@/components/media-manager";
 import { isExpired, productPublicationMediaState, productReadiness } from "@/lib/media/readiness";
 import { requirePagePermission } from "@/lib/auth/session";
 import { hasPermission } from "@/lib/auth/permissions";
 import { SupplierProductReviewControls } from "./review-controls";
-import { CategoryCorrectionControls } from "./category-correction-controls";
-import { packagingSummary } from "@/lib/products/product-extras";
 import { certificateProductState } from "@/lib/products/product-certificates";
 import { certificateScopeMatch, optoutKey, optoutKeys } from "@/lib/certificate-scope";
 import { certificateSchemeLabel } from "@/lib/certificate-scheme";
@@ -31,7 +29,7 @@ import { decideProductCertificateFormAction } from "../certificate-actions";
 import { ProductTranslationPanel } from "./translation-panel";
 import { productTranslationState } from "@/lib/ai/translate-content";
 import { categoryProposalOptions, allowedSupplierCategories } from "@/lib/supplier-portal/category-proposals";
-import { ProductEditWorkspace } from "./edit-workspace";
+import { ProductEditPanel, ProductEditWorkspace } from "./edit-workspace";
 import { QuantityPreviewCard } from "@/components/products/quantity-preview-card";
 import { currentProductGrade, gradeOutsideCategory, gradeOutsideCategoryMessage } from "@/lib/products/grade-category-check";
 import type { QuantityPreviewSnapshot } from "@/components/products/quantity-preview-store";
@@ -42,7 +40,7 @@ import { orderCrmProducts, safeCrmProductsBack } from "@/lib/crm/product-list";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Review sản phẩm" };
+export const metadata = { title: "Sửa sản phẩm" };
 
 export default async function EditProductPage({
   params,
@@ -182,7 +180,9 @@ export default async function EditProductPage({
     { done: categoryPublished, label: `Danh mục ${category?.name_i18n.en || category?.slug || "chưa nhận diện"} đang xuất bản` },
     { done: supplier.status === "published", label: "Hồ sơ nhà cung cấp đang công khai" },
     { done: commercialSupplier, label: "Hồ sơ không phải dữ liệu thử nghiệm" },
-    { done: publicationMedia.buyerImages > 0, label: "Có ít nhất một ảnh người mua thấy được", href: "#product-media" },
+    { done: publicationMedia.buyerImages > 0, label: "Có ít nhất một ảnh người mua thấy được", href: "#product-media",
+      // Khung "Duyệt và đăng" ngay bên dưới đã nhắc thiếu ảnh.
+      automatic: needsPublicationAction && canDecideSupplierRole(session.role) },
     { done: productReviewApproved(product) && !!product.ready_for_buyer, label: "Sản phẩm đã được duyệt và đăng", automatic: needsPublicationAction },
     { done: !isTestOnlyProduct(product.name), label: "Tên sản phẩm không phải dữ liệu thử nghiệm" },
   ] : [
@@ -193,7 +193,7 @@ export default async function EditProductPage({
     { done: commercialSupplier, label: "Hồ sơ nhà cung cấp không phải dữ liệu thử nghiệm (không có TEST / DO NOT CONTACT)." + " Hồ sơ demo chỉ xem khi bật chế độ demo." },
     { done: readiness.ready, label: "Thêm ít nhất một ảnh hoặc catalogue chia sẻ cho người mua", href: "#product-media" },
     { done: productReviewApproved(product), label: "Vexim đã xác nhận nội dung và danh mục sản phẩm" },
-    { done: !!product.ready_for_buyer, label: "Đã bật “Sẵn sàng gửi người mua” và lưu hồ sơ" },
+    { done: !!product.ready_for_buyer, label: "Bật “Sẵn sàng gửi người mua” rồi lưu" },
     { done: !isTestOnlyProduct(product.name), label: "Tên không bắt đầu bằng TEST ONLY" },
   ];
   // Chỉ hiển thị điều kiện còn thiếu. Sản phẩm đã đủ điều kiện dùng một trạng thái
@@ -216,7 +216,7 @@ export default async function EditProductPage({
     : null;
   const backQuery = backHref === "/crm/products" ? "" : `?back=${encodeURIComponent(backHref)}`;
   const missingWebsiteChecks = websiteChecks.filter((item) => !item.done && !(needsPublicationAction && item.automatic));
-  const showWebsiteSection = canView || missingWebsiteChecks.length > 0;
+  const showWebsiteSection = !supplierReviewedListing || canView || missingWebsiteChecks.length > 0;
 
   return (
     <ProductEditWorkspace>
@@ -225,12 +225,11 @@ export default async function EditProductPage({
           <Breadcrumbs
             items={[
               { label: "Sản phẩm nhà cung cấp", href: backHref },
-              { label: product.name, href: `/crm/products/${product.id}/edit${backQuery}` },
-              { label: "Review sản phẩm" },
+              { label: product.name },
             ]}
           />
         }
-        title={`Review sản phẩm: ${product.name}`}
+        title={product.name}
         sub={`Nhà cung cấp: ${supplier.name}`}
         actions={
           <div className="flex flex-wrap justify-end gap-2">
@@ -238,8 +237,8 @@ export default async function EditProductPage({
           </div>
         }
       />
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_330px]">
-        <div className="order-2 min-w-0 space-y-5 xl:order-1">
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_330px]">
+        <div className="order-2 flex min-w-0 flex-col gap-4 xl:order-1">
           {publishedPanel && (
             <section id="product-published" role="status" aria-label="Đã duyệt và đăng" className="card border-emerald-200 bg-emerald-50 p-5">
               <p className="flex items-start gap-2 font-bold text-emerald-900">
@@ -274,13 +273,6 @@ export default async function EditProductPage({
               {gradeWarning}
             </p>
           )}
-          {product.supplier_review_status === "approved" && (
-            <CategoryCorrectionControls
-              id={product.id}
-              currentSlug={product.reviewed_category_slug ?? null}
-              categories={categoryOptions}
-            />
-          )}
           <ProductForm
             supplier={supplier}
             product={product}
@@ -289,23 +281,47 @@ export default async function EditProductPage({
             supplierCategories={supplierCategories}
             mediaState={{ ready: readiness.ready, shareable: readiness.shareable }}
             savedPrice={{ buyerPrice: visiblePrice, blockers: priceBlockers, publicProduct: canView }}
-            previewImage={previewImage}
+            correctionCategories={product.supplier_review_status === "approved" ? categoryOptions : undefined}
             savedTranslationCurrent={translationState.current}
           />
-          {!supplierReviewedListing && <ReadyHint ready={readiness.ready} shareable={readiness.shareable} />}
-          <CrmAplusReview productId={product.id} canManage galleryVideo={readGalleryVideo(product.gallery_video)}
-            modules={readAplusModules(product.aplus_content, { supplierId: product.supplier_id, productId: product.id })}
-            visible={supplierPlanRules(supplier, new Date(), await readPlanCatalog()).richContent} />
-          <div id="product-media" className="scroll-mt-24">
+          <ProductEditPanel tab="media">
+          <div id="product-media" className="scroll-mt-36">
             <MediaManager
               ownerType="product"
               ownerId={product.id}
               supplierId={supplier.id}
               items={media}
               featuredMediaId={product.featured_media_id}
-              note={supplierReviewedListing ? "Ảnh nhà cung cấp tải lên đã chia sẻ cho người mua; chuyển về Nội bộ nếu cần ẩn. Không còn bước kiểm tra từng ảnh." : "Ảnh/catalogue chia sẻ cho người mua · giấy tờ nội bộ chỉ dùng trong nhà"}
             />
           </div>
+          {productCertificates.length > 0 && <section id="product-certificates" className="card scroll-mt-36 p-5 text-[13px] leading-relaxed text-ink-600">
+            <h2 className="mb-1 text-sm font-bold text-ink-900">Chứng nhận của nhà cung cấp</h2>
+              <ul className="mt-2 space-y-2">
+                {productCertificates.map((certificate) => <li key={certificate.id} className="rounded-lg border border-ink-200 px-3 py-2">
+                  <p className="font-semibold text-ink-900">{certificate.name}{certificate.issuer ? ` · ${certificate.issuer}` : ""}</p>
+                  <p className="text-ink-500">
+                    {certificate.inheritedFrom
+                      ? `Thừa hưởng ${certificate.scheme ?? certificate.name} · phạm vi ${certificate.inheritedFrom}`
+                      : certificate.state === "approved" ? "Đã duyệt gắn" : "Nhà cung cấp xin gắn"}
+                    {certificate.valid_until ? ` · hạn ${certificate.valid_until}` : ""}
+                    {certificate.optedOut ? " · nhà cung cấp đã bỏ nhận" : ""}
+                  </p>
+                  <form action={decideProductCertificateFormAction} className="mt-2 flex gap-2">
+                    <input type="hidden" name="product_id" value={product.id} />
+                    <input type="hidden" name="certificate_id" value={certificate.id} />
+                    <input type="hidden" name="decision" value={certificate.state === "approved" ? "revoke" : "approve"} />
+                    <button type="submit" className="btn btn-sm btn-primary">
+                      {certificate.state === "approved" ? "Bỏ liên kết" : "Duyệt liên kết"}
+                    </button>
+                  </form>
+                </li>)}
+              </ul>
+          </section>}
+          <CrmAplusReview productId={product.id} canManage galleryVideo={readGalleryVideo(product.gallery_video)}
+            modules={readAplusModules(product.aplus_content, { supplierId: product.supplier_id, productId: product.id })}
+            visible={supplierPlanRules(supplier, new Date(), await readPlanCatalog()).richContent} />
+          </ProductEditPanel>
+          <ProductEditPanel tab="english">
           <ProductTranslationPanel
             id={product.id}
             supplierProduct={supplierReviewedListing}
@@ -344,10 +360,32 @@ export default async function EditProductPage({
             translatedAt={translationState.translatedAt}
             origin={translationState.origin}
           />
-          {product.supplier_review_status && (product.supplier_review_status !== "approved" || needsPublicationRetry) && <section id="product-review" className="card scroll-mt-24 border-amber-200 bg-amber-50 p-5 text-sm">
+          </ProductEditPanel>
+        </div>
+
+        <aside className="contents xl:order-2 xl:block xl:space-y-4 xl:sticky xl:top-16">
+          {showWebsiteSection && <section id="product-publication-status" className="card order-1 scroll-mt-24 p-4" aria-label="Trạng thái công khai sản phẩm">
+            <h2 className="mb-2 text-sm font-bold text-ink-900">{canView ? "Trạng thái đăng" : "Còn thiếu trước khi đăng"}</h2>
+            {canView
+              ? <p className="flex items-start gap-2 text-[13px] text-emerald-800"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />Sản phẩm đang hiển thị với người mua.</p>
+              : <ul className="space-y-2.5">
+                {missingWebsiteChecks.map((item) => (
+                  <li key={item.label} className="flex items-start gap-2 text-[13px] leading-snug">
+                    <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-amber-400 text-amber-500"><Minus className="h-3 w-3" /></span>
+                    <span className="font-medium text-ink-800">
+                      {item.href ? <Link href={item.href} className="text-brand-800 underline decoration-brand-300 underline-offset-2">{item.label}</Link> : item.label}
+                    </span>
+                  </li>
+                ))}
+              </ul>}
+            {!supplierReviewedListing && <div id={READY_SLOT_ID} />}
+            {(!supplierReviewedListing || canView) && readiness.ready && !productImages.length && <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-800">{supplierReviewedListing ? "Sản phẩm chỉ có catalogue. Thêm ảnh để thẻ sản phẩm có hình." : "Catalogue đã đủ điều kiện nhưng thẻ chưa có ảnh. Thêm ảnh chia sẻ cho người mua để thẻ có hình."}</p>}
+            {canView && category && <p className="mt-3 border-t border-ink-100 pt-3"><Link prefetch={false} className="text-[13px] font-semibold text-brand-700 underline" href={`/products/${encodeURIComponent(category.slug)}/${encodeURIComponent(product.id)}`} target="_blank">{supplierReviewedListing ? "Xem sản phẩm đã đăng" : "Xem trang sản phẩm công khai ↗"}</Link></p>}
+          </section>}
+          {product.supplier_review_status && (product.supplier_review_status !== "approved" || needsPublicationRetry) && <section id="product-review" className="card order-3 scroll-mt-24 border-amber-200 bg-amber-50 p-4 text-sm">
             <h2 className="font-bold text-ink-900">{needsPublicationAction ? "Duyệt và đăng" : product.supplier_review_status === "changes_requested" ? "Cần chỉnh sửa" : product.supplier_review_status === "paused" ? "Nhà cung cấp đã tạm ẩn" : "Bản nháp"}</h2>
             <p className="mt-1 text-ink-700">{needsPublicationAction
-              ? "Kiểm tra nội dung, danh mục và tệp. Một thao tác sẽ hoàn tất việc đăng sản phẩm."
+              ? "Kiểm tra nội dung và danh mục rồi đăng."
               : product.supplier_review_status === "paused"
                 ? "Sản phẩm đang ẩn. Nhà cung cấp phải gửi duyệt lại trước khi có thể đăng."
                 : "Sản phẩm chưa được đăng. Nhà cung cấp cần chỉnh sửa và gửi duyệt lại."}</p>
@@ -364,62 +402,10 @@ export default async function EditProductPage({
                 allowChanges={product.supplier_review_status === "pending"}
               />}
           </section>}
-        </div>
-
-        <aside className="contents xl:order-2 xl:block xl:space-y-4 xl:sticky xl:top-6">
-          {showWebsiteSection && <section id="product-publication-status" className="card order-1 scroll-mt-24 p-4" aria-label="Trạng thái công khai sản phẩm">
-            <h2 className="mb-2 text-sm font-bold text-ink-900">{canView ? "Trạng thái đăng" : "Còn thiếu trước khi đăng"}</h2>
-            {canView
-              ? <p className="flex items-start gap-2 text-[13px] text-emerald-800"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />Sản phẩm đang hiển thị với người mua.</p>
-              : <ul className="space-y-2.5">
-                {missingWebsiteChecks.map((item) => (
-                  <li key={item.label} className="flex items-start gap-2 text-[13px] leading-snug">
-                    <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-amber-400 text-amber-500"><Minus className="h-3 w-3" /></span>
-                    <span className="font-medium text-ink-800">
-                      {item.href ? <Link href={item.href} className="text-brand-800 underline decoration-brand-300 underline-offset-2">{item.label}</Link> : item.label}
-                    </span>
-                  </li>
-                ))}
-              </ul>}
-            {(!supplierReviewedListing || canView) && readiness.ready && !productImages.length && <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-800">{supplierReviewedListing ? "Sản phẩm chỉ có catalogue. Thêm ảnh để thẻ sản phẩm có hình." : "Catalogue đã đủ điều kiện nhưng thẻ chưa có ảnh. Thêm ảnh chia sẻ cho người mua để thẻ có hình."}</p>}
-            {canView && category && <p className="mt-3 border-t border-ink-100 pt-3"><Link prefetch={false} className="text-[13px] font-semibold text-brand-700 underline" href={`/products/${encodeURIComponent(category.slug)}/${encodeURIComponent(product.id)}`} target="_blank">{supplierReviewedListing ? "Xem sản phẩm đã đăng" : "Xem trang sản phẩm công khai ↗"}</Link></p>}
-          </section>}
-          <div className="order-2 contents xl:block">
-            <QuantityPreviewCard initial={quantityPreviewInitial} imageUrl={previewImage} />
+          <div className="order-4 xl:block">
+            <QuantityPreviewCard initial={quantityPreviewInitial} imageUrl={previewImage}
+              nameEn={product.display_name?.trim() || product.name_i18n?.en?.trim() || ""} />
           </div>
-          <section className="card order-3 p-4 text-[13px] leading-relaxed text-ink-600">
-            <h2 className="mb-1 text-sm font-bold text-ink-900">Từ khoá và đóng gói</h2>
-            <p><strong className="text-ink-900">Từ khoá:</strong> {product.keywords?.length ? product.keywords.join(", ") : "chưa khai"}</p>
-            <p><strong className="text-ink-900">Đóng gói:</strong> {packagingSummary(product) || product.packaging || "chưa khai"}</p>
-            <p><strong className="text-ink-900">Giá mẫu:</strong> {product.sample_price_usd == null ? "chưa khai" : `USD ${product.sample_price_usd}`}</p>
-          </section>
-          <section className="card order-3 p-4 text-[13px] leading-relaxed text-ink-600">
-            <h2 className="mb-1 text-sm font-bold text-ink-900">Chứng nhận của nhà cung cấp</h2>
-            <p>Không lấy từ ô sản phẩm tự khai. Giấy đã duyệt cho danh mục thì sản phẩm tự thừa hưởng;
-              Vexim chỉ duyệt liên kết riêng khi cần.</p>
-            {productCertificates.length === 0
-              ? <p className="mt-2 text-ink-500">Chưa có chứng nhận nào áp cho sản phẩm này.</p>
-              : <ul className="mt-2 space-y-2">
-                {productCertificates.map((certificate) => <li key={certificate.id} className="rounded-lg border border-ink-200 px-3 py-2">
-                  <p className="font-semibold text-ink-900">{certificate.name}{certificate.issuer ? ` · ${certificate.issuer}` : ""}</p>
-                  <p className="text-ink-500">
-                    {certificate.inheritedFrom
-                      ? `Thừa hưởng ${certificate.scheme ?? certificate.name} · phạm vi ${certificate.inheritedFrom}`
-                      : certificate.state === "approved" ? "Đã duyệt gắn" : "Nhà cung cấp xin gắn"}
-                    {certificate.valid_until ? ` · hạn ${certificate.valid_until}` : ""}
-                    {certificate.optedOut ? " · nhà cung cấp đã bỏ nhận" : ""}
-                  </p>
-                  <form action={decideProductCertificateFormAction} className="mt-2 flex gap-2">
-                    <input type="hidden" name="product_id" value={product.id} />
-                    <input type="hidden" name="certificate_id" value={certificate.id} />
-                    <input type="hidden" name="decision" value={certificate.state === "approved" ? "revoke" : "approve"} />
-                    <button type="submit" className="btn btn-sm btn-primary">
-                      {certificate.state === "approved" ? "Bỏ liên kết" : "Duyệt liên kết"}
-                    </button>
-                  </form>
-                </li>)}
-              </ul>}
-          </section>
         </aside>
       </div>
     </ProductEditWorkspace>

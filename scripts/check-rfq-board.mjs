@@ -156,6 +156,8 @@ assert.match(crm, /rfqBoardEligible/);
 assert.match(crm, /boardTextLeaks/);
 assert.doesNotMatch(crm, /canInviteSupplier|intent === "close"/, "CRM không mời nhà cung cấp, không đóng bài đã đăng");
 assert.match(crm, /existing && existing\.status !== "draft"\) back\("locked"\)/, "Đã quyết định thì không sửa lại");
+assert.match(crm, /intent === "reject" && !isBoardRejectReason\(reason\)\) back\("missing_reason"\)/, "Không đăng phải chọn lý do cho người mua");
+assert.match(crm, /if \(publish\) await afterResponse\("buyer board notice"/, "Chỉ báo người mua khi duyệt đăng, không báo khi lưu nháp");
 assert.match(crm, /publish && !patch.category_slug/, "Đăng bài bắt buộc có ngành hàng");
 const mail = read("lib/rfq/board-mail.ts");
 assert.match(mail, /claimRfqBoardDigest/, "Khoá một thư mỗi ngày");
@@ -195,6 +197,23 @@ assert.match(read("components/supplier-sidebar.tsx"), /\/api\/supplier\/board\/s
 assert.match(read("app/supplier/portal/page.tsx"), /recentBoardPostsForSupplier\(store, supplier/);
 assert.match(read("app/supplier/portal/board/page.tsx"), /<MarkBoardSeen \/>/);
 assert.match(read("app/supplier/portal/board/page.tsx"), /<GuideHint topic="bao-gia" prefer="yeu-cau-mua-hang" \/>/, "board page links its guide");
+
+// Cảng đến và tần suất (24/12/2026): ô riêng ngoài "Xem thêm", trống thì ẩn; bài đang mở chỉ sửa được hai ô này
+{
+  const src = read("app/(public)/buying-requests/page.tsx");
+  assert.match(src, /clean\(post\.destination_port \?\? null\)/, "Cảng đến được lọc liên hệ");
+  assert.match(src, /\.\.\.keyFacts, \.\.\.extraFacts\.filter\(\(\[, v\]\) => v\)/, "Ô trống tự ẩn");
+  assert.doesNotMatch(src.match(/const moreFacts[\s\S]*?\];/)[0], /t\.frequency/, "Tần suất không còn nằm trong Xem thêm");
+  assert.match(crm, /patch\.destination_port, patch\.frequency\], identity\)\) back\("leak"\)/);
+  const extra = read("app/crm/rfqs/[id]/board-extra-action.ts");
+  assert.match(extra, /guard\("rfq\.manage"\)/);
+  assert.match(extra, /assertStaffMayProcessRfq/);
+  assert.match(extra, /!boardPostOpen\(post, rfq\.status\)\) return back/, "Chỉ bài đang mở");
+  assert.match(extra, /boardTextLeaks/);
+  assert.match(extra, /revalidatePublicBoard\(\)/);
+  assert.match(extra, /const after = \{ destination_port: [^\n]+, frequency: [^\n]+ \};/, "Chỉ sửa hai ô");
+  assert.match(extra, /saveRfqBoardPost\(rfqId, after\)/);
+}
 
 // Trang công khai (17/12/2026): hiện mô tả/giá/chứng nhận/tần suất/phần làm rõ, nhưng luôn lọc lại email, điện thoại, link
 const pub = read("app/(public)/buying-requests/page.tsx").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");

@@ -22,8 +22,9 @@ assert.match(form, /function validateQuote\(\)/, 'Một hàm validate duy nhất
 const start = form.indexOf('function validateQuote(');
 const body = form.slice(start, form.indexOf('\n  }', start));
 const keys = [...body.matchAll(/e\.([a-z_]+)\s*=/g)].map((m) => m[1]);
-assert.deepEqual([...new Set(keys)].sort(), ['consent', 'destination_country', 'email', 'product_name', 'product_text', 'quantity'].sort(),
-  'Chỉ đòi tên sản phẩm, yêu cầu, số lượng, nơi giao, email và ô đồng ý');
+assert.deepEqual([...new Set(keys)].sort(), ['consent', 'destination_country', 'email', 'phone', 'product_name', 'product_text', 'quantity'].sort(),
+  'Chỉ đòi tên sản phẩm, yêu cầu, số lượng, nơi giao, email và ô đồng ý; thêm số WhatsApp khi nhờ Vexim tìm');
+assert.match(body, /if \(managed && !whatsappLink\(data\.phone/, 'RFQ công khai và đích danh không đòi số WhatsApp');
 for (const key of keys) {
   assert.match(form, new RegExp(`<(?:input|select|textarea|CountryInput)[^>]*id="rfq-${key}"|<(?:input|select|textarea)\\s*\\n\\s*id="rfq-${key}"`),
     `control của "${key}" phải có id="rfq-${key}"`);
@@ -90,8 +91,9 @@ assert.match(buyerFiles, /RFQ_MAX_FILE_BYTES = 2 \* 1024 \* 1024/);
 
 /* 7. Gọn thật: số ô <Field> trên form */
 const fields = (form.match(/<Field\b/g) ?? []).length;
-assert.ok(fields <= 7, `Form tối đa 7 ô (tên, tệp, số lượng, nơi giao, tháng, Incoterm, email); đang có ${fields}`);
-assert.match(form, /lg:grid-cols-\[minmax\(0,1fr\)_290px\]/);
+assert.ok(fields <= 8, `Form tối đa 7 ô (tên, tệp, số lượng, nơi giao, tháng, Incoterm, email), thêm số WhatsApp khi nhờ Vexim tìm; đang có ${fields}`);
+assert.match(form, /\{managed && \(\s*<div[^>]*>\s*<Field label=\{t\.form\.whatsapp\}/, 'Ô WhatsApp chỉ hiện khi đã tick');
+assert.doesNotMatch(form, /<aside|requiredChecks/, 'Một cột: bỏ thẻ tiến độ cạnh form (chủ sàn 23/12/2026)');
 assert.match(form, /@min-\[640px\]:grid-cols-2/);
 
 /* 8. Danh mục tự đoán, đổi tại chỗ */

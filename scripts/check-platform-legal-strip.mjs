@@ -19,7 +19,7 @@ const simpleFooter = read("app/(public)/simple-footer.tsx");
 const siteFooter = read("components/site-footer.tsx");
 
 assert.match(config, /platformResponsible:.*Lương Văn Học/, "Platform responsible person defaults to Lương Văn Học");
-assert.match(config, /platformRulesEffectiveDate:.*01\/11\/2026/, "Platform rules effective date is configured");
+assert.match(config, /platformRulesEffectiveDate:.*24\/12\/2026/, "Platform rules effective date is configured");
 
 for (const text of [
   "Copyright ©",
@@ -76,13 +76,15 @@ const company = {
   address: "Số 25/6 Ngõ 51 Ngoạ Long, Tây Tựu, Hà Nội, Việt Nam",
   addressEn: "No. 25/6, Alley 51, Ngoạ Long, Tây Tựu, Hanoi, Vietnam",
   contactEmail: "contact@veximglobal.com",
-  phone: "+84373685634",
-  phoneDisplay: "+84 373 685 634",
+  phone: "+84383154311",
+  phoneDisplay: "+84 383 154 311",
+  whatsappDisplay: "+84 383 154 311",
+  whatsappUrl: "https://wa.me/84383154311",
   taxCode: "0111040294",
   registrationDate: "29/04/2025",
   legalRepresentative: "Lương Văn Học",
   platformResponsible: "Lương Văn Học",
-  platformRulesEffectiveDate: "01/11/2026",
+  platformRulesEffectiveDate: "24/12/2026",
 };
 
 function renderStrip(lang, pathname = "/", variant = "strip") {
@@ -119,7 +121,7 @@ for (const text of [
   "Enterprise Registration Certificate No. 0111040294, first issued on 29/04/2025.",
   "Legal representative: Mr. Lương Văn Học",
   "Person responsible for the e-commerce platform: Mr. Lương Văn Học",
-  "The Platform Operating Regulations are effective from 01/11/2026.",
+  "The Platform Operating Regulations are effective from 24/12/2026.",
   "Please credit “veximtrade.com” when republishing information from this website.",
   "Platform Regulations",
   "Platform Owner Information",
@@ -136,7 +138,7 @@ for (const text of [
   "Giấy chứng nhận đăng ký doanh nghiệp số 0111040294, cấp lần đầu ngày 29/04/2025.",
   "Người đại diện theo pháp luật: Ông Lương Văn Học",
   "Chịu trách nhiệm sàn giao dịch thương mại điện tử: Ông Lương Văn Học",
-  "Quy chế hoạt động có hiệu lực từ ngày 01/11/2026.",
+  "Quy chế hoạt động có hiệu lực từ ngày 24/12/2026.",
   "Ghi rõ nguồn “veximtrade.com” khi phát hành lại thông tin từ website này.",
   "Quy định của nền tảng",
   "Thông tin chủ quản",
@@ -159,7 +161,7 @@ for (const lang of ["en", "vi"]) {
   assert.equal((html.match(/Copyright ©/g) ?? []).length, 1);
   for (const text of [company.legalName, company.taxCode, company.registrationDate, company.platformRulesEffectiveDate]) assert.ok(html.includes(text), text);
   assert.ok(html.includes(lang === "vi" ? company.address : company.addressEn));
-  for (const href of ["mailto:" + company.contactEmail, "tel:" + company.phone, "/cookie-policy", lang === "vi" ? "/chinh-sach-bao-mat" : "/privacy-policy", lang === "vi" ? "/dieu-khoan-su-dung" : "/terms-of-service"]) {
+  for (const href of ["mailto:" + company.contactEmail, "tel:" + company.phone, company.whatsappUrl, "/cookie-policy", lang === "vi" ? "/chinh-sach-bao-mat" : "/privacy-policy", lang === "vi" ? "/dieu-khoan-su-dung" : "/terms-of-service"]) {
     assert.equal(html.split(`href="${href}"`).length - 1, 1, `Duplicate ${href}`);
   }
   assert.ok(html.includes(lang === "vi" ? "Cài đặt cookie" : "Cookie settings"));

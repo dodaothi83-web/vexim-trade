@@ -1,6 +1,6 @@
 import { supportHasUnread } from "@/lib/chat/support-core";
 import { countPaidPlansExpiring } from "@/lib/supplier-portal/plan-expiry-server";
-import { countOpenRfqsAwaitingReview } from "@/lib/rfq/review-queue";
+import { countNewManagedRfqs, countOpenRfqsAwaitingReview } from "@/lib/rfq/review-queue";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 
@@ -103,6 +103,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const pendingSourcing = hasPermission(session.role, "rfq.view")
     ? await countOpenRfqsAwaitingReview(store).catch((error) => { console.error("[crm] đếm RFQ chung chờ duyệt lỗi", error); return null; })
     : 0;
+  const newManagedRfqs = hasPermission(session.role, "rfq.view")
+    ? await countOrZero("RFQ qua Vexim", () => countNewManagedRfqs(store)) : 0;
   // RFQ trực tiếp chỉ để xem, câu hỏi cũ chỉ là lịch sử: không tạo việc CRM.
 
   // Người mua nhắn Vexim mà nhân viên chưa đọc. Lỗi đếm không được làm hỏng CRM.
@@ -130,6 +132,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     { href: "/crm/service-requests", label: "Yêu cầu dịch vụ mới", count: pendingServiceRequests },
     { href: "/crm/suppliers?plan=expiring", label: "Gói trả phí hết hạn trong 30 ngày", count: expiringPlans },
     { href: "/crm/sourcing", label: "RFQ công khai chờ duyệt đăng", count: pendingSourcing ?? 0 },
+    { href: "/crm/managed-rfqs", label: "RFQ qua Vexim chưa tư vấn", count: newManagedRfqs },
     { href: "/crm/support", label: "Người mua đang chờ trả lời chat", count: pendingSupport },
     { href: "/crm/suppliers", label: "Nhà cung cấp chờ xác nhận quyền cổng", count: pendingSuppliers },
     { href: "/crm/settings/users", label: "Tài khoản nhà cung cấp đã đăng ký, chờ họ nộp hồ sơ", count: waitingSupplierSignups },
@@ -174,6 +177,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         pendingCertificates={pendingCertificates}
         pendingSponsoredRequests={pendingSponsoredRequests}
         pendingSourcing={pendingSourcing}
+        newManagedRfqs={newManagedRfqs}
         pendingSupport={pendingSupport}
         pendingPlanUpgrades={pendingPlanUpgrades}
         pendingServiceRequests={pendingServiceRequests}

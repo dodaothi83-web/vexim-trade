@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { useRouter } from "next/navigation";
 import { QuantityPricingEditor } from "@/components/products/quantity-pricing-editor";
 import { publishQuantityPreview } from "@/components/products/quantity-preview-store";
@@ -13,11 +13,22 @@ import { fill } from "@/lib/i18n/format";
 
 /** Cập nhật bảng giá ngay trong form sản phẩm; lưu là áp dụng luôn, không qua bước duyệt. Không đụng tới trường giá cũ. */
 export function QuantityPricingInline({ data, actor, disabled = false, dirty = false, onPreviewChange, publishPreview = false, onAddGrade,
+  previewPriceVisible = data.pricePubliclyVisible, requireConsent = data.pricePubliclyVisible, saveRef, onDirtyChange,
   copy = productEditorMessages.vi.shared.quantityInline, lang = "vi" }: {
   data: QuantityEditorData; actor: "staff" | "supplier"; disabled?: boolean; dirty?: boolean;
   onPreviewChange?: (value: QuantityPricingInput) => void;
   /** Đẩy bảng giá đang nhập sang thẻ "Người mua sẽ thấy" ở cột phải (CRM). */
   publishPreview?: boolean;
+  /** Người mua có thấy giá không, tính cả ô chọn đang sửa và sự đồng ý của nhà cung cấp. */
+  previewPriceVisible?: boolean;
+  /** Bắt xác nhận cam kết giá khi giá đang hoặc sắp công khai. */
+  requireConsent?: boolean;
+  /**
+   * Có saveRef thì bảng giá dùng chung nút Lưu của form bên ngoài: không có nút riêng,
+   * form ngoài gọi saveRef.current() và tự lo cảnh báo rời trang.
+   */
+  saveRef?: RefObject<(() => Promise<{ ok: boolean; message: string }>) | null>;
+  onDirtyChange?: (dirty: boolean) => void;
   /** Nhãn nút và thông báo. Cổng nhà cung cấp truyền bản tiếng Anh. */
   copy?: ProductEditorMessages["shared"]["quantityInline"];
   /** Ngôn ngữ câu báo lỗi kiểm tra giá. */
@@ -40,17 +51,20 @@ export function QuantityPricingInline({ data, actor, disabled = false, dirty = f
   useEffect(() => {
     if (!publishPreview) return;
     publishQuantityPreview({ value, standardGrades: data.standardGrades, policy: data.policy,
-      buyerPriceUnit: data.buyerPriceUnit, pricePubliclyVisible: data.pricePubliclyVisible });
-  }, [publishPreview, value, data]);
+      buyerPriceUnit: data.buyerPriceUnit, pricePubliclyVisible: previewPriceVisible });
+  }, [publishPreview, value, data, previewPriceVisible]);
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
   const priceDraftChanged = JSON.stringify({ grade: value.grade, incoterm: value.incoterm, currency: value.currency, unit: value.unit, tiers: value.tiers }) !==
     JSON.stringify({ grade: data.grade, incoterm: data.incoterm, currency: data.currency, unit: data.unit, tiers: data.tiers });
-  const unsent = priceDraftChanged;
+  const shared = !!saveRef;
+  // Tích lại ô cam kết mà không đổi số vẫn là một lần cập nhật: người mua thấy ngày mới.
+  const unsent = priceDraftChanged || (shared && consent);
+  useEffect(() => { onDirtyChange?.(unsent); }, [onDirtyChange, unsent]);
   useEffect(() => {
-    if (!unsent) return;
+    if (!unsent || shared) return;
     const onUnload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
     const confirmDiscard = () => window.confirm(copy.confirmDiscard);
     const onClick = (event: MouseEvent) => {
@@ -71,13 +85,19 @@ export function QuantityPricingInline({ data, actor, disabled = false, dirty = f
       document.removeEventListener("click", onClick, true);
       parentForm?.removeEventListener("submit", onSubmit, true);
     };
-  }, [unsent]);
-  async function submit() {
-    if (busy || disabled || dirty) return;
+  }, [unsent, shared]);
+  useEffect(() => {
+    if (!saveRef) return;
+    saveRef.current = submit;
+    return () => { saveRef.current = null; };
+  });
+  async function submit(): Promise<{ ok: boolean; message: string }> {
+    const fail = (message: string) => { const failed = { ok: false, message }; setResult(failed); return failed; };
+    if (busy || (!shared && (disabled || dirty))) return { ok: false, message: "" };
     setShowErrors(true);
     const checked = validateQuantityPricing({ ...value, nameEn: "" }, data.standardGrades, data.policy);
-    if (!checked.value) { setResult({ ok: false, message: checked.errors[0] ? issueMessage(checked.errors[0], lang) : copy.checkPricing }); return; }
-    if (data.pricePubliclyVisible && !consent) { setResult({ ok: false, message: copy.needConsent }); return; }
+    if (!checked.value) return fail(checked.errors[0] ? issueMessage(checked.errors[0], lang) : copy.checkPricing);
+    if (requireConsent && !consent) return fail(copy.needConsent);
     const form = new FormData();
     form.set("product_id", data.productId);
     form.set("expected_product_updated_at", data.updatedAt);
@@ -91,7 +111,8 @@ export function QuantityPricingInline({ data, actor, disabled = false, dirty = f
       const response = actor === "supplier" ? await submitQuantityPriceRevisionAction(form) : await submitStaffQuantityPriceAction(form);
       setResult(response);
       if (response.ok) { setConsent(false); router.refresh(); }
-    } catch { setResult({ ok: false, message: copy.networkError }); }
+      return response;
+    } catch { return fail(copy.networkError); }
     finally { setBusy(false); }
   }
   const updatedLabel = data.priceUpdatedAt ? fill(copy.updatedOn, { date: formatUpdatedDate(data.priceUpdatedAt, lang) }) : "";
@@ -105,20 +126,21 @@ export function QuantityPricingInline({ data, actor, disabled = false, dirty = f
     <p className="text-xs text-amber-900">{copy.cannotEdit}</p>
   </div>;
   return <div ref={root} onChange={(event) => event.stopPropagation()} className="space-y-3">
-    <p className="rounded-lg border border-brand-100 bg-brand-50/60 p-3 text-xs leading-5 text-ink-800">
+    {shared ? data.priceUpdatedAt && <p className="text-xs text-ink-500">{copy.current}{updatedLabel}</p>
+      : <p className="rounded-lg border border-brand-100 bg-brand-50/60 p-3 text-xs leading-5 text-ink-800">
       {data.priceUpdatedAt && <span className="block font-semibold">{copy.current}{updatedLabel}</span>}
       {copy.liveBody}
-    </p>
+    </p>}
     {dirty && <p role="status" className="text-xs font-semibold text-amber-800">{copy.dirtyNote}</p>}
     <QuantityPricingEditor value={value} onChange={(next) => { setValue(next); setConsent(false); }} standardGrades={data.standardGrades}
-      policy={data.policy} buyerPriceUnit={data.buyerPriceUnit} pricePubliclyVisible={data.pricePubliclyVisible}
+      policy={data.policy} buyerPriceUnit={data.buyerPriceUnit} pricePubliclyVisible={requireConsent}
       showErrors={showErrors} disabled={disabled || dirty || busy} isolated consentChecked={consent} onConsentChange={setConsent}
-      showPreview={!onPreviewChange && !publishPreview} showTitle={actor !== "supplier"} validateEnglishName={false}
+      showPreview={!onPreviewChange && !publishPreview} showTitle={actor !== "supplier" && !shared} validateEnglishName={false}
       consentLabel={actor === "staff" ? copy.consentStaff : undefined} lang={lang} onAddGrade={onAddGrade}
       gradeScope={data.productId} />
-    <button type="button" disabled={disabled || dirty || busy} onClick={() => void submit()} className="btn btn-primary btn-sm">
+    {!shared && <button type="button" disabled={disabled || dirty || busy} onClick={() => void submit()} className="btn btn-primary btn-sm">
       {busy ? copy.saving : actor === "staff" ? copy.saveForSupplier : copy.save}
-    </button>
+    </button>}
     {result && <p role={result.ok ? "status" : "alert"} className={`text-xs ${result.ok ? "text-emerald-700" : "text-rose-700"}`}>{result.message}</p>}
   </div>;
 }

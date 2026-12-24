@@ -23,14 +23,18 @@ const directQuote = { ...rfq, id: 'rfq-d-1', code: 'RFQ-D-001', status: 'matchin
   source_page: '/rfq', preferred_supplier_ids: ['supplier-1'], specs: { direct_delivery_version: 'portal_direct_v2' } };
 let status = 'simulated';
 const mail = [];
-const { sendSlaAlert } = load('../lib/email/rfq.ts', {
+let staffUsers = [];
+const { sendSlaAlert, sendRfqNewInternal, rfqStaffAlertRecipients } = load('../lib/email/rfq.ts', {
   '@/lib/config': { COMPANY: { name: 'Vexim' }, FROM_ADDRESS: 'Vexim <test@example.com>', MAIL_DOMAIN: 'example.com' },
   '@/lib/email/templates': { escapeHtml: String, wrapPlainEmail: ({ body }) => body },
   '@/lib/site': { SITE_URL: 'https://example.com' },
   '@/lib/rfq/channel': load('../lib/rfq/channel.ts', {}),
+  '@/lib/rfq/product-text': { rfqProductParts: () => ({ product: 'Cashew' }) }, '@/lib/whatsapp': load('../lib/whatsapp.ts', {}),
   '@/lib/email/threading': { mailTopic: () => 'rfq.rfq-q-001', openThread: async () => ({ messageId: '<rfq.rfq-q-001.1@example.com>', headers: {}, seq: 1 }) },
-  '@/lib/db': { getStore: () => ({ addMessage: async () => ({}) }) },
+  '@/lib/db': { getStore: () => ({ addMessage: async () => ({}), addAuditLog: async () => ({}), listUsers: async () => staffUsers }) },
   '@/lib/rfq/reply-routing': { buyerReplyAddress: (code) => `buyer+${String(code).toLowerCase()}@veximtrade.com`, supplierReplyAddress: (code, matchId) => `rfq+${String(code).toLowerCase()}-m${String(matchId).replace(/-/g, '')}@veximtrade.com` },
+  '@/lib/auth/permissions': { hasPermission: (role, p) => p === 'rfq.manage' && (role === 'admin' || role === 'sale') },
+  './sender': { isOwnMailAddress: (a) => /@example\.com>?$/i.test(String(a ?? '').trim()) },
   './send': { transport: async (msg) => { mail.push(msg); return status === 'failed'
     ? { ok: false, status, error: 'provider error' }
     : { ok: true, status, error: null }; } },
@@ -46,6 +50,31 @@ assert.doesNotMatch(mail[0].html, /báo giá cho người mua|ghép nhà cung c�
 mail.length = 0;
 await sendSlaAlert({ rfq: directQuote });
 assert.equal(mail.length, 0, 'RFQ trực tiếp không có cảnh báo cho Vexim');
+
+// Hộp thư chung thuộc domain gửi là catch-all của Resend Inbound: thư báo quay về và bị bỏ
+// như thư tự gửi. Phải gửi tới email đăng nhập của nhân viên xử lý RFQ (lỗi thật 18/12/2026).
+staffUsers = [
+  { email: 'Admin@Gmail.test', role: 'admin', is_active: true },
+  { email: 'sale@gmail.test', role: 'sale', is_active: true },
+  { email: 'old@gmail.test', role: 'sale', is_active: false },
+  { email: 'writer@gmail.test', role: 'content', is_active: true },
+  { email: 'dung@example.com', role: 'sale', is_active: true },
+];
+mail.length = 0;
+await sendRfqNewInternal({ rfq, buyer });
+assert.deepEqual([...mail[0].to], ['admin@gmail.test', 'sale@gmail.test'], 'RFQ chung mới báo cho nhân viên đọc được thư, bỏ hộp thư catch-all');
+assert.match(mail[0].subject, /RFQ chung chờ duyệt.*RFQ-001/);
+mail.length = 0;
+await sendSlaAlert({ rfq, assignedToEmail: 'sale@gmail.test' });
+assert.deepEqual([...mail[0].to], ['sale@gmail.test', 'admin@gmail.test'], 'Cảnh báo SLA không gửi trùng người phụ trách');
+assert.deepEqual([...rfqStaffAlertRecipients([], [], 'hello@example.com')], ['hello@example.com'], 'Không còn ai thì giữ hộp thư chung như cũ');
+assert.deepEqual([...rfqStaffAlertRecipients(staffUsers, [], 'desk@outside.test')], ['desk@outside.test', 'admin@gmail.test', 'sale@gmail.test'],
+  'RFQ_INTERNAL_EMAIL ngoài domain vẫn được giữ');
+mail.length = 0;
+await sendRfqNewInternal({ rfq: directQuote, buyer });
+assert.equal(mail.length, 0, 'RFQ trực tiếp không báo nhân viên');
+staffUsers = [];
+
 const updates = [];
 let directSweeps = 0;
 const store = {
@@ -60,6 +89,7 @@ const { GET } = load('../app/api/cron/rfq-sla/route.ts', {
   '@/lib/email/rfq': { sendSlaAlert },
   '@/lib/rfq/channel': load('../lib/rfq/channel.ts', {}),
   '@/lib/rfq/buyer-contact': load('../lib/rfq/buyer-contact.ts', {}),
+  '@/lib/rfq/board-queue': load('../lib/rfq/board-queue.ts', {}),
   '@/lib/rfq/direct-followup': { runDirectRfqFollowUps: async (used) => { assert.equal(used, store); directSweeps += 1;
     return { checked: 0, reminded: 0, noResponse: 0, buyerNotified: 0, failed: 0 }; } },
   '@/lib/certificate-service': { sendCertificateExpiryReminders: async () => ({ checked: 0, reminded: 0, alreadyNotified: 0, failed: 0, details: [] }) },

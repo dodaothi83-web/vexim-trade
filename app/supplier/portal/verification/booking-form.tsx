@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { CalendarClock, CheckCircle2, FileText, Loader2, Plus, Send, X } from "lucide-react";
 
 import { FilePicker } from "@/components/file-picker";
+import { PORTAL_FILE_MAX_BYTES } from "@/lib/supplier-portal/policy";
 
 import type { BookingMessages } from "@/lib/i18n/portal/booking";
 import type { L2ReviewMethod } from "@/lib/types";
@@ -145,6 +146,7 @@ export function BookingForm({ value, copy }: { value: BookingFormValue; copy: Bo
         {value.editable && <FilePicker className="mt-2" busy={busy} accept="image/jpeg,image/png,image/webp,application/pdf"
           title={value.contracts.length ? copy.contractAddMore : copy.contractPick} hint={copy.contractPickHint} requiredMark={!value.contracts.length}
           labels={{ choose: copy.contractChoose, uploading: copy.contractUploading, empty: copy.contractPickHint }}
+          maxBytes={PORTAL_FILE_MAX_BYTES} tooLargeMessage={copy.fileTooLarge}
           onPick={(files) => uploadContract(files)} />}
       </div>}
 

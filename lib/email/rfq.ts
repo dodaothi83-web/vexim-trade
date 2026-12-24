@@ -6,20 +6,69 @@ import { escapeHtml, wrapPlainEmail } from "@/lib/email/templates";
 import { SITE_URL } from "@/lib/site";
 import { getStore } from "@/lib/db";
 import { rfqChannel } from "@/lib/rfq/channel";
-import type { Rfq, Buyer } from "@/lib/types";
+import { rfqProductParts } from "@/lib/rfq/product-text";
+import { whatsappLink } from "@/lib/whatsapp";
+import type { AppUser, Rfq, Buyer } from "@/lib/types";
+import { hasPermission } from "@/lib/auth/permissions";
 import { transport } from "./send";
+import { isOwnMailAddress } from "./sender";
 
 const DESK_INBOX = process.env.RFQ_INTERNAL_EMAIL?.trim() || `hello@${MAIL_DOMAIN}`;
+
+/**
+ * Người thật sự đọc được thư báo RFQ của nhân viên.
+ *
+ * Domain gửi (veximtrade.com) là hộp thư catch-all của Resend Inbound: thư gửi tới
+ * hello@veximtrade.com quay về webhook và bị bỏ như thư "tự gửi" (lib/mail/inbound.ts),
+ * nên không ai nhận được. Lỗi thật 18/12/2026: RFQ-20261218-00002 vào mà không ai được báo.
+ * Vì vậy gửi thêm tới email đăng nhập của nhân viên đang hoạt động có quyền xử lý RFQ,
+ * và bỏ mọi địa chỉ thuộc domain gửi. Hộp thư chung chỉ giữ khi nó nằm ngoài domain đó.
+ */
+export function rfqStaffAlertRecipients(
+  users: Pick<AppUser, "email" | "role" | "is_active">[],
+  extra: (string | null | undefined)[] = [],
+  desk: string = DESK_INBOX,
+): string[] {
+  const reachable = (email: string | null | undefined): email is string =>
+    !!email?.trim() && !isOwnMailAddress(email);
+  const staff = users
+    .filter((u) => u.is_active && hasPermission(u.role, "rfq.manage"))
+    .map((u) => u.email);
+  const list = [desk, ...extra, ...staff].filter(reachable).map((e) => e.trim().toLowerCase());
+  // Không còn ai ngoài domain thì vẫn gửi hộp thư chung như trước để không mất dấu.
+  return list.length ? [...new Set(list)] : [desk];
+}
+
+async function rfqStaffInbox(extra: (string | null | undefined)[] = []): Promise<string[]> {
+  const users = await getStore().listUsers().catch((error) => {
+    console.error("[rfq] không đọc được nhân viên để gửi thư báo RFQ", error);
+    return [] as AppUser[];
+  });
+  return rfqStaffAlertRecipients(users, extra);
+}
 const buyerUrl = (id: string) => `${SITE_URL}/buyer/account/requests/${encodeURIComponent(id)}`;
+
+/** Đủ để nhắn người mua ngay từ email: hàng cần tìm và số WhatsApp, không có số thì ghi email. */
+function managedLead(rfq: Rfq, buyer: Buyer): string {
+  const phone = buyer.phone?.trim();
+  const link = whatsappLink(phone, buyer.country, `Ref ${rfq.code}`);
+  const contact = link ? `WhatsApp: <a href="${escapeHtml(link)}">${escapeHtml(phone!)}</a>`
+    : phone ? `Số điện thoại: ${escapeHtml(phone)} (chưa rõ mã nước)`
+    : `Email: ${escapeHtml(buyer.email ?? "chưa có")} (chưa có số điện thoại)`;
+  return `<p>Người mua cần Vexim tìm nhà cung cấp. Hãy liên hệ để xác nhận yêu cầu và báo phí.</p>
+    <p>Sản phẩm: ${escapeHtml(rfqProductParts(rfq).product || "chưa rõ")}<br>${contact}</p>`;
+}
 
 export async function sendRfqAckBuyer({ rfq, buyer }: { rfq: Rfq; buyer: Buyer }): Promise<void> {
   const direct = rfqChannel(rfq) === "direct";
-  const title = `${direct ? "Quote request saved" : "Buying request received"} (Ref ${rfq.code})`;
+  const managed = rfqChannel(rfq) === "managed";
+  const title = `${direct ? "Quote request saved" : managed ? "We received your request" : "Buying request received"} (Ref ${rfq.code})`;
   const link = buyerUrl(rfq.id);
   const body = `<p>${direct ? (rfq.status === "new" ? "Your quote request is saved; delivery to the supplier will retry automatically." : "Your quote request is now with the supplier(s) you selected. You and the suppliers manage these transactions directly; Vexim Trade is not the intermediary.") :
+    managed ? "Vexim will contact you on WhatsApp to confirm what you need and the fee. Your request is not public." :
     "We have received your buying request. Vexim reviews it, then suppliers in your product category quote you directly. Quotes appear in your account."}</p>
-    <p><a href="${escapeHtml(link)}">Sign in to view your request, quotes and conversations</a></p>
-    <p>${direct ? "If no supplier fits, post a buying request instead. " : ""}Do not reply to this notification: email replies do not update your request.</p>`;
+    <p><a href="${escapeHtml(link)}">${managed ? "Sign in to follow your request" : "Sign in to view your request, quotes and conversations"}</a></p>
+    <p>${direct ? "If no supplier fits, post a buying request instead. " : ""}${managed ? "Please do not reply to this email. Replies do not update your request." : "Do not reply to this notification: email replies do not update your request."}</p>`;
   const html = wrapPlainEmail({ title: escapeHtml(title), body });
   const result = await transport({ to: buyer.email ? [buyer.email] : [], from: FROM_ADDRESS,
     subject: title, html, text: `${title}\n${link}\nSign in to manage this request; this email is a notification only.` });
@@ -33,18 +82,23 @@ export async function sendRfqAckBuyer({ rfq, buyer }: { rfq: Rfq; buyer: Buyer }
   }).catch((error) => console.error("[rfq] buyer notice not logged", error));
 }
 
-/** RFQ chung only: direct RFQs must not enter the staff review queue. */
-export async function sendRfqNewInternal({ rfq }: { rfq: Rfq; buyer: Buyer }): Promise<void> {
-  if (rfqChannel(rfq) !== "sourcing") return;
-  const subject = `${rfq.status === "spam" ? "[SPAM]" : rfq.status === "needs_review" ? "[REVIEW]" : "[RFQ chung chờ duyệt]"} ${rfq.code}`;
-  const link = `${SITE_URL}/crm/rfqs/${encodeURIComponent(rfq.id)}`;
+/** RFQ chung only: direct RFQs must not enter the staff review queue. RFQ nhờ Vexim tìm cũng báo ở đây, với link riêng. */
+export async function sendRfqNewInternal({ rfq, buyer }: { rfq: Rfq; buyer: Buyer }): Promise<void> {
+  const channel = rfqChannel(rfq);
+  if (channel !== "sourcing" && channel !== "managed") return;
+  const managed = channel === "managed";
+  // Yêu cầu nghi spam vẫn giữ nhãn luồng qua Vexim để nhân viên không nhầm với RFQ công khai.
+  const flag = rfq.status === "spam" ? "[SPAM]" : rfq.status === "needs_review" ? "[REVIEW]" : null;
+  const subject = `${managed ? `${flag ? `${flag} ` : ""}[RFQ qua Vexim]` : flag ?? "[RFQ chung chờ duyệt]"} ${rfq.code}`;
+  const link = `${SITE_URL}/crm/${managed ? "managed-rfqs" : "rfqs"}/${encodeURIComponent(rfq.id)}`;
   const html = wrapPlainEmail({ title: escapeHtml(subject), body:
-    `<p>Có RFQ chung mới chờ duyệt đăng lên bảng.</p><p><a href="${escapeHtml(link)}">Mở RFQ trong CRM</a></p><p>Thư chỉ để báo tin.</p>` });
-  const result = await transport({ to: [DESK_INBOX], from: FROM_ADDRESS, subject, html, text: `${subject}\n${link}` });
+    `${managed ? managedLead(rfq, buyer) : "<p>Có RFQ chung mới chờ duyệt đăng lên bảng.</p>"}<p><a href="${escapeHtml(link)}">Mở RFQ trong CRM</a></p><p>Thư chỉ để báo tin.</p>` });
+  const to = await rfqStaffInbox();
+  const result = await transport({ to, from: FROM_ADDRESS, subject, html, text: `${subject}\n${link}` });
   // Ghi kết quả để biết thư nội bộ có đi không (trước đây lỗi bị nuốt, không ai biết).
   await getStore().addAuditLog({ actor_id: null, actor_email: null, entity: "rfq", entity_id: rfq.id,
     action: result.ok ? "internal_notice_sent" : "internal_notice_failed",
-    after: { to: DESK_INBOX, status: result.status, provider: result.provider, error: result.error } })
+    after: { to, status: result.status, provider: result.provider, error: result.error } })
     .catch((error) => console.error("[rfq] không ghi được nhật ký thư nội bộ", error));
   if (!result.ok) throw new Error(`Thư nội bộ RFQ chưa gửi được: ${result.error ?? "không rõ lỗi"}`);
 }
@@ -56,7 +110,7 @@ export async function sendSlaAlert({ rfq, assignedToEmail }: { rfq: Rfq; assigne
   const link = `${SITE_URL}/crm/rfqs/${encodeURIComponent(rfq.id)}`;
   const html = wrapPlainEmail({ title: escapeHtml(subject), body:
     `<p>Một RFQ chung đang chờ duyệt đăng. Nhà cung cấp chưa thấy yêu cầu cho tới khi bài được đăng.</p><p><a href="${escapeHtml(link)}">Mở RFQ trong CRM</a></p>` });
-  const result = await transport({ to: [...new Set([DESK_INBOX, assignedToEmail].filter((s): s is string => !!s))],
+  const result = await transport({ to: await rfqStaffInbox([assignedToEmail]),
     from: FROM_ADDRESS, subject, html, text: `${subject}\n${link}` });
   if (!result.ok || result.status !== "sent") throw new Error(`Cảnh báo SLA chưa được gửi: ${result.error ?? "Resend chưa gửi thật"}`);
 }

@@ -40,8 +40,7 @@ export async function saveSupplierProfileEditAction(form: FormData): Promise<Res
   try {
     const contactName = text(form, "contact_name", 120);
     const phone = text(form, "phone", 40);
-    const products = text(form, "products", 1000);
-    if (!contactName || !phone || !products) return { ok: false, message: copy.missingRequired };
+    if (!contactName || !phone) return { ok: false, message: copy.missingRequired };
     const website = text(form, "website", 250);
     if (website && !/^https?:\/\/[^\s.]+(?:\.[^\s.]+)+(?:[:/?#][^\s]*)?$/i.test(website))
       return { ok: false, message: copy.badWebsite };
@@ -56,7 +55,6 @@ export async function saveSupplierProfileEditAction(form: FormData): Promise<Res
       website: website || null,
       country: text(form, "country", 100) || "Vietnam",
       province: text(form, "province", 100) || null,
-      products,
       markets: text(form, "markets", 800) || null,
       intro_source: text(form, "intro_source", 1500) || null,
       founded_year: positiveInt(form, "founded_year", new Date().getFullYear()),

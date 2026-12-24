@@ -21,6 +21,7 @@ const channel = load('lib/rfq/channel.ts');
 const copy = load('lib/rfq/portal-copy.ts');
 const productText = load('lib/rfq/product-text.ts');
 const detail = load('components/buyer-enquiry-detail.tsx', {
+  '@/lib/rfq/board-reject': { boardRejectReason: () => null },
   'next/link': link, 'lucide-react': icons, '@/components/ui': { Breadcrumbs: () => null },
   '@/lib/rfq/portal-copy': copy, '@/lib/rfq/channel': channel, '@/lib/rfq/product-text': productText,
   '@/lib/buyer/account-lang': { accountLink: (href, locale) => locale === 'vi' ? `${href}${href.includes('?') ? '&' : '?'}lang=vi` : href },

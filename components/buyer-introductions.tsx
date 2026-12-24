@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { Check, Loader2 } from "lucide-react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { AlertCircle, Check, Loader2 } from "lucide-react";
 
 import {
   answerIntroPromptAction, confirmIntroductionsWithTokenAction, finishOnboardingAction, saveIntroductionsAction, stopInvitesWithTokenAction, unsubscribeWithTokenAction,
@@ -50,11 +50,18 @@ export function FrequencyPicker({ value, onChange, disabled, locale = "en" }: { 
     { value: "twice", label: m.twice, hint: m.twiceHint },
     { value: "weekly", label: m.weekly, hint: m.weeklyHint },
   ];
+  // HTML truyền theo luồng có thể chứa tạm vài bản sao của nhóm radio cùng `name`; trình duyệt bỏ
+  // chọn bản trước khi gặp bản sau, nên sau hydrate ô đang chọn mất chấm dù React vẫn coi là chọn.
+  // Đặt lại `checked` theo state sau khi gắn vào trang (và mỗi khi đổi) để chấm luôn khớp viền.
+  const group = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    group.current?.querySelectorAll<HTMLInputElement>("input[type=radio]").forEach((input) => { input.checked = input.value === value; });
+  }, [value]);
   return <fieldset className="mt-5">
     <legend className="mb-2 text-[13px] font-bold text-ink-800">{m.howOften}</legend>
-    <div className="grid gap-2 sm:grid-cols-2">{options.map((o) => <label key={o.value}
+    <div ref={group} className="grid gap-2 sm:grid-cols-2">{options.map((o) => <label key={o.value}
       className={`flex cursor-pointer gap-2.5 rounded-xl border p-3 text-sm ${value === o.value ? "border-brand-700 bg-brand-50 ring-2 ring-brand-100" : "border-ink-200 bg-white"}`}>
-      <input type="radio" name="intro-frequency" className="mt-1" checked={value === o.value} disabled={disabled} onChange={() => onChange(o.value)} />
+      <input type="radio" name="intro-frequency" value={o.value} className="mt-1 accent-brand-700" checked={value === o.value} disabled={disabled} onChange={() => onChange(o.value)} />
       <span><b className="text-ink-900">{o.label}</b><span className="block text-[13px] text-ink-500">{o.hint}</span></span>
     </label>)}</div>
   </fieldset>;
@@ -124,6 +131,13 @@ export function IntroUnsubscribeForm({ token, locale = "en" }: { token: string; 
   </div>;
 }
 
+/** Thông báo sau khi bấm Lưu: khung màu, có biểu tượng, đủ lớn để thấy ngay dưới nút. */
+function SaveNote({ ok, text }: { ok: boolean; text: string }) {
+  return <p role={ok ? "status" : "alert"} className={`mt-3 flex items-start gap-2 rounded-lg border px-3 py-2 text-sm font-semibold ${ok ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-rose-200 bg-rose-50 text-rose-700"}`}>
+    {ok ? <Check className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> : <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />}{text}
+  </p>;
+}
+
 /** Ô "Supplier introductions" trong tài khoản người mua. */
 export function IntroAccountCard({ categories, optIn, initial, frequency: initialFrequency = "twice", locale = "en" }: { categories: IntroCategoryOption[]; optIn: boolean; initial: string[]; frequency?: IntroFrequency; locale?: Locale }) {
   const m = buyerIntroMessages[locale];
@@ -133,30 +147,34 @@ export function IntroAccountCard({ categories, optIn, initial, frequency: initia
   const [selected, setSelected] = useState(initial);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
+  // Đổi lựa chọn sau khi đã lưu: bỏ thông báo cũ để người mua biết cần bấm Lưu lại.
+  const edit = <T,>(set: (v: T) => void) => (v: T) => { set(v); setNote(null); };
+  const needsPick = on && !selected.length;
   return <section aria-labelledby="intro-title" className="rounded-2xl border border-ink-200 bg-white p-5 shadow-sm sm:p-6">
     <div className="flex items-start gap-3">
       <div className="min-w-0 flex-1">
         <h2 id="intro-title" className="text-base font-bold text-ink-900">{m.title}</h2>
         <p className="mt-0.5 text-sm leading-6 text-ink-500">{m.intro}</p>
       </div>
-      <button type="button" role="switch" aria-checked={on} aria-label={m.title} onClick={() => setOn(!on)}
+      <button type="button" role="switch" aria-checked={on} aria-label={m.title} disabled={pending} onClick={() => edit(setOn)(!on)}
         className={`relative h-6 w-11 shrink-0 rounded-full transition ${on ? "bg-brand-700" : "bg-ink-200"}`}>
         <span className={`absolute top-1 size-4 rounded-full bg-white shadow transition-all ${on ? "left-6" : "left-1"}`} />
       </button>
     </div>
     {on && <div className="mt-4"><p className="mb-2 text-[13px] font-bold text-ink-800">{m.productsYouSource}</p>
-      <CategoryPicker categories={categories} selected={selected} onChange={setSelected} disabled={pending} locale={locale} />
-      <FrequencyPicker value={frequency} onChange={setFrequency} disabled={pending} locale={locale} /></div>}
+      <CategoryPicker categories={categories} selected={selected} onChange={edit(setSelected)} disabled={pending} locale={locale} />
+      <FrequencyPicker value={frequency} onChange={edit(setFrequency)} disabled={pending} locale={locale} /></div>}
     <div className="mt-4 flex flex-wrap items-center gap-3">
-      <button type="button" disabled={pending || (on && !selected.length)} onClick={() => start(async () => {
+      <button type="button" disabled={pending || needsPick} aria-busy={pending} onClick={() => start(async () => {
         setNote(null);
         const result = await saveIntroductionsAction(on, selected, frequency, locale).catch(() => ({ ok: false, message: m.results.failed }));
-        setNote({ ok: result.ok, text: result.message ?? "" });
+        setNote({ ok: result.ok, text: result.message || (result.ok ? m.results.saved : m.results.failed) });
         if (result.ok) router.refresh();
-      })} className="rounded-lg bg-brand-700 px-4 py-2 text-sm font-bold text-white hover:bg-brand-800 disabled:opacity-60">{m.save}</button>
-      <span className="text-xs text-ink-500">{m.private}</span>
-      {note && <span role={note.ok ? "status" : "alert"} className={`text-xs font-semibold ${note.ok ? "text-emerald-700" : "text-rose-700"}`}>{note.text}</span>}
+      })} className="inline-flex items-center gap-2 rounded-lg bg-brand-700 px-4 py-2 text-sm font-bold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-60">
+        {pending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}{pending ? m.saving : m.save}</button>
+      <span className="text-xs text-ink-500">{needsPick ? m.pickOneHint : m.private}</span>
     </div>
+    <div aria-live="polite">{note && <SaveNote ok={note.ok} text={note.text} />}</div>
   </section>;
 }
 
@@ -179,8 +197,9 @@ export function IntroOnboardingCard({ categories, initial, locale = "en" }: { ca
     <p className="mt-3 text-[13px] text-ink-500">{m.note}</p>
     {error && <p role="alert" className="mt-2 text-sm font-semibold text-rose-700">{error}</p>}
     <div className="mt-4 flex flex-wrap gap-3">
-      <button type="button" disabled={pending || !selected.length} onClick={() => finish(selected)} className="rounded-lg bg-brand-700 px-4 py-2 text-sm font-bold text-white hover:bg-brand-800 disabled:opacity-60">{m.sendMe}</button>
-      <button type="button" disabled={pending} onClick={() => finish(null)} className="rounded-lg border border-ink-200 bg-white px-4 py-2 text-sm font-bold text-ink-700 hover:bg-ink-50">{m.skip}</button>
+      <button type="button" disabled={pending || !selected.length} aria-busy={pending} onClick={() => finish(selected)} className="inline-flex items-center gap-2 rounded-lg bg-brand-700 px-4 py-2 text-sm font-bold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-60">
+        {pending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}{pending ? m.saving : m.sendMe}</button>
+      <button type="button" disabled={pending} onClick={() => finish(null)} className="rounded-lg border border-ink-200 bg-white px-4 py-2 text-sm font-bold text-ink-700 hover:bg-ink-50 disabled:opacity-60">{m.skip}</button>
     </div>
   </section>;
 }

@@ -13,6 +13,7 @@ import ts from 'typescript';
 import * as rfqShippingModule from "../lib/rfq/shipping.ts";
 import * as boardDisplayModule from "../lib/rfq/board-display.ts";
 import * as countriesModule from "../lib/countries.ts";
+import * as whatsappModule from "../lib/whatsapp.ts";
 
 function load(file, mocks = {}, env = {}) {
   const module = { exports: {} };
@@ -79,10 +80,11 @@ function makeHarness({ buyers = [], rfqs = [] } = {}) {
     './buyer-contact': contact,
     '@/lib/site': { SITE_URL: 'https://www.veximtrade.com' },
     './background': { afterResponse: async (_label, task) => { await task(); } },
+  './channel': { rfqChannel: () => 'sourcing', MANAGED_RFQ_ROUTE: 'vexim' }, './managed': { managedSourcingEnabled: () => false },
   './submit-input': { parseSubmitRfqInput: (raw) => ({ ok: true, data: raw }) },
   './shipping': rfqShippingModule,
   './board-display': boardDisplayModule,
-  '@/lib/countries': countriesModule,
+  '@/lib/countries': countriesModule, '@/lib/whatsapp': whatsappModule,
   '@/lib/security/challenge': { consumeFormChallenge: () => {}, verifyFormChallenge: () => ({ ok: true }) },
     '.': {
       emailDomain: () => 'example.com', fingerprint: () => 'unused', generateAccessToken: () => 'tok',

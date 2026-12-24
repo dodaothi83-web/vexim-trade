@@ -24,6 +24,8 @@ import { COMPANY } from "@/lib/config";
 import type { Rfq } from "@/lib/types";
 import { buyerDirectOutcome, buyerMatchHasNewQuote } from "@/lib/rfq/portal-core";
 import { rfqChannel } from "@/lib/rfq/channel";
+import { managedStage } from "@/lib/rfq/managed";
+import { buyerManagedStage, managedBuyerCopy } from "@/lib/i18n/managed-rfq";
 import { rfqProductParts } from "@/lib/rfq/product-text";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -36,6 +38,10 @@ function requestStatus(rfq: Rfq, vi: boolean, published: boolean, outcome: "decl
   if (direct && !published && outcome && (rfq.status === "matching" || rfq.status === "quoted")) {
     return outcome === "declined" ? (vi ? "Nhà cung cấp đã từ chối" : "Supplier declined")
       : (vi ? "Nhà cung cấp chưa phản hồi" : "No supplier reply yet");
+  }
+  if (rfqChannel(rfq) === "managed") {
+    const copy = managedBuyerCopy[vi ? "vi" : "en"];
+    return rfq.status === "spam" || rfq.status === "needs_review" ? copy.review.title : copy.stages[buyerManagedStage(managedStage(rfq))].title;
   }
   switch (rfq.status) {
     case "new": return direct
@@ -78,8 +84,8 @@ export default async function BuyerAccountPage({ searchParams }: { searchParams:
       // Chỉ để hiển thị: dùng bản catalogue cache 60 giây (như trang chủ, trang sản phẩm).
       getPublicProductRecordsByIds(account.saved.products.slice(i * 20, i * 20 + 20).map((p) => p.id), { cachedCatalog: true }))),
   ]);
-  const directRequests = requests.filter((r) => rfqChannel(r) !== "sourcing");
-  const sourcingRfqs = requests.filter((r) => rfqChannel(r) === "sourcing");
+  const directRequests = requests.filter((r) => ["direct", "question"].includes(rfqChannel(r)));
+  const sourcingRfqs = requests.filter((r) => ["sourcing", "managed"].includes(rfqChannel(r)));
   const countedRfqs = requests.filter((r) => rfqChannel(r) !== "question");
   const rfqById = new Map(requests.map((r) => [r.id, r]));
   // Only the verified buyer's RFQ IDs are queried; no other buyer's drafts or supplier data.
@@ -181,6 +187,7 @@ export default async function BuyerAccountPage({ searchParams }: { searchParams:
             {tab === "vexim" && <p className="mt-2 text-sm leading-6 text-ink-600">{vi ? "Mô tả hàng bạn cần. Vexim xem xét và kết nối bạn với tối đa 8 nhà cung cấp phù hợp, báo giá gửi thẳng qua chat." : "Describe what you need. Vexim reviews it and connects you with up to 8 matching suppliers, who send quotes straight to you in chat."}</p>}
             {!sourcingRfqs.length ? <p className="mt-4 text-sm text-ink-500">{vi ? "Chưa có yêu cầu mua hàng." : "No buying requests yet."}</p>
               : <ul className="mt-2 divide-y divide-ink-100">{(tab === "overview" ? sourcingRfqs.slice(0, 5) : sourcingRfqs).map((r) => requestRow(r, {
+                kind: rfqChannel(r) === "managed" ? managedBuyerCopy[vi ? "vi" : "en"].short : undefined,
                 status: requestStatus(r, vi, publishedRequests.has(r.id)),
                 update: unreadByRequest.get(r.id) ? (vi ? "Có cập nhật mới" : "New update") : null,
               }))}</ul>}

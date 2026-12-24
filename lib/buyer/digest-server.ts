@@ -245,7 +245,7 @@ export function buildDigestMail(digest: ProductsDigest | BriefDigest, buyer: Pic
     ${body}
     <div style="margin:26px 0 0;padding:16px;border:1px solid #DFE5EE;border-radius:12px;background:#F2F5FA;">
       <p style="margin:0;font-weight:700;color:#141C2E;">Need a quote?</p>
-      <p style="margin:2px 0 10px;font-size:14px;">Send one request. Vexim matches checked suppliers and keeps your contact private.</p>
+      <p style="margin:2px 0 10px;font-size:14px;">Send one request. Vexim reviews it, then up to 8 suppliers can contact you directly.</p>
       <a href="${escapeHtml(rfq)}" style="display:inline-block;padding:10px 16px;background:${brandColors.primary};color:#ffffff;border-radius:8px;font-weight:700;text-decoration:none;">Request a quote</a></div>
     <p style="margin:24px 0 0;font-size:12px;color:${brandColors.muted};">You get this because you chose ${escapeHtml(names)} on Vexim Trade.${digest.kind === "products" && digest.featured.length ? " Featured suppliers pay for placement; checks are shown exactly as Vexim reviewed them." : ""}<br>
       <a href="${escapeHtml(`${SITE_URL}/buyer/introductions?t=${encodeURIComponent(token)}`)}" style="color:${brandColors.muted};">Change my products</a> | <a href="${escapeHtml(unsubscribeUrl(token))}" style="color:${brandColors.muted};">Unsubscribe</a></p>` });

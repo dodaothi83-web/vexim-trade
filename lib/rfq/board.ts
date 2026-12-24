@@ -11,7 +11,8 @@ export { BUSINESS_VI, FREQUENCY_VI };
  * Bảng "Yêu cầu mua hàng" (15/12/2026). Quy tắc chung, dùng ở CRM, cổng NCC và email:
  * - Mọi RFQ chung (người mua không chọn nhà cung cấp) lên bảng sau khi Vexim duyệt; RFQ gửi thẳng NCC không bao giờ lên bảng.
  * - Bài đăng là bản sao đã ẩn danh do nhân viên duyệt. Không có tên công ty, người liên hệ, email,
- *   điện thoại, website, tệp đính kèm hay cảng cụ thể; số lượng hiện theo khoảng.
+ *   điện thoại, website, tệp đính kèm; số lượng hiện theo khoảng.
+ * - Cảng đến và tần suất mua hiện khi người mua cho biết (chủ dự án chốt 24/12/2026).
  * - Giá mục tiêu chỉ hiện khi người mua đã chia sẻ giá cho nhà cung cấp (specs.share_target_price).
  * - Thứ tự chỉ theo thời gian đăng. Gói dịch vụ và xác thực không ảnh hưởng.
  */
@@ -186,6 +187,7 @@ export function draftBoardPost(rfq: Rfq, categorySlug: string | null): Partial<R
     target_price_label: price,
     certifications: str(specs.certifications).trim().slice(0, 300) || null,
     frequency: rfq.frequency && rfq.frequency !== "One-time" ? FREQUENCY_VI[rfq.frequency] ?? rfq.frequency : null,
+    destination_port: redactBoardText(str(specs.destination_port), identity).slice(0, 120) || null,
   };
 }
 
