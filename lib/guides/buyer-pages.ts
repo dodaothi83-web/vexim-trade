@@ -22,11 +22,11 @@ const note = (id: string, text: string) => ({ id, type: "callout", data: { tone:
 const EN = [
   heading("b1", "What you get"),
   list("b2", "unordered", [
-    "<strong>Save time</strong> We find and contact suitable suppliers on your behalf.",
+    "<strong>Save time</strong> Vexim finds and contacts suitable suppliers for you.",
     "<strong>Suppliers that fit</strong> Vexim checks each supplier against your specification, quantity and destination.",
-    "<strong>Your request is not public</strong> Your details are kept strictly confidential.",
+    "<strong>Your request is not public</strong> Only Vexim sees your contact details.",
     "<strong>Know the cost first</strong> Vexim will tell you the fee before the supplier search starts.",
-    "<strong>Easy to follow</strong> See the progress in your buyer account.",
+    "<strong>Easy to follow</strong> See the progress in your account.",
   ]),
   heading("b3", "How it works"),
   list("b4", "ordered", [
@@ -50,11 +50,11 @@ const EN = [
 const VI = [
   heading("b1", "Bạn nhận được gì"),
   list("b2", "unordered", [
-    "<strong>Tiết kiệm thời gian</strong> Chúng tôi thay mặt bạn tìm và liên hệ nhà cung cấp phù hợp.",
+    "<strong>Tiết kiệm thời gian</strong> Vexim thay bạn tìm và liên hệ nhà cung cấp phù hợp.",
     "<strong>Đúng nhu cầu</strong> Vexim đối chiếu từng nhà cung cấp với quy cách, số lượng và nơi giao bạn cần.",
-    "<strong>Yêu cầu của bạn không đăng công khai</strong> Thông tin của bạn sẽ được bảo mật tuyệt đối.",
+    "<strong>Yêu cầu của bạn không đăng công khai</strong> Chỉ Vexim thấy thông tin liên hệ của bạn.",
     "<strong>Biết chi phí trước</strong> Vexim sẽ báo phí cho bạn trước khi bắt đầu tìm kiếm nhà cung cấp.",
-    "<strong>Thuận tiện theo dõi</strong> Xem tiến độ trong tài khoản buyer.",
+    "<strong>Thuận tiện theo dõi</strong> Xem tiến độ trong tài khoản của bạn.",
   ]),
   heading("b3", "Cách thực hiện"),
   list("b4", "ordered", [
