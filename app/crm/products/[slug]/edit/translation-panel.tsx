@@ -26,8 +26,8 @@ type Texts = {
 
 const FIELDS: Array<{ key: keyof Texts; label: string; rows: number; limit: number }> = [
   { key: "name", label: "Tên sản phẩm", rows: 1, limit: 180 },
-  { key: "description", label: "Mô tả ngắn", rows: 4, limit: 3000 },
-  { key: "spec", label: "Quy cách / tiêu chuẩn", rows: 4, limit: 1600 },
+  { key: "description", label: "Mô tả ngắn", rows: 3, limit: 3000 },
+  { key: "spec", label: "Quy cách / tiêu chuẩn", rows: 3, limit: 1600 },
   { key: "description_detail", label: "Mô tả chi tiết", rows: 6, limit: 12000 },
   { key: "packaging", label: "Đóng gói", rows: 2, limit: 600 },
   { key: "certifications", label: "Chứng nhận", rows: 2, limit: 600 },
@@ -52,12 +52,11 @@ export function ProductTranslationPanel({ id, source, english, hasEnglish, curre
   supplierProduct?: boolean;
 }) {
   const router = useRouter();
-  const { sourceDirty } = useProductEditWorkspace();
+  const { sourceDirty, registerTranslation } = useProductEditWorkspace();
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
   const [values, setValues] = useState<Texts>(english);
   const [savedValues, setSavedValues] = useState<Texts>(english);
-  const [expanded, setExpanded] = useState(!current);
   const dirty = JSON.stringify(values) !== JSON.stringify(savedValues);
   useRegisterProductEditDirty("translation", dirty);
   const englishSnapshot = JSON.stringify(english);
@@ -92,32 +91,33 @@ export function ProductTranslationPanel({ id, source, english, hasEnglish, curre
           setValues(response.english);
           setSavedValues(response.english);
         }
-        setExpanded(true);
         router.refresh();
       }
     } catch { setResult({ ok: false, message: "Không kết nối được máy chủ." }); }
     finally { setBusy(false); }
   }
 
-  async function save(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (busy) return;
-    if (sourceDirty) {
-      setResult({ ok: false, message: "Lưu nội dung gốc trước khi chốt bản dịch." });
-      return;
-    }
-    if (!dirty) return;
+  /** Nút "Lưu thay đổi" chung gọi hàm này sau khi hồ sơ đã lưu xong. */
+  async function save(): Promise<boolean> {
+    if (busy) return false;
+    if (!dirty) return true;
     setBusy(true); setResult(null);
     try {
-      const response = await saveProductEnglishAction(new FormData(e.currentTarget));
+      const response = await saveProductEnglishAction(translationFormData(id, values));
       setResult(response);
       if (response.ok) {
         setSavedValues(values);
         router.refresh();
       }
-    } catch { setResult({ ok: false, message: "Không kết nối được máy chủ." }); }
+      return response.ok;
+    } catch { setResult({ ok: false, message: "Không kết nối được máy chủ." }); return false; }
     finally { setBusy(false); }
   }
+
+  useEffect(() => {
+    registerTranslation({ save, reset: () => { setValues(savedValues); setResult(null); } });
+    return () => registerTranslation(null);
+  });
 
   const status = !hasEnglish
     ? supplierProduct
@@ -129,70 +129,59 @@ export function ProductTranslationPanel({ id, source, english, hasEnglish, curre
         ? "Nội dung gốc đã thay đổi. Có thể dịch lại; bản dịch không chặn việc duyệt và đăng."
         : "Nội dung gốc đã thay đổi sau lần dịch gần nhất; bản dịch có thể đã cũ, nên dịch lại trước khi công khai.";
 
-  return <section id="product-translation" className="card scroll-mt-24 p-5" aria-label="Bản dịch tiếng Anh của sản phẩm">
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <h2 className="text-base font-bold text-ink-900">Bản dịch tiếng Anh (trang người mua)</h2>
-        <p className="mt-1 max-w-2xl text-sm leading-6 text-ink-600">
-          {supplierProduct
-            ? "AI dịch từ nội dung tiếng Việt để hỗ trợ kiểm tra. Bản dịch không chặn duyệt và đăng; nhân viên đọc lại được."
-            : "AI dịch từ nội dung gốc tiếng Việt. Nhân viên cần đọc lại các thông số kỹ thuật trước khi công khai."}
-        </p>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded} aria-controls="product-translation-fields" className="btn btn-soft">
-          {expanded ? "Thu gọn" : "Xem và chỉnh sửa"}
-        </button>
-        <button type="button" disabled={busy || sourceDirty} onClick={() => void translate()} className="btn btn-primary">
-          {hasEnglish ? "Dịch lại bằng AI" : "Dịch bằng AI"}
-        </button>
-      </div>
+  return <section id="product-translation" className="card scroll-mt-36 p-5" aria-label="Bản dịch tiếng Anh của sản phẩm">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <h2 className="text-base font-bold text-ink-900">Bản dịch tiếng Anh</h2>
+      <button type="button" disabled={busy || sourceDirty} onClick={() => void translate()} className={`btn ${current ? "btn-soft" : "btn-primary"}`}>
+        {busy ? "Đang xử lý..." : hasEnglish ? "Dịch lại bằng AI" : "Dịch bằng AI"}
+      </button>
     </div>
-    <p role="status" className={`mt-3 text-sm ${current ? "text-emerald-700" : "font-semibold text-amber-800"}`}>{status}</p>
-    {sourceDirty && <p className="mt-2 text-xs font-semibold text-amber-800">Lưu nội dung gốc trước khi dịch hoặc chốt bản tiếng Anh.</p>}
-    {result && <p role="status" className={`mt-2 text-sm ${result.ok ? "text-emerald-700" : "text-rose-700"}`}>{result.message}</p>}
+    {result
+      ? <p role="status" className={`mt-2 text-sm ${result.ok ? "text-emerald-700" : "text-rose-700"}`}>{result.message}</p>
+      : <p role="status" className={`mt-2 text-sm ${current ? "text-ink-500" : "font-semibold text-amber-800"}`}>{status}</p>}
+    {sourceDirty && <p className="mt-2 text-xs font-semibold text-amber-800">Lưu nội dung gốc trước khi dịch.</p>}
 
-    <form onSubmit={(e) => void save(e)} className="mt-4">
-      <input type="hidden" name="product_id" value={id} />
-      <div id="product-translation-fields" hidden={!expanded}>
-        <fieldset disabled={busy} className="min-w-0 space-y-4 border-0 p-0">
-          {visibleFields.map((field) => (
-            <div key={field.key} className="grid gap-3 lg:grid-cols-2">
-              <div className="block min-w-0 text-sm">
-                <span className="mb-1 block font-semibold text-ink-600">Gốc: {field.label}</span>
-                {field.key === "description_detail"
-                  ? <div className="rounded-lg border border-ink-200 bg-ink-50 px-3 py-2"><ProductDescriptionPreview value={source[field.key]} /></div>
-                  : <textarea readOnly rows={field.rows} value={source[field.key]} className="input resize-y bg-ink-50 text-ink-600" aria-label={`Nội dung gốc ${field.label}`} />}
-              </div>
-              <div className="block min-w-0 text-sm">
-                <span className="mb-1 block font-semibold text-ink-800">English: {field.label}</span>
-                {field.key === "description_detail"
-                  ? <ProductDescriptionEditor
-                      name="description_detail_en"
-                      value={values.description_detail}
-                      onChange={(html) => setValues((prev) => ({ ...prev, description_detail: html }))}
-                      disabled={busy}
-                      minHeight="lg"
-                      ariaLabel="Bản tiếng Anh Mô tả chi tiết"
-                    />
-                  : <textarea
-                      name={`${field.key}_en`}
-                      rows={field.rows}
-                      maxLength={field.limit}
-                      value={values[field.key]}
-                      onChange={(e) => setValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
-                      className="input resize-y"
-                      aria-label={`Bản tiếng Anh ${field.label}`}
-                    />}
-              </div>
+    <fieldset disabled={busy} className="mt-4 min-w-0 divide-y divide-ink-100 border-0 border-t border-ink-100 p-0">
+      {visibleFields.map((field) => (
+        <div key={field.key} className="py-4">
+          <p className="mb-2 text-[13px] font-semibold text-ink-900">{field.label}</p>
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+            <div className="min-w-0 text-sm leading-6 text-ink-600" aria-label={`Nội dung gốc ${field.label}`}>
+              {field.key === "description_detail"
+                ? <ProductDescriptionPreview value={source[field.key]} />
+                : <p className="whitespace-pre-wrap break-words lg:py-2">{source[field.key] || "—"}</p>}
             </div>
-          ))}
-        </fieldset>
-      </div>
-      {(expanded || dirty) && <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={busy || !dirty || sourceDirty} className="btn btn-soft">Lưu bản dịch đã chốt</button>
-        {dirty && !expanded && <span className="text-xs font-semibold text-amber-800">Bản dịch đang có thay đổi chưa lưu.</span>}
-      </div>}
-    </form>
+            <div className="min-w-0 text-sm">
+              {field.key === "description_detail"
+                ? <ProductDescriptionEditor
+                    name="description_detail_en"
+                    value={values.description_detail}
+                    onChange={(html) => setValues((prev) => ({ ...prev, description_detail: html }))}
+                    disabled={busy}
+                    minHeight="md"
+                    ariaLabel="Bản tiếng Anh Mô tả chi tiết"
+                  />
+                : <textarea
+                    name={`${field.key}_en`}
+                    rows={field.rows}
+                    maxLength={field.limit}
+                    value={values[field.key]}
+                    onChange={(e) => setValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
+                    className="input resize-y"
+                    aria-label={`Bản tiếng Anh ${field.label}`}
+                  />}
+            </div>
+          </div>
+        </div>
+      ))}
+    </fieldset>
   </section>;
+}
+
+/** Gửi đủ mọi trường, kể cả trường đang ẩn vì trống, như form trước đây. */
+function translationFormData(id: string, values: Texts): FormData {
+  const form = new FormData();
+  form.set("product_id", id);
+  for (const field of FIELDS) form.set(`${field.key}_en`, values[field.key]);
+  return form;
 }

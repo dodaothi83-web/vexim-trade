@@ -190,7 +190,7 @@ assert.match(crmEditPage, /CRM-created products keep their existing checklist/, 
 assert.match(crmEditPage, /supplierReviewedListing \? \[/, 'Only supplier products use the simplified checklist');
 assert.ok(crmEditPage.includes('const missingWebsiteChecks = websiteChecks.filter((item) => !item.done'),
   'The status card only lists outstanding readiness work');
-assert.ok(crmEditPage.includes('order-2 min-w-0 space-y-5 xl:order-1') && crmEditPage.includes('contents xl:order-2 xl:block') && crmEditPage.includes('card order-3 p-4'),
+assert.ok(crmEditPage.includes('order-2 flex min-w-0 flex-col gap-4 xl:order-1') && crmEditPage.includes('contents xl:order-2 xl:block') && crmEditPage.includes('card order-3 '),
   'Only publication status precedes the mobile form; desktop keeps the right column');
 assert.ok(crmEditPage.indexOf('<MediaManager') < crmEditPage.indexOf('<ProductTranslationPanel'),
   'Media comes before translation in the editor workflow');
@@ -198,8 +198,8 @@ assert.ok(crmEditPage.indexOf('<ProductTranslationPanel') < crmEditPage.indexOf(
   'Review and category selection follow content, media and translation instead of sitting on top');
 assert.ok(!crmEditPage.includes('key={product.id}'),
   'Server refreshes do not remount and erase the active product form');
-assert.ok(crmEditPage.includes('previewImage={previewImage}'),
-  'The editor has an in-form preview backed by the saved cover image');
+assert.ok(crmEditPage.includes('imageUrl={previewImage}') && !crmEditPage.includes('previewImage={previewImage}'),
+  'One buyer preview only, in the side column, backed by the saved cover image');
 const editWorkspace = fs.readFileSync(new URL('../app/crm/products/[slug]/edit/edit-workspace.tsx', import.meta.url), 'utf8');
 assert.ok(editWorkspace.includes('beforeunload') && editWorkspace.includes('event.preventDefault()'),
   'Shared dirty state protects browser close and reload');
@@ -216,10 +216,12 @@ assert.ok(productForm.includes('<fieldset disabled={busy}') && productForm.inclu
   'Inputs lock during save and clean existing forms disable saving');
 assert.ok(productForm.includes('const priceRangeError =') && productForm.includes('if (priceRangeError) {'),
   'Invalid price ranges are caught inline and before submission');
-assert.ok(productForm.includes('Xem trước thẻ sản phẩm') && productForm.includes('previewPrice'),
-  'The preview reflects current form values without adding a separate detail page');
+assert.ok(productForm.includes('{!product && <details') && productForm.includes('previewPrice'),
+  'The in-form preview is only for new products, which have no side column');
 assert.ok(productForm.includes('mayAutoTranslate') && productForm.includes('có thể kích hoạt AI dịch lại'),
   'Automatic AI translation during product save also requires overwrite confirmation');
+assert.ok(productForm.includes('saveRef={savePrice}') && productForm.includes('workspace.saveTranslation()') && productForm.includes('correctSupplierProductCategoryAction(correction)'),
+  'One save button covers price, category, profile and translation');
 assert.ok(productForm.includes('useRegisterProductEditDirty("source", sourceDirty)'),
   'Translation waits only for unsaved original text, not unrelated price or category edits');
 assert.ok(translationPanel.includes('sourceDirty') && translationPanel.includes('Lưu nội dung gốc trước khi dịch'),

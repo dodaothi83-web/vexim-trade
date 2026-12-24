@@ -148,7 +148,8 @@ assert.match(page, /description_detail_i18n\?\.en/, 'trang buyer phải ưu tiê
 
 const panel = fs.readFileSync(new URL('../app/crm/products/[slug]/edit/translation-panel.tsx', import.meta.url), 'utf8');
 assert.match(panel, /Dịch bằng AI|Dịch lại bằng AI/, 'CRM phải có nút dịch bằng AI');
-assert.match(panel, /Lưu bản dịch đã chốt/, 'CRM phải cho nhân viên chốt tay bản dịch');
+assert.match(panel, /registerTranslation\(\{ save/, 'Bản dịch nhân viên sửa tay dùng chung nút Lưu thay đổi');
+assert.match(panel, /saveProductEnglishAction\(translationFormData\(id, values\)\)/, 'CRM phải cho nhân viên chốt tay bản dịch');
 
 const migration = fs.readFileSync(new URL('../supabase/migrations/20261018_product_english_translation.sql', import.meta.url), 'utf8');
 for (const column of ['description_i18n', 'description_detail_i18n', 'spec_i18n', 'packaging_i18n', 'certifications_i18n', 'translation_meta']) {
