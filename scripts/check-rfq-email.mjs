@@ -13,7 +13,7 @@ function load(file, mocks = {}) {
   return mod.exports;
 }
 const config = { MAIL_DOMAIN: 'veximtrade.com', FROM_ADDRESS: 'Vexim <hello@veximtrade.com>',
-  resendConfigured: () => true, COMPANY: { name: 'Vexim Trade', whatsappUrl: 'https://wa.me/84865334593' } };
+  resendConfigured: () => true, COMPANY: { name: 'Vexim Trade', whatsappUrl: 'https://wa.me/84383154311' } };
 const routing = load('../lib/rfq/reply-routing.ts', { '@/lib/config': config });
 assert.equal(routing.supplierReplyAddress, undefined, 'The app cannot mint a new RFQ reply alias');
 assert.equal(routing.buyerReplyAddress, undefined);
@@ -87,7 +87,7 @@ assert.match(mails.at(-1).html, /\/buyer\/account\/requests\/rfq-sourcing/);
 const posted = { ...sourcing, id: 'rfq-posted' };
 assert.equal((await lifecycle.notifyBuyerRfqStatus(posted, 'board_published')).sent, true);
 assert.match(mails.at(-1).subject, /^Your buying request is posted \(Ref /);
-assert.match(mails.at(-1).html, /for 30 days[\s\S]*Up to 8 suppliers[\s\S]*requests\/rfq-posted[\s\S]*If you have not found a suitable supplier, you can <a href="[^"]*\/\?support=1">contact Vexim Trade<\/a> or message us on <a href="https:\/\/wa\.me\/84865334593\?text=Ref%20RFQ-20261109-00001">WhatsApp<\/a> for support\./);
+assert.match(mails.at(-1).html, /for 30 days[\s\S]*Up to 8 suppliers[\s\S]*requests\/rfq-posted[\s\S]*If you have not found a suitable supplier, you can <a href="[^"]*\/\?support=1">contact Vexim Trade<\/a> or message us on <a href="https:\/\/wa\.me\/84383154311\?text=Ref%20RFQ-20261109-00001">WhatsApp<\/a> for support\./);
 assert.equal((await lifecycle.notifyBuyerRfqStatus(posted, 'board_published')).reason, 'already_sent');
 assert.equal((await lifecycle.notifyBuyerRfqStatus(direct, 'board_published')).sent, false, 'RFQ trực tiếp không lên bảng');
 const rejected = { ...sourcing, id: 'rfq-rejected', specs: { ...sourcing.specs, board_reject_reason: 'duplicate' } };

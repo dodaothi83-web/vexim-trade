@@ -38,9 +38,9 @@ export const COMPANY = {
   platformRulesEffectiveDate: env.COMPANY_PLATFORM_RULES_EFFECTIVE_DATE?.trim() || "24/12/2026",
   /** Số điện thoại hiển thị có khoảng trắng ở chân trang; trường phone giữ dạng dùng cho tel: */
   phoneDisplay: env.COMPANY_PHONE_DISPLAY?.trim() || "+84 373 685 634",
-  /** Số WhatsApp để người mua nhắn Vexim, dùng ở email và trang công khai (chủ sàn cung cấp 23/12/2026). */
-  whatsappDisplay: "+84 865 334 593",
-  whatsappUrl: "https://wa.me/84865334593",
+  /** Số WhatsApp để người mua nhắn Vexim, dùng ở email và trang công khai (chủ sàn đổi số 24/12/2026). */
+  whatsappDisplay: "+84 383 154 311",
+  whatsappUrl: "https://wa.me/84383154311",
   /** Mã số doanh nghiệp, đồng thời là mã số thuế của công ty */
   taxCode: env.COMPANY_TAX_CODE?.trim() || "0111040294",
   /** Ngày cấp đăng ký doanh nghiệp lần đầu */
