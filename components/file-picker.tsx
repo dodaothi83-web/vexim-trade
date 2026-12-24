@@ -26,6 +26,8 @@ export function FilePicker({
   compact = false,
   className = "",
   labels,
+  maxBytes,
+  tooLargeMessage,
 }: {
   /** Chữ trên nút và dòng trạng thái; mặc định tiếng Việt, cổng song ngữ truyền theo ngôn ngữ đang chọn. */
   labels?: { choose?: string; change?: string; locked?: string; uploading?: string; empty?: string };
@@ -42,18 +44,22 @@ export function FilePicker({
   /** Bản gọn cho thẻ nhỏ: vẫn giữ khung, icon và nút chọn tệp nhưng thấp hơn. */
   compact?: boolean;
   className?: string;
+  /** Trần dung lượng mỗi tệp: tệp nặng hơn bị bỏ chọn ngay và hiện `tooLargeMessage`. */
+  maxBytes?: number;
+  tooLargeMessage?: string;
 }) {
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [picked, setPicked] = useState<{ name: string; size: number }[]>([]);
   const [dragging, setDragging] = useState(false);
+  const [tooLarge, setTooLarge] = useState(false);
   const inactive = disabled || busy;
 
   // Form cha gọi element.reset() sau khi tải xong: xoá luôn tên tệp đang hiện.
   useEffect(() => {
     const form = inputRef.current?.form;
     if (!form) return;
-    const clear = () => setPicked([]);
+    const clear = () => { setPicked([]); setTooLarge(false); };
     form.addEventListener("reset", clear);
     return () => form.removeEventListener("reset", clear);
   }, []);
@@ -64,6 +70,14 @@ export function FilePicker({
 
   async function acceptFiles(files: FileList | null) {
     if (!files?.length) return;
+    if (maxBytes && Array.from(files).some((file) => file.size > maxBytes)) {
+      // Bỏ hẳn tệp khỏi ô chọn, nếu không form vẫn gửi kèm tệp quá nặng.
+      if (inputRef.current) inputRef.current.value = "";
+      setPicked([]);
+      setTooLarge(true);
+      return;
+    }
+    setTooLarge(false);
     if (onPick) {
       setPicked(describe(files));
       try {
@@ -125,6 +139,7 @@ export function FilePicker({
         <span className="min-w-0 truncate">{title}</span>
         {requiredMark && <span className="text-rose-700">*</span>}
       </span>
+      {tooLarge && tooLargeMessage && <span role="alert" className="mt-0.5 block text-xs font-medium text-rose-700">{tooLargeMessage}</span>}
       <span className="mt-0.5 block truncate text-xs text-ink-500" title={summary || hint}>
         {busy ? labels?.uploading ?? "Đang tải tệp lên..." : summary || hint || (labels?.empty ?? "Bấm để chọn hoặc kéo tệp vào đây")}
       </span>
