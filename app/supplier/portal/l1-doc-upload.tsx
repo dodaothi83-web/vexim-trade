@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { FilePicker } from "@/components/file-picker";
+import { PORTAL_FILE_MAX_BYTES } from "@/lib/supplier-portal/policy";
 import type { PortalMessages } from "@/lib/i18n/portal";
 
 /**
@@ -48,6 +49,8 @@ export function L1DocUpload({ checklistKey, hasFile, copy }: {
       accept=".pdf,image/jpeg,image/png,image/webp"
       title={hasFile ? copy.replace : copy.upload}
       hint={copy.hint}
+      maxBytes={PORTAL_FILE_MAX_BYTES}
+      tooLargeMessage={copy.fileTooLarge}
       onPick={upload}
     />
     {message && <p role="status" className={`mt-1 text-[10.5px] leading-4 ${message.ok ? "text-emerald-800" : "text-rose-700"}`}>

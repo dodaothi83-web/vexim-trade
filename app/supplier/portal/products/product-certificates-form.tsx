@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { BadgeCheck, Clock3, Lock, MoveRight } from "lucide-react";
 import { FilePicker } from "@/components/file-picker";
+import { overPortalUploadLimit, PORTAL_FILE_MAX_BYTES } from "@/lib/supplier-portal/policy";
 import { certificateLabel } from "@/lib/products/product-certificates";
 import { fill } from "@/lib/i18n/format";
 import type { Locale } from "@/lib/i18n/config";
@@ -103,9 +104,11 @@ export function ProductCertificatesForm({
     setUploadBusy(true);
     setUploadMessage(null);
     try {
+      const form = new FormData(element);
+      if (overPortalUploadLimit(form)) { setUploadMessage({ ok: false, text: m.filesTooLarge }); return; }
       const response = await fetch("/api/supplier-portal/certificates", {
         method: "POST",
-        body: new FormData(element),
+        body: form,
       });
       const payload = (await response.json()) as {
         ok?: boolean;
@@ -255,11 +258,13 @@ export function ProductCertificatesForm({
         </label>
         <div className="block sm:col-span-2">
           <FilePicker name="file" accept=".pdf,image/jpeg,image/png,image/webp" required busy={uploadBusy}
-            compact title={m.fileTitle} hint={m.fileHint} />
+            compact title={m.fileTitle} hint={m.fileHint}
+            maxBytes={PORTAL_FILE_MAX_BYTES} tooLargeMessage={m.fileTooLarge} />
         </div>
         {supplierType === "trading" && <div className="block sm:col-span-2">
           <FilePicker name="relationship_file" accept=".pdf,image/jpeg,image/png,image/webp" busy={uploadBusy}
-            compact title={m.contractTitle} hint={m.contractHint} />
+            compact title={m.contractTitle} hint={m.contractHint}
+            maxBytes={PORTAL_FILE_MAX_BYTES} tooLargeMessage={m.fileTooLarge} />
         </div>}
         <div className="flex items-end sm:col-span-1">
           <button type="submit" disabled={uploadBusy} className="btn btn-primary btn-sm">

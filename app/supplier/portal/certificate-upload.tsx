@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Lock } from "lucide-react";
 
 import { FilePicker } from "@/components/file-picker";
+import { overPortalUploadLimit, PORTAL_FILE_MAX_BYTES } from "@/lib/supplier-portal/policy";
 import { fill } from "@/lib/i18n/format";
 import type { PortalMessages } from "@/lib/i18n/portal";
 
@@ -43,6 +44,7 @@ export function SupplierCertificateUpload({
       const element = event.currentTarget;
       const form = new FormData(element);
       form.set("certificate_id", mode === "renew" ? certificateId : "");
+      if (overPortalUploadLimit(form)) { setMessage({ ok: false, text: copy.filesTooLarge }); return; }
       const res = await fetch("/api/supplier-portal/certificates", {
         method: "POST",
         body: form,
@@ -124,11 +126,13 @@ export function SupplierCertificateUpload({
 
       <div className="mt-3">
         <FilePicker compact name="file" accept=".pdf,image/jpeg,image/png,image/webp" required busy={busy}
-          title={copy.fileTitle} hint={copy.fileHint} />
+          title={copy.fileTitle} hint={copy.fileHint}
+          maxBytes={PORTAL_FILE_MAX_BYTES} tooLargeMessage={copy.fileTooLarge} />
       </div>
       {trading && <div className="mt-3">
         <FilePicker compact name="relationship_file" accept=".pdf,image/jpeg,image/png,image/webp" busy={busy}
-          title={copy.contractTitle} hint={copy.contractHint} />
+          title={copy.contractTitle} hint={copy.contractHint}
+          maxBytes={PORTAL_FILE_MAX_BYTES} tooLargeMessage={copy.fileTooLarge} />
         <p className="mt-1 text-[11px] text-ink-500">{copy.contractNote}</p>
       </div>}
       <button disabled={busy || (mode === "renew" && !certificateId)} className="btn btn-primary mt-3 w-full sm:w-auto" type="submit">
