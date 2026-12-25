@@ -90,8 +90,8 @@ for (const lang of ['en', 'vi']) {
   assert.equal(kept.errors.length, 0, `${lang} default content can be published as is`);
   assert.equal(kept.input.slug, page.slug);
   const text = payload.guideBlocksPlainText(JSON.parse(kept.input.content));
-  // Chủ sàn chốt 25/12/2026: từ 350 USD, 3 nhà cung cấp có giá, 7 ngày làm việc, hoàn toàn bộ. Hai ngôn ngữ phải khớp nhau.
-  for (const term of lang === 'vi' ? ['Từ 350 USD', '3 nhà cung cấp', '7 ngày làm việc', 'Hoàn toàn bộ'] : ['From USD 350', '3 suppliers', '7 business days', 'Full refund'])
+  // Chủ sàn chốt 25/12/2026: từ 350 USD, 3 đến 5 nhà cung cấp có giá, 7 ngày làm việc, hoàn toàn bộ. Hai ngôn ngữ phải khớp nhau.
+  for (const term of lang === 'vi' ? ['Từ 350 USD', '3 đến 5 nhà cung cấp', '7 ngày làm việc', 'Hoàn toàn bộ'] : ['From USD 350', '3 to 5 suppliers', '7 business days', 'Full refund'])
     assert.ok(text.includes(term), `${lang} fee table states "${term}"`);
   assert.deepEqual([...new Set(text.match(/USD \d+|\d+ USD/g))].map((fee) => fee.replace(/\D/g, '')), ['350'], `${lang} page states one fee only`);
   assert.ok(payload.buildGuideInput({ ...page, topic: 'san-pham' }).errors.length, 'A supplier guide cannot take a buyer page address');

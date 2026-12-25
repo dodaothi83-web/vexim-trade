@@ -31,7 +31,7 @@ Khi không có người trực WhatsApp, đặt `VEXIM_MANAGED_SOURCING=false` r
 - Nhân viên xử lý ở CRM, mục **RFQ qua Vexim**: Mới, Đã tư vấn, Đã nhận tiền (bắt buộc ghi chú),
   Đang tìm, Đã giao danh sách. Người mua thấy giai đoạn trong tài khoản, không thấy bước nhận tiền và ghi chú nội bộ.
 - RFQ chỉ để Vexim biết người mua cần tìm nguồn. Nhân viên liên hệ qua WhatsApp; sàn không thu tiền.
-- Phí từ 350 USD cho mỗi sản phẩm, trang lợi ích ghi biểu phí ở đầu: 3 nhà cung cấp có giá, 7 ngày làm việc từ khi
+- Phí từ 350 USD cho mỗi sản phẩm, trang lợi ích ghi biểu phí ở đầu: 3 đến 5 nhà cung cấp có giá, 7 ngày làm việc từ khi
   nhận phí, hoàn toàn bộ nếu không giao được danh sách. Dịch vụ thêm và giá nhập ở CRM, mục **Dịch vụ cho người mua**.
 - Tư vấn, thu phí, tìm NCC và gửi danh sách làm ngoài hệ thống. Trước khi giao, tự loại các NCC
   người mua đã gặp qua RFQ trực tiếp hoặc bảng công khai.

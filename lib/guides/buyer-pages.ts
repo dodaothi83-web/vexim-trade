@@ -24,7 +24,7 @@ const EN = [
   heading("f1", "Fees"),
   table("f2", [
     ["Vexim finds suppliers", "From USD 350 per product"],
-    ["You receive", "A list of 3 suppliers that fit your request, with prices to compare"],
+    ["You receive", "A list of 3 to 5 suppliers that fit your request, with prices to compare"],
     ["Delivery time", "7 business days after Vexim receives the fee"],
     ["Refund", "Full refund if Vexim cannot deliver the list"],
     ["Payment", "Pay Vexim directly after you agree to the fee. No payment on this website."],
@@ -61,7 +61,7 @@ const VI = [
   heading("f1", "Biểu phí"),
   table("f2", [
     ["Vexim tìm nhà cung cấp", "Từ 350 USD cho mỗi sản phẩm"],
-    ["Bạn nhận được", "Danh sách 3 nhà cung cấp phù hợp yêu cầu, kèm giá để so sánh"],
+    ["Bạn nhận được", "Danh sách 3 đến 5 nhà cung cấp phù hợp yêu cầu, kèm giá để so sánh"],
     ["Thời gian", "7 ngày làm việc từ khi Vexim nhận phí"],
     ["Hoàn phí", "Hoàn toàn bộ nếu Vexim không giao được danh sách"],
     ["Thanh toán", "Trả trực tiếp cho Vexim sau khi bạn đồng ý mức phí. Không thanh toán trên website."],
