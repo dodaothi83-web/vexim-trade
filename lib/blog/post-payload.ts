@@ -129,6 +129,8 @@ function sanitizeBlockData(type: BlockType, data: Record<string, unknown>): Reco
         url: safeImageUrl(data?.url),
         alt: asPlainText(data?.alt),
         caption: asPlainText(data?.caption),
+        // Ảnh sản phẩm thật dẫn về đúng trang sản phẩm. Chỉ nhận đường dẫn sản phẩm trong trang này.
+        ...(/^\/products\/[\w-]+\/[\w-]+$/.test(asString(data?.link)) ? { link: asString(data?.link) } : {}),
         width: WIDTHS.includes(asString(data?.width)) ? asString(data?.width) : "100%",
         // Kích thước thật của ảnh -> render thành width/height để chống nhảy layout (CLS)
         width_px: clampInt(data?.width_px, 0, 20000),

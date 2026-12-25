@@ -21,6 +21,7 @@ const mocks = {
   'node:fs': { existsSync: () => false, mkdirSync() {}, writeFileSync() {} },
   'node:path': path,
   '@/lib/db/seed': { SEED_BUYERS: [], SEED_PRODUCTS: [], SEED_SUPPLIERS: [] },
+  '@/lib/content-studio/settings-core': { DEFAULT_STUDIO_VALUES: {} }, '@/lib/content-studio/constants': { STUDIO_TIMEZONE: 'Asia/Ho_Chi_Minh' },
   '@/lib/db/preview-seed': { PREVIEW_PEPPER_HARVEST: null, previewCategories: () => [], previewSeedRows: () => ({ suppliers: [], products: [] }) },
   '@/lib/db/demo-suppliers': { DEMO_SUPPLIERS: [] },
   '@/lib/l2-scope': l2Scope,

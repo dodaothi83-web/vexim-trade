@@ -9,7 +9,7 @@ import { submitRfqAction } from "./actions";
 import { FormChallenge } from "@/components/form-challenge";
 import { useBuyerEnquiryAuth } from "@/components/buyer-enquiry-auth";
 import { GoogleGIcon } from "@/components/google-g-icon";
-import { requestBuyerSignInAction, verifyBuyerCodeAction } from "@/app/(public)/buyer/sign-in/actions";
+import { requestBuyerSignInAction } from "@/app/(public)/buyer/sign-in/actions";
 import { managedGuideHref } from "@/lib/guides/buyer-pages";
 import { buyerAuthMessages, type BuyerAuthErrorKey } from "@/lib/i18n/buyer-auth";
 import { usePublicSession, usePublicSessionActions } from "@/lib/buyer/public-session-context";
@@ -20,6 +20,7 @@ import type { SimilarRequestPrefill } from "@/lib/rfq/similar-request";
 import { cx } from "@/components/ui";
 import { CountryInput } from "@/components/country-input";
 import { canonicalCountryName } from "@/lib/countries";
+import { whatsappLink } from "@/lib/whatsapp";
 import type { RfqProductContext } from "@/lib/public/rfq-product-context";
 import { fill, localizedCategoryHint, localizedServerMessage, rfqFormCopy, rfqHref, type RfqLang } from "@/lib/i18n/rfq-form";
 
@@ -74,6 +75,17 @@ const MIN_DETAILS = 20;
 // New enquiries use comparable weight units; packaging belongs in the request details.
 const UNITS = ["MT", "kg"];
 const INCOTERMS = ["FOB", "CIF", "CFR", "EXW", "DAP", "FCA"];
+/**
+ * Kiểm mã qua API, không qua Server Action: action đặt cookie thì Next.js tải lại cây trang, mà /rfq là bản
+ * dựng sẵn được viết lại nên form bị dựng mới, mất nội dung, tệp và mọi thông báo sau đó.
+ */
+async function verifyCode(email: string, code: string): Promise<{ ok: boolean; errorKey?: BuyerAuthErrorKey } | null> {
+  const res = await fetch("/api/buyer/sign-in/verify", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, code }),
+  }).catch(() => null);
+  return res ? await res.json().catch(() => null) : null;
+}
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
@@ -172,6 +184,8 @@ export function RfqForm({
     marketing_opt_in: false,
     // Mặc định đăng công khai; "vexim" là nhờ Vexim tìm, không lên bảng.
     route: "public",
+    // Chỉ hỏi khi nhờ Vexim tìm: nhân viên nhắn người mua qua WhatsApp.
+    phone: "",
     // Honeypot
     websiteHp: "",
   }));
@@ -197,7 +211,10 @@ export function RfqForm({
     fetch("/api/buyer/rfq/profile", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((body: { profile?: RfqContactProfile | null } | null) => {
-        if (active && body?.profile) setProfile(body.profile);
+        if (!active || !body?.profile) return;
+        const saved = body.profile;
+        setProfile(saved);
+        setData((d) => (d.phone || !saved.phone ? d : { ...d, phone: saved.phone }));
       })
       .catch(() => {});
     return () => { active = false; };
@@ -256,6 +273,7 @@ export function RfqForm({
     if (!data.destination_country.trim()) e.destination_country = t.errors.destination;
     else if (!canonicalCountryName(data.destination_country)) e.destination_country = t.errors.destinationList;
     if (!EMAIL_RE.test(data.email)) e.email = t.errors.email;
+    if (managed && !whatsappLink(data.phone, profile?.country, "")) e.phone = t.errors.whatsapp;
     if (!data.consent) e.consent = t.errors.consent;
     return e;
   }
@@ -346,12 +364,12 @@ export function RfqForm({
   function confirmCode() {
     setAuthError(null);
     startAuth(async () => {
-      const res = await verifyBuyerCodeAction({ email: data.email, code, next: currentPath() }).catch(() => null);
+      const res = await verifyCode(data.email, code);
       if (!res?.ok) { setAuthError(res?.errorKey ?? "generic"); return; }
       const email = data.email.trim().toLowerCase();
       setSignedIn(email);
       setCodeSent(false);
-      clearDraft();
+      // Bản nháp chỉ xoá khi yêu cầu đã gửi được (trong send).
       send(email);
     });
   }
@@ -393,7 +411,7 @@ export function RfqForm({
         company: profile?.company ?? "",
         contact_name: profile?.contact_name ?? "",
         email,
-        phone: profile?.phone ?? null,
+        phone: managed ? data.phone.trim() : profile?.phone ?? null,
         country: profile?.country ?? null,
         website: profile?.website ?? null,
         business_type: profile?.business_type ?? null,
@@ -724,6 +742,14 @@ export function RfqForm({
                   <Link href={managedGuideHref(lang)} prefetch={false} target="_blank" rel="noopener noreferrer"
                     className="mt-1 inline-block font-semibold text-brand-700 underline">{t.form.managed.more}</Link>
                 </div>
+                {managed && (
+                  <div className="ml-8 mt-3">
+                    <Field label={t.form.whatsapp} required error={errors.phone} id="rfq-phone" hint={t.form.whatsappHint}>
+                      <input id="rfq-phone" type="tel" autoComplete="tel" maxLength={LIMITS.phone} className="input bg-white"
+                        value={data.phone} onChange={(e) => update("phone", e.target.value)} placeholder={t.form.whatsappPlaceholder} />
+                    </Field>
+                  </div>
+                )}
               </div>
             )}
             <label className="flex items-start gap-2 text-[12.5px] leading-relaxed text-ink-700">

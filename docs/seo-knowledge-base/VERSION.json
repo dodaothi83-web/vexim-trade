@@ -1,0 +1,16 @@
+{
+  "kb_version": "1.0",
+  "kb_hash": "a580d9beaf9acbf2a147c9be69ef6c7e1dbb50b21f440057931f5cfde3ca94e1",
+  "files": {
+    "00-README.md": "1f01292eee7e6931296aa64ef8251f4e4615b910107614ce073bdb480adeccba",
+    "01-Playbook.md": "bc4eb3db251a1b1e12b3f2b868ba16b0c43f976ebaff871258d05ffc8305e98c",
+    "02-Evidence.md": "1972c8fe80f12b370cdcc4c918e1e26ebae3c4d404bded704f6d8b2292a6f920",
+    "03-Topics.csv": "6ee3e797c7d490e5fb35c315c2d19c9e4fed6ad8385a78e3726bfd5dc8f75186",
+    "04-Agent.md": "0452d878c7d3d92a8bf0074223a481806b72306342526e42082ec913fb886b8d",
+    "05-Brief.schema.json": "21087c87e8ade211ceb7aa7d7b65800025500c6831b1652f2eebf6f9b55dbcee",
+    "06-C01.example.json": "4a0bf312161a5bd3bfb5d4340c01478e9b92c55f6ded7c4aae793c74367f823b",
+    "07-C01-Editorial.md": "31e0f5ae64096eb81f3f24df759dd390951147bbc47dd8be2b6e0618a33b47cf",
+    "08-Evaluation.json": "1d6e51918333f9494ec5cde3fe4164a86b1b203a4ce772105da0949d40747dff",
+    "09-Claude-Code.md": "51e7cc044a2ebfc88e70199b92fc91b6927a3dce4b45f49c70cf7940f988e513"
+  }
+}

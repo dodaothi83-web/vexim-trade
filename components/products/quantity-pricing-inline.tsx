@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useRouter } from "next/navigation";
 import { QuantityPricingEditor } from "@/components/products/quantity-pricing-editor";
 import { publishQuantityPreview } from "@/components/products/quantity-preview-store";
@@ -40,6 +40,16 @@ export function QuantityPricingInline({ data, actor, disabled = false, dirty = f
   onAddGrade?: (grade: string) => Promise<{ ok: boolean; message: string; grades?: string[] }>;
 }) {
   const router = useRouter();
+  // Grade vừa thêm phải dùng được ngay, không chờ trang tải lại danh sách của danh mục.
+  const [addedGrades, setAddedGrades] = useState<string[]>([]);
+  const standardGrades = useMemo(() => [...data.standardGrades, ...addedGrades.filter((grade) => !data.standardGrades.includes(grade))],
+    [data.standardGrades, addedGrades]);
+  const addGrade = onAddGrade && (async (grade: string) => {
+    const added = await onAddGrade(grade);
+    if (added.ok) setAddedGrades(added.grades?.length ? added.grades : [grade]);
+    return added;
+  });
+  const [consent, setConsent] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const [value, setValue] = useState<QuantityPricingInput>({ grade: data.grade, incoterm: data.incoterm, currency: data.currency, unit: data.unit,
     nameVi: data.nameVi, nameEn: actor === "supplier" ? data.nameEn : "", tiers: data.tiers });
@@ -50,10 +60,9 @@ export function QuantityPricingInline({ data, actor, disabled = false, dirty = f
   }, [publishPreview]);
   useEffect(() => {
     if (!publishPreview) return;
-    publishQuantityPreview({ value, standardGrades: data.standardGrades, policy: data.policy,
+    publishQuantityPreview({ value, standardGrades, policy: data.policy,
       buyerPriceUnit: data.buyerPriceUnit, pricePubliclyVisible: previewPriceVisible });
-  }, [publishPreview, value, data, previewPriceVisible]);
-  const [consent, setConsent] = useState(false);
+  }, [publishPreview, value, data, standardGrades, previewPriceVisible]);
   const [busy, setBusy] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
@@ -95,8 +104,9 @@ export function QuantityPricingInline({ data, actor, disabled = false, dirty = f
     const fail = (message: string) => { const failed = { ok: false, message }; setResult(failed); return failed; };
     if (busy || (!shared && (disabled || dirty))) return { ok: false, message: "" };
     setShowErrors(true);
-    const checked = validateQuantityPricing({ ...value, nameEn: "" }, data.standardGrades, data.policy);
-    if (!checked.value) return fail(checked.errors[0] ? issueMessage(checked.errors[0], lang) : copy.checkPricing);
+    const checked = validateQuantityPricing({ ...value, nameEn: "" }, standardGrades, data.policy);
+    // Danh sách lỗi đã hiện ngay dưới bảng giá, không lặp lại câu đầu ở cuối phần này.
+    if (!checked.value) { setResult(null); return { ok: false, message: checked.errors[0] ? issueMessage(checked.errors[0], lang) : copy.checkPricing }; }
     if (requireConsent && !consent) return fail(copy.needConsent);
     const form = new FormData();
     form.set("product_id", data.productId);
@@ -132,11 +142,11 @@ export function QuantityPricingInline({ data, actor, disabled = false, dirty = f
       {copy.liveBody}
     </p>}
     {dirty && <p role="status" className="text-xs font-semibold text-amber-800">{copy.dirtyNote}</p>}
-    <QuantityPricingEditor value={value} onChange={(next) => { setValue(next); setConsent(false); }} standardGrades={data.standardGrades}
+    <QuantityPricingEditor value={value} onChange={(next) => { setValue(next); setConsent(false); }} standardGrades={standardGrades}
       policy={data.policy} buyerPriceUnit={data.buyerPriceUnit} pricePubliclyVisible={requireConsent}
       showErrors={showErrors} disabled={disabled || dirty || busy} isolated consentChecked={consent} onConsentChange={setConsent}
       showPreview={!onPreviewChange && !publishPreview} showTitle={actor !== "supplier" && !shared} validateEnglishName={false}
-      consentLabel={actor === "staff" ? copy.consentStaff : undefined} lang={lang} onAddGrade={onAddGrade}
+      consentLabel={actor === "staff" ? copy.consentStaff : undefined} lang={lang} onAddGrade={addGrade}
       gradeScope={data.productId} />
     {!shared && <button type="button" disabled={disabled || dirty || busy} onClick={() => void submit()} className="btn btn-primary btn-sm">
       {busy ? copy.saving : actor === "staff" ? copy.saveForSupplier : copy.save}

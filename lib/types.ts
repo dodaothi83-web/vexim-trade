@@ -392,8 +392,11 @@ export interface Category {
    * Giữ lại để các thành phần cũ (thẻ trang chủ) không phải query riêng.
    */
   public_page_ready?: boolean;
-  /** Trạng thái biên tập: draft | published. published mới hiện cho buyer. */
-  status?: "draft" | "published";
+  /**
+   * Trạng thái biên tập: draft | published | archived (cột categories.status, không có CHECK ở DB).
+   * Chỉ published + is_published mới hiện cho buyer. archived: đã lưu trữ (chưa có thao tác trong UI).
+   */
+  status?: "draft" | "published" | "archived";
   /** Cho Google index trang này. Mặc định false trong giai đoạn đầu. */
   seo_indexable?: boolean;
   /** Slug cũ dùng để tự 301 redirect (khi đổi slug). */
@@ -1901,6 +1904,90 @@ export interface Post {
   published_at: string | null;
   created_at: string;
   updated_at: string;
+  /** Nguồn tạo bài: thủ công (mặc định, bài cũ) hoặc do AI soạn nháp. AI không tự đăng. */
+  origin?: PostOrigin;
+  /** Tên người tạo / sửa / đăng gần nhất (ghi ở máy chủ, không nhận từ form). */
+  created_by?: string | null;
+  updated_by?: string | null;
+  published_by?: string | null;
+  /** Kết quả kiểm tra biên tập do AI đưa ra (nếu có). Không thay thế người duyệt. */
+  ai_review?: Record<string, unknown> | null;
+  /** Khóa thao tác viết bản nháp AI (duy nhất khi có). Chống hai yêu cầu đồng thời tạo cùng một bản. */
+  ai_operation_key?: string | null;
+}
+
+export type PostOrigin = "manual" | "ai";
+
+/** Cấu hình Content Studio: một dòng duy nhất (id = 'default'). */
+export interface SeoAgentSettings {
+  id: string;
+  /** Tạm dừng tác vụ theo lịch. Yêu cầu đang chạy vẫn hoàn tất. */
+  automation_paused: boolean;
+  /** Dừng khẩn cấp: chặn mọi yêu cầu AI của Content Studio, kể cả thao tác thủ công. */
+  emergency_stopped: boolean;
+  emergency_stopped_at: string | null;
+  emergency_stopped_by: string | null;
+  /** Tự viết bản nháp theo lộ trình. Mặc định tắt, bật trong Cài đặt nội dung. */
+  auto_generate_enabled: boolean;
+  /** Không bao giờ bật: AI không tự xuất bản. Ràng buộc bằng CHECK trong CSDL. */
+  auto_publish_enabled: boolean;
+  /** Luôn true: bắt buộc người duyệt trước khi đăng. */
+  review_required: boolean;
+  /** Model AI đã chọn trong Cài đặt nâng cao. Chỉ model đã xác minh. */
+  ai_model: string;
+  /** Số bài mỗi tuần, 1 đến 7. */
+  weekly_post_target: number;
+  /** Ngày trong tuần theo ISO: 1 = Thứ Hai … 7 = Chủ Nhật. Mỗi ngày tối đa một bài. */
+  publish_weekdays: number[];
+  /** Giờ tạo bài (0–23), theo múi giờ Asia/Ho_Chi_Minh. */
+  run_hour: number;
+  timezone: string;
+  /** Ngôn ngữ nội dung, hiện chỉ tiếng Anh. */
+  content_language: string;
+  monthly_budget_usd: number;
+  updated_at: string;
+  updated_by: string | null;
+}
+
+export type AiUsageStatus = "reserved" | "ok" | "error" | "blocked";
+export type AiFeature = "research" | "writing" | "review" | "test" | "knowledge";
+
+/** Đề xuất kiến thức ngành hàng bằng AI: phạm vi yêu cầu. */
+export type KnowledgeAiScope = "overall" | "missing" | "group";
+/** Trạng thái job. `blocked` = không gọi được AI (dừng khẩn cấp, thiếu quyền, ngân sách...). */
+export type KnowledgeAiJobStatus = "queued" | "running" | "succeeded" | "failed" | "blocked";
+
+/** Một lần gọi AI của Content Studio, dùng để tính chi phí và làm nhật ký. */
+export interface AiUsageLog {
+  id: string;
+  created_at: string;
+  feature: AiFeature;
+  model: string;
+  status: AiUsageStatus;
+  error_code: string | null;
+  input_tokens: number | null;
+  output_tokens: number | null;
+  reserved_usd: number | null;
+  cost_usd: number | null;
+  price_version: string | null;
+  prompt_version: string | null;
+  duration_ms: number | null;
+  post_id: string | null;
+  actor_name: string | null;
+}
+
+/** Ảnh chụp bài viết sau mỗi lần lưu, để xem lại lịch sử chỉnh sửa. */
+export interface PostRevision {
+  id: string;
+  post_id: string;
+  created_at: string;
+  created_by: string | null;
+  reason: "create" | "update" | "publish";
+  status: PostStatus;
+  title: string;
+  excerpt: string | null;
+  content: string;
+  category: string | null;
 }
 
 /**
@@ -2147,4 +2234,110 @@ export interface SupportMessage {
   body: string;
   page_path: string | null;
   created_at: string;
+}
+
+/* ------------------------- Content Studio giai đoạn 3 ------------------------- */
+
+export type SeoTopicOrigin = "kb" | "manual" | "discovery";
+export type SeoTopicStatus = "candidate" | "approved" | "archived";
+export type SeoTopicPriority = "high" | "medium" | "low";
+export type SeoTopicFormat = "guide" | "compare" | "update";
+export type SeoDuplicateDecision = "RESEARCH" | "UPDATE" | "HOLD";
+
+/** Chủ đề và từ khóa: một dòng là một chủ đề với từ khóa chính và các truy vấn liên quan. */
+export interface SeoTopic {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  created_by: string | null;
+  updated_by: string | null;
+  origin: SeoTopicOrigin;
+  source_key: string | null;
+  kb_version: string | null;
+  query: string;
+  normalized_key: string;
+  related_queries: string[];
+  buyer_question: string | null;
+  required_evidence: string | null;
+  cta_label: string | null;
+  reference_url: string | null;
+  category_id: string | null;
+  intent: import("@/lib/content-opportunities/intent").SearchIntent | null;
+  format: SeoTopicFormat | null;
+  target_country: string | null;
+  language: "en";
+  status: SeoTopicStatus;
+  priority_score: number | null;
+  priority: SeoTopicPriority;
+  priority_reason: string | null;
+  priority_adjusted: boolean;
+  reasons: string[];
+  parent_topic_id: string | null;
+  existing_url: string | null;
+  duplicate_decision: SeoDuplicateDecision | null;
+}
+
+export type SeoTopicInput = Omit<SeoTopic, "id" | "created_at" | "updated_at">;
+
+export type SeoBriefStatus = "DRAFT" | "PENDING_REVIEW" | "APPROVED" | "REJECTED" | "ARCHIVED";
+
+/** Đề cương: đối tượng theo 05-Brief.schema.json nằm trong payload; phần còn lại là thông tin vận hành. */
+export interface SeoBrief {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  created_by: string | null;
+  updated_by: string | null;
+  topic_id: string;
+  revision: number;
+  status: SeoBriefStatus;
+  research_decision: SeoDuplicateDecision | "READY" | null;
+  existing_url: string | null;
+  payload: Record<string, unknown>;
+  meta: Record<string, unknown>;
+  blockers: string[];
+  fingerprint: string | null;
+  kb_version: string | null;
+  prompt_version: string | null;
+  prompt_hash: string | null;
+  model: string | null;
+  usage_id: string | null;
+  reject_reason: string | null;
+  approved_by: string | null;
+  approved_at: string | null;
+  approved_revision: number | null;
+  approved_kb_version: string | null;
+  approved_fingerprint: string | null;
+}
+
+export type SeoBriefInput = Omit<SeoBrief, "id" | "created_at" | "updated_at">;
+
+export interface SeoBriefRevision {
+  id: string;
+  brief_id: string;
+  revision: number;
+  created_at: string;
+  created_by: string | null;
+  reason: "generated" | "researched_again" | "edited" | "approved" | "rejected" | "archived";
+  status: SeoBriefStatus;
+  research_decision: string | null;
+  payload: Record<string, unknown>;
+}
+
+export type SeoJobStatus = "queued" | "running" | "succeeded" | "failed";
+
+export interface SeoJob {
+  id: string;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+  created_by: string | null;
+  topic_id: string;
+  brief_id: string | null;
+  kind: "research_brief";
+  status: SeoJobStatus;
+  idempotency_key: string;
+  attempts: number;
+  error_code: string | null;
+  usage_id: string | null;
 }

@@ -4,7 +4,7 @@
  * hướng dẫn của nhà cung cấp (nơi đó chỉ đọc GUIDE_TOPICS). Chưa có bài xuất bản thì trang hiện nội
  * dung mặc định ở đây: link từ form RFQ không bao giờ dẫn tới trang trống.
  *
- * Mức phí, số nhà cung cấp, thời hạn và điều kiện hoàn tiền chưa chốt (23/12/2026): không tự điền.
+ * Không ghi mức phí ở đây: nhân viên báo phí trực tiếp cho người mua, sàn không thu (chủ sàn chốt 24/12/2026).
  */
 import type { SupplierGuide } from "@/lib/types";
 
@@ -22,64 +22,64 @@ const note = (id: string, text: string) => ({ id, type: "callout", data: { tone:
 const EN = [
   heading("b1", "What you get"),
   list("b2", "unordered", [
-    "<strong>Less searching</strong> Vexim finds and contacts suppliers for you.",
-    "<strong>A list that fits</strong> Each supplier is checked against your specification, quantity and destination.",
-    "<strong>Privacy</strong> Your request is not posted publicly. Only Vexim sees your contact details.",
-    "<strong>Fee agreed first</strong> Sending a request is free. You agree on the scope and fee before you pay.",
-    "<strong>Progress you can follow</strong> See the current stage in your Vexim account.",
+    "<strong>Save time</strong> Vexim finds and contacts suitable suppliers for you.",
+    "<strong>Suppliers that fit</strong> Vexim checks each supplier against your specification, quantity and destination.",
+    "<strong>Your request is not public</strong> Only Vexim sees your contact details.",
+    "<strong>Know the cost first</strong> Vexim will tell you the fee before the supplier search starts.",
+    "<strong>Easy to follow</strong> See the progress in your account.",
   ]),
   heading("b3", "How it works"),
   list("b4", "ordered", [
-    "Send a buying request and tick <strong>Ask Vexim to find suppliers</strong>.",
-    "Vexim emails you to agree on the scope and fee.",
-    "After you pay, Vexim finds and checks suppliers.",
-    "Vexim emails you the supplier list. You then deal with the suppliers directly.",
+    "Write your buying request and tick <strong>Ask Vexim to find suppliers</strong>.",
+    "Vexim contacts you on WhatsApp to confirm what you need and the fee.",
+    "Once you agree, Vexim starts the supplier search.",
+    "You receive the supplier list and contact the suppliers directly.",
   ]),
   heading("b5", "Which option fits you?"),
   table("b6", [
     ["", "Post publicly", "Vexim finds suppliers"],
     ["Cost", "Free", "Paid"],
-    ["Who does the work", "Suppliers contact you. You check and compare them.", "Vexim finds and checks suppliers for you."],
-    ["Your request", "On the public board, contact details hidden", "Not posted publicly"],
+    ["Who finds suppliers", "Suppliers contact you. You check and compare them.", "Vexim finds and checks suppliers for you."],
+    ["Your request", "Public, contact details partly hidden", "Not public"],
     ["Who sees your contact details", "Up to 8 suppliers who open your request", "Only Vexim"],
-    ["Good for", "Receiving offers from several suppliers", "Saving time, or specific requirements"],
+    ["Good for", "Getting quotes from several suppliers", "Saving time, or special requirements"],
   ]),
-  note("b7", "Vexim does not set prices or sign contracts for you. You agree on price, samples, payment and delivery with the supplier."),
+  note("b7", "You agree on price, samples, payment and delivery with the supplier. Vexim does not sign contracts for you."),
 ];
 
 const VI = [
   heading("b1", "Bạn nhận được gì"),
   list("b2", "unordered", [
-    "<strong>Đỡ mất thời gian tìm</strong> Vexim tìm và liên hệ nhà cung cấp thay bạn.",
-    "<strong>Danh sách sát yêu cầu</strong> Từng nhà cung cấp được đối chiếu với quy cách, số lượng và nơi giao của bạn.",
-    "<strong>Kín đáo</strong> Yêu cầu không đăng công khai. Chỉ Vexim thấy liên hệ của bạn.",
-    "<strong>Biết phí trước</strong> Gửi yêu cầu không mất phí. Bạn thống nhất phạm vi và mức phí rồi mới thanh toán.",
-    "<strong>Theo dõi được tiến độ</strong> Xem yêu cầu đang ở bước nào trong tài khoản Vexim.",
+    "<strong>Tiết kiệm thời gian</strong> Vexim thay bạn tìm và liên hệ nhà cung cấp phù hợp.",
+    "<strong>Đúng nhu cầu</strong> Vexim đối chiếu từng nhà cung cấp với quy cách, số lượng và nơi giao bạn cần.",
+    "<strong>Yêu cầu của bạn không đăng công khai</strong> Chỉ Vexim thấy thông tin liên hệ của bạn.",
+    "<strong>Biết chi phí trước</strong> Vexim sẽ báo phí cho bạn trước khi bắt đầu tìm kiếm nhà cung cấp.",
+    "<strong>Thuận tiện theo dõi</strong> Xem tiến độ trong tài khoản của bạn.",
   ]),
   heading("b3", "Cách thực hiện"),
   list("b4", "ordered", [
-    "Gửi yêu cầu mua hàng và tick <strong>Yêu cầu Vexim tìm nhà cung cấp</strong>.",
-    "Vexim gửi email để thống nhất phạm vi và mức phí.",
-    "Sau khi bạn thanh toán, Vexim tìm và đối chiếu nhà cung cấp.",
-    "Vexim gửi danh sách nhà cung cấp qua email. Bạn làm việc trực tiếp với họ.",
+    "Viết yêu cầu mua hàng và chọn ô <strong>Yêu cầu Vexim tìm nhà cung cấp</strong>.",
+    "Vexim liên hệ với bạn qua WhatsApp để xác nhận yêu cầu và báo phí.",
+    "Khi bạn đồng ý, Vexim bắt đầu triển khai tìm kiếm.",
+    "Bạn nhận danh sách và liên hệ trực tiếp với nhà cung cấp.",
   ]),
   heading("b5", "Nên chọn cách nào?"),
   table("b6", [
-    ["", "Đăng công khai", "Nhờ Vexim tìm"],
+    ["", "Đăng công khai", "Vexim tìm nhà cung cấp"],
     ["Chi phí", "Miễn phí", "Có phí"],
-    ["Ai làm phần tìm kiếm", "Nhà cung cấp liên hệ bạn. Bạn tự kiểm tra và so sánh.", "Vexim tìm và đối chiếu giúp bạn."],
-    ["Yêu cầu của bạn", "Lên bảng công khai, ẩn thông tin liên hệ", "Không đăng công khai"],
-    ["Ai thấy liên hệ của bạn", "Tối đa 8 nhà cung cấp mở yêu cầu", "Chỉ Vexim"],
-    ["Hợp khi", "Bạn muốn nhận chào hàng từ nhiều nhà cung cấp", "Bạn ít thời gian hoặc có yêu cầu riêng"],
+    ["Ai tìm nhà cung cấp", "Nhà cung cấp liên hệ bạn. Bạn tự kiểm tra và so sánh.", "Vexim tìm và đối chiếu giúp bạn."],
+    ["Yêu cầu của bạn", "Công khai, ẩn một phần thông tin liên hệ", "Không công khai"],
+    ["Ai thấy thông tin liên hệ", "Tối đa 8 nhà cung cấp mở yêu cầu", "Chỉ Vexim"],
+    ["Phù hợp khi", "Bạn muốn nhận báo giá từ nhiều nhà cung cấp", "Bạn cần tiết kiệm thời gian hoặc có yêu cầu riêng"],
   ]),
-  note("b7", "Vexim không quyết định giá và không ký hợp đồng thay bạn. Giá, hàng mẫu, thanh toán và giao hàng do bạn và nhà cung cấp thỏa thuận."),
+  note("b7", "Bạn tự thỏa thuận giá, hàng mẫu, thanh toán và giao hàng với nhà cung cấp. Vexim không ký hợp đồng thay bạn."),
 ];
 
 export const MANAGED_GUIDE: Record<BuyerGuideLang, BuyerGuideDraft> = {
   en: { topic: BUYER_GUIDE_TOPIC, slug: "nho-vexim-tim-en", sort_order: 0, title: "Let Vexim find suppliers for you",
-    summary: "Send one request. Vexim searches, checks suppliers against your requirements and sends you a list to compare.", content: JSON.stringify(EN) },
+    summary: "Send your request. Vexim will find suppliers that fit and send you a list to compare.", content: JSON.stringify(EN) },
   vi: { topic: BUYER_GUIDE_TOPIC, slug: "nho-vexim-tim-vi", sort_order: 1, title: "Để Vexim tìm nhà cung cấp cho bạn",
-    summary: "Gửi một yêu cầu. Vexim tìm, đối chiếu nhà cung cấp với yêu cầu của bạn và gửi danh sách để bạn so sánh.", content: JSON.stringify(VI) },
+    summary: "Gửi yêu cầu của bạn. Vexim sẽ tìm nhà cung cấp phù hợp và gửi danh sách để bạn so sánh.", content: JSON.stringify(VI) },
 };
 
 export function managedGuideHref(lang: BuyerGuideLang): string {

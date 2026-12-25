@@ -21,16 +21,16 @@ RFQ đích danh **không tự rơi về hàng tìm nguồn hoặc email** nếu 
 lỗi. Nếu giao dịch trực tiếp không thành, buyer tạo **RFQ tìm nguồn MỚI** qua form chung.
 Báo giá, câu trả lời và quyết định được lưu trên cổng; thư chỉ dẫn về trang cần đăng nhập.
 
-### 1a. Nhờ Vexim tìm (có phí, tắt mặc định)
+### 1a. Vexim tìm nhà cung cấp (có phí)
 
-Ô tick cuối form `/rfq`, chỉ hiện khi `VEXIM_MANAGED_SOURCING=true`. Không tick thì yêu cầu
-đăng công khai như mặc định. Chỉ bật sau khi đã công bố mức phí, ngày áp dụng và điều kiện hoàn tiền
-trong Quy chế hoạt động, và sửa các trang đang ghi miễn phí.
+Ô tick cuối form `/rfq`, mở từ 24/12/2026. Không tick thì yêu cầu đăng công khai như mặc định.
+Khi không có người trực WhatsApp, đặt `VEXIM_MANAGED_SOURCING=false` rồi triển khai lại để tạm đóng.
 
 - Lưu `specs.rfq_route = "vexim"`, consent `rfq_managed_v1`. Không lên bảng công khai, NCC không
   thấy yêu cầu hay liên hệ người mua.
 - Nhân viên xử lý ở CRM, mục **RFQ qua Vexim**: Mới, Đã tư vấn, Đã nhận tiền (bắt buộc ghi chú),
-  Đang tìm, Đã giao danh sách. Người mua thấy giai đoạn trong tài khoản, không thấy ghi chú nội bộ.
+  Đang tìm, Đã giao danh sách. Người mua thấy giai đoạn trong tài khoản, không thấy bước nhận tiền và ghi chú nội bộ.
+- RFQ chỉ để Vexim biết người mua cần tìm nguồn. Nhân viên liên hệ qua WhatsApp; sàn không thu phí và không ghi mức phí.
 - Tư vấn, thu phí, tìm NCC và gửi danh sách làm ngoài hệ thống. Trước khi giao, tự loại các NCC
   người mua đã gặp qua RFQ trực tiếp hoặc bảng công khai.
 - Trang lợi ích `/how-it-works/vexim-sourcing` (Anh, Việt) mở từ ô tick trong form. Nhân viên sửa ở CRM, mục
@@ -64,6 +64,10 @@ Dịch vụ làm thêm (tham quan nhà máy, đại diện đàm phán…) do qu
   Sourcing có thể vào `needs_review` hoặc cách ly `spam`; không tự mời NCC khi chưa duyệt.
 
 ## 3. Giao RFQ và báo giá
+
+**NCC gửi báo giá ở đâu (25/12/2026).** RFQ chung: nút "Báo giá" trong cuộc chat riêng của RFQ. RFQ
+trực tiếp: nút "Báo giá" trên trang RFQ hoặc trong cuộc chat chung với người mua; cuộc có nhiều RFQ
+đang mở thì NCC chọn RFQ trong form. Báo giá lưu xong là người mua nhận email và thấy trong tài khoản.
 
 **Direct:** `submitRfq()` lưu RFQ + các match `proposed`. Chỉ khi *tất cả* NCC được chỉ
 định còn published, cổng approved, tài khoản active và đúng consent, hệ thống mới chuyển

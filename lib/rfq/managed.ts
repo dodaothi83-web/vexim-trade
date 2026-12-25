@@ -23,9 +23,9 @@ export const MANAGED_STAGE_LABEL: Record<ManagedStage, string> = {
   delivered: "Đã giao danh sách", closed: "Đã đóng",
 };
 
-/** Công tắc mở lựa chọn cho người mua. Tắt mặc định cho tới khi chủ sàn công bố mức phí. */
+/** Mở cho người mua từ 24/12/2026 (chủ sàn duyệt). Đặt VEXIM_MANAGED_SOURCING=false rồi triển khai lại để tạm đóng. */
 export function managedSourcingEnabled(): boolean {
-  return process.env.VEXIM_MANAGED_SOURCING === "true";
+  return process.env.VEXIM_MANAGED_SOURCING?.trim().toLowerCase() !== "false";
 }
 
 export function managedStage(rfq: Pick<Rfq, "specs">): ManagedStage {

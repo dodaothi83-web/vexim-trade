@@ -22,8 +22,9 @@ assert.match(form, /function validateQuote\(\)/, 'Một hàm validate duy nhất
 const start = form.indexOf('function validateQuote(');
 const body = form.slice(start, form.indexOf('\n  }', start));
 const keys = [...body.matchAll(/e\.([a-z_]+)\s*=/g)].map((m) => m[1]);
-assert.deepEqual([...new Set(keys)].sort(), ['consent', 'destination_country', 'email', 'product_name', 'product_text', 'quantity'].sort(),
-  'Chỉ đòi tên sản phẩm, yêu cầu, số lượng, nơi giao, email và ô đồng ý');
+assert.deepEqual([...new Set(keys)].sort(), ['consent', 'destination_country', 'email', 'phone', 'product_name', 'product_text', 'quantity'].sort(),
+  'Chỉ đòi tên sản phẩm, yêu cầu, số lượng, nơi giao, email và ô đồng ý; thêm số WhatsApp khi nhờ Vexim tìm');
+assert.match(body, /if \(managed && !whatsappLink\(data\.phone/, 'RFQ công khai và đích danh không đòi số WhatsApp');
 for (const key of keys) {
   assert.match(form, new RegExp(`<(?:input|select|textarea|CountryInput)[^>]*id="rfq-${key}"|<(?:input|select|textarea)\\s*\\n\\s*id="rfq-${key}"`),
     `control của "${key}" phải có id="rfq-${key}"`);
@@ -66,7 +67,9 @@ assert.doesNotMatch(form, /Write with AI|AI-powered|✨/, 'Không dùng chữ qu
 assert.match(form, /if \(!verifiedEmail\) \{[\s\S]*?requestCode\(\);/);
 assert.match(form, /requestBuyerSignInAction\(\{ email: data\.email, challengeToken: signInToken/);
 assert.match(form, /<FormChallenge key=\{signInRound\} purpose="buyer-sign-in"/);
-assert.match(form, /verifyBuyerCodeAction\(\{ email: data\.email, code/);
+assert.match(form, /await verifyCode\(data\.email, code\)/);
+assert.doesNotMatch(form, /verifyBuyerCodeAction/, 'Server Action đặt cookie làm /rfq dựng lại form, mất nội dung và thông báo lỗi');
+assert.doesNotMatch(form.slice(form.indexOf('function confirmCode'), form.indexOf('function send(')), /clearDraft/, 'Chưa gửi được thì giữ bản nháp');
 assert.match(form, /setSignedIn\(email\);[\s\S]*?send\(email\);/);
 assert.match(form, /readOnly=\{codeSent\}/, 'Đã gửi mã thì khoá ô email');
 assert.match(form, /key === "websiteHp" \|\| !\(key in draft\.data\)/, 'Khôi phục nháp không lấy honeypot');
@@ -90,7 +93,8 @@ assert.match(buyerFiles, /RFQ_MAX_FILE_BYTES = 2 \* 1024 \* 1024/);
 
 /* 7. Gọn thật: số ô <Field> trên form */
 const fields = (form.match(/<Field\b/g) ?? []).length;
-assert.ok(fields <= 7, `Form tối đa 7 ô (tên, tệp, số lượng, nơi giao, tháng, Incoterm, email); đang có ${fields}`);
+assert.ok(fields <= 8, `Form tối đa 7 ô (tên, tệp, số lượng, nơi giao, tháng, Incoterm, email), thêm số WhatsApp khi nhờ Vexim tìm; đang có ${fields}`);
+assert.match(form, /\{managed && \(\s*<div[^>]*>\s*<Field label=\{t\.form\.whatsapp\}/, 'Ô WhatsApp chỉ hiện khi đã tick');
 assert.doesNotMatch(form, /<aside|requiredChecks/, 'Một cột: bỏ thẻ tiến độ cạnh form (chủ sàn 23/12/2026)');
 assert.match(form, /@min-\[640px\]:grid-cols-2/);
 

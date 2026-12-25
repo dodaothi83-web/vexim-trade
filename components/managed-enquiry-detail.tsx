@@ -4,17 +4,18 @@ import { Breadcrumbs } from "@/components/ui";
 import type { Locale } from "@/lib/i18n/config";
 import { accountLink } from "@/lib/buyer/account-lang";
 import { MANAGED_STEPS, managedStage } from "@/lib/rfq/managed";
-import { managedBuyerCopy } from "@/lib/i18n/managed-rfq";
+import { buyerManagedStage, managedBuyerCopy } from "@/lib/i18n/managed-rfq";
 import { rfqProductParts } from "@/lib/rfq/product-text";
 import type { Rfq } from "@/lib/types";
 
 /** Trang yêu cầu "Nhờ Vexim tìm" của người mua: giai đoạn hiện tại và nội dung đã gửi. Không hiện ghi chú nội bộ hay số tiền. */
 export function ManagedEnquiryDetail({ rfq, locale, contactPrompt }: { rfq: Rfq; locale: Locale; contactPrompt?: React.ReactNode }) {
   const t = managedBuyerCopy[locale === "vi" ? "vi" : "en"];
-  const stage = managedStage(rfq);
+  const stage = buyerManagedStage(managedStage(rfq));
+  const steps = [...new Set(MANAGED_STEPS.map(buyerManagedStage))];
   const review = rfq.status === "spam" || rfq.status === "needs_review";
   const info = review ? t.review : t.stages[stage];
-  const at = MANAGED_STEPS.indexOf(stage);
+  const at = steps.indexOf(stage);
   const product = rfqProductParts(rfq);
   const rows = [
     [t.product, product.product],
@@ -36,7 +37,7 @@ export function ManagedEnquiryDetail({ rfq, locale, contactPrompt }: { rfq: Rfq;
         </div>
         {!review && stage !== "closed" && (
           <ol className="mt-5 space-y-2.5" aria-label={t.progress}>
-            {MANAGED_STEPS.map((step, i) => (
+            {steps.map((step, i) => (
               <li key={step} aria-current={i === at ? "step" : undefined} className="flex items-center gap-2.5 text-[13.5px]">
                 <span aria-hidden="true" className={"flex h-5 w-5 shrink-0 items-center justify-center rounded-full border " +
                   (i <= at ? "border-brand-700 bg-brand-700 text-white" : "border-ink-300")}>{i <= at && <Check className="h-3 w-3" />}</span>

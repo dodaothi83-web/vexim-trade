@@ -140,6 +140,7 @@ const mail = load('lib/email/rfq.ts', {
   '@/lib/config': { COMPANY: { name: 'Vexim' }, FROM_ADDRESS: 'hello@example.com', MAIL_DOMAIN: 'example.com' },
   '@/lib/email/templates': { escapeHtml: (v) => String(v ?? '').replace(/</g, '&lt;'), wrapPlainEmail: ({ body }) => body },
   '@/lib/rfq/channel': channel,
+  '@/lib/rfq/product-text': { rfqProductParts: () => ({ product: 'Cashew' }) }, '@/lib/whatsapp': { whatsappLink: () => null },
   '@/lib/site': { SITE_URL: 'https://www.veximtrade.com' },
   '@/lib/db': { getStore: () => ({ addMessage: async () => ({}) }) },
   '@/lib/auth/permissions': { hasPermission: (role, p) => p === 'rfq.manage' && (role === 'admin' || role === 'sale') },

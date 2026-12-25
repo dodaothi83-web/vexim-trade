@@ -4,8 +4,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { supplierOfferAccess } from "@/lib/rfq/portal-access";
 import { canSupplierChatAboutRfq, openSlotActive } from "@/lib/rfq/portal-core";
-import { openRfqBuyerChat } from "@/lib/rfq/open-chat";
+import { openDirectRfqChat, openRfqBuyerChat } from "@/lib/rfq/open-chat";
 import { isOpenPolicyRfq, rfqBuyerContact } from "@/lib/rfq/buyer-contact";
+import { rfqChannel } from "@/lib/rfq/channel";
+import { supplierMayQuote } from "@/lib/chat/rfq-quote";
 import { ChatError, openBuyerRfqConversation, startSupplierRfqConversation } from "@/lib/chat/service";
 import { canRateRfqLead, cleanLeadRating, type LeadRatingError } from "@/lib/rfq/lead-rating";
 import { migrationHint } from "@/lib/db/migration-hints";
@@ -25,6 +27,22 @@ export async function openRfqChatFromMatchAction(fd: FormData) {
   }
   if (!conversationId) redirect(`${back}?chat=unavailable`);
   redirect(`/supplier/portal/messages?c=${encodeURIComponent(conversationId)}`);
+}
+
+/** RFQ trực tiếp: nút "Báo giá" ở trang RFQ mở cuộc chat với người mua, form báo giá của RFQ này mở sẵn. */
+export async function openDirectQuoteAction(fd: FormData) {
+  const matchId = String(fd.get("match_id") ?? "");
+  const access = await supplierOfferAccess(matchId);
+  const back = `/supplier/portal/rfqs/${encodeURIComponent(matchId)}`;
+  if (rfqChannel(access.rfq) !== "direct" || !supplierMayQuote(access.rfq, access.match)) redirect(back);
+  let conversationId: string | null = null;
+  try {
+    conversationId = await openDirectRfqChat(access.store, access.supplier.id, access.rfq);
+  } catch (error) {
+    console.error("[rfq-chat] open direct rfq quote failed", error);
+  }
+  if (!conversationId) redirect(`${back}?chat=unavailable`);
+  redirect(`/supplier/portal/messages?c=${encodeURIComponent(conversationId)}&quote=${encodeURIComponent(access.match.id)}`);
 }
 
 export type RfqChatState = { error: "unavailable" | "empty" | "too_long" | "rate_limited" | "contact" | "unknown" | null; body: string };

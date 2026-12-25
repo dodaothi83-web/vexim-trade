@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   Boxes,
+  CheckCheck,
+  Lightbulb,
   BriefcaseBusiness,
   Crown,
   FileCheck2,
@@ -33,6 +35,8 @@ import {
   BookOpen,
   ChevronDown,
   FileText,
+  LayoutGrid,
+  SlidersHorizontal,
 } from "lucide-react";
 
 import { logoutAction } from "@/app/auth-actions";
@@ -41,7 +45,7 @@ import type { UserRole } from "@/lib/types";
 import { cx } from "@/components/ui";
 import { Logo } from "@/components/brand-logo";
 
-type NavGroup = "today" | "buyers" | "suppliers" | "revenue" | "reports" | "content";
+type NavGroup = "today" | "buyers" | "suppliers" | "revenue" | "reports" | "studio" | "content";
 const NAV: {
   href: string;
   label: string;
@@ -75,7 +79,13 @@ const NAV: {
   { href: "/crm/traffic", label: "Lưu lượng truy cập", icon: ChartNoAxesColumn, perm: "traffic.view", group: "reports" },
   { href: "/crm/team", label: "KPI cá nhân", icon: BarChart3, perm: "kpi.view", group: "reports" },
   // Ít dùng hằng ngày: thu gọn mặc định.
-  { href: "/crm/posts", label: "Blog", icon: Newspaper, perm: "blog.manage", group: "content" },
+  // Quản lý nội dung (Content Studio): chỉ hiện mục đã hoạt động. Thư viện ảnh (Phase 4) chưa có.
+  { href: "/crm/content-studio", label: "Tổng quan", icon: LayoutGrid, perm: "blog.manage", group: "studio" },
+  { href: "/crm/posts", label: "Bài viết", icon: Newspaper, perm: "blog.manage", group: "studio" },
+  { href: "/crm/content-studio/opportunities", label: "Cơ hội nội dung", icon: Lightbulb, perm: "blog.manage", group: "studio" },
+  { href: "/crm/content-studio/settings", label: "Cài đặt nội dung", icon: SlidersHorizontal, perm: "seo.manage", group: "studio" },
+  // Người duyệt chuyên môn: vào thẳng hàng đợi duyệt kiến thức, không cần quyền quản lý hay Cài đặt.
+  { href: "/crm/content-studio/knowledge-review", label: "Kiến thức chờ duyệt", icon: CheckCheck, perm: "blog.expert_review", group: "studio" },
   { href: "/crm/guides", label: "Hướng dẫn", icon: BookOpen, perm: "blog.manage", group: "content" },
   { href: "/crm/categories", label: "Danh mục sản phẩm", icon: FolderTree, perm: "categories.view", group: "content" },
   { href: "/crm/settings", label: "Cài đặt", icon: Settings2, perm: "settings.view", group: "content" },
@@ -86,6 +96,7 @@ const NAV_GROUPS: { key: NavGroup; label: string; collapsible?: boolean }[] = [
   { key: "suppliers", label: "NHÀ CUNG CẤP" },
   { key: "revenue", label: "GÓI & DỊCH VỤ" },
   { key: "reports", label: "BÁO CÁO" },
+  { key: "studio", label: "QUẢN LÝ NỘI DUNG" },
   { key: "content", label: "NỘI DUNG & CÀI ĐẶT", collapsible: true },
 ];
 const OPEN_GROUPS_KEY = "vxt_crm_nav_open";
@@ -211,7 +222,7 @@ export function Sidebar({
                   // Badge = số việc đang chờ đúng khu vực đó, chỉ hiện số (như số thư chưa đọc); ý nghĩa nằm ở title.
                   const badge = item.href === "/crm/mail" ? (unreadMail > 0 ? { text: String(unreadMail), title: "Thư đến chưa đọc" } : null)
                     : item.href === "/crm/sourcing" ? (pendingSourcing === null ? { text: "!", title: "Chưa tải được RFQ chung chờ duyệt" } : pendingSourcing > 0 ? { text: String(pendingSourcing), title: "RFQ chung chờ duyệt đăng" } : null)
-                    : item.href === "/crm/managed-rfqs" ? (newManagedRfqs > 0 ? { text: String(newManagedRfqs), title: "Người mua nhờ Vexim tìm, chưa tư vấn" } : null)
+                    : item.href === "/crm/managed-rfqs" ? (newManagedRfqs > 0 ? { text: String(newManagedRfqs), title: "RFQ qua Vexim chưa tư vấn" } : null)
                     : item.href === "/crm/support" ? (pendingSupport > 0 ? { text: String(pendingSupport), title: "Người mua đang chờ trả lời" } : null)
                     : item.href === "/crm/buyers" ? (newBuyers > 0 ? { text: String(newBuyers), title: "Người mua mới chưa xử lý" } : null)
                     : item.href === "/crm/suppliers" ? (pendingSuppliers > 0 ? { text: String(pendingSuppliers), title: "Hồ sơ nhà cung cấp chờ xác nhận quyền cổng" } : null)

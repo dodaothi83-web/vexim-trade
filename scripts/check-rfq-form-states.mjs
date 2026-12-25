@@ -13,6 +13,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import * as jsx from 'react/jsx-runtime';
 import * as rfqShippingModule from "../lib/rfq/shipping.ts";
 import * as countriesModule from "../lib/countries.ts";
+import * as whatsappModule from "../lib/whatsapp.ts";
 
 const file = 'app/(public)/rfq/rfq-form.tsx';
 const output = ts.transpileModule(readFileSync(new URL('../' + file, import.meta.url), 'utf8'), {
@@ -31,9 +32,9 @@ const mocks = {
   '@/components/buyer-enquiry-auth': { useBuyerEnquiryAuth: () => ({ email: null, requireBuyer() {} }) },
   '@/components/google-g-icon': { GoogleGIcon: () => null },
   '@/components/brand/vexim-icons': { VeximPaymentIcon: () => null },
-  '@/app/(public)/buyer/sign-in/actions': { requestBuyerSignInAction: async () => ({ ok: true }), verifyBuyerCodeAction: async () => ({ ok: true }) },
+  '@/app/(public)/buyer/sign-in/actions': { requestBuyerSignInAction: async () => ({ ok: true }) },
   '@/lib/i18n/buyer-auth': { buyerAuthMessages: { en: { errors: { generic: 'x' }, challenge: {} }, vi: { errors: { generic: 'y' }, challenge: {} } } },
-  '@/lib/countries': countriesModule,
+  '@/lib/countries': countriesModule, '@/lib/whatsapp': whatsappModule,
   // Ô chọn nước thật có datalist 250 nước; ở đây chỉ cần ô nhập đúng id và giá trị.
   '@/components/country-input': { CountryInput: ({ id, value }) => React.createElement('input', { id, value, readOnly: true, 'data-country-input': '' }) },
   '@/lib/buyer/public-session-context': { usePublicSession: () => ({ buyerEmail: null }), usePublicSessionActions: () => ({ setSignedIn() {} }) },
@@ -107,6 +108,7 @@ assert.ok(!menuOnly.includes('<aside') && !/\d\/\d required/.test(menuOnly), 'B�
 assert.ok(!menuOnly.includes('id="rfq-managed"'), 'Dịch vụ chưa mở thì không có ô tick nhờ Vexim');
 const managedMenu = render({ ...baseProps, initialProductId: null, initialGrade: '', initialSupplierIds: [], initialSuppliers: [], managedOption: true });
 assert.ok(managedMenu.indexOf('id="rfq-managed"') > managedMenu.indexOf('id="rfq-email"') && managedMenu.indexOf('id="rfq-managed"') < managedMenu.indexOf('id="rfq-consent"'), 'Ô tick nằm cuối form, ngay trên ô đồng ý');
+assert.ok(!managedMenu.includes('id="rfq-phone"'), 'Chưa tick thì không hỏi số WhatsApp');
 assert.ok(managedMenu.includes('appears on the buying requests board'), 'Chưa tick thì vẫn là đăng công khai');
 assert.ok(!render({ ...baseProps, contextProduct, managedOption: true }).includes('id="rfq-managed"'), 'Hỏi giá đích danh không có ô tick này');
 

@@ -1,0 +1,54 @@
+{
+  "version": "1.0",
+  "topic_id": "C01",
+  "status": "HOLD",
+  "existing_url": null,
+  "category_url": "https://www.veximtrade.com/products/raw-cashew-kernels",
+  "query": "W320 cashew MOQ Vietnam",
+  "related_queries": [
+    "W320 trial order",
+    "cashew minimum order per SKU"
+  ],
+  "buyer": "Importer testing a first order",
+  "decision": "Can I split a trial order between pack sizes?",
+  "h1": "Buying W320 cashews from Vietnam: how to check the minimum order",
+  "outline": [
+    {
+      "heading": "Read the listing",
+      "answer_goal": "Separate listed MOQ from a confirmed offer"
+    },
+    {
+      "heading": "Compare on one basis",
+      "answer_goal": "Normalize mass while preserving the order scope"
+    },
+    {
+      "heading": "Ask before ordering",
+      "answer_goal": "Request a written split-pack confirmation"
+    }
+  ],
+  "sources": [
+    {
+      "id": "C-A",
+      "url": "https://www.veximtrade.com/products/raw-cashew-kernels",
+      "locator": "Organic Raw Cashew Kernels W320 / MOQ",
+      "accessed": "2026-12-18",
+      "state": "observed"
+    },
+    {
+      "id": "C-B",
+      "url": "https://www.veximtrade.com/products/raw-cashew-kernels",
+      "locator": "High Quality Raw Cashew Nuts W320 Bulk Export / MOQ",
+      "accessed": "2026-12-18",
+      "state": "observed"
+    }
+  ],
+  "claims": [],
+  "cta": {
+    "label": "Compare raw cashew listings",
+    "url": "https://www.veximtrade.com/products/raw-cashew-kernels"
+  },
+  "blockers": [
+    "Refresh both listing records and bind stable product URLs",
+    "Check CMS, drafts and queue for duplicate intent"
+  ]
+}

@@ -28,10 +28,10 @@ const NOTICE: Record<string, { ok: boolean; text: string }> = {
 
 /** Việc cần làm ở mỗi giai đoạn, và câu gợi ý cho ô ghi chú khi chuyển sang bước sau. */
 const TODO: Record<ManagedStage, { text: string; hint: string }> = {
-  new: { text: "Liên hệ người mua, thống nhất phạm vi, mức phí và điều kiện hoàn tiền.", hint: "Phạm vi, mức phí đã thống nhất" },
+  new: { text: "Liên hệ người mua qua WhatsApp, thống nhất phạm vi, mức phí và điều kiện hoàn tiền.", hint: "Phạm vi, mức phí đã thống nhất" },
   consulted: { text: "Chờ người mua chuyển khoản. Chỉ ghi nhận khi tiền đã vào tài khoản.", hint: "Số tiền, ngày nhận, mã giao dịch (bắt buộc)" },
   paid: { text: "Đã nhận tiền. Giao người phụ trách và bắt đầu tìm nhà cung cấp.", hint: "Kế hoạch tìm, hạn trả danh sách" },
-  searching: { text: "Tìm và đối chiếu nhà cung cấp. Gửi danh sách qua email cho người mua rồi mới chuyển bước.", hint: "Danh sách đã gửi, ngày gửi" },
+  searching: { text: "Tìm và đối chiếu nhà cung cấp. Gửi danh sách cho người mua rồi mới chuyển bước.", hint: "Danh sách đã gửi, ngày gửi" },
   delivered: { text: "Đã gửi danh sách. Đóng yêu cầu khi người mua không cần thêm.", hint: "" },
   closed: { text: "Yêu cầu đã đóng.", hint: "" },
 };

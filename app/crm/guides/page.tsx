@@ -35,7 +35,7 @@ export default async function GuidesAdminPage() {
           {(["en", "vi"] as const).map((lang) => {
             const saved = guides.find((guide) => guide.slug === MANAGED_GUIDE[lang].slug);
             return <Link key={lang} href={`/crm/guides/buyer/${lang}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[13px] hover:bg-ink-50">
-              <span className="font-semibold text-ink-900">Nhờ Vexim tìm, {lang === "en" ? "tiếng Anh" : "tiếng Việt"}</span>
+              <span className="font-semibold text-ink-900">Vexim tìm nhà cung cấp, {lang === "en" ? "tiếng Anh" : "tiếng Việt"}</span>
               <span className="text-[12px] text-ink-500">{saved?.status === "published" ? `Đã sửa ${formatDate(saved.updated_at)}` : saved ? "Có bản nháp, đang dùng nội dung mặc định" : "Đang dùng nội dung mặc định"}</span>
             </Link>;
           })}

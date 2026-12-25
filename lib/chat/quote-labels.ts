@@ -1,12 +1,12 @@
 /** Chữ của form "Báo giá" trong ô chat (phía nhà cung cấp). Giữ ngắn: form nằm ngay trên ô nhập tin. */
 export const CHAT_QUOTE_LABELS = {
   vi: {
-    open: "Báo giá", revise: "Sửa báo giá", title: "Báo giá cho {code}", close: "Đóng",
+    more: "Thêm", open: "Báo giá", revise: "Sửa báo giá", title: "Báo giá cho {code}", rfq: "Báo giá cho RFQ", close: "Đóng",
     price: "Giá *", currency: "Tiền tệ", unit: "Đơn vị *", incoterm: "Incoterm", leadTime: "Giao được sau (ngày) *",
     validUntil: "Hiệu lực đến *", moq: "Lượng đặt tối thiểu (MOQ)", moqPlaceholder: "Ví dụ: 1 container 20ft",
     note: "Lời nhắn cho người mua", notePlaceholder: "Quy cách, đóng gói, thanh toán…",
     follow: "Báo ngay qua email", followHint: "Mỗi tin người mua gửi, bạn nhận email và thông báo trong cổng ngay, không chờ gộp. Báo giá đầu tự bật.", followFailed: "Chưa đổi được. Hãy thử lại.",
-    files: "Tài liệu (bảng giá, COA, ảnh) gửi bằng nút kẹp giấy trong ô chat.",
+    files: "Tài liệu (bảng giá, COA, ảnh) gửi bằng nút + cạnh ô nhập tin.",
     submit: "Gửi báo giá", sending: "Đang gửi…",
     sent: "Đã gửi báo giá. Người mua nhận email và thấy báo giá trong tài khoản.",
     errors: {
@@ -18,12 +18,12 @@ export const CHAT_QUOTE_LABELS = {
     },
   },
   en: {
-    open: "Send quote", revise: "Revise quote", title: "Quote for {code}", close: "Close",
+    more: "More", open: "Send quote", revise: "Revise quote", title: "Quote for {code}", rfq: "RFQ to quote", close: "Close",
     price: "Price *", currency: "Currency", unit: "Unit *", incoterm: "Incoterm", leadTime: "Ready to ship in (days) *",
     validUntil: "Valid until *", moq: "Minimum order (MOQ)", moqPlaceholder: "e.g. 1 x 20ft container",
     note: "Message to the buyer", notePlaceholder: "Specification, packing, payment terms…",
     follow: "Email me right away", followHint: "Get an email and a portal notice for every message from this buyer, without waiting for the digest. Turned on with your first quote.", followFailed: "Could not change this. Please try again.",
-    files: "Send files (price list, COA, photos) with the paper clip in the chat box.",
+    files: "Send files (price list, COA, photos) with the + button next to the message box.",
     submit: "Send quote", sending: "Sending…",
     sent: "Quote sent. The buyer gets an email and sees it in their account.",
     errors: {

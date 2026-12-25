@@ -64,6 +64,13 @@ assert.deepEqual({ ...board.maskedBuyerContact({ company: "Golden Nuts Trading G
 assert.equal(board.maskedBuyerContact({}), null);
 assert.equal(board.boardTextLeaks(["Cashew W320, 20 MT"], identity), false);
 assert.equal(board.boardTextLeaks(["Contact anna@x.de"], identity), true);
+// Bản nháp hệ thống tự che phải đăng được ngay; liên hệ thật nằm cạnh bản che vẫn bị chặn.
+for (const text of ["Mail anna@secretco.com or +49 151 23456789.", "(anna.b@foods.co.uk), www.secretco.com/contact", "a@b.vn; c@d.de"]) {
+  assert.equal(board.boardTextLeaks([board.redactBoardText(text)]), false, `Đã che thì đăng được: ${board.redactBoardText(text)}`);
+}
+for (const text of ["a***@s***.com anna@x.de", "a***@secretco.com", "anna@s***.com", "a***@s***.com.secretco.com"]) {
+  assert.equal(board.boardTextLeaks([text]), true, `Vẫn chặn: ${text}`);
+}
 assert.equal(board.boardTextLeaks(["See example.com"], identity), true);
 assert.equal(board.boardTextLeaks(["Phone 0901 234 567"], identity), true);
 assert.equal(board.boardTextLeaks(["For hamburg foods gmbh"], identity), true, "Tên công ty người mua chặn đăng");

@@ -24,7 +24,7 @@ export default async function BuyerServicesPage() {
   const nextOrder = Math.min(999, Math.max(0, ...services.map((s) => s.sort_order)) + 1);
 
   return <div className="max-w-4xl">
-    <PageHeader title="Dịch vụ cho người mua" sub="Dịch vụ làm thêm, hiện ở trang Thông tin chi tiết của yêu cầu nhờ Vexim tìm nhà cung cấp."
+    <PageHeader title="Dịch vụ cho người mua" sub="Dịch vụ làm thêm, hiện ở trang Thông tin chi tiết về Vexim tìm nhà cung cấp."
       actions={<Link href={managedGuideHref("vi")} className="btn btn-soft">Xem trang</Link>} />
     {unavailable ? <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-[13px] text-amber-900">
       Chưa đọc được bảng dịch vụ. Cần chạy migration 20270120_buyer_services.sql trên Supabase.
