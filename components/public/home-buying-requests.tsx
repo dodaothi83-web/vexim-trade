@@ -75,7 +75,7 @@ export function pickHomeBoardPosts(posts: BoardFeedPost[]): BoardFeedPost[] {
 }
 
 /** Banner và khu bên dưới dùng chung một lần đọc bảng trong cùng lượt dựng trang. */
-/** Trang chủ chỉ đếm và hiện yêu cầu người mua đã xác nhận; tin sưu tầm nằm ở /buying-requests kèm nhãn. */
+/** Trang chủ chỉ đếm và hiện yêu cầu đã xác thực người mua; yêu cầu đang xác thực nằm ở /buying-requests. */
 const loadHomeBoard = cache(() => listOpenBoardPosts(getStore()).then((posts) => posts.filter((post) => !post.awaiting_buyer)).catch((error) => {
   console.error("[home] buying requests unavailable", error);
   return [] as BoardFeedPost[];

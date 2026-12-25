@@ -85,7 +85,7 @@ const COPY = {
     quantity: "Quantity", terms: "Delivery terms", market: "Market", neededBy: "Needed by",
     targetPrice: "Target price", certificates: "Certificates", frequency: "Frequency", destinationPort: "Destination port", clarified: "Vexim note:", buyerContact: "Buyer contact, partly hidden",
     contactHidden: "Open the RFQ to see the full contact and chat with the buyer.",
-    awaiting: "Collected by Vexim, buyer not confirmed yet", awaitingHint: "Suppliers can open this request after the buyer confirms it.",
+    awaiting: "Verifying the buyer", awaitingHint: "Suppliers can open this request once the buyer is verified.",
     quote: "Sign in to open RFQ", openRfq: "Open RFQ", similar: "Post a similar request",
     notStated: "Not stated", more: "More details", less: "Hide details",
     slots: (left: number, total: number) => ({
@@ -113,7 +113,7 @@ const COPY = {
     quantity: "Số lượng", terms: "Điều kiện giao", market: "Thị trường", neededBy: "Cần hàng",
     targetPrice: "Giá mục tiêu", certificates: "Chứng nhận", frequency: "Tần suất", destinationPort: "Cảng đến", clarified: "Ghi chú của Vexim:", buyerContact: "Liên hệ người mua, đã che một phần",
     contactHidden: "Mở RFQ để xem đầy đủ liên hệ và chat với người mua.",
-    awaiting: "Vexim sưu tầm, người mua chưa xác nhận", awaitingHint: "Nhà cung cấp mở được yêu cầu này sau khi người mua xác nhận.",
+    awaiting: "Đang xác thực người mua", awaitingHint: "Nhà cung cấp mở được yêu cầu này khi xác thực xong người mua.",
     quote: "Đăng nhập để mở RFQ", openRfq: "Mở RFQ", similar: "Đăng yêu cầu tương tự",
     notStated: "Chưa ghi", more: "Xem thêm chi tiết", less: "Thu gọn",
     slots: (left: number, total: number) => ({
@@ -280,7 +280,6 @@ function PublicPostCard({ post, lang, categoryName }: { post: BoardFeedPost; lan
             <CountryFlag country={post.destination_country} />
             <span className="font-semibold text-ink-800">{lang === "vi" ? post.buyer_label : country ? t.buyerIn(country) : t.buyer}</span>
             <span aria-hidden>·</span><span>{t.posted(posted)}</span>
-            {post.awaiting_buyer && <span data-testid="awaiting-buyer" className="rounded-full bg-amber-50 px-2 py-0.5 text-[11.5px] font-semibold text-amber-900 ring-1 ring-amber-200">{t.awaiting}</span>}
           </div>
           <h2 className="mt-1.5 text-[16px] font-semibold leading-6 text-ink-900">{headline}</h2>
           <TranslatedFields translated={translated} original={bodyFor(post.title, description, clarification)} labels={t.translation} />
@@ -296,7 +295,7 @@ function PublicPostCard({ post, lang, categoryName }: { post: BoardFeedPost; lan
             buyerHref={similarRfqHref(post.id, post.category_slug, lang)} buyerLabel={t.similar}
             className="order-last ml-auto whitespace-nowrap rounded-lg bg-brand-700 px-3 py-2 text-center text-[13px] font-semibold text-white hover:bg-brand-800 lg:order-none lg:ml-0" />}
           {post.awaiting_buyer
-            ? <span className="text-[12.5px] leading-5 text-ink-700">{t.awaitingHint}</span>
+            ? <span data-testid="awaiting-buyer" className="text-[13px] font-semibold leading-5 text-ink-700">{t.awaiting}</span>
             : <SlotStatus left={post.slots.left} total={post.slots.total} labels={t.slots(post.slots.left, post.slots.total)} meter />}
           <span className="inline-flex items-center gap-1 text-[12px] text-ink-600"><Clock className="h-3.5 w-3.5" aria-hidden />{t.daysLeft(boardDaysLeft(post.expires_at))}</span>
         </div>

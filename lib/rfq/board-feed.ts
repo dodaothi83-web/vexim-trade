@@ -10,8 +10,10 @@ import { demoRfqIds, showDemoEverywhere } from "@/lib/rfq/demo";
  * (maskedBuyerContact). Giá trị gốc không bao giờ ra khỏi hàm này.
  */
 export type BoardFeedPost = RfqBoardPost & { slots: { left: number; total: number }; buyer_masked: MaskedBuyer | null;
-  /** Vexim nhập, người mua chưa tự xác nhận: hiện nhãn, chưa mở được, không hiện liên hệ kể cả bản che. */
-  awaiting_buyer?: boolean };
+  /** Vexim nhập, chưa xác thực với người mua: hiện như RFQ thường nhưng chưa mở được, không hiện liên hệ kể cả bản che. */
+  awaiting_buyer?: boolean;
+  /** Chính người mua đã đăng nhập bằng email này để gửi hoặc xác nhận RFQ. */
+  buyer_signed_in?: boolean };
 
 /**
  * Bài đang mở trên bảng, mới đăng trước. Thứ tự chỉ theo thời gian đăng (không theo gói hay xác thực).
@@ -36,7 +38,8 @@ export async function listOpenBoardPosts(store: DataStore, now = Date.now(),
     const awaiting = !!rfq && awaitingBuyerConfirm(rfq);
     const contact = awaiting ? undefined : (rfq?.specs as Record<string, unknown> | undefined)?.buyer_contact as Record<string, unknown> | undefined;
     return { ...post, slots: { left: slotsLeft(await store.listRfqMatches(post.rfq_id), at), total: RFQ_QUOTE_SLOTS },
-      buyer_masked: maskedBuyerContact(contact), awaiting_buyer: awaiting };
+      buyer_masked: maskedBuyerContact(contact), awaiting_buyer: awaiting,
+      buyer_signed_in: !awaiting && rfq?.specs?.buyer_contact_consent_source === "rfq_form" };
   }));
   // Đủ 8 nhà cung cấp mở thì bài rời khỏi bảng (17/12/2026). Cổng NCC xin cả bài đủ lượt để
   // nhà cung cấp đã mở vẫn thấy liên hệ và nút chat của mình.

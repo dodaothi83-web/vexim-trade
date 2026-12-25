@@ -30,7 +30,7 @@ import { STAFF_INTAKE_LABELS, staffIntakeOf } from "@/lib/rfq/staff-create";
 import { assigneeLabel, rfqAssigneeOptions } from "@/lib/rfq/assignees";
 import { spamFlagDetail } from "@/lib/rfq/spam-flags";
 import { rfqChannel } from "@/lib/rfq/channel";
-import { sendBuyerConfirmAction } from "./confirm-action";
+import { sendBuyerConfirmAction, verifyBuyerAction } from "./confirm-action";
 import { lastConfirmMail } from "@/lib/rfq/confirm-mail";
 import { FormSubmitButton } from "@/components/form-submit-button";
 import { awaitingBuyerConfirm, contactSharedWith, isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
@@ -78,6 +78,8 @@ const CONFIRM_NOTICE: Record<string, string> = {
   sent: "Đã gửi email mời người mua xác nhận.",
   recent: "Email trước gửi chưa đủ 3 ngày. Chờ thêm rồi gửi lại.",
   failed: "Chưa gửi được email. Kiểm tra địa chỉ email người mua rồi thử lại.",
+  verified: "Đã xác thực người mua. Nhà cung cấp mở được RFQ khi bài đã đăng.",
+  agree: "Tích ô người mua đã đồng ý trước khi xác thực.",
   closed: "RFQ này không còn chờ xác nhận.",
 };
 const QUARANTINE_NOTICE: Record<string, { ok: boolean; text: string }> = {
@@ -184,7 +186,7 @@ export default async function RfqDetailPage({
         : stage === "not_posted"
           ? { tone: "info", text: "Vexim đã chọn không đăng yêu cầu này. Nhà cung cấp không thấy bài." }
           : awaiting && (stage === "collecting" || stage === "quoted")
-            ? { tone: "info", text: "Bài đang trên bảng và có nhãn chưa xác nhận. Nhà cung cấp mở được khi người mua xác nhận." }
+            ? { tone: "info", text: "Bài đang trên bảng. Nhà cung cấp mở được khi xác thực xong người mua." }
           : stage === "collecting" || stage === "quoted"
             ? { tone: "info", text: <>Bài đang trên bảng: <strong>{slots!.held}/{slots!.total}</strong> chỗ đã nhận, <strong>{slots!.quoted}</strong> báo giá đã gửi người mua. Vexim không cần thao tác: hai bên làm việc trực tiếp trong cổng.</> }
             : { tone: "info", text: stage === "selected" ? "Người mua đã chọn báo giá. RFQ đã đóng." : stage === "expired" ? "Bài đã hết hạn trên bảng. Nhà cung cấp không nhận chỗ được nữa." : "RFQ đã đóng." };
@@ -228,14 +230,19 @@ export default async function RfqDetailPage({
         {staffIntake.source_posted_on ? ` · đăng ngày ${staffIntake.source_posted_on.split("-").reverse().join("/")}` : ""}
         <span className="text-ink-500"> (nhà cung cấp và người mua không thấy dòng này)</span>
       </p>}
-      {sp?.confirm && CONFIRM_NOTICE[sp.confirm] && <p role="status" className={`mt-3 rounded-lg border px-3 py-2 text-[13px] ${sp.confirm === "sent" ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-amber-200 bg-amber-50 text-amber-900"}`}>{CONFIRM_NOTICE[sp.confirm]}</p>}
+      {sp?.confirm && CONFIRM_NOTICE[sp.confirm] && <p role="status" className={`mt-3 rounded-lg border px-3 py-2 text-[13px] ${sp.confirm === "sent" || sp.confirm === "verified" ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-amber-200 bg-amber-50 text-amber-900"}`}>{CONFIRM_NOTICE[sp.confirm]}</p>}
       {awaiting && !["won", "lost", "spam"].includes(rfq.status) && <div data-testid="crm-awaiting-buyer" className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-[13px] text-amber-900">
-        <p className="min-w-0 flex-1"><strong>Người mua chưa xác nhận.</strong> Nhà cung cấp chưa mở được và chưa thấy liên hệ.{" "}
+        <p className="min-w-0 flex-1"><strong>Chưa xác thực người mua.</strong> Nhà cung cấp chưa mở được và chưa thấy liên hệ.{" "}
           {confirmMail ? `Đã gửi email mời xác nhận ngày ${new Date(confirmMail).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}.` : "Chưa gửi email mời xác nhận."}</p>
         {canManage && <form action={sendBuyerConfirmAction}><input type="hidden" name="rfq_id" value={rfq.id} />
           <FormSubmitButton className="btn btn-ghost btn-sm">{confirmMail ? "Gửi lại email" : "Gửi email mời xác nhận"}</FormSubmitButton></form>}
+        {canManage && <form action={verifyBuyerAction} data-testid="crm-verify-buyer" className="flex w-full flex-wrap items-center justify-between gap-3 border-t border-amber-200 pt-2.5">
+          <input type="hidden" name="rfq_id" value={rfq.id} />
+          <label className="flex min-w-0 flex-1 items-start gap-2"><input type="checkbox" name="buyer_agreed" required className="mt-0.5" />
+            <span>Tôi đã liên hệ: người mua xác nhận yêu cầu và đồng ý cho tối đa 8 nhà cung cấp thấy liên hệ.</span></label>
+          <FormSubmitButton className="btn btn-primary btn-sm">Đã xác thực</FormSubmitButton></form>}
       </div>}
-      {confirmedAt && <p className="mt-3 text-[13px] font-semibold text-emerald-800">Người mua đã xác nhận ngày {new Date(confirmedAt).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}.</p>}
+      {confirmedAt && <p className="mt-3 text-[13px] font-semibold text-emerald-800">{specs.buyer_confirmed_by ? "Vexim đã xác thực người mua" : "Người mua đã xác nhận"} ngày {new Date(confirmedAt).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}.</p>}
 
       <section className="card mt-4 p-4 sm:p-5">
         {stage && stage !== "spam" && stage !== "not_posted" && (

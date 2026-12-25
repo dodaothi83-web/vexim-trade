@@ -9,9 +9,9 @@ import { boardDisplaySpec, cleanVolumeNote, parseBoardDisplay } from "@/lib/rfq/
 /**
  * RFQ do nhân viên Vexim nhập thay người mua (người mua liên hệ qua email, điện thoại, hội chợ...).
  *
- * RFQ chung, cùng bảng yêu cầu và cùng `source_page` với RFQ người mua tự gửi. Tin sưu tầm từ sàn khác, hoặc
- * chưa có đồng ý chia sẻ liên hệ, mang dấu `buyer_confirm_required_at`: bài hiện nhãn "người mua chưa xác nhận"
- * và nhà cung cấp chưa mở được (awaitingBuyerConfirm trong lib/rfq/buyer-contact.ts).
+ * RFQ chung, cùng bảng yêu cầu và cùng `source_page` với RFQ người mua tự gửi. Tin từ sàn khác, hoặc
+ * chưa có đồng ý chia sẻ liên hệ, mang dấu `buyer_confirm_required_at`: bài hiện như RFQ thường
+ * nhưng nhà cung cấp chưa mở được (awaitingBuyerConfirm trong lib/rfq/buyer-contact.ts).
  * Vexim chỉ nhập và duyệt đăng; mọi thao tác phía người mua do người mua tự làm trong tài khoản.
  * Nguồn nhập chỉ nằm trong `specs.staff_intake` và nhật ký; trường này không có trong phép chiếu
  * dữ liệu gửi nhà cung cấp, bảng yêu cầu mua hàng hay trang công khai.
@@ -20,7 +20,7 @@ import { STAFF_INTAKE_CHANNELS, STAFF_RFQ_INCOTERMS, STAFF_RFQ_UNITS, type Staff
 export { STAFF_INTAKE_CHANNELS, STAFF_INTAKE_LABELS, STAFF_RFQ_INCOTERMS, STAFF_RFQ_UNITS, type StaffIntakeChannel } from "@/lib/rfq/staff-intake";
 
 export type StaffIntake = { channel: StaffIntakeChannel; note: string | null; by_id: string; by_email: string; at: string;
-  /** Tin sưu tầm từ sàn khác: link và ngày đăng của tin gốc. */
+  /** Tin từ sàn khác: link và ngày đăng của tin gốc. */
   source_url?: string | null; source_posted_on?: string | null };
 
 export type StaffRfqInput = {

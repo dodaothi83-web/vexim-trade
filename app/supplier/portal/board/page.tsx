@@ -252,9 +252,7 @@ function PostCard({ post, buyer, copy, locale, categoryName, slot, contact, quot
       <CountryFlag country={post.destination_country} />
       <span className="font-semibold text-ink-800">{post.buyer_label}</span>
       <span aria-hidden>·</span><span>{postedLabel(post.published_at, copy)}</span>
-      {post.awaiting_buyer
-        ? <span data-testid="awaiting-buyer" className="rounded-full bg-amber-50 px-2 py-0.5 text-[11.5px] font-semibold text-amber-900 ring-1 ring-amber-200">{copy.awaiting.badge}</span>
-        : <><span aria-hidden>·</span><span className="inline-flex items-center gap-1 text-emerald-700"><CheckCircle2 aria-hidden className="h-3.5 w-3.5" />{copy.verifiedEmail}</span></>}
+      {post.buyer_signed_in && <><span aria-hidden>·</span><span className="inline-flex items-center gap-1 text-emerald-700"><CheckCircle2 aria-hidden className="h-3.5 w-3.5" />{copy.verifiedEmail}</span></>}
       {categoryName && <span className="ml-auto rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-800">{categoryName}</span>}
     </div>
     {!post.awaiting_buyer && (buyer?.checked || buyer?.history) && <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11.5px]">
@@ -296,7 +294,7 @@ function SlotButton({ post, slot, opened, quotaReached, copy }: { post: BoardFee
   const muted = "inline-flex items-center rounded-lg bg-ink-100 px-3 py-2 text-[13px] font-semibold text-ink-600";
   if (slot) return <span data-testid="rfq-opened" className={opened ? "inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-3 py-2 text-[13px] font-semibold text-emerald-800" : muted}>
     {opened && <CheckCircle2 aria-hidden className="h-4 w-4" />}{copy.slots.used}</span>;
-  if (post.awaiting_buyer) return <span className={muted}>{copy.awaiting.button}</span>;
+  if (post.awaiting_buyer) return <span data-testid="awaiting-buyer" className={muted}>{copy.awaiting.button}</span>;
   if (post.slots.left === 0) return <span className={muted}>{copy.slots.fullButton}</span>;
   if (quotaReached) return <span className={muted}>{copy.slots.quotaButton}</span>;
   return <form action={claimQuoteSlotAction}>
