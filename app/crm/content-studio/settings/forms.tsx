@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState, type FormEvent } from "react";
 
 import { WEEKDAYS } from "@/lib/content-studio/settings-core";
 import { selectableStudioModels, studioModelSpec, WRITING_MODEL } from "@/lib/content-studio/models";
@@ -37,9 +37,16 @@ export function StudioSettingsForm({ values }: { values: StudioFormValues }) {
     setDays((current) => (current.includes(value) ? current.filter((d) => d !== value) : [...current, value]));
   };
   const daysMatch = days.length === weekly;
+  // Tự gửi thay vì dùng `action` của form: React đặt lại form sau khi action chạy xong, làm các ô
+  // chọn quay về giá trị cũ. Lần lưu tiếp theo sẽ ghi đè cấu hình vừa lưu mà người dùng không biết.
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    startTransition(() => action(data));
+  };
 
   return (
-    <form action={action} className="space-y-6">
+    <form onSubmit={submit} className="space-y-6">
       <fieldset className="space-y-4">
         <legend className="text-[13px] font-bold uppercase tracking-wide text-ink-500">Lịch và ngân sách</legend>
 
