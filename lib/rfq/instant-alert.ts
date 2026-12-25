@@ -9,7 +9,7 @@ import { escapeHtml, wrapPlainEmail } from "@/lib/email/templates";
 import { SITE_URL } from "@/lib/site";
 import type { RfqBoardPost } from "@/lib/types";
 import { boardAccess } from "@/lib/supplier-portal/onboarding";
-import { isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
+import { awaitingBuyerConfirm, isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
 import { demoRfqIds } from "@/lib/rfq/demo";
 import { followedCategories } from "@/lib/rfq/board-feed";
 import { boardDaysLeft } from "@/lib/rfq/board";
@@ -97,7 +97,8 @@ export async function sendInstantBoardAlerts(store: DataStore, rfqId: string, no
   const post = await store.getRfqBoardPostByRfq(rfqId).catch(() => null);
   if (!post || post.status !== "published" || !post.category_slug) return report;
   const rfq = await store.getRfq(rfqId).catch(() => null);
-  if (!rfq || !isOpenPolicyRfq(rfq)) return report;
+  // Người mua chưa xác nhận: chưa mời nhà cung cấp; buyerConfirmAction gọi lại hàm này sau khi xác nhận.
+  if (!rfq || !isOpenPolicyRfq(rfq) || awaitingBuyerConfirm(rfq)) return report;
   // RFQ demo không bao giờ gửi cho nhà cung cấp thật.
   if ((await demoRfqIds(store, [{ post, rfq }])).size) return report;
 

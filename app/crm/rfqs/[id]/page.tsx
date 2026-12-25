@@ -30,7 +30,10 @@ import { STAFF_INTAKE_LABELS, staffIntakeOf } from "@/lib/rfq/staff-create";
 import { assigneeLabel, rfqAssigneeOptions } from "@/lib/rfq/assignees";
 import { spamFlagDetail } from "@/lib/rfq/spam-flags";
 import { rfqChannel } from "@/lib/rfq/channel";
-import { contactSharedWith, isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
+import { sendBuyerConfirmAction } from "./confirm-action";
+import { lastConfirmMail } from "@/lib/rfq/confirm-mail";
+import { FormSubmitButton } from "@/components/form-submit-button";
+import { awaitingBuyerConfirm, contactSharedWith, isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
 import { openRfqSummary } from "@/lib/rfq/open-rules";
 import { OPEN_RFQ_STAGE_LABEL, openRfqStage, type OpenRfqStage } from "@/lib/rfq/open-stage";
 import { holdsSlot } from "@/lib/rfq/slots";
@@ -71,6 +74,12 @@ const DIRECT_STATUS: Record<string, string> = {
   won: "Người mua đã chọn", lost: "Đã đóng", spam: "Cách ly spam",
 };
 
+const CONFIRM_NOTICE: Record<string, string> = {
+  sent: "Đã gửi email mời người mua xác nhận.",
+  recent: "Email trước gửi chưa đủ 3 ngày. Chờ thêm rồi gửi lại.",
+  failed: "Chưa gửi được email. Kiểm tra địa chỉ email người mua rồi thử lại.",
+  closed: "RFQ này không còn chờ xác nhận.",
+};
 const QUARANTINE_NOTICE: Record<string, { ok: boolean; text: string }> = {
   spam: { ok: true, text: "Đã cách ly RFQ. Bài không lên bảng, người mua không nhận thêm thông báo." },
   restored: { ok: true, text: "Đã bỏ cách ly. RFQ quay lại hàng chờ duyệt đăng." },
@@ -156,6 +165,9 @@ export default async function RfqDetailPage({
   const slots = open ? openRfqSummary(matches, now) : null;
   const posted = !!post && post.status !== "draft";
   const staffIntake = staffIntakeOf(rfq);
+  const awaiting = open && awaitingBuyerConfirm(rfq);
+  const confirmedAt = typeof specs.buyer_confirmed_at === "string" ? specs.buyer_confirmed_at : null;
+  const confirmMail = awaiting ? lastConfirmMail(await store.listMessagesForRfq(rfq.id).catch(() => [])) : null;
   const assignee = users.find((u) => u.id === rfq.assigned_to);
   const slotRows = open ? matches.filter((m) => !!m.slot_claimed_at || m.status === "selected") : matches;
   const quarantine = sp?.quarantine ? QUARANTINE_NOTICE[sp.quarantine] : null;
@@ -171,6 +183,8 @@ export default async function RfqDetailPage({
         ? { tone: "alert", text: "RFQ đang cách ly spam, không lên bảng. Nếu yêu cầu hợp lệ, bỏ cách ly ở cột bên phải." }
         : stage === "not_posted"
           ? { tone: "info", text: "Vexim đã chọn không đăng yêu cầu này. Nhà cung cấp không thấy bài." }
+          : awaiting && (stage === "collecting" || stage === "quoted")
+            ? { tone: "info", text: "Bài đang trên bảng và có nhãn chưa xác nhận. Nhà cung cấp mở được khi người mua xác nhận." }
           : stage === "collecting" || stage === "quoted"
             ? { tone: "info", text: <>Bài đang trên bảng: <strong>{slots!.held}/{slots!.total}</strong> chỗ đã nhận, <strong>{slots!.quoted}</strong> báo giá đã gửi người mua. Vexim không cần thao tác: hai bên làm việc trực tiếp trong cổng.</> }
             : { tone: "info", text: stage === "selected" ? "Người mua đã chọn báo giá. RFQ đã đóng." : stage === "expired" ? "Bài đã hết hạn trên bảng. Nhà cung cấp không nhận chỗ được nữa." : "RFQ đã đóng." };
@@ -210,8 +224,18 @@ export default async function RfqDetailPage({
       {staffIntake && <p className="mt-3 rounded-lg border border-ink-200 bg-ink-50 px-3 py-2 text-[12.5px] text-ink-700">
         <span className="font-semibold text-ink-900">Nguồn nội bộ:</span> nhân viên nhập · {STAFF_INTAKE_LABELS[staffIntake.channel]}
         {staffIntake.by_email ? ` · ${staffIntake.by_email}` : ""}{staffIntake.note ? ` · ${staffIntake.note}` : ""}
+        {staffIntake.source_url && <> · <a href={staffIntake.source_url} target="_blank" rel="noopener noreferrer nofollow" className="font-semibold text-brand-700 underline">Tin gốc</a></>}
+        {staffIntake.source_posted_on ? ` · đăng ngày ${staffIntake.source_posted_on.split("-").reverse().join("/")}` : ""}
         <span className="text-ink-500"> (nhà cung cấp và người mua không thấy dòng này)</span>
       </p>}
+      {sp?.confirm && CONFIRM_NOTICE[sp.confirm] && <p role="status" className={`mt-3 rounded-lg border px-3 py-2 text-[13px] ${sp.confirm === "sent" ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-amber-200 bg-amber-50 text-amber-900"}`}>{CONFIRM_NOTICE[sp.confirm]}</p>}
+      {awaiting && !["won", "lost", "spam"].includes(rfq.status) && <div data-testid="crm-awaiting-buyer" className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-[13px] text-amber-900">
+        <p className="min-w-0 flex-1"><strong>Người mua chưa xác nhận.</strong> Nhà cung cấp chưa mở được và chưa thấy liên hệ.{" "}
+          {confirmMail ? `Đã gửi email mời xác nhận ngày ${new Date(confirmMail).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}.` : "Chưa gửi email mời xác nhận."}</p>
+        {canManage && <form action={sendBuyerConfirmAction}><input type="hidden" name="rfq_id" value={rfq.id} />
+          <FormSubmitButton className="btn btn-ghost btn-sm">{confirmMail ? "Gửi lại email" : "Gửi email mời xác nhận"}</FormSubmitButton></form>}
+      </div>}
+      {confirmedAt && <p className="mt-3 text-[13px] font-semibold text-emerald-800">Người mua đã xác nhận ngày {new Date(confirmedAt).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}.</p>}
 
       <section className="card mt-4 p-4 sm:p-5">
         {stage && stage !== "spam" && stage !== "not_posted" && (

@@ -2,9 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
-import { ImageIcon, Loader2, Save } from "lucide-react";
+import { CheckCircle2, ImageIcon, Loader2, Save, TriangleAlert } from "lucide-react";
 
 import { createProductAction, updateProductAction } from "@/app/actions";
 import type { Category, Supplier, SupplierProduct } from "@/lib/types";
@@ -138,7 +138,7 @@ export function ProductForm({
   /** Trạng thái media cho sản phẩm do staff quản lý. */
   mediaState?: { ready: boolean; shareable: number };
   /** Server projection of the SAVED product, never inferred from unsaved checkbox edits. */
-  savedPrice?: { buyerPrice: string | null; blockers: string[]; publicProduct: boolean };
+  savedPrice?: { buyerPrice: string | null; blockers: string[]; publicProduct: boolean; publicHref?: string | null; missingHref?: string | null };
   /** Trạng thái bản dịch đã lưu, để cảnh báo khi thao tác lưu có thể kích hoạt dịch lại. */
   savedTranslationCurrent?: boolean;
   /** Sản phẩm đã duyệt: danh mục được chốt lại bằng thao tác riêng, chọn trong mọi danh mục đang xuất bản. */
@@ -157,6 +157,9 @@ export function ProductForm({
     ?? null;
   const [form, setForm] = useState<FormState>(() => init(product));
   const [busy, setBusy] = useState(false);
+  const [refreshing, startRefresh] = useTransition();
+  /** Kết quả lần lưu gần nhất, giữ cạnh nút Lưu vì toast ở góc màn hình tự tắt sau vài giây. */
+  const [saveResult, setSaveResult] = useState<{ ok: true; at: string } | { ok: false; message: string } | null>(null);
   const workspace = useProductEditWorkspace();
   const [newTab, setNewTab] = useState<ProductTab>("info");
   const tab = product ? workspace.tab : newTab;
@@ -264,6 +267,17 @@ export function ProductForm({
       : "On request";
   const previewMoq = draftSummary?.moq || gradeRows.find((r) => r.moq.trim())?.moq.trim() || "On request";
 
+  function saveFailed(message: string, lines?: string[]) {
+    toast.push({ kind: "error", title: message, lines });
+    if (product) setSaveResult({ ok: false, message: [message, ...(lines ?? [])].join(": ") });
+  }
+
+  function saveSucceeded() {
+    if (product) setSaveResult({ ok: true, at: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) });
+    // Giữ "Đang lưu" tới khi trang nhận trạng thái mới, để không báo nhầm đã đăng hay chưa.
+    startRefresh(() => router.refresh());
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy || (product && !dirty)) return;
@@ -271,14 +285,14 @@ export function ProductForm({
       setNameError("Hãy nhập tên sản phẩm.");
       setTab("info");
       requestAnimationFrame(() => document.getElementById("product-name")?.focus());
-      toast.push({ kind: "error", title: "Chưa nhập tên sản phẩm." });
+      saveFailed("Chưa nhập tên sản phẩm.");
       return;
     }
     if (priceRangeError) {
       setShowGradeErrors(true);
       setTab("trade");
       requestAnimationFrame(() => document.getElementById("grade-pricing-table")?.scrollIntoView({ behavior: "smooth", block: "center" }));
-      toast.push({ kind: "error", title: priceRangeError });
+      saveFailed(priceRangeError);
       return;
     }
     const leadTimeCheck = parseLeadTimeInput({
@@ -288,14 +302,18 @@ export function ProductForm({
     });
     if (!leadTimeCheck.ok) {
       setTab("spec");
-      toast.push({ kind: "error", title: leadTimeCheck.message });
+      saveFailed(leadTimeCheck.message);
       return;
     }
     const mayAutoTranslate = !!product && profileDirty && !supplierReviewedListing && Boolean(form.ready_for_buyer) &&
       (sourceDirty || !savedTranslationCurrent);
     if (mayAutoTranslate && product?.name_i18n?.en?.trim() &&
-      !window.confirm("Lưu thay đổi này có thể kích hoạt AI dịch lại và thay thế bản tiếng Anh đã lưu. Tiếp tục?")) return;
+      !window.confirm("Lưu thay đổi này có thể kích hoạt AI dịch lại và thay thế bản tiếng Anh đã lưu. Tiếp tục?")) {
+      setSaveResult({ ok: false, message: "Bạn đã huỷ lần lưu này. Bấm Lưu thay đổi để lưu lại." });
+      return;
+    }
     setNameError(null);
+    setSaveResult(null);
     setBusy(true);
     // Một nút lưu cho cả trang. Giá đi trước vì máy chủ đối chiếu giá với phiên bản hồ sơ đang mở;
     // phần nào lỗi thì dừng ở đó, phần chưa lưu vẫn còn nguyên trong ô nhập.
@@ -304,7 +322,7 @@ export function ProductForm({
       if (!priced.ok) {
         setTab("trade");
         requestAnimationFrame(() => document.getElementById("quantity-pricing-table")?.scrollIntoView({ block: "center" }));
-        toast.push({ kind: "error", title: priced.message || "Chưa lưu được bảng giá." });
+        saveFailed(priced.message || "Chưa lưu được bảng giá.");
         setBusy(false);
         return;
       }
@@ -312,6 +330,7 @@ export function ProductForm({
     }
     if (product && !profileDirty) {
       await saveTranslation();
+      saveSucceeded();
       setBusy(false);
       return;
     }
@@ -342,7 +361,7 @@ export function ProductForm({
         const corrected = await correctSupplierProductCategoryAction(correction);
         if (!corrected.ok) {
           setTab("info");
-          toast.push({ kind: "error", title: corrected.message });
+          saveFailed(corrected.message);
           return;
         }
         toast.push({ kind: "success", title: corrected.message, ...(corrected.warning ? { lines: [corrected.warning] } : {}) });
@@ -350,25 +369,26 @@ export function ProductForm({
         // Chỉ đổi danh mục thì không ghi lại cả hồ sơ.
         if (JSON.stringify([form, attributes]) === JSON.stringify([savedSnapshot.form, savedSnapshot.attributes])) {
           await saveTranslation();
-          router.refresh();
+          saveSucceeded();
           return;
         }
       }
       const res = product
         ? await updateProductAction(product.id, payload)
         : await createProductAction(payload);
-      toast.push({ kind: res.ok ? "success" : "error", title: res.message });
+      if (!res.ok) saveFailed(res.message);
+      else toast.push({ kind: "success", title: res.message });
       if (res.ok) {
         setShowGradeErrors(false);
         setSavedSnapshot(currentSnapshot);
         if (!product && res.id) router.push(`/crm/products/${res.id}/edit`);
         else {
           if (product) await saveTranslation();
-          router.refresh();
+          saveSucceeded();
         } // Stay here and show the persisted public-price diagnostics.
       }
     } catch (err) {
-      toast.push({ kind: "error", title: "Lỗi khi lưu", lines: [err instanceof Error ? err.message : String(err)] });
+      saveFailed("Lỗi khi lưu", [err instanceof Error ? err.message : String(err)]);
     } finally {
       setBusy(false);
     }
@@ -396,6 +416,7 @@ export function ProductForm({
     setPriceResets((count) => count + 1);
     workspace.resetTranslation();
     setShowGradeErrors(false);
+    setSaveResult(null);
     setNameError(null);
   }
 
@@ -449,6 +470,25 @@ export function ProductForm({
             {product ? "Lưu thay đổi" : "Thêm sản phẩm"}
           </Button>
         </div>
+        {product && (busy || refreshing
+          ? <p role="status" data-save-status className="w-full px-1 text-[13px] text-ink-600">Đang lưu…</p>
+          : saveResult && !saveResult.ok && dirty
+            ? <p role="alert" data-save-status className="flex w-full items-start gap-2 rounded-xl bg-rose-50 px-3 py-2 text-[13px] text-rose-800">
+              <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /><span>Chưa lưu. {saveResult.message}</span>
+            </p>
+            : saveResult?.ok && !dirty && savedPrice && (
+              <p role="status" data-save-status className={cx("flex w-full items-start gap-2 rounded-xl px-3 py-2 text-[13px]",
+                savedPrice.publicProduct ? "bg-emerald-50 text-emerald-900" : "bg-amber-50 text-amber-900")}>
+                {savedPrice.publicProduct
+                  ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  : <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />}
+                <span>
+                  Đã lưu lúc {saveResult.at}. {savedPrice.publicProduct ? "Sản phẩm đang hiển thị với người mua." : "Sản phẩm chưa hiển thị với người mua."}
+                  {savedPrice.publicProduct && savedPrice.publicHref && <>{" "}<a className="font-semibold underline underline-offset-2" href={savedPrice.publicHref} target="_blank" rel="noreferrer">Xem sản phẩm</a></>}
+                  {!savedPrice.publicProduct && savedPrice.missingHref && <>{" "}<a className="font-semibold underline underline-offset-2" href={savedPrice.missingHref}>Xem mục còn thiếu</a></>}
+                </span>
+              </p>
+            ))}
       </div>
 
       <fieldset disabled={busy} className={cx("min-w-0 space-y-4 border-0 p-0", (tab === "media" || tab === "english") && "hidden")}>

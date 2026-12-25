@@ -75,7 +75,7 @@ import { PREVIEW_PEPPER_HARVEST, previewCategories, previewSeedRows } from "@/li
 import { DEMO_SUPPLIERS } from "@/lib/db/demo-suppliers";
 import { isTestOnlyProduct, productBelongsToCategory, productReviewApproved, withoutDirectContacts } from "@/lib/public/product-selection";
 import { rfqChannel } from "@/lib/rfq/channel";
-import { isOpenPolicyRfq, rfqBuyerContact } from "@/lib/rfq/buyer-contact";
+import { awaitingBuyerConfirm, isOpenPolicyRfq, rfqBuyerContact } from "@/lib/rfq/buyer-contact";
 import { slotClaimDecision, slotClaimsThisMonth, slotExpired, slotReleasePatch } from "@/lib/rfq/slots";
 import { isExpired } from "@/lib/media/readiness";
 import {
@@ -3324,7 +3324,7 @@ export const localStore: DataStore = {
       const now = new Date();
       const rfq = db.rfqs.find((r) => r.id === rfqId);
       const post = (db.rfq_board_posts ?? []).find((p) => p.rfq_id === rfqId);
-      const accepting = !!rfq && isOpenPolicyRfq(rfq) && post?.status === "published" && !!post.expires_at && Date.parse(post.expires_at) > now.getTime();
+      const accepting = !!rfq && isOpenPolicyRfq(rfq) && !awaitingBuyerConfirm(rfq) && post?.status === "published" && !!post.expires_at && Date.parse(post.expires_at) > now.getTime();
       if (!rfq || !db.suppliers.some((s) => s.id === supplierId)) return { status: "not_open" as const };
       const matches = (db.rfq_matches ?? []).filter((m) => m.rfq_id === rfqId);
       const decision = slotClaimDecision({ rfq, accepting, matches, supplierId, now, monthlyLimit,

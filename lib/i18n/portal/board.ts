@@ -29,6 +29,11 @@ const en = {
     daysAgo: "{count} days ago",
   },
   verifiedEmail: "Verified email",
+  awaiting: {
+    badge: "Collected by Vexim, buyer not confirmed yet",
+    button: "Waiting for the buyer",
+    hint: "You can open this request after the buyer confirms it.",
+  },
   buyer: {
     checked: "Buyer checked",
     history: "Requests posted: {posted} · Suppliers chosen: {selected}",
@@ -86,13 +91,14 @@ const en = {
     slotsFull: "8 suppliers have already opened this request.",
     slotQuota: "You have used all your RFQ opens for this month.",
     slotUsed: "You already opened this request.",
+    awaitingBuyer: "The buyer has not confirmed this request yet. You can open it after they confirm.",
     chatUnavailable: "The chat cannot be opened right now. Please try again later.",
   },
   how: {
     title: "How it works",
     items: [
       { title: "Open an RFQ to see the full contact.", text: "Before that, company, name, email and phone show as ***." },
-      { title: "Real buyers only.", text: "Every buyer has a verified email." },
+      { title: "Buyer confirmation.", text: "You can only open requests from buyers with a verified email. Requests collected by Vexim carry a label until the buyer confirms." },
       { title: "8 suppliers per request.", text: "First come, first served. After 8 opens, the request leaves the board." },
       { title: "Quote in the chat.", text: "After you open an RFQ, chat with the buyer and tap Send quote in the chat box." },
     ],
@@ -152,6 +158,11 @@ const vi: BoardMessages = {
     daysAgo: "{count} ngày trước",
   },
   verifiedEmail: "Đã xác thực email",
+  awaiting: {
+    badge: "Vexim sưu tầm, người mua chưa xác nhận",
+    button: "Chờ người mua xác nhận",
+    hint: "Bạn mở được yêu cầu này sau khi người mua xác nhận.",
+  },
   buyer: {
     checked: "Người mua đã được kiểm tra",
     history: "Đã đăng {posted} yêu cầu · đã chọn nhà cung cấp {selected} lần",
@@ -209,13 +220,14 @@ const vi: BoardMessages = {
     slotsFull: "Yêu cầu này đã đủ 8 nhà cung cấp mở.",
     slotQuota: "Bạn đã dùng hết lượt mở RFQ của tháng này.",
     slotUsed: "Bạn đã mở yêu cầu này.",
+    awaitingBuyer: "Người mua chưa xác nhận yêu cầu này. Bạn mở được sau khi họ xác nhận.",
     chatUnavailable: "Chưa mở được cuộc chat. Vui lòng thử lại sau.",
   },
   how: {
     title: "Cách hoạt động",
     items: [
       { title: "Mở RFQ để thấy đủ liên hệ.", text: "Trước khi mở, công ty, tên, email và điện thoại hiện dạng ***." },
-      { title: "Chỉ người mua thật.", text: "Người mua nào cũng đã xác thực email." },
+      { title: "Người mua xác nhận.", text: "Bạn chỉ mở được yêu cầu của người mua đã xác thực email. Tin Vexim sưu tầm có nhãn cho tới khi người mua xác nhận." },
       { title: "Mỗi yêu cầu chỉ 8 nhà cung cấp.", text: "Ai mở trước được trước. Đủ 8 lượt thì yêu cầu rời khỏi bảng." },
       { title: "Báo giá ngay trong chat.", text: "Mở RFQ xong, chat với người mua và bấm Báo giá trong ô chat." },
     ],

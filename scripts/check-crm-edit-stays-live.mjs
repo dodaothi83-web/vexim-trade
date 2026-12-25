@@ -56,6 +56,9 @@ function reset(patch = {}) {
 const save = (patch = {}) => actions.updateProductAction("p", { name: "Quế điếu", spec: "20 cm", description: "Cũ", supplier_id: "s",
   category: "cinnamon", ready_for_buyer: true, ...patch });
 
+reset();
+assert.equal((await save({ description: "Mới" })).message, "Đã lưu hồ sơ sản phẩm.", "Thông báo lưu ngắn gọn khi danh mục không đổi");
+
 for (const change of [{ name: "Quế điếu loại A" }, { description: "Mới" }, { spec: "30 cm" }, { description_detail: "<p>Mới</p>" }]) {
   reset();
   const result = await save(change);

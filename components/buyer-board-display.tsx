@@ -4,12 +4,12 @@ import type { Locale } from "@/lib/i18n/config";
 const COPY = {
   en: {
     title: "How your post appears on the buying requests board",
-    body: "Your post is anonymous. Your company, name, email and phone are partly hidden with ***, so suppliers know a real buyer is asking but cannot contact you directly. Quotes reach you through Vexim.",
+    body: "Your post is anonymous. Your company, name, email and phone are partly hidden with ***. Only the suppliers that open your request (up to 8) see your full contact and can reach you directly.",
     preview: "Suppliers see",
   },
   vi: {
     title: "Cách bài của bạn hiện trên bảng yêu cầu mua hàng",
-    body: "Bài của bạn hiện ẩn danh. Tên công ty, tên người, email và số điện thoại được che phần lớn bằng ***, nhà cung cấp biết đây là người mua thật nhưng không liên hệ trực tiếp được. Báo giá đến bạn qua Vexim.",
+    body: "Bài của bạn hiện ẩn danh. Tên công ty, tên người, email và số điện thoại được che phần lớn bằng ***. Chỉ nhà cung cấp mở yêu cầu (tối đa 8) thấy đủ liên hệ và liên hệ trực tiếp với bạn.",
     preview: "Nhà cung cấp thấy",
   },
 } as const;

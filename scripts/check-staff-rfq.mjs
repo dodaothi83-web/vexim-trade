@@ -11,7 +11,7 @@ const read = (file) => fs.readFileSync(new URL(`../${file}`, import.meta.url), "
 function load(file, mocks) {
   const mod = { exports: {} };
   vm.runInNewContext(ts.transpileModule(read(file), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText,
-    { module: mod, exports: mod.exports, Date, Number, Set, Map, Math, RegExp, JSON, Error, console,
+    { module: mod, exports: mod.exports, Date, Number, Set, Map, Math, RegExp, JSON, Error, URL, console,
       require: (id) => { assert.ok(id in mocks, `Unexpected ${id} in ${file}`); return mocks[id]; } });
   return mod.exports;
 }
@@ -23,7 +23,7 @@ const shipping = load("lib/rfq/shipping.ts", {});
 const countries = load("lib/countries.ts", {});
 const publicCountry = load("lib/public/country.ts", { "@/lib/countries": countries });
 const board = load("lib/rfq/board.ts", { "@/lib/rfq/channel": channel, "@/lib/rfq/buyer-contact": contact, "@/lib/buyer/request-summary": summary, "@/lib/countries": countries, "@/lib/public/country": publicCountry, "@/lib/rfq/buyer-labels": buyerLabelsModule });
-const rfqLib = { generateAccessToken: () => "tok", rfqDayKey: () => "20261215", generateRfqCode: (n, d) => `RFQ-${d}-${String(n).padStart(5, "0")}` };
+const rfqLib = { generateAccessToken: () => "tok", isLikelyWebmail: (e) => /@gmail\.com$/.test(e), rfqDayKey: () => "20261215", generateRfqCode: (n, d) => `RFQ-${d}-${String(n).padStart(5, "0")}` };
 const intake = load("lib/rfq/staff-intake.ts", {});
 const boardDisplay = load("lib/rfq/board-display.ts", {});
 const staff = load("lib/rfq/staff-create.ts", {
@@ -45,6 +45,7 @@ function fakeStore(existingBuyer = null) {
 }
 const base = {
   company: "Hamburg Foods GmbH", contact_name: "Anna Weber", email: "Anna@HamburgFoods.de", phone: "+49 40 1234", country: "Germany",
+  product_name: "Cashew kernels W320", contact_agreed: false,
   product_text: "Cashew kernels W320 for Hamburg Foods GmbH snack line", category_slug: "cashew", grade: "W320", packaging: "Vacuum 2x10kg",
   certifications: "HACCP", quantity: "18", unit: "MT", frequency: "Monthly", destination_country: "Germany", destination_port: "Hamburg",
   incoterm: "CIF", shipment_month: "2027-03", shipping_method: "sea_fcl", target_price: "6.5", target_price_currency: "USD", target_price_unit: "kg",
@@ -90,6 +91,37 @@ assert.equal(contact.rfqBuyerContact(rfq, "s-1"), null, "NCC không nhận liên
 assert.equal(contact.addContactShare(rfq, { supplier_id: "s-1", at: "2026-12-15T00:00:00Z", by: "staff", note: "Người mua đồng ý qua điện thoại" }).ok, false,
   "Nhân viên không chia sẻ liên hệ thay người mua, kể cả khi ghi chú kênh");
 assert.throws(() => contact.buyerContactConsentSpec({ company: "X", email: "x@y.z" }, "2026-12-15T00:00:00Z", "staff_entry", false));
+
+// Người mua chưa đồng ý: chờ xác nhận, nhà cung cấp chưa mở được, chưa ghi đồng ý thay người mua.
+assert.equal(contact.awaitingBuyerConfirm(rfq), true);
+assert.equal(rfq.specs.buyer_contact_consent_at, null, "Không ghi đồng ý thay người mua");
+assert.equal(contact.openRevealConsented(rfq), false);
+const confirmed = { ...rfq, specs: contact.buyerConfirmedSpecs(rfq.specs, "2026-12-26T00:00:00Z") };
+assert.equal(contact.awaitingBuyerConfirm(confirmed), false, "Người mua xác nhận thì thành RFQ thường");
+assert.equal(contact.openRevealConsented(confirmed), true);
+assert.equal(confirmed.specs.buyer_contact_consent_at, "2026-12-26T00:00:00Z");
+// Tin từ sàn khác: bắt buộc link và ngày; luôn chờ xác nhận, kể cả khi ô đồng ý bị tích.
+const site = { ...base, channel: "b2b_site", intake_note: "", source_url: "https://www.b2b.test/rfq/9?utm_source=x", source_posted_on: "2026-12-01", contact_agreed: true };
+assert.match(staff.validateStaffRfq({ ...site, source_url: "" }), /link tin gốc/);
+assert.match(staff.validateStaffRfq({ ...site, source_url: "javascript:alert(1)" }), /link tin gốc/);
+assert.match(staff.validateStaffRfq({ ...site, source_posted_on: "" }), /ngày đăng/);
+assert.match(staff.validateStaffRfq({ ...site, email: "" }), /email/, "Email luôn bắt buộc");
+assert.match(staff.validateStaffRfq({ ...base, intake_note: "" }), /nguồn/);
+assert.match(staff.validateStaffRfq({ ...base, product_name: "" }), /tên sản phẩm/);
+assert.match(staff.validateStaffRfq({ ...base, product_text: "Cashew" }), /ít nhất 20/);
+const siteStore = fakeStore();
+const siteRfq = (await staff.createStaffRfq(siteStore, site, actor)).rfq;
+assert.equal(contact.awaitingBuyerConfirm(siteRfq), true);
+siteStore.listRfqs = async () => siteStore.state.rfqs;
+assert.match((await staff.createStaffRfq(siteStore, { ...site, source_url: "http://b2b.test/rfq/9/" }, actor)).error, new RegExp(`đã được nhập ở ${siteRfq.code}`), "Một tin gốc chỉ nhập một lần");
+const agreed = (await staff.createStaffRfq(fakeStore(), { ...base, contact_agreed: true }, actor)).rfq;
+assert.equal(contact.awaitingBuyerConfirm(agreed), false, "Đã đồng ý trực tiếp thì không cần xác nhận lại");
+// Cửa mở RFQ, email mời và bài công khai đều tôn trọng dấu chờ xác nhận.
+for (const file of ["app/supplier/portal/board/actions.ts", "lib/db/local.ts", "lib/rfq/instant-alert.ts", "lib/rfq/board-feed.ts", "lib/rfq/buyer-notify.ts"]) {
+  assert.match(read(file), /awaitingBuyerConfirm\(rfq\)/, `${file} phải chặn khi người mua chưa xác nhận`);
+}
+assert.match(read("lib/rfq/board-mail.ts"), /!post\.awaiting_buyer/);
+assert.match(read("app/(public)/buying-requests/page.tsx"), /post\.awaiting_buyer/);
 
 // Bảng yêu cầu: mọi RFQ chung đủ điều kiện; bản nháp không có tên công ty / người liên hệ
 assert.equal(board.rfqBoardEligible(rfq), true);

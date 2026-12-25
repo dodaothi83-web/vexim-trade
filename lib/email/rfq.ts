@@ -82,6 +82,37 @@ export async function sendRfqAckBuyer({ rfq, buyer }: { rfq: Rfq; buyer: Buyer }
   }).catch((error) => console.error("[rfq] buyer notice not logged", error));
 }
 
+/**
+ * RFQ Vexim nhập mà người mua chưa xác nhận (tin từ sàn khác, hoặc chưa đồng ý chia sẻ liên hệ).
+ * Nói thật Vexim lấy tin ở đâu, chưa ai thấy liên hệ, và người mua quyết định bằng cách đăng nhập.
+ */
+export async function sendBuyerConfirmRequest({ rfq, buyer, sourceUrl }: { rfq: Rfq; buyer: Buyer; sourceUrl: string | null }): Promise<{ ok: boolean }> {
+  let host: string | null = null;
+  try { host = sourceUrl ? new URL(sourceUrl).hostname.replace(/^www\./, "") : null; } catch { host = null; }
+  const title = `Please confirm your buying request (Ref ${rfq.code})`;
+  const link = buyerUrl(rfq.id);
+  // Nội dung yêu cầu ở trong tài khoản, không ở trong email; link tin gốc đủ để người mua nhận ra tin của mình.
+  const intro = host
+    ? `Vexim Trade, a marketplace for Vietnamese suppliers, found a buying request on ${host} that appears to be yours.`
+    : "Vexim Trade, a marketplace for Vietnamese suppliers, recorded a buying request for you.";
+  const offer = "If you confirm it, up to 8 Vietnamese suppliers can open the request, see your company, name, email and phone, and contact you. It is free.";
+  const hidden = "Until you confirm, suppliers cannot see who you are.";
+  const no = `Not yours, or not interested? Open the same link to remove it, or write to ${COMPANY.contactEmail}.`;
+  const html = wrapPlainEmail({ title: escapeHtml(title), body: `<p>${escapeHtml(intro)}${host ? ` <a href="${escapeHtml(sourceUrl!)}">See the original post</a>.` : ""}</p><p>${offer}</p><p>${hidden}</p>
+    <p><a href="${escapeHtml(link)}">Sign in with this email to confirm or remove it</a></p><p>${escapeHtml(no)}</p>` });
+  const text = `${title}\n${intro}${host ? `\nOriginal post: ${sourceUrl}` : ""}\n${offer}\n${hidden}\nConfirm or remove it: ${link}\n${no}`;
+  const result = await transport({ to: buyer.email ? [buyer.email] : [], from: FROM_ADDRESS, subject: title, html, text });
+  await getStore().addMessage({
+    buyer_id: rfq.buyer_id, supplier_id: null, rfq_id: rfq.id, rfq_match_id: null,
+    kind: "auto", stage: null, direction: "buyer", thread_id: `rfq-${rfq.id}-buyer`,
+    subject: title, to_emails: buyer.email ? [buyer.email] : [], cc_emails: [], bcc_emails: [],
+    body_html: html, body_text: text, attachments: [], rfc_message_id: null,
+    status: result.status, provider: result.provider, error: result.error, created_by: null,
+    sent_at: result.ok ? new Date().toISOString() : null,
+  }).catch((error) => console.error("[rfq] confirm request not logged", error));
+  return { ok: result.ok };
+}
+
 /** RFQ chung only: direct RFQs must not enter the staff review queue. RFQ nhờ Vexim tìm cũng báo ở đây, với link riêng. */
 export async function sendRfqNewInternal({ rfq, buyer }: { rfq: Rfq; buyer: Buyer }): Promise<void> {
   const channel = rfqChannel(rfq);

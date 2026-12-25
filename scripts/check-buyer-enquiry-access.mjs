@@ -72,6 +72,8 @@ const detail = load('app/(public)/buyer/account/requests/[id]/page.tsx', {
   '@/lib/rfq/chat-link': load('lib/rfq/chat-link.ts', {}), '@/lib/chat/service': { supplierChatAvailable: async () => true },
   './actions': { buyerContactAction: async () => {} },
   '@/components/managed-enquiry-detail': { ManagedEnquiryDetail: () => React.createElement('div', { 'data-managed': true }) },
+  '@/components/buyer-confirm-prompt': { BuyerConfirmPrompt: () => React.createElement('form', { 'data-confirm-prompt': true }) },
+  '@/lib/rfq/staff-intake': { parseSourceUrl: () => null },
   '@/components/buyer-contact-prompt': { BuyerContactPrompt: () => React.createElement('form', { 'data-contact-prompt': true }) },
   '@/components/buyer-board-display': { BuyerBoardDisplay: () => React.createElement('section', { 'data-board-display': true }) },
   '@/lib/rfq/board': { rfqBoardEligible: () => true, maskedBuyerContact: () => ({ company: 'G*** GmbH', contact: null, email: 'j***@g***.de', phone: null }) },

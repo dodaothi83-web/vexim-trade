@@ -6,7 +6,9 @@ import { canBuyerOpenRfqMatch, canSupplierChatAboutRfq, buyerDirectOutcome, buye
 import { buyerRfqChatHref } from "@/lib/rfq/chat-link";
 import { supplierChatAvailable } from "@/lib/chat/service";
 import { rfqChannel } from "@/lib/rfq/channel";
-import { buyerContactAction } from "./actions";
+import { buyerConfirmAction, buyerContactAction } from "./actions";
+import { BuyerConfirmPrompt } from "@/components/buyer-confirm-prompt";
+import { parseSourceUrl } from "@/lib/rfq/staff-intake";
 import { ManagedEnquiryDetail } from "@/components/managed-enquiry-detail";
 import { BuyerContactPrompt } from "@/components/buyer-contact-prompt";
 import { BuyerBoardDisplay } from "@/components/buyer-board-display";
@@ -16,7 +18,7 @@ import { getBuyerSession } from "@/lib/auth/buyer-session";
 import { canPromptIntroductions } from "@/lib/buyer/introductions";
 import { topCategoryOf } from "@/lib/buyer/introductions-server";
 import { introCategoryName } from "@/lib/i18n/buyer-introductions";
-import { isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
+import { awaitingBuyerConfirm, isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
 import { openRfqSummary } from "@/lib/rfq/open-rules";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +27,7 @@ export async function generateMetadata() {
 }
 
 export default async function BuyerEnquiryPage({ params, searchParams }: {
-  params: Promise<{ id: string }>; searchParams: Promise<{ board?: string; sent?: string; contact?: string }>;
+  params: Promise<{ id: string }>; searchParams: Promise<{ board?: string; sent?: string; contact?: string; confirm?: string }>;
 }) {
   const { id } = await params;
   const query = await searchParams;
@@ -98,7 +100,14 @@ export default async function BuyerEnquiryPage({ params, searchParams }: {
     const category = account && canPromptIntroductions(account, new Date()) ? await topCategoryOf(rfq.category_id) : null;
     if (category) introPrompt = <IntroPrompt category={{ id: category.id, slug: category.slug, name: introCategoryName(category, locale) }} source="rfq" locale={locale} />;
   } catch (error) { console.error("[buyer-intro] rfq prompt", error); }
-  const boardDisplay = rfqBoardEligible(rfq) && !["won", "lost", "spam"].includes(rfq.status)
+  const closed = ["won", "lost", "spam"].includes(rfq.status);
+  const sourceUrl = (rfq.specs?.staff_intake as { source_url?: unknown } | undefined)?.source_url;
+  const source = typeof sourceUrl === "string" ? parseSourceUrl(sourceUrl) : null;
+  const awaiting = openRfq && awaitingBuyerConfirm(rfq);
+  const confirmPrompt = (awaiting && !closed) || query?.confirm === "done" || query?.confirm === "removed"
+    ? <BuyerConfirmPrompt rfqId={rfq.id} source={source} locale={locale} action={buyerConfirmAction}
+      state={awaiting && !closed ? "ask" : !awaiting && !closed ? "done" : "removed"} /> : null;
+  const boardDisplay = !awaiting && rfqBoardEligible(rfq) && !["won", "lost", "spam"].includes(rfq.status)
     ? <BuyerBoardDisplay masked={maskedBuyerContact(rfq.specs?.buyer_contact as Record<string, unknown> | undefined)} locale={locale} />
     : null;
   // Thư hỏi hàng chỉ cần email: người mua bổ sung công ty và tên ở đầu trang (không bắt buộc).
@@ -113,7 +122,7 @@ export default async function BuyerEnquiryPage({ params, searchParams }: {
         phone: str(contact.phone), website: str(contact.website), business_type: str(contact.business_type) }} />
     : null;
   if (managed) return <ManagedEnquiryDetail rfq={rfq} locale={locale} contactPrompt={contactPrompt} />;
-  return <BuyerEnquiryDetail rfq={rfq} contactPrompt={contactPrompt} boardDisplay={boardDisplay} buyer={buyer} quotes={quotes} preQuoteSuppliers={preQuoteSuppliers}
+  return <BuyerEnquiryDetail rfq={rfq} contactPrompt={confirmPrompt || contactPrompt ? <div className="space-y-4">{confirmPrompt}{contactPrompt}</div> : null} boardDisplay={boardDisplay} buyer={buyer} quotes={quotes} preQuoteSuppliers={preQuoteSuppliers}
     declined={declined} directOutcome={directOutcome} introPrompt={introPrompt}
     quotesUnavailable={quotesUnavailable} locale={locale} open={openRfq ? open ?? { quoted: 0, total: openRfqSummary([], new Date()).total } : null} />;
 }
