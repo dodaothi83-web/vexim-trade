@@ -89,9 +89,25 @@ reset({ reviewed_category_slug: null }); inferred = null;
 await save({ name: "Hàng lạ", category: "" });
 assert.equal(product.ready_for_buyer, false, "Không còn danh mục nào thì phải tắt");
 
+// Sản phẩm từng mất danh mục đã chốt: tên chỉ khớp nhóm lớn, nhân viên đang chọn nhóm nhỏ thì chốt lại nhóm nhỏ.
+reset({ reviewed_category_slug: null, category: "cassia", ready_for_buyer: false });
+categories = [cat("cinnamon"), { ...cat("cassia"), parent_id: "cinnamon" }];
+await save({ category: "cassia" });
+assert.equal(product.reviewed_category_slug, "cassia", "Lưu lại thì chốt danh mục đang chọn");
+assert.equal(product.ready_for_buyer, true, "Bật Sẵn sàng rồi lưu thì đăng được");
+reset({ reviewed_category_slug: null, category: "cinnamon" });
+categories = [cat("cinnamon"), { ...cat("cassia"), parent_id: "cinnamon" }];
+await save();
+assert.equal(product.reviewed_category_slug, null, "Không tự chốt vào nhóm lớn đã chia nhỏ");
+
 reset({ supplier_originated: true, supplier_review_status: "pending", ready_for_buyer: false }); inferred = "star-anise";
 await save({ name: "Khác", category: "star-anise", ready_for_buyer: true });
 assert.equal(product.ready_for_buyer, false, "Form không đăng được sản phẩm nhà cung cấp đang chờ duyệt");
 assert.equal(product.reviewed_category_slug, "cinnamon", "Form không đổi danh mục sản phẩm nhà cung cấp");
+
+// Cảnh báo grade so với danh mục của bảng giá, và nút Lưu theo trạng thái máy chủ thật sự đã lưu.
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+assert.match(read("../app/crm/products/[slug]/edit/page.tsx"), /gradeOutsideCategory\(currentGrade, gradeCategory\)/);
+assert.match(read("../components/product-form.tsx"), /\}, \[savedAt, savedReady\]\);/);
 
 console.log("✅ CRM sửa nội dung: sản phẩm vẫn hiển thị, giữ danh mục đã chốt; các điều kiện công khai khác không đổi.");

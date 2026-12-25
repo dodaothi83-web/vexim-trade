@@ -1617,8 +1617,10 @@ export async function updateProductAction(
     const assigned = await autoAssignProduct(input, str(raw.category));
     // Danh mục Vexim đã chốt được giữ khi sửa nội dung. Với sản phẩm do Vexim tạo, nhân viên đổi được
     // bằng cách chọn danh mục khác trong form; sản phẩm của nhà cung cấp đổi qua thao tác chốt danh mục riêng.
+    // Sản phẩm từng bị mất danh mục đã chốt (lỗi cũ khi sửa nội dung) được chốt lại theo danh mục đang chọn.
     const pickedSlug = str(raw.category);
-    const reviewedSlug = existing.reviewed_category_slug && !supplierProduct && assigned && pickedSlug === assigned.slug
+    const reviewedSlug = !supplierProduct && assigned && pickedSlug === assigned.slug &&
+      (existing.reviewed_category_slug || isLeafCategory(assigned, await store.listCategories({ publishedOnly: false })))
       ? assigned.slug : existing.reviewed_category_slug ?? null;
     const productCategory = reviewedSlug ? await store.getCategoryBySlug(reviewedSlug) : assigned;
     input.specs = saveProductAttributes(productCategory, raw.product_attributes,
