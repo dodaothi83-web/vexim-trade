@@ -2,7 +2,7 @@
 // Danh sách tự đánh dấu và yêu cầu mẫu trong form RFQ.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { coveredRequirements, REQUIREMENT_KEYS } from '../lib/rfq/requirement-check.ts';
+import { addRequirementLine, coveredRequirements, REQUIREMENT_KEYS } from '../lib/rfq/requirement-check.ts';
 import { rfqExample } from '../lib/i18n/rfq-examples.ts';
 import { productFamily } from '../lib/rfq/category-detect.ts';
 
@@ -19,6 +19,15 @@ assert.equal(covered('Tiêu đen độ ẩm 13%, bao 25 kg, chứng nhận HACCP
 assert.equal(covered('Specification (grade such as W320, moisture): \nPackaging: \nCertificates needed (e.g. HACCP): \nHow we will use it: '), '', 'Mẫu chưa điền thì chưa đánh dấu');
 assert.equal(covered('Packaging: 25 kg bags\nCertificates needed (e.g. HACCP): '), 'packing');
 
+assert.equal(covered('Quy cách: '), '', 'Vừa bấm thêm, chưa viết thì chưa đánh dấu');
+assert.equal(covered('Mục đích sử dụng: quà tặng'), 'use');
+assert.equal(covered('Specification: best quality\nIntended use: gifts'), 'spec,use');
+assert.deepEqual(addRequirementLine('', 'Quy cách'), { text: 'Quy cách: ', caret: 10 });
+assert.deepEqual(addRequirementLine('Cần 20 tấn\n', 'Đóng gói'), { text: 'Cần 20 tấn\nĐóng gói: ', caret: 21 });
+assert.equal(addRequirementLine('Quy cách: \nĐóng gói: bao', 'Quy cách').text, 'Quy cách: \nĐóng gói: bao', 'Bấm hai lần không thêm dòng trùng');
+assert.equal(addRequirementLine('Quy cách: \nĐóng gói: bao', 'Quy cách').caret, 10);
+assert.equal(addRequirementLine('Certificates needed (e.g. HACCP): ', 'Certificates').text, 'Certificates needed (e.g. HACCP): ', 'Dùng lại dòng của mẫu');
+
 const detect = read('lib/rfq/category-detect.ts');
 const families = [...detect.matchAll(/\{ key: "([a-z-]+)"/g)].map((m) => m[1]);
 assert.ok(families.length >= 15);
@@ -33,8 +42,9 @@ assert.equal(productFamily('', 'steel pipe'), null);
 
 const form = read('app/(public)/rfq/rfq-form.tsx');
 assert.doesNotMatch(form, /update\([^)]*rfqExample/, 'Mẫu chỉ để xem, không tự điền');
-assert.match(form, /<RequirementCheck /);
+assert.match(form, /<RequirementCheck [^\n]*onAdd=\{addRequirement\}/, 'Mục còn thiếu là nút thêm dòng');
 const staff = read('app/crm/sourcing/new/staff-rfq-form.tsx');
 assert.match(staff, /<RequirementCheck /);
+assert.doesNotMatch(staff, /onAdd=/, 'Nhân viên dán nguyên văn, không thêm dòng');
 assert.match(staff, /<EntryGuide \/>/);
 console.log('✅ RFQ requirement check: đánh dấu đúng mục đã nêu, mỗi ngành hàng có yêu cầu mẫu, không tự điền.');

@@ -14,7 +14,7 @@ import { RequirementCheck, RfqExamplePanel } from "@/components/rfq-requirement-
 import { REQUIREMENT_COPY } from "@/lib/i18n/rfq-examples";
 import { RFQ_INCOTERMS } from "@/lib/rfq/incoterms";
 import { PAYMENT_TERMS, PAYMENT_TERM_LABELS, paymentTermNote } from "@/lib/rfq/payment-terms";
-import { coveredRequirements } from "@/lib/rfq/requirement-check";
+import { addRequirementLine, coveredRequirements } from "@/lib/rfq/requirement-check";
 import { managedGuideHref } from "@/lib/guides/buyer-pages";
 import { buyerAuthMessages, type BuyerAuthErrorKey } from "@/lib/i18n/buyer-auth";
 import { usePublicSession, usePublicSessionActions } from "@/lib/buyer/public-session-context";
@@ -315,6 +315,18 @@ export function RfqForm({
   }
 
   /** Khung thư theo danh mục, chỉ khi người mua bấm. Ô đã có chữ thì nối thêm bên dưới, không xoá. */
+  /** Bấm "+ Quy cách": thêm dòng đó vào yêu cầu và đặt con trỏ ngay sau dấu hai chấm. */
+  function addRequirement(label: string) {
+    const next = addRequirementLine(data.product_text, label);
+    if (next.text.length > 4000) return;
+    update("product_text", next.text);
+    requestAnimationFrame(() => {
+      const box = document.getElementById("rfq-product_text") as HTMLTextAreaElement | null;
+      box?.focus();
+      box?.setSelectionRange(next.caret, next.caret);
+    });
+  }
+
   function applyTemplate() {
     const product = contextProduct?.name ?? data.product_name.trim();
     const hint = localizedCategoryHint(categoryHint(data.category_slug), lang);
@@ -636,7 +648,7 @@ export function RfqForm({
                 : <span className="text-ink-500">{hintText ? fill(t.form.suppliersNeed, { hint: hintText }) : contextProduct ? t.form.suppliersQuoteFaster : null}</span>}
               <span className="shrink-0 tabular-nums text-ink-400">{data.product_text.length}/4000</span>
             </span>
-            {!contextProduct && <RequirementCheck covered={coveredRequirements(`${data.product_name}\n${data.product_text}`)} locale={lang} />}
+            {!contextProduct && <RequirementCheck covered={coveredRequirements(`${data.product_name}\n${data.product_text}`)} locale={lang} onAdd={addRequirement} />}
           </div>
 
           {/* Chỉ RFQ chung nhận tệp (chỉ Vexim xem khi duyệt đăng); RFQ gửi thẳng NCC không có. */}

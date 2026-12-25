@@ -158,7 +158,7 @@ const en = {
     example: "e.g. {list}",
     targetPrice: "Target price: ",
     samples: "Samples needed: ",
-    use: "How we will use it: ",
+    use: "Intended use: ",
   },
 };
 
@@ -300,7 +300,7 @@ const vi: RfqFormCopy = {
     packaging: "Đóng gói: ",
     certificates: "Chứng nhận cần có",
     example: "ví dụ {list}",
-    targetPrice: "Giá mong muốn: ",
+    targetPrice: "Giá mục tiêu: ",
     samples: "Cần mẫu thử: ",
     use: "Mục đích sử dụng: ",
   },
