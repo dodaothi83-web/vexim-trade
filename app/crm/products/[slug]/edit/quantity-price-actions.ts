@@ -4,26 +4,78 @@ import { revalidatePath } from "next/cache";
 import { getSession } from "@/lib/auth/session";
 import { hasPermission } from "@/lib/auth/permissions";
 import { getSupabaseClient, supabaseStore } from "@/lib/db/supabase";
-import { standardGradesForCategory } from "@/lib/products/grade-pricing";
+import { cleanSupplierGrade, matchStandardGrade, mergeSupplierGradeOptions, standardGradesForCategory, SUPPLIER_GRADE_LIMIT, supplierGradeOptions } from "@/lib/products/grade-pricing";
 import { readQuantityPricingPolicy } from "@/lib/products/quantity-price-config";
 import { entryCurrencyIssue, validateQuantityPricing } from "@/lib/products/quantity-pricing";
 import { validateV2Form, v2StagingEnabled } from "@/lib/products/quantity-v2-validation";
 import { productGate } from "@/lib/auth/supplier-access";
 import { revalidateProductEdit } from "@/lib/public/revalidate-public";
+import { revalidateRfqForm } from "@/lib/public/revalidate-rfq";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Result = { ok: boolean; message: string };
 
+/** Nhân viên đang hoạt động và có quyền quản lý sản phẩm, đối chiếu lại với cơ sở dữ liệu. */
+async function staffAccess() {
+  const session = await getSession();
+  if (!session || !hasPermission(session.role, "products.manage")) return { ok: false as const, message: "Bạn không có quyền quản lý sản phẩm." };
+  const db = getSupabaseClient();
+  const actor = db ? await supabaseStore.getUser(session.uid) : null;
+  if (!db || !actor?.is_active || actor.role !== session.role || actor.email.trim().toLowerCase() !== session.email.trim().toLowerCase() || !UUID.test(actor.id)) {
+    return { ok: false as const, message: "Không xác nhận được quyền quản lý sản phẩm." };
+  }
+  return { ok: true as const, db, actor };
+}
+
+/**
+ * Thêm grade cho nhóm hàng của sản phẩm, ngay trong ô Grade của tab Giá.
+ *
+ * Cổng nhà cung cấp đã có mục này. Thiếu ở CRM thì sản phẩm thuộc danh mục chưa có grade không
+ * lưu được giá. Grade lưu chung danh sách với grade nhà cung cấp thêm, nên gỡ ở cùng một nơi
+ * (Cài đặt, Giá theo số lượng).
+ */
+export async function addStaffGradeOptionAction(input: { productId?: unknown; grade?: unknown }): Promise<Result & { grades?: string[] }> {
+  try {
+    const access = await staffAccess();
+    if (!access.ok) return access;
+    const id = String(input?.productId ?? "");
+    if (!UUID.test(id)) return { ok: false, message: "Sản phẩm không hợp lệ." };
+    const scopeDenied = await productGate(id);
+    if (scopeDenied) return { ok: false, message: scopeDenied.message };
+    const grade = cleanSupplierGrade(input?.grade);
+    if (!grade) return { ok: false, message: "Nhập grade từ 2 đến 40 ký tự, không kèm link hay số điện thoại." };
+    const product = await supabaseStore.getProduct(id);
+    const slug = product?.reviewed_category_slug || product?.supplier_category_proposal || product?.category;
+    const category = slug ? await supabaseStore.getCategoryBySlug(slug) : null;
+    if (!category || category.status !== "published" || !category.is_published) return { ok: false, message: "Danh mục sản phẩm chưa được xuất bản." };
+    const current = standardGradesForCategory(category);
+    if (matchStandardGrade(grade, current)) return { ok: true, message: `Danh mục đã có grade ${grade}.`, grades: current };
+    const before = supplierGradeOptions(category);
+    if (before.length >= SUPPLIER_GRADE_LIMIT) {
+      return { ok: false, message: `Danh mục đã có ${SUPPLIER_GRADE_LIMIT} grade tự thêm. Gỡ bớt trong Cài đặt, Giá theo số lượng.` };
+    }
+    const pool = mergeSupplierGradeOptions(before, [grade]);
+    const updated = await supabaseStore.updateCategory(category.id, { supplier_grade_options: pool });
+    await supabaseStore.addAuditLog({ actor_id: access.actor.id, actor_email: access.actor.email, entity: "category", entity_id: category.id,
+      action: "staff.grade_option_added", before: { supplier_grade_options: before }, after: { supplier_grade_options: pool, grade },
+    }).catch((error) => console.error("[quantity-pricing] staff grade option audit", error));
+    revalidatePath(`/crm/products/${id}/edit`);
+    revalidatePath("/crm/settings/quantity-pricing");
+    revalidatePath("/supplier/portal/products", "layout");
+    revalidateRfqForm();
+    return { ok: true, message: `Đã thêm grade ${grade}. Dùng được cho mọi sản phẩm cùng danh mục.`, grades: standardGradesForCategory(updated) };
+  } catch (error) {
+    console.error("[quantity-pricing] staff grade option", error);
+    return { ok: false, message: "Chưa lưu được grade. Kiểm tra kết nối rồi thử lại." };
+  }
+}
+
 /** Staff enter a price the supplier gave Vexim; like a supplier update, it applies at once. */
 export async function submitStaffQuantityPriceAction(form: FormData): Promise<Result> {
   try {
-    const session = await getSession();
-    if (!session || !hasPermission(session.role, "products.manage")) return { ok: false, message: "Bạn không có quyền quản lý sản phẩm." };
-    const db = getSupabaseClient();
-    const actor = db ? await supabaseStore.getUser(session.uid) : null;
-    if (!db || !actor?.is_active || actor.role !== session.role || actor.email.trim().toLowerCase() !== session.email.trim().toLowerCase() || !UUID.test(actor.id)) {
-      return { ok: false, message: "Không xác nhận được quyền quản lý sản phẩm." };
-    }
+    const access = await staffAccess();
+    if (!access.ok) return access;
+    const { db, actor } = access;
     const id = String(form.get("product_id") ?? "");
     if (!UUID.test(id)) return { ok: false, message: "Sản phẩm không hợp lệ." };
     const scopeDenied = await productGate(id);

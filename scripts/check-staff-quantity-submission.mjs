@@ -15,13 +15,25 @@ let calls = [], audits = [], status = 'approved';
 const category = { id: '33333333-3333-3333-3333-333333333333', slug: 'cashew', status: 'published', is_published: true };
 const store = { getUser: async () => actor, getProduct: async () => product, getCategoryBySlug: async () => category, addAuditLog: async (value) => { audits.push(value); } };
 const db = { rpc: async (name, args) => { calls.push({ name, args }); return { data: { status, revision_id: revision }, error: null }; } };
+let gateDenied = null;
+const own = (c) => c?.supplier_grade_options ?? [];
+const gradeMock = {
+  SUPPLIER_GRADE_LIMIT: 12, supplierGradeOptions: own,
+  standardGradesForCategory: (c) => [...(c?.slug === 'cashew' ? ['W320', 'W240'] : []), ...own(c)],
+  cleanSupplierGrade: (v) => typeof v === 'string' && v.trim().length >= 2 && !/https?:/.test(v) ? v.trim() : '',
+  matchStandardGrade: (v, list) => list.find((g) => g.toLowerCase() === v.toLowerCase()) ?? null,
+  mergeSupplierGradeOptions: (a, b) => [...a, ...b],
+};
 const mocks = {
   '@/lib/products/quantity-v2-validation': v2Validation,
   'next/cache': { revalidatePath: () => {} },
   '@/lib/auth/session': { getSession: async () => session },
   '@/lib/auth/permissions': { hasPermission: (role, permission) => role === 'admin' && permission === 'products.manage' },
   '@/lib/db/supabase': { getSupabaseClient: () => db, supabaseStore: store },
-  '@/lib/products/grade-pricing': { standardGradesForCategory: () => ['W320', 'W240'] },
+  '@/lib/auth/supplier-access': { productGate: async () => gateDenied },
+  '@/lib/public/revalidate-public': { revalidateProductEdit: () => {} },
+  '@/lib/public/revalidate-rfq': { revalidateRfqForm: () => {} },
+  '@/lib/products/grade-pricing': gradeMock,
   '@/lib/products/quantity-price-config': { readQuantityPricingPolicy: async () => ({ ...pricing.DEFAULT_QUANTITY_PRICING_POLICY, gradeBounds: { W320: { minUsdPerKg: 6.1, maxUsdPerKg: 8 } } }) },
   '@/lib/products/quantity-pricing': pricing,
 };
@@ -70,3 +82,28 @@ assert.equal(calls.at(-1).args.p_tiers[0].quantityGrams, 1234567); assert.equal(
 assert.equal((await exports.submitStaffQuantityPriceAction(form({ ...v2input, confirm_quantity_price_consent: '' }))).ok, false);
 delete process.env.VEXIM_QUANTITY_V2_STAGING; delete process.env.VEXIM_QUANTITY_BUYER_PREVIEW;
 console.log('Staff V2 price: original cents, precision, staged gate and consent passed');
+
+// ---- Nhân viên thêm grade ngay trong tab Giá khi danh mục chưa có grade ----
+const dried = { id: '44444444-4444-4444-4444-444444444444', slug: 'other-dried-fruits', status: 'published', is_published: true, supplier_grade_options: [] };
+store.getCategoryBySlug = async (slug) => slug === 'other-dried-fruits' ? dried : category;
+store.updateCategory = async (categoryId, patch) => { assert.equal(categoryId, dried.id); return Object.assign(dried, patch); };
+product = { ...product, reviewed_category_slug: 'other-dried-fruits' };
+const priceForm = () => form({ grade: 'Dragon fruit', quantity_sales_unit: 'carton', quantity_tiers_json: JSON.stringify([{ minKg: '10', priceUsdPerKg: '73.51', incoterm: 'FOB' }]) });
+assert.match((await exports.submitStaffQuantityPriceAction(priceForm())).message, /Thêm grade/, 'Danh mục chưa có grade thì chỉ rõ cách thêm');
+let added = await exports.addStaffGradeOptionAction({ productId: id, grade: 'https://x.com' });
+assert.equal(added.ok, false, 'Không nhận link làm grade');
+gateDenied = { message: 'Không phụ trách' };
+assert.equal((await exports.addStaffGradeOptionAction({ productId: id, grade: 'Dragon fruit' })).ok, false, 'Đúng phạm vi nhà cung cấp phụ trách');
+gateDenied = null;
+session = { ...session, role: 'supplier' };
+assert.equal((await exports.addStaffGradeOptionAction({ productId: id, grade: 'Dragon fruit' })).ok, false, 'Cần quyền quản lý sản phẩm');
+session = { uid: actor.id, role: 'admin', email: actor.email };
+assert.deepEqual([...dried.supplier_grade_options], [], 'Lần bị từ chối không ghi gì');
+added = await exports.addStaffGradeOptionAction({ productId: id, grade: 'Dragon fruit' });
+assert.equal(added.ok, true); assert.deepEqual([...added.grades], ['Dragon fruit']);
+assert.equal(audits.at(-1).action, 'staff.grade_option_added');
+assert.equal((await exports.addStaffGradeOptionAction({ productId: id, grade: 'dragon FRUIT' })).ok, true);
+assert.equal(dried.supplier_grade_options.length, 1, 'Grade trùng không ghi lần hai');
+assert.equal((await exports.submitStaffQuantityPriceAction(priceForm())).ok, true, 'Có grade rồi thì lưu được giá');
+assert.equal(calls.at(-1).args.p_tiers[0].priceUsdPerKg, 73.51);
+console.log('Staff grade option: add from the price tab, scope, permission, duplicate and saving the price passed');

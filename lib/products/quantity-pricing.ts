@@ -182,10 +182,10 @@ export function validateQuantityPricing(
   const grade = standardGrades.find((g) => normalized(g) === normalized(input.grade)) ?? "";
   if (!grade) errors.push({ code: "grade", message: standardGrades.length
     ? "Chọn grade chuẩn của danh mục để tiếp tục."
-    : "Danh mục chưa có grade. Gửi Vexim bổ sung.",
+    : "Danh mục chưa có grade. Chọn “+ Thêm grade” trong ô Grade.",
     messageEn: standardGrades.length
       ? "Choose the standard grade for this category to continue."
-      : "This category has no grade yet. Ask Vexim to add one." });
+      : "This category has no grade yet. Choose “+ Add grade” in the Grade field." });
   const fallbackIncoterm = input.incoterm.trim().toUpperCase();
   const currency = normalizePriceCurrency(input.currency ?? DEFAULT_PRICE_CURRENCY);
   if (!currency) errors.push({ code: "currency", message: "Chọn tiền tệ cho bảng giá.", messageEn: "Choose the currency for the price table." });
