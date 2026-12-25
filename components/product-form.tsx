@@ -18,6 +18,7 @@ import { ProductAttributeInputs } from "@/components/product-attribute-inputs";
 import { RawMaterialRegionInput } from "@/components/raw-material-region-input";
 import { ProductDescriptionEditor } from "@/components/products/product-description-editor";
 import { GradePricingTable } from "@/components/products/grade-pricing-table";
+import { addStaffGradeOptionAction } from "@/app/crm/products/[slug]/edit/quantity-price-actions";
 import { QuantityPricingInline } from "@/components/products/quantity-pricing-inline";
 import type { QuantityEditorData } from "@/lib/products/quantity-editor-data";
 import {
@@ -701,7 +702,7 @@ export function ProductForm({
           {product && <div className="space-y-3">
             <h3 className="text-sm font-bold text-ink-900">Giá theo số lượng</h3>
             {quantityEditor ? <QuantityPricingInline key={quantityEditorKey(quantityEditor, priceResets)}
-              data={quantityEditor} actor="staff" disabled={busy} publishPreview saveRef={savePrice} onDirtyChange={onPriceDirtyChange}
+              data={quantityEditor} actor="staff" disabled={busy} onAddGrade={(grade) => addStaffGradeOptionAction({ productId: product.id, grade })} publishPreview saveRef={savePrice} onDirtyChange={onPriceDirtyChange}
               requireConsent={quantityEditor.pricePubliclyVisible || form.price_publicly_visible === true}
               previewPriceVisible={form.price_publicly_visible === true && supplierPriceConsentCurrent(supplier)} />
               : <p role="alert" className="text-xs text-rose-700">Chưa tải được bảng giá mới. Kiểm tra kết nối và danh mục đã xuất bản; dữ liệu giá cũ không bị thay đổi.</p>}

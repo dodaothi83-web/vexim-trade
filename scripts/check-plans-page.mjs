@@ -6,12 +6,13 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
-const { langPageRenderTarget, publicLangPageUrlFor } = await import("../lib/public/lang-page-route.ts");
+const { langPageRenderPath, langPageRenderTarget, publicLangPageUrlFor } = await import("../lib/public/lang-page-route.ts");
 const { PLANS_PAGE_COPY: copy } = await import("../lib/i18n/plans-page.ts");
 const { isExcludedPlanFeature } = await import("../lib/supplier-plans.ts");
 
 assert.equal(langPageRenderTarget("/for-suppliers/plans", new URLSearchParams("lang=vi")), "/for-suppliers/plans/render/vi");
 assert.equal(langPageRenderTarget("/for-suppliers/plans", new URLSearchParams()), "/for-suppliers/plans/render/en");
+assert.equal(langPageRenderPath("/for-suppliers/plans", "vi"), "/for-suppliers/plans/render/vi");
 assert.equal(publicLangPageUrlFor("/for-suppliers/plans/render/vi"), "/for-suppliers/plans?lang=vi");
 
 const shape = (v) => Array.isArray(v) ? v.map(shape) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, shape(x)])) : typeof v;
@@ -21,7 +22,7 @@ assert.doesNotMatch(JSON.stringify(copy), /₫|\d{3}[.,]\d{3}/, "Giá không vi�
 const page = read("app/(public)/for-suppliers/plans/plans-content.tsx");
 assert.match(page, /await loadPlanCatalog\(\)/, "Đọc bảng gói CRM; lỗi thì không lưu trang giá cũ");
 assert.doesNotMatch(page, /readPlanCatalog|DEFAULT_PLAN_CATALOG|searchParams|cookies\(|getSession/);
-assert.match(read("app/crm/plans/actions.ts"), /revalidatePath\("\/for-suppliers\/plans\/render\/\[lang\]", "page"\)/, "Lưu gói trong CRM làm mới trang");
+assert.match(read("app/crm/plans/actions.ts"), /for \(const lang of LANG_PAGE_LANGS\) revalidatePath\(langPageRenderPath\("\/for-suppliers\/plans", lang\)\);/, "Lưu gói trong CRM làm mới trang");
 for (const [, file] of page.matchAll(/@\/(public\/images\/plans\/[\w-]+\.webp)/g)) assert.ok(existsSync(new URL(`../${file}`, import.meta.url)), file);
 
 assert.equal(isExcludedPlanFeature("Không bao gồm (hiển thị trong cẩm nang ngành)"), true);

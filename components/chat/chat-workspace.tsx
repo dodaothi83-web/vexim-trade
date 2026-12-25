@@ -9,6 +9,7 @@ import { DeliveryTicks, PRESENCE_LABELS, PresenceDot, PresenceLine, deliveryStat
 import { ComposerFiles, MessageFiles, chatFileLabels, useChatUploads, type ChatFileView } from "@/components/chat/chat-attachments";
 import { CHAT_FILE_ACCEPT } from "@/lib/chat/attachments-core";
 import { ChatFollowToggle, ChatQuotePanel, chatQuoteLabels, type ChatFollowView, type ChatQuoteTargetView } from "@/components/chat/chat-quote";
+import { COMPOSER_ICON, ComposerInput } from "@/components/chat/composer-input";
 import { ComposerMenu } from "@/components/chat/composer-menu";
 import { SHOW_SUPPLIER_ACTIVITY_TO_BUYERS } from "@/lib/public/supplier-activity";
 
@@ -573,7 +574,7 @@ export function ChatWorkspace({ side, labels, locale, initialId = null, initialQ
             </div>
             {activeId !== NEW_ID && <button type="button" onClick={() => setAttached(null)} aria-label={labels.removeAttached} className="rounded-md p-1.5 text-ink-400 hover:bg-ink-100 hover:text-ink-700"><X className="h-4 w-4" /></button>}
           </div>}
-          <div className="flex items-end gap-2">
+          <div className="flex items-end gap-1">
             {canAttach && <>
               <input ref={fileInput} type="file" multiple accept={CHAT_FILE_ACCEPT} className="hidden" data-testid="chat-file-input"
                 onChange={(e) => { const picked = e.currentTarget.files; if (picked?.length) { setError(null); void uploads.addFiles(Array.from(picked)); } e.currentTarget.value = ""; }} />
@@ -582,20 +583,20 @@ export function ChatWorkspace({ side, labels, locale, initialId = null, initialQ
                   onSelect: () => { setQuoteSent(false); setQuoteOpen(true); } }] : []),
                 { id: "chat-attach", icon: Paperclip, label: fileLabels.attach, onSelect: () => fileInput.current?.click() },
               ]} /> : <button type="button" onClick={() => fileInput.current?.click()} aria-label={fileLabels.attach} title={`${fileLabels.attach}. ${fileLabels.hint}`}
-                className="flex h-11 w-10 shrink-0 items-center justify-center rounded-lg text-ink-500 transition hover:bg-ink-100 hover:text-brand-800" data-testid="chat-attach">
+                className={COMPOSER_ICON} data-testid="chat-attach">
                 <Paperclip className="h-5 w-5" />
               </button>}
             </>}
-            <textarea id={popup ? "ask-supplier-message" : undefined} autoFocus={popup || !!initialDraft} value={draft}
+            <ComposerInput id={popup ? "ask-supplier-message" : undefined} autoFocus={popup || !!initialDraft} value={draft}
               // Câu mở đầu điền sẵn: con trỏ đặt sau câu đó để gõ tiếp, không chèn lên trước.
-              onFocus={(e) => { const el = e.currentTarget; if (initialDraft && el.value === initialDraft) el.setSelectionRange(el.value.length, el.value.length); }} onChange={(e) => { setDraft(e.target.value); bump(); }} rows={2} maxLength={MAX} placeholder={labels.placeholder}
+              onFocus={(e) => { const el = e.currentTarget; if (initialDraft && el.value === initialDraft) el.setSelectionRange(el.value.length, el.value.length); }} onChange={(e) => { setDraft(e.target.value); bump(); }} maxLength={MAX} placeholder={labels.placeholder}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }}
               // Dán ảnh chụp màn hình vào ô nhập: đính kèm như chọn tệp. Chép chữ từ Word/Excel cũng kèm một
               // ảnh của vùng chọn, nên có chữ thì vẫn dán chữ như thường.
               onPaste={canAttach ? (e) => { const pasted = Array.from(e.clipboardData.files); if (pasted.length && !e.clipboardData.getData("text/plain")) { e.preventDefault(); setError(null); void uploads.addFiles(pasted.map((f, i) => f.name && f.name !== "image.png" ? f : new File([f], `screenshot-${Date.now()}${i ? `-${i}` : ""}.${f.type === "image/jpeg" ? "jpg" : f.type === "image/webp" ? "webp" : "png"}`, { type: f.type }))); } } : undefined}
-              className="input min-h-[44px] flex-1 resize-none text-[14px] leading-6" aria-label={labels.placeholder} />
-            <button type="submit" disabled={(!draft.trim() && !(canAttach && uploads.readyCount)) || sending} className="btn btn-primary h-11 shrink-0 px-4 disabled:opacity-60">
-              {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}<span className="hidden sm:inline">{labels.send}</span>
+              aria-label={labels.placeholder} />
+            <button type="submit" disabled={(!draft.trim() && !(canAttach && uploads.readyCount)) || sending} aria-label={labels.send} title={labels.send} className={COMPOSER_ICON}>
+              {sending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
             </button>
           </div>
           <p className="mt-1 text-[11px] text-ink-400">{labels.enterHint}{canAttach && <span className="hidden sm:inline"> {fileLabels.hint}</span>}</p>

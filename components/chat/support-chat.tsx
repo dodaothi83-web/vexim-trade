@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, Send, X } from "lucide-react";
+import { COMPOSER_ICON, ComposerInput } from "@/components/chat/composer-input";
 import { VeximPlatformSupportIcon } from "@/components/brand/vexim-icons";
 import { cx } from "@/components/ui";
 import { useChatDock } from "@/components/chat/dock";
@@ -151,12 +152,11 @@ export function SupportChat({ isVi = false, onClose }: { isVi?: boolean; onClose
 
     <form className="border-t border-ink-100 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))]" onSubmit={(e) => { e.preventDefault(); void send(); }}>
       {error && <p role="alert" className="mb-2 rounded-md bg-red-50 px-3 py-1.5 text-[12.5px] text-red-800">{error}</p>}
-      <div className="flex items-end gap-2">
-        <textarea id="vexim-support-message" ref={inputRef} value={draft} onChange={(e) => setDraft(e.target.value)} rows={2} maxLength={MAX} placeholder={t.placeholder} aria-label={t.placeholder}
-          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }}
-          className="input min-h-[44px] flex-1 resize-none text-[14px] leading-6" />
-        <button type="submit" disabled={!draft.trim() || sending} aria-label={t.send} className="btn btn-primary h-11 shrink-0 px-3.5 disabled:opacity-60">
-          {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+      <div className="flex items-end gap-1">
+        <ComposerInput id="vexim-support-message" inputRef={inputRef} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={MAX} placeholder={t.placeholder} aria-label={t.placeholder}
+          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} />
+        <button type="submit" disabled={!draft.trim() || sending} aria-label={t.send} title={t.send} className={COMPOSER_ICON}>
+          {sending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
         </button>
       </div>
       <p className="mt-1 text-[11px] text-ink-400">{t.enter}</p>

@@ -124,8 +124,15 @@ for (const file of [...walk(path.join(root, "app")), ...walk(path.join(root, "li
   if (rel === "lib/public/revalidate-board.ts") continue;
   assert.doesNotMatch(fs.readFileSync(file, "utf8"), /revalidatePath\(\s*["'`]\/buying-requests/, `${rel}: use revalidatePublicBoard()`);
 }
+// Mẫu "[lang]" không ghi nhóm route, ví dụ (public), thì không khớp thẻ cache nào và Next không báo lỗi.
+for (const file of [...walk(path.join(root, "app")), ...walk(path.join(root, "lib"))]) {
+  assert.doesNotMatch(
+    fs.readFileSync(file, "utf8"), /revalidatePath\(\s*(["'`])(?:(?!\1)[^(])*\/\[\w+\](?:(?!\1).)*\1\s*,/,
+    `${path.relative(root, file)}: revalidate literal prebuilt paths, a pattern without its route group clears nothing`,
+  );
+}
 const helper = read("lib/public/revalidate-board.ts");
-assert.match(helper, /revalidatePath\(`\$\{BOARD_RENDER_PREFIX\}\/\[lang\]`, "page"\)/, "Helper clears the prebuilt board");
+assert.match(helper, /for \(const lang of BOARD_RENDER_LANGS\) revalidatePath\(boardRenderPath\(lang\)\);/, "Helper clears the prebuilt board");
 assert.match(helper, /revalidateHomeShell\(\)/, "Helper also refreshes the home 'new requests' section");
 for (const [file, count] of [
   // Đăng bài (Vexim), mở RFQ (nhà cung cấp). Người mua không còn chọn báo giá (17/12/2026).
