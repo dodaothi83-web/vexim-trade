@@ -2,6 +2,9 @@ import "server-only";
 
 import type { DataStore } from "@/lib/db/types";
 import type { ChatConversation, ChatMessage, Rfq, RfqMatch } from "@/lib/types";
+import { rfqBuyerContact } from "@/lib/rfq/buyer-contact";
+import { rfqChannel } from "@/lib/rfq/channel";
+import { rfqShortTitle } from "@/lib/rfq/open-unlock";
 import { canDirectPublishRfqQuote } from "@/lib/rfq/portal-core";
 import { runRfqPortalAlerts } from "@/lib/rfq/portal-alerts";
 import { QUOTABLE_MATCH_STATUSES, parseSupplierQuote, recordSupplierPortalQuote, type QuoteErrorKey } from "@/lib/supplier-portal/quote";
@@ -11,7 +14,8 @@ import { ChatError, postMessage } from "./service";
 
 /**
  * Báo giá ngay trong ô chat (17/12/2026): trong cuộc chat của một RFQ chung, nhà cung cấp đã mở RFQ
- * bấm "Báo giá", điền form nhỏ rồi gửi. Báo giá được lưu và công bố như một báo giá thật (người mua
+ * bấm "Báo giá", điền form nhỏ rồi gửi. RFQ trực tiếp không có cuộc riêng: nút nằm trong cuộc chung
+ * giữa hai bên và form ghi rõ đang báo giá cho RFQ nào (25/12/2026). Báo giá được lưu và công bố như một báo giá thật (người mua
  * nhận một email, thấy trong danh sách để so sánh), rồi hiện thành một tin trong chat.
  */
 
@@ -21,26 +25,43 @@ const CLOSED_RFQ = ["won", "lost", "spam"];
 export interface ChatQuoteTarget {
   matchId: string;
   code: string;
+  /** Tên hàng ngắn, để phân biệt khi một cuộc chat có nhiều RFQ. */
+  title: string;
   revise: boolean;
   defaults: { price: string; currency: string; unit: string; incoterm: string; leadTimeDays: string; validUntil: string; moq: string; note: string };
 }
 
-async function quotableMatch(store: DataStore, c: ChatConversation, supplierId: string): Promise<{ rfq: Rfq; match: RfqMatch } | null> {
-  if (!c.rfq_id || c.supplier_id !== supplierId) return null;
-  const [rfq, matches] = await Promise.all([store.getRfq(c.rfq_id).catch(() => null), store.listRfqMatches(c.rfq_id).catch(() => [] as RfqMatch[])]);
-  const match = matches.find((m) => m.supplier_id === supplierId);
-  if (!rfq || !match || CLOSED_RFQ.includes(rfq.status) || !QUOTABLE_MATCH_STATUSES.includes(match.status)) return null;
-  // Chỉ báo giá được công bố thẳng cho người mua (RFQ chung đã mở, hoặc RFQ trực tiếp đã đồng ý liên hệ).
-  return canDirectPublishRfqQuote(rfq, match) ? { rfq, match } : null;
+type Quotable = { rfq: Rfq; match: RfqMatch };
+
+/** RFQ còn mở và nhà cung cấp này được công bố báo giá thẳng cho người mua (RFQ chung đã mở, hoặc RFQ trực tiếp đã đồng ý liên hệ). */
+export function supplierMayQuote(rfq: Rfq, match: RfqMatch): boolean {
+  return !CLOSED_RFQ.includes(rfq.status) && QUOTABLE_MATCH_STATUSES.includes(match.status) && canDirectPublishRfqQuote(rfq, match);
 }
 
-/** Nút "Báo giá" chỉ hiện với nhà cung cấp, trong cuộc chat của RFQ họ được báo giá. */
-export async function chatQuoteTarget(store: DataStore, c: ChatConversation, supplierId: string, now = new Date()): Promise<ChatQuoteTarget | null> {
-  const found = await quotableMatch(store, c, supplierId).catch(() => null);
-  if (!found) return null;
-  const { rfq, match } = found;
+/**
+ * Các RFQ nhà cung cấp báo giá được trong cuộc chat này. Cuộc riêng của RFQ chung: đúng RFQ đó. Cuộc
+ * chung: mọi RFQ trực tiếp còn mở mà chính người mua của cuộc này gửi cho nhà cung cấp, RFQ chưa báo giá trước.
+ */
+async function quotableMatches(store: DataStore, c: ChatConversation, supplierId: string): Promise<Quotable[]> {
+  if (c.supplier_id !== supplierId) return [];
+  const rfqs = c.rfq_id ? [await store.getRfq(c.rfq_id)]
+    : (await store.listBuyerRfqsByEmail(c.buyer_email)).filter((rfq) => rfqChannel(rfq) === "direct" && !CLOSED_RFQ.includes(rfq.status) && !!rfqBuyerContact(rfq, supplierId));
+  const found = await Promise.all(rfqs.map(async (rfq): Promise<Quotable | null> => {
+    const match = rfq ? (await store.listRfqMatches(rfq.id)).find((m) => m.supplier_id === supplierId) : null;
+    return rfq && match && supplierMayQuote(rfq, match) ? { rfq, match } : null;
+  }));
+  return found.filter((q): q is Quotable => !!q).sort((a, b) => Number(a.match.quote_price != null) - Number(b.match.quote_price != null)
+    || (b.match.sent_to_supplier_at ?? "").localeCompare(a.match.sent_to_supplier_at ?? ""));
+}
+
+/** Nút "Báo giá" chỉ hiện với nhà cung cấp, trong cuộc chat có RFQ họ được báo giá; rỗng thì không có nút. */
+export async function chatQuoteTargets(store: DataStore, c: ChatConversation, supplierId: string, now = new Date()): Promise<ChatQuoteTarget[]> {
+  return (await quotableMatches(store, c, supplierId)).map((found) => quoteTarget(found, now));
+}
+
+function quoteTarget({ rfq, match }: Quotable, now: Date): ChatQuoteTarget {
   return {
-    matchId: match.id, code: rfq.code, revise: match.quote_price != null,
+    matchId: match.id, code: rfq.code, title: rfqShortTitle(rfq).slice(0, 60), revise: match.quote_price != null,
     defaults: {
       price: match.quote_price != null ? String(match.quote_price) : "",
       currency: match.quote_currency || "USD",
@@ -96,7 +117,7 @@ export function chatQuoteBody(input: { code: string; price: number; currency: st
 }
 
 /** `message` null: báo giá đã công bố nhưng tin trong chat chưa gửi được (người mua vẫn có email và danh sách). */
-export type ChatQuoteResult = { ok: true; message: ChatMessage | null } | { ok: false; error: QuoteErrorKey | "unavailable" };
+export type ChatQuoteResult = { ok: true; rfqId: string; message: ChatMessage | null } | { ok: false; error: QuoteErrorKey | "unavailable" };
 
 /**
  * Lưu, công bố và gửi báo giá trong chat. Lỗi nhập trả mã để form hiện đúng ô; email báo người mua
@@ -105,7 +126,10 @@ export type ChatQuoteResult = { ok: true; message: ChatMessage | null } | { ok: 
 export async function submitChatQuote(input: { store: DataStore; conversation: ChatConversation; supplierId: string; actorEmail: string;
   fields: Record<string, unknown> }): Promise<ChatQuoteResult> {
   const { store, conversation, supplierId } = input;
-  const found = await quotableMatch(store, conversation, supplierId);
+  // Form gửi kèm lượt mời nó đang hiện. Thiếu mã thì chỉ nhận khi cuộc có đúng một RFQ, không đoán hộ.
+  const quotable = await quotableMatches(store, conversation, supplierId);
+  const wanted = input.fields.match_id;
+  const found = typeof wanted === "string" && wanted ? quotable.find((q) => q.match.id === wanted) : quotable.length === 1 ? quotable[0] : undefined;
   const supplier = found ? await store.getSupplier(supplierId).catch(() => null) : null;
   if (!found || !supplier) return { ok: false, error: "unavailable" };
   const fd = new FormData();
@@ -118,6 +142,7 @@ export async function submitChatQuote(input: { store: DataStore; conversation: C
   if (!parsed.ok) return { ok: false, error: parsed.error };
   if (parsed.value.intent !== "quote") return { ok: false, error: "unavailable" };
   const quote = parsed.value;
+  const revise = found.match.quote_price != null;
   let result: Awaited<ReturnType<typeof recordSupplierPortalQuote>>;
   try {
     result = await recordSupplierPortalQuote({ store, supplier, actorEmail: input.actorEmail, matchId: found.match.id, quote });
@@ -137,14 +162,14 @@ export async function submitChatQuote(input: { store: DataStore; conversation: C
     const message = await postMessage({ store, conversation, sender: "supplier", senderEmail: input.actorEmail,
       body: chatQuoteBody({ code: result.code, price: quote.price, currency: quote.currency, unit: quote.unit, incoterm: quote.incoterm,
         moq: quote.terms.moq ?? null, leadTimeDays: quote.leadTimeDays, validUntil: quote.validUntil, note: quote.buyerNote || null,
-        offerUrl, revise: found.match.quote_price != null }) });
+        offerUrl, revise }) });
     // Người mua đã có email báo giá riêng: không gửi thêm email báo tin chat cho chính tin này.
     await store.claimChatNotification("chat_conversations", conversation.id, "buyer_notified_at", conversation.buyer_notified_at ?? null, message.created_at)
       .catch(() => false);
-    return { ok: true, message };
+    return { ok: true, rfqId: result.rfqId, message };
   } catch (error) {
     if (error instanceof ChatError) console.error("[chat-quote] quote published; chat message not posted", error.code);
     else console.error("[chat-quote] quote published; chat message not posted", error);
-    return { ok: true, message: null };
+    return { ok: true, rfqId: result.rfqId, message: null };
   }
 }

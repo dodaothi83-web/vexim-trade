@@ -3,7 +3,7 @@ import { chatViewer, sameOrigin } from "@/lib/chat/viewer";
 import { presenceKey, touchPresence } from "@/lib/chat/presence";
 import { chatAfterParam } from "@/lib/chat/core";
 import { scheduleFollowedNotice } from "@/lib/chat/notify";
-import { chatFollowState, chatQuoteTarget } from "@/lib/chat/rfq-quote";
+import { chatFollowState, chatQuoteTargets } from "@/lib/chat/rfq-quote";
 import { ChatAttachmentError, uploaderKey } from "@/lib/chat/attachments";
 import { ChatError, attachableProduct, conversationStatus, markConversationRead, messageViews, ownedConversation, postMessage, conversationViews } from "@/lib/chat/service";
 
@@ -34,13 +34,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       after ? conversationStatus(viewer.store, conversation, viewer.side) : conversationViews(viewer.store, [conversation], viewer.side).then(([v]) => v),
       markConversationRead(viewer.store, conversation, viewer.side),
     ]);
-    // Lần tải đầu, phía nhà cung cấp: cuộc của một RFQ được báo giá thì có nút "Báo giá" trong ô chat
-    // và nút "Báo ngay qua email" ở đầu khung chat.
-    const rfqExtras = !after && viewer.side === "supplier" && conversation.rfq_id
+    // Lần tải đầu, phía nhà cung cấp: cuộc có RFQ được báo giá thì có nút "Báo giá" trong ô chat; cuộc
+    // riêng của một RFQ chung có thêm nút "Báo ngay qua email" ở đầu khung chat.
+    const rfqExtras = !after && viewer.side === "supplier"
       ? await Promise.all([
-        chatQuoteTarget(viewer.store, conversation, viewer.supplierId).catch(() => null),
+        chatQuoteTargets(viewer.store, conversation, viewer.supplierId).catch((error) => { console.error("[chat] quote targets failed", error); return []; }),
         chatFollowState(viewer.store, conversation, viewer.supplierId).catch(() => null),
-      ]).then(([quote, follow]) => ({ quote, follow })) : {};
+      ]).then(([quotes, follow]) => ({ quotes, follow })) : {};
     return json({ conversation: { ...view, unread: false, ...rfqExtras },
       messages: await messageViews(messages, viewer.side, viewer.store), partial: Boolean(after) });
   } catch (error) {

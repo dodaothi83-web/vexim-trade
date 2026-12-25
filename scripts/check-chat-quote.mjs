@@ -74,6 +74,7 @@ function makeStore(match) {
   return {
     getRfq: async () => rfq,
     listRfqMatches: async () => [match],
+    listBuyerRfqsByEmail: async () => [rfq],
     getSupplier: async (id) => ({ id, email: 'owner@mekong.vn', name: 'Mekong' }),
     publishRfqQuotes: async (rfqId, ids) => { log.push(['publish', rfqId, ids]); return ids; },
     claimChatNotification: async (...args) => { log.push(['claim', ...args]); return true; },
@@ -89,14 +90,15 @@ const rfqQuote = loader({
   './service': { ChatError: class extends Error {}, postMessage: async (m) => { posted.push(m); return { id: 'msg1', created_at: '2026-12-17T08:01:00.000Z', body: m.body }; } },
 })('lib/chat/rfq-quote.ts');
 
-const target = await rfqQuote.chatQuoteTarget(makeStore(baseMatch), conversation, 's1');
+const quoteTarget = async (...args) => (await rfqQuote.chatQuoteTargets(...args))[0] ?? null;
+const target = await quoteTarget(makeStore(baseMatch), conversation, 's1');
 assert.equal(target.matchId, 'm1');
 assert.equal(target.revise, false);
 assert.equal(target.defaults.validUntil, '2027-01-16');
-assert.equal(await rfqQuote.chatQuoteTarget(makeStore(baseMatch), conversation, 's2'), null, 'Nhà cung cấp khác không thấy nút');
-assert.equal(await rfqQuote.chatQuoteTarget(makeStore({ ...baseMatch, slot_claimed_at: null }), conversation, 's1'), null, 'Chưa mở RFQ thì không báo giá');
-assert.equal(await rfqQuote.chatQuoteTarget(makeStore(baseMatch), { ...conversation, rfq_id: null }, 's1'), null, 'Chat không gắn RFQ');
-const revised = await rfqQuote.chatQuoteTarget(makeStore({ ...baseMatch, quote_price: 1200, supplier_follows_buyer_at: null, quote_terms: { moq: '2 MT' } }), conversation, 's1');
+assert.equal(await quoteTarget(makeStore(baseMatch), conversation, 's2'), null, 'Nhà cung cấp khác không thấy nút');
+assert.equal(await quoteTarget(makeStore({ ...baseMatch, slot_claimed_at: null }), conversation, 's1'), null, 'Chưa mở RFQ thì không báo giá');
+assert.equal(await quoteTarget(makeStore(baseMatch), { ...conversation, rfq_id: null }, 's1'), null, 'Chat không gắn RFQ');
+const revised = await quoteTarget(makeStore({ ...baseMatch, quote_price: 1200, supplier_follows_buyer_at: null, quote_terms: { moq: '2 MT' } }), conversation, 's1');
 assert.equal(revised.revise, true);
 assert.equal(revised.defaults.moq, '2 MT');
 
@@ -126,6 +128,30 @@ assert.equal((await rfqQuote.submitChatQuote({ store: makeStore({ ...baseMatch, 
   'unavailable', 'Chưa mở RFQ');
 assert.equal(log.length + posted.length, 0, 'Lỗi thì không công bố, không gửi tin');
 
+/* ---------- 3a. RFQ trực tiếp: báo giá trong cuộc chung giữa hai bên ---------- */
+const directRfq = (id, extra = {}) => ({ id, code: `RFQ-${id}`, status: 'matching', source_product_id: 'p1', preferred_supplier_ids: ['s1'], product_text: `Cashew ${id}\nmore`,
+  specs: { buyer_contact_policy_version: 'rfq_contact_v2', buyer_contact_consent_at: T, buyer_contact_consent_source: 'rfq_form',
+    buyer_contact: { company: 'Acme', contact_name: 'Ana', email: 'buyer@acme.de' } }, unit: 'MT', incoterm: 'FOB', ...extra });
+const directMatch = (id, extra = {}) => ({ ...baseMatch, id: `m-${id}`, rfq_id: id, slot_claimed_at: null, ...extra });
+const directRfqs = [directRfq('d1'), directRfq('d2'), directRfq('d3'), directRfq('d4', { status: 'won' }), directRfq('d5', { preferred_supplier_ids: ['s2'] }), rfq];
+const directMatches = { d1: directMatch('d1', { quote_price: 5, status: 'presented_to_buyer' }), d2: directMatch('d2'), d3: directMatch('d3', { status: 'declined' }), d4: directMatch('d4'), d5: directMatch('d5'), r1: baseMatch };
+const shared = { ...conversation, id: 'c-shared', rfq_id: null };
+const asked = [];
+const directStore = { ...makeStore(baseMatch), listBuyerRfqsByEmail: async (email) => { asked.push(email); return directRfqs; },
+  getRfq: async (id) => directRfqs.find((r) => r.id === id) ?? null, listRfqMatches: async (id) => [directMatches[id]] };
+const targets = await rfqQuote.chatQuoteTargets(directStore, shared, 's1');
+assert.deepEqual([...targets].map((t) => [t.matchId, t.title, t.revise]).map((r) => [...r]), [['m-d2', 'Cashew d2', false], ['m-d1', 'Cashew d1', true]],
+  'Chỉ RFQ trực tiếp còn mở của chính người mua gửi cho nhà cung cấp này; RFQ chưa báo giá đứng trước, RFQ chung không lẫn vào');
+assert.deepEqual(asked, ['buyer@acme.de'], 'Người mua lấy từ cuộc chat');
+assert.equal((await rfqQuote.chatQuoteTargets(directStore, shared, 's2')).length, 0, 'Nhà cung cấp khác không thấy nút');
+const send = (extra) => rfqQuote.submitChatQuote({ store: directStore, conversation: shared, supplierId: 's1', actorEmail: 'owner@mekong.vn', fields: { ...fields, ...extra } });
+assert.equal((await send({})).error, 'unavailable', 'Cuộc có nhiều RFQ mà không nói rõ RFQ nào thì không đoán');
+for (const id of ['m-d3', 'm-d4', 'm-d5', 'm1', 'x']) assert.equal((await send({ match_id: id })).error, 'unavailable', `${id}: không báo giá được từ cuộc này`);
+assert.equal(log.length + posted.length, 0);
+assert.equal((await send({ match_id: 'm-d2' })).ok, true);
+assert.equal(recorded.matchId, 'm-d2', 'Báo giá vào đúng RFQ người bán đang chọn');
+log.length = 0; posted.length = 0;
+
 /* ---------- 3b. Nút "Báo ngay qua email" ở đầu khung chat ---------- */
 const updates = [];
 const followStore = (match) => ({ ...makeStore(match), updateRfqMatch: async (id, patch) => { updates.push([id, patch]); return { ...match, ...patch }; } });
@@ -140,7 +166,7 @@ assert.equal(updates[1][1].supplier_follows_buyer_at, null);
 assert.equal((await rfqQuote.setChatFollow(followStore({ ...baseMatch, supplier_follows_buyer_at: T }), conversation, 's1', true, now)).on, true, 'Đã bật thì giữ nguyên');
 assert.equal(updates.length, 2, 'Không ghi lại khi không đổi');
 assert.equal(await rfqQuote.setChatFollow(followStore({ ...baseMatch, slot_claimed_at: null }), conversation, 's1', true, now), null);
-assert.match(read('lib/supplier-portal/quote.ts'), /match\.quote_price == null && !match\.supplier_follows_buyer_at \? \{ supplier_follows_buyer_at: now \}/, 'Báo giá đầu tự bật Báo ngay qua email');
+assert.match(read('lib/supplier-portal/quote.ts'), /isOpenPolicyRfq\(rfq\) && match\.quote_price == null && !match\.supplier_follows_buyer_at \? \{ supplier_follows_buyer_at: now \}/, 'Báo giá đầu tự bật Báo ngay qua email');
 
 /* ---------- 4. Báo ngay cho nhà cung cấp đang theo dõi ---------- */
 const sent = [];
@@ -186,7 +212,7 @@ assert.doesNotThrow(() => notify.scheduleFollowedNotice(nstore, 'c1'), 'Ngoài r
 /* ---------- 5. Nối dây ---------- */
 const route = read('app/api/chat/[id]/route.ts');
 assert.match(route, /scheduleFollowedNotice\(/, 'Người mua nhắn thì báo nhà cung cấp đang theo dõi');
-assert.match(route, /chatQuoteTarget\(/, 'Khung chat nhà cung cấp nhận thông tin nút Báo giá');
+assert.match(route, /chatQuoteTargets\(/, 'Khung chat nhà cung cấp nhận thông tin nút Báo giá');
 assert.match(read('lib/rfq/open-chat.ts'), /scheduleFollowedNotice\(/);
 const quoteRoute = read('app/api/chat/[id]/quote/route.ts');
 assert.match(quoteRoute, /sameOrigin/, 'Chặn gửi từ trang khác');
@@ -194,6 +220,12 @@ assert.match(quoteRoute, /submitChatQuote\(/);
 const workspace = read('components/chat/chat-workspace.tsx');
 assert.match(workspace, /data-testid="chat-quote"/, 'Nút Báo giá trong ô chat');
 assert.match(workspace, /<ChatQuotePanel/);
+// Form báo giá là <form>: nằm trong form nhập tin thì trình duyệt bỏ onSubmit và tải lại trang, báo giá mất (lỗi 19/12/2026).
+const composer = workspace.slice(workspace.indexOf('<form'), workspace.lastIndexOf('</form>'));
+assert.equal(workspace.split('<form').length, 2, 'Khung chat có đúng một form nhập tin');
+assert.doesNotMatch(composer, /<ChatQuotePanel/, 'Form báo giá đứng ngoài form nhập tin');
+const matchPage = read('app/supplier/portal/rfqs/[matchId]/page.tsx');
+assert.match(matchPage, /canQuote && <form action=\{openDirectQuoteAction\}/, 'RFQ trực tiếp có nút Báo giá ngay trên trang RFQ');
 assert.match(read('components/chat/chat-quote.tsx'), /data-testid="chat-follow"/, 'Nút Báo ngay qua email');
 assert.doesNotMatch(read('components/chat/chat-quote.tsx'), /chat-quote-follow|follow_buyer/, 'Form báo giá không còn nút gạt');
 assert.match(workspace, /<ChatFollowToggle/, 'Nút Báo ngay qua email ở đầu khung chat');

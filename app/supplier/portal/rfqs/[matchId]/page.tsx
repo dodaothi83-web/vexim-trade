@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Clock3, ImageIcon, MessageCircle, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Clock3, FileText, ImageIcon, MessageCircle, ShieldCheck } from "lucide-react";
 import { RfqChatStart } from "@/components/rfq-chat-start";
 import { FormSubmitButton } from "@/components/form-submit-button";
 import { getPortalMessages } from "@/lib/i18n/server";
@@ -10,6 +10,8 @@ import { isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
 import { openedBuyerContact } from "@/lib/rfq/open-unlock";
 import { BuyerContactCopy } from "@/components/buyer-contact-copy";
 import { quotePortalCopy } from "@/lib/rfq/portal-copy";
+import { supplierMayQuote } from "@/lib/chat/rfq-quote";
+import { CHAT_QUOTE_LABELS } from "@/lib/chat/quote-labels";
 import { rfqChannel } from "@/lib/rfq/channel";
 import { canRateRfqLead } from "@/lib/rfq/lead-rating";
 import { fill } from "@/lib/i18n/format";
@@ -19,7 +21,7 @@ import { LeadRatingForm } from "../lead-rating-form";
 import type { MediaAsset } from "@/lib/types";
 import { privateMediaUrl, supplierVisibleProductMedia } from "@/lib/supplier-portal/product-view";
 import { publicProductCategorySlug } from "@/lib/public/product-selection";
-import { openRfqChatFromMatchAction, supplierRfqChatAction } from "./actions";
+import { openDirectQuoteAction, openRfqChatFromMatchAction, supplierRfqChatAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "RFQ & conversation | Vexim Trade", robots: { index: false, follow: false } };
@@ -45,6 +47,7 @@ export default async function SupplierOfferPage({ params, searchParams }: {
   // Mọi lượt đọc phụ dưới đây chỉ cần RFQ, lượt mời và sản phẩm đã có: chạy cùng lúc thay vì nối
   // đuôi nhau (trước đây 4-5 lượt gọi Supabase liên tiếp trước khi trang hiện).
   const readable = !sourcing && canReadRfqThread(rfq, match);
+  const canQuote = readable && supplierMayQuote(rfq, match);
   const openChat = !!item.openSlot && canSupplierChatAboutRfq(rfq, match);
   // RFQ chung: nhà cung cấp giữ suất, người mua nhắn trực tiếp qua Tin nhắn. Vexim không ở giữa.
   const slot = item.openSlot;
@@ -146,6 +149,11 @@ export default async function SupplierOfferPage({ params, searchParams }: {
           <FormSubmitButton testId="chat-open" icon={<MessageCircle className="h-4 w-4" aria-hidden="true" />}
             className="inline-flex items-center gap-1.5 rounded-lg bg-brand-700 px-4 py-2.5 text-[13.5px] font-semibold text-white hover:bg-brand-800">
             {m.board.slots.chat}</FormSubmitButton>
+        </form>}
+        {canQuote && <form action={openDirectQuoteAction} className="flex">
+          <input type="hidden" name="match_id" value={match.id} />
+          <FormSubmitButton testId="rfq-quote" icon={<FileText className="h-4 w-4" aria-hidden="true" />}
+            className="btn btn-primary min-h-11">{match.quote_price != null ? CHAT_QUOTE_LABELS[locale].revise : CHAT_QUOTE_LABELS[locale].open}</FormSubmitButton>
         </form>}
         {slot ? null : sourcing ? <p className="rounded-xl border border-ink-200 bg-ink-50 p-4 text-[13px] text-ink-700">{copy.noConsent}</p>
           : readable ? <div id="ask-buyer" className="scroll-mt-24"><RfqChatStart matchId={match.id} canStart={canSupplierChatAboutRfq(rfq, match)} labels={copy.chat} action={supplierRfqChatAction}

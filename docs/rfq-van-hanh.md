@@ -65,6 +65,10 @@ Dịch vụ làm thêm (tham quan nhà máy, đại diện đàm phán…) do qu
 
 ## 3. Giao RFQ và báo giá
 
+**NCC gửi báo giá ở đâu (25/12/2026).** RFQ chung: nút "Báo giá" trong cuộc chat riêng của RFQ. RFQ
+trực tiếp: nút "Báo giá" trên trang RFQ hoặc trong cuộc chat chung với người mua; cuộc có nhiều RFQ
+đang mở thì NCC chọn RFQ trong form. Báo giá lưu xong là người mua nhận email và thấy trong tài khoản.
+
 **Direct:** `submitRfq()` lưu RFQ + các match `proposed`. Chỉ khi *tất cả* NCC được chỉ
 định còn published, cổng approved, tài khoản active và đúng consent, hệ thống mới chuyển
 lời mời vào cổng của từng NCC (`sent_to_supplier_at`). Preflight migration/cổng thất bại

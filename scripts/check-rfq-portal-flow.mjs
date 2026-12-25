@@ -87,6 +87,7 @@ const chatService = { ChatError, startSupplierRfqConversation: async (input) => 
   if (input.body.length > 4000) throw new ChatError('too_long');
   chats.push(input); return { id: 'conv-1' };
 } };
+const opened = [];
 const supplierActions = load('app/supplier/portal/rfqs/[matchId]/actions.ts', {
   'next/cache': { revalidatePath: (p) => revalidated.push(p) }, 'next/navigation': navigation,
   '@/lib/rfq/portal-access': { supplierOfferAccess: buyerAccess.supplierOfferAccess },
@@ -94,7 +95,8 @@ const supplierActions = load('app/supplier/portal/rfqs/[matchId]/actions.ts', {
   // Lead ratings have their own check (check-rfq-lead-rating.mjs).
   '@/lib/rfq/lead-rating': { canRateRfqLead: () => false, cleanLeadRating: () => ({ ok: false, error: 'rating' }) },
   '@/lib/db/migration-hints': { migrationHint: () => null },
-  '@/lib/rfq/open-chat': { openRfqBuyerChat: async () => null },
+  '@/lib/rfq/open-chat': { openRfqBuyerChat: async () => null, openDirectRfqChat: async (_store, supplierId, rfq) => { opened.push([supplierId, rfq.id]); return 'conv-1'; } },
+  '@/lib/rfq/channel': channel, '@/lib/chat/rfq-quote': { supplierMayQuote: (rfq, match) => !['won', 'lost', 'spam'].includes(rfq.status) && core.canDirectPublishRfqQuote(rfq, match) },
 });
 const buyerActions = load('app/(public)/buyer/account/requests/[id]/offers/actions.ts', {
   'next/cache': { revalidatePath: (p) => revalidated.push(p) },
@@ -133,6 +135,15 @@ for (const status of ['lost', 'won', 'spam']) {
   assert.equal((await supplierActions.supplierRfqChatAction(initial, fd('m1', 'Hello'))).error, 'unavailable', `${status} RFQ is closed for new chats`);
 }
 requests.r1.status = 'matching';
+// RFQ trực tiếp: nút Báo giá mở cuộc chat với form của đúng RFQ; RFQ chung hoặc đã đóng thì về trang RFQ.
+await assert.rejects(supplierActions.openDirectQuoteAction(fd('m1', '')), /^Error: REDIRECT \/supplier\/portal\/messages\?c=conv-1&quote=m1$/);
+assert.deepEqual(opened, [['s1', 'r1']], 'Nhà cung cấp và RFQ lấy từ quyền truy cập, không từ form');
+await assert.rejects(supplierActions.openDirectQuoteAction(fd('m2', '')), /NOT_FOUND/);
+await assert.rejects(supplierActions.openDirectQuoteAction(fd('m3', '')), /REDIRECT \/supplier\/portal\/rfqs\/m3$/);
+requests.r1.status = 'won';
+await assert.rejects(supplierActions.openDirectQuoteAction(fd('m1', '')), /REDIRECT \/supplier\/portal\/rfqs\/m1$/);
+requests.r1.status = 'matching';
+assert.equal(opened.length, 1);
 for (const status of ['declined', 'not_selected']) {
   const saved = matches.m1.status; matches.m1.status = status;
   assert.equal(core.canSupplierChatAboutRfq(requests.r1, matches.m1), false, `${status} supplier cannot open a chat from the RFQ`);

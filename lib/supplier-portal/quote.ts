@@ -145,7 +145,8 @@ export async function recordSupplierPortalQuote(input: {
           : quote.terms,
         supplier_replied_at: match.supplier_replied_at ?? now,
         // "Báo ngay qua email" tự bật ở báo giá đầu; sau đó nhà cung cấp bật tắt ở đầu khung chat.
-        ...(match.quote_price == null && !match.supplier_follows_buyer_at ? { supplier_follows_buyer_at: now } : {}),
+        // RFQ trực tiếp nhắn trong cuộc chung, nơi không có nút này, nên không bật.
+        ...(isOpenPolicyRfq(rfq) && match.quote_price == null && !match.supplier_follows_buyer_at ? { supplier_follows_buyer_at: now } : {}),
       }
     : { status: "declined", supplier_replied_at: match.supplier_replied_at ?? now };
   const saved = await store.updateRfqMatchIfState(match.id, supplier.id, match.status, match.updated_at, patch);

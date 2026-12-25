@@ -35,6 +35,8 @@ export function boardPostOpen(post: Pick<RfqBoardPost, "status" | "expires_at">,
 }
 
 const EMAIL = /[^\s@<>()]+@[^\s@<>()]+\.[a-z]{2,}/gi;
+/** Email đã che bằng maskEmail: "a***@s***.com" hoặc "a***@***". */
+const MASKED_EMAIL = /[^\s@*]\*{3}@(?:[^\s@*]\*{3}\.[a-z]{2,}|\*{3})(?![^\s.,;:!?)\]}"'])/gi;
 const URL_LIKE = /\b(?:https?:\/\/|www\.)\S+|\b[a-z0-9-]+\.(?:com|net|org|io|co|de|uk|us|vn|eu|biz|info|shop|store)(?:\/\S*)?\b/gi;
 const PHONE = /(?:\+|\b)\d[\d\s().-]{7,}\d\b/g;
 
@@ -207,7 +209,8 @@ export function boardDaysLeft(expiresAt: string | null, now = Date.now()): numbe
  * người mua trong nội dung công khai thì không cho đăng (nhân viên sửa xong mới đăng được).
  */
 export function boardTextLeaks(texts: Array<string | null | undefined>, identity: { company?: string | null; contactName?: string | null; email?: string | null } = {}): boolean {
-  const joined = texts.filter(Boolean).join("\n");
+  // Email đã che ("a***@s***.com", đúng dạng maskEmail) không phải liên hệ thật: bỏ ra trước khi dò.
+  const joined = texts.filter(Boolean).join("\n").replace(MASKED_EMAIL, " ");
   if (new RegExp(EMAIL.source, "i").test(joined) || new RegExp(PHONE.source).test(joined) || new RegExp(URL_LIKE.source, "i").test(joined)) return true;
   const lower = joined.toLowerCase();
   return [identity.company, identity.contactName, identity.email].some((value) => {

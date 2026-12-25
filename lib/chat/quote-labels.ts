@@ -1,7 +1,7 @@
 /** Chữ của form "Báo giá" trong ô chat (phía nhà cung cấp). Giữ ngắn: form nằm ngay trên ô nhập tin. */
 export const CHAT_QUOTE_LABELS = {
   vi: {
-    open: "Báo giá", revise: "Sửa báo giá", title: "Báo giá cho {code}", close: "Đóng",
+    open: "Báo giá", revise: "Sửa báo giá", title: "Báo giá cho {code}", rfq: "Báo giá cho RFQ", close: "Đóng",
     price: "Giá *", currency: "Tiền tệ", unit: "Đơn vị *", incoterm: "Incoterm", leadTime: "Giao được sau (ngày) *",
     validUntil: "Hiệu lực đến *", moq: "Lượng đặt tối thiểu (MOQ)", moqPlaceholder: "Ví dụ: 1 container 20ft",
     note: "Lời nhắn cho người mua", notePlaceholder: "Quy cách, đóng gói, thanh toán…",
@@ -18,7 +18,7 @@ export const CHAT_QUOTE_LABELS = {
     },
   },
   en: {
-    open: "Send quote", revise: "Revise quote", title: "Quote for {code}", close: "Close",
+    open: "Send quote", revise: "Revise quote", title: "Quote for {code}", rfq: "RFQ to quote", close: "Close",
     price: "Price *", currency: "Currency", unit: "Unit *", incoterm: "Incoterm", leadTime: "Ready to ship in (days) *",
     validUntil: "Valid until *", moq: "Minimum order (MOQ)", moqPlaceholder: "e.g. 1 x 20ft container",
     note: "Message to the buyer", notePlaceholder: "Specification, packing, payment terms…",

@@ -32,7 +32,7 @@ const mocks = {
   '@/components/buyer-enquiry-auth': { useBuyerEnquiryAuth: () => ({ email: null, requireBuyer() {} }) },
   '@/components/google-g-icon': { GoogleGIcon: () => null },
   '@/components/brand/vexim-icons': { VeximPaymentIcon: () => null },
-  '@/app/(public)/buyer/sign-in/actions': { requestBuyerSignInAction: async () => ({ ok: true }), verifyBuyerCodeAction: async () => ({ ok: true }) },
+  '@/app/(public)/buyer/sign-in/actions': { requestBuyerSignInAction: async () => ({ ok: true }) },
   '@/lib/i18n/buyer-auth': { buyerAuthMessages: { en: { errors: { generic: 'x' }, challenge: {} }, vi: { errors: { generic: 'y' }, challenge: {} } } },
   '@/lib/countries': countriesModule, '@/lib/whatsapp': whatsappModule,
   // Ô chọn nước thật có datalist 250 nước; ở đây chỉ cần ô nhập đúng id và giá trị.
