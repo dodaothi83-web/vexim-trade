@@ -68,7 +68,7 @@ export default async function ManagedSourcingGuidePage({ searchParams }: Props) 
         <div className="mt-6">{cta}</div>
       </header>
       {/* Danh sách dấu chấm hiện thành ô lợi ích; phần in đậm đầu mỗi dòng là tên lợi ích. */}
-      <div className="mt-10 text-ink-700 [&_h2]:!mb-4 [&_h2]:!mt-10 [&_h2]:!text-2xl [&_h2]:!text-ink-900 [&_h2:first-child]:!mt-0 [&_h3]:!text-xl [&_table]:text-[14px]
+      <div id="fees" className="mt-10 scroll-mt-32 text-ink-700 [&_h2]:!mb-4 [&_h2]:!mt-10 [&_h2]:!text-2xl [&_h2]:!text-ink-900 [&_h2:first-child]:!mt-0 [&_h3]:!text-xl [&_table]:text-[14px]
         [&_ul]:!my-0 [&_ul]:grid [&_ul]:!list-none [&_ul]:gap-3 [&_ul]:!space-y-0 sm:[&_ul]:grid-cols-2 lg:[&_ul]:grid-cols-3
         [&_ul>li]:!mb-0 [&_ul>li]:rounded-xl [&_ul>li]:border [&_ul>li]:border-ink-200 [&_ul>li]:bg-white [&_ul>li]:p-5 [&_ul>li]:text-[14px] [&_ul>li]:leading-relaxed
         [&_ul>li>strong:first-child]:mb-1 [&_ul>li>strong:first-child]:block [&_ul>li>strong:first-child]:text-[16px] [&_ul>li>strong:first-child]:text-ink-900"

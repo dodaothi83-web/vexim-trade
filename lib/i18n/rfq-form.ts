@@ -69,7 +69,7 @@ const en = {
     managed: {
       label: "Ask Vexim to find suppliers",
       pitch: "Spend less time sourcing: the Vexim Trade team searches for and shortlists suppliers that match your requirements, so you can compare and decide faster.",
-      more: "Learn more",
+      more: "View fees",
     },
     inquiryManaged: "Tell us what you are looking for in a few lines.",
     consentManaged: ["Only Vexim sees my contact details.", "Vexim may share my product requirements, without my contact details, with suppliers."],
@@ -217,7 +217,7 @@ const vi: RfqFormCopy = {
     managed: {
       label: "Yêu cầu Vexim tìm nhà cung cấp",
       pitch: "Tối ưu thời gian tìm kiếm nguồn hàng: Đội ngũ của Vexim Trade hỗ trợ tìm kiếm, chọn lọc các nhà cung cấp phù hợp với yêu cầu của bạn giúp bạn đối chiếu và ra quyết định nhanh hơn.", // copy-allow: chủ sàn chốt nguyên câu 23/12/2026
-      more: "Thông tin chi tiết",
+      more: "Xem biểu phí",
     },
     inquiryManaged: "Viết vài dòng về hàng bạn cần.",
     consentManaged: ["Chỉ Vexim thấy thông tin liên hệ của tôi.", "Vexim có thể gửi yêu cầu sản phẩm, không kèm liên hệ của tôi, cho nhà cung cấp."],

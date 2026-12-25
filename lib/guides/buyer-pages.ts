@@ -19,26 +19,36 @@ const list = (id: string, style: "ordered" | "unordered", items: string[]) => ({
 const table = (id: string, content: string[][]) => ({ id, type: "table", data: { rows: content.length, cols: content[0].length, content, hasHeader: true } });
 const note = (id: string, text: string) => ({ id, type: "callout", data: { tone: "note", text } });
 
+// Mức phí chủ sàn chốt 25/12/2026. Đổi phí thì sửa cả bảng phí, ô lợi ích và bảng so sánh bên dưới.
 const EN = [
+  heading("f1", "Fees"),
+  table("f2", [
+    ["Vexim finds suppliers", "From USD 350 per product"],
+    ["You receive", "A list of 3 suppliers that fit your request, with prices to compare"],
+    ["Delivery time", "7 business days after Vexim receives the fee"],
+    ["Refund", "Full refund if Vexim cannot deliver the list"],
+    ["Payment", "Pay Vexim directly after you agree to the fee. No payment on this website."],
+    ["Not included", "Samples, lab testing, factory audits and goods inspection"],
+  ]),
   heading("b1", "What you get"),
   list("b2", "unordered", [
     "<strong>Save time</strong> Vexim finds and contacts suitable suppliers for you.",
     "<strong>Suppliers that fit</strong> Vexim checks each supplier against your specification, quantity and destination.",
     "<strong>Your request is not public</strong> Only Vexim sees your contact details.",
-    "<strong>Know the cost first</strong> Vexim will tell you the fee before the supplier search starts.",
+    "<strong>Know the cost first</strong> Fees start from USD 350. Vexim confirms the exact fee before the search starts.",
     "<strong>Easy to follow</strong> See the progress in your account.",
   ]),
   heading("b3", "How it works"),
   list("b4", "ordered", [
     "Write your buying request and tick <strong>Ask Vexim to find suppliers</strong>.",
     "Vexim contacts you on WhatsApp to confirm what you need and the fee.",
-    "Once you agree, Vexim starts the supplier search.",
+    "Once you agree and pay the fee, Vexim starts the supplier search.",
     "You receive the supplier list and contact the suppliers directly.",
   ]),
   heading("b5", "Which option fits you?"),
   table("b6", [
     ["", "Post publicly", "Vexim finds suppliers"],
-    ["Cost", "Free", "Paid"],
+    ["Cost", "Free", "From USD 350"],
     ["Who finds suppliers", "Suppliers contact you. You check and compare them.", "Vexim finds and checks suppliers for you."],
     ["Your request", "Public, contact details partly hidden", "Not public"],
     ["Who sees your contact details", "Up to 8 suppliers who open your request", "Only Vexim"],
@@ -48,25 +58,34 @@ const EN = [
 ];
 
 const VI = [
+  heading("f1", "Biểu phí"),
+  table("f2", [
+    ["Vexim tìm nhà cung cấp", "Từ 350 USD cho mỗi sản phẩm"],
+    ["Bạn nhận được", "Danh sách 3 nhà cung cấp phù hợp yêu cầu, kèm giá để so sánh"],
+    ["Thời gian", "7 ngày làm việc từ khi Vexim nhận phí"],
+    ["Hoàn phí", "Hoàn toàn bộ nếu Vexim không giao được danh sách"],
+    ["Thanh toán", "Trả trực tiếp cho Vexim sau khi bạn đồng ý mức phí. Không thanh toán trên website."],
+    ["Chưa gồm", "Hàng mẫu, kiểm nghiệm, kiểm tra nhà máy và kiểm hàng"],
+  ]),
   heading("b1", "Bạn nhận được gì"),
   list("b2", "unordered", [
     "<strong>Tiết kiệm thời gian</strong> Vexim thay bạn tìm và liên hệ nhà cung cấp phù hợp.",
     "<strong>Đúng nhu cầu</strong> Vexim đối chiếu từng nhà cung cấp với quy cách, số lượng và cảng đích bạn cần.",
     "<strong>Yêu cầu của bạn không đăng công khai</strong> Chỉ Vexim thấy thông tin liên hệ của bạn.",
-    "<strong>Biết chi phí trước</strong> Vexim sẽ báo phí cho bạn trước khi bắt đầu tìm kiếm nhà cung cấp.",
+    "<strong>Biết chi phí trước</strong> Phí từ 350 USD. Vexim báo mức phí chính xác trước khi bắt đầu tìm.",
     "<strong>Thuận tiện theo dõi</strong> Xem tiến độ trong tài khoản của bạn.",
   ]),
   heading("b3", "Cách thực hiện"),
   list("b4", "ordered", [
     "Viết yêu cầu mua hàng và chọn ô <strong>Yêu cầu Vexim tìm nhà cung cấp</strong>.",
     "Vexim liên hệ với bạn qua WhatsApp để xác nhận yêu cầu và báo phí.",
-    "Khi bạn đồng ý, Vexim bắt đầu triển khai tìm kiếm.",
+    "Khi bạn đồng ý và trả phí, Vexim bắt đầu triển khai tìm kiếm.",
     "Bạn nhận danh sách và liên hệ trực tiếp với nhà cung cấp.",
   ]),
   heading("b5", "Nên chọn cách nào?"),
   table("b6", [
     ["", "Đăng công khai", "Vexim tìm nhà cung cấp"],
-    ["Chi phí", "Miễn phí", "Có phí"],
+    ["Chi phí", "Miễn phí", "Từ 350 USD"],
     ["Ai tìm nhà cung cấp", "Nhà cung cấp liên hệ bạn. Bạn tự kiểm tra và so sánh.", "Vexim tìm và đối chiếu giúp bạn."],
     ["Yêu cầu của bạn", "Công khai, ẩn một phần thông tin liên hệ", "Không công khai"],
     ["Ai thấy thông tin liên hệ", "Tối đa 8 nhà cung cấp mở yêu cầu", "Chỉ Vexim"],
@@ -85,6 +104,9 @@ export const MANAGED_GUIDE: Record<BuyerGuideLang, BuyerGuideDraft> = {
 export function managedGuideHref(lang: BuyerGuideLang): string {
   return lang === "vi" ? `${MANAGED_GUIDE_PATH}?lang=vi` : MANAGED_GUIDE_PATH;
 }
+
+/** Mở thẳng phần biểu phí, nằm đầu nội dung trang. */
+export const managedFeesHref = (lang: BuyerGuideLang): string => `${managedGuideHref(lang)}#fees`;
 
 /** Ngôn ngữ của một đường dẫn cố định; null nghĩa là slug thường của bài nhà cung cấp. */
 export function buyerGuideLang(slug: string): BuyerGuideLang | null {

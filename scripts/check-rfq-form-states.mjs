@@ -202,7 +202,7 @@ for (const text of ['Verify email and send', 'Use a template', 'Your request', '
   assert.ok(!viMenu.includes(text), `Form tiếng Việt không còn "${text}"`);
 }
 assert.ok(render({ ...baseProps, initialProductId: null, initialGrade: '', initialSupplierIds: [], initialSuppliers: [], lang: 'vi', managedOption: true })
-  .includes('href="/how-it-works/vexim-sourcing?lang=vi"'), 'Link trong form giữ tiếng Việt');
+  .includes('href="/how-it-works/vexim-sourcing?lang=vi#fees"'), 'Link trong form giữ tiếng Việt và mở thẳng biểu phí');
 const viDirect = render({ ...baseProps, lang: 'vi' });
 assert.ok(viDirect.includes('Bạn đang hỏi giá') && !viDirect.includes('RFQ'), 'Hỏi giá nhà cung cấp, không dùng chữ RFQ');
 

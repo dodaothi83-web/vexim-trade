@@ -15,7 +15,7 @@ import { REQUIREMENT_COPY } from "@/lib/i18n/rfq-examples";
 import { RFQ_INCOTERMS } from "@/lib/rfq/incoterms";
 import { PAYMENT_TERMS, PAYMENT_TERM_LABELS, paymentTermNote } from "@/lib/rfq/payment-terms";
 import { addRequirementLine, coveredRequirements } from "@/lib/rfq/requirement-check";
-import { managedGuideHref } from "@/lib/guides/buyer-pages";
+import { managedFeesHref } from "@/lib/guides/buyer-pages";
 import { buyerAuthMessages, type BuyerAuthErrorKey } from "@/lib/i18n/buyer-auth";
 import { usePublicSession, usePublicSessionActions } from "@/lib/buyer/public-session-context";
 import { RFQ_FIELD_LIMITS as LIMITS } from "@/lib/rfq/input-limits";
@@ -801,7 +801,7 @@ export function RfqForm({
                 <div id="rfq-managed-info" className="ml-8 mt-1 text-[13px] leading-relaxed text-ink-700">
                   <p>{t.form.managed.pitch}</p>
                   {/* Mở tab mới để không mất nội dung đang nhập. */}
-                  <Link href={managedGuideHref(lang)} prefetch={false} target="_blank" rel="noopener noreferrer"
+                  <Link href={managedFeesHref(lang)} prefetch={false} target="_blank" rel="noopener noreferrer"
                     className="mt-1 inline-block font-semibold text-brand-700 underline">{t.form.managed.more}</Link>
                 </div>
               </div>
