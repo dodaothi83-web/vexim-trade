@@ -10,11 +10,14 @@ import { FormChallenge } from "@/components/form-challenge";
 import { useBuyerEnquiryAuth } from "@/components/buyer-enquiry-auth";
 import { GoogleGIcon } from "@/components/google-g-icon";
 import { requestBuyerSignInAction } from "@/app/(public)/buyer/sign-in/actions";
+import { RequirementCheck, RfqExamplePanel } from "@/components/rfq-requirement-check";
+import { REQUIREMENT_COPY } from "@/lib/i18n/rfq-examples";
+import { coveredRequirements } from "@/lib/rfq/requirement-check";
 import { managedGuideHref } from "@/lib/guides/buyer-pages";
 import { buyerAuthMessages, type BuyerAuthErrorKey } from "@/lib/i18n/buyer-auth";
 import { usePublicSession, usePublicSessionActions } from "@/lib/buyer/public-session-context";
 import { RFQ_FIELD_LIMITS as LIMITS } from "@/lib/rfq/input-limits";
-import { categoryHint, detectCategory } from "@/lib/rfq/category-detect";
+import { categoryHint, detectCategory, productFamily } from "@/lib/rfq/category-detect";
 import type { RfqContactProfile } from "@/lib/rfq/buyer-profile";
 import type { SimilarRequestPrefill } from "@/lib/rfq/similar-request";
 import { cx } from "@/components/ui";
@@ -144,6 +147,7 @@ export function RfqForm({
   // Danh mục người mua tự chọn (hoặc có sẵn từ link) thì không tự đoán đè lên nữa.
   const [categoryTouched, setCategoryTouched] = useState(Boolean(initialCategory));
   const [categoryOpen, setCategoryOpen] = useState(false);
+  const [exampleOpen, setExampleOpen] = useState(false);
   // Liên hệ người mua đã tự nhập ở RFQ trước (chỉ khi đã đăng nhập), gửi kèm để nhà cung cấp biết ai hỏi.
   const [profile, setProfile] = useState<RfqContactProfile | null>(null);
   // Xác minh email ngay trong form (khách chưa đăng nhập): gửi mã 6 số, nhập mã, gửi RFQ.
@@ -456,6 +460,7 @@ export function RfqForm({
   const productTargeted = Boolean(contextProduct) || Boolean(initialProductId && initialCategory);
   const showCategory = !productTargeted;
   const categoryName = categories.find((c) => c.slug === data.category_slug)?.name;
+  const guide = REQUIREMENT_COPY[lang === "vi" ? "vi" : "en"];
   const hintText = contextProduct ? null : localizedCategoryHint(categoryHint(data.category_slug), lang);
 
   // Tiến độ các ô bắt buộc, hiển thị ngay để người mua biết còn thiếu gì.
@@ -596,11 +601,18 @@ export function RfqForm({
               <label htmlFor="rfq-product_text" className="block text-[12.5px] font-semibold text-ink-700">
                 {contextProduct ? t.form.requirementsOptional : t.form.requirements} {!contextProduct && <span className="text-red-500">*</span>}
               </label>
-              <button type="button" onClick={applyTemplate}
-                className="inline-flex min-h-8 items-center rounded-full border border-ink-200 px-3 text-[12px] font-semibold text-brand-700 hover:border-brand-300 hover:bg-brand-50">
-                {t.form.useTemplate}
-              </button>
+              <div className="flex flex-wrap gap-2">
+                {!contextProduct && <button type="button" onClick={() => setExampleOpen((open) => !open)} aria-expanded={exampleOpen} aria-controls="rfq-example"
+                  className="inline-flex min-h-8 items-center rounded-full border border-ink-200 px-3 text-[12px] font-semibold text-brand-700 hover:border-brand-300 hover:bg-brand-50">
+                  {exampleOpen ? guide.hide : guide.show}
+                </button>}
+                <button type="button" onClick={applyTemplate}
+                  className="inline-flex min-h-8 items-center rounded-full border border-ink-200 px-3 text-[12px] font-semibold text-brand-700 hover:border-brand-300 hover:bg-brand-50">
+                  {t.form.useTemplate}
+                </button>
+              </div>
             </div>
+            {exampleOpen && !contextProduct && <RfqExamplePanel id="rfq-example" family={productFamily(data.category_slug, data.product_name)} locale={lang} />}
             <textarea
               id="rfq-product_text"
               rows={7}
@@ -616,9 +628,10 @@ export function RfqForm({
             <span className="mt-1 flex items-start justify-between gap-3 text-[11.5px]">
               {errors.product_text
                 ? <span className="text-red-600">{errors.product_text}</span>
-                : <span className="text-ink-500">{hintText ? fill(t.form.suppliersNeed, { hint: hintText }) : t.form.suppliersQuoteFaster}</span>}
+                : <span className="text-ink-500">{hintText ? fill(t.form.suppliersNeed, { hint: hintText }) : contextProduct ? t.form.suppliersQuoteFaster : null}</span>}
               <span className="shrink-0 tabular-nums text-ink-400">{data.product_text.length}/4000</span>
             </span>
+            {!contextProduct && <RequirementCheck covered={coveredRequirements(`${data.product_name}\n${data.product_text}`)} locale={lang} />}
           </div>
 
           {/* Chỉ RFQ chung nhận tệp (chỉ Vexim xem khi duyệt đăng); RFQ gửi thẳng NCC không có. */}
