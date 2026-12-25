@@ -1702,9 +1702,9 @@ export async function updateProductAction(
     const warning = await syncSupplierIndustries(existing.supplier_id);
     revalidateAll();
     const categoryNotice = reviewedSlug
-      ? reviewedSlug === existing.reviewed_category_slug ? "Danh mục Vexim đã chốt được giữ nguyên." : "Đã đổi danh mục sản phẩm."
+      ? reviewedSlug === existing.reviewed_category_slug ? "" : "Đã đổi danh mục sản phẩm."
       : assigned ? `Hệ thống phân loại ${assigned.name_i18n.en || assigned.slug}; không tự công khai.` : "Chưa nhận diện được ngành; đã tắt sẵn sàng gửi người mua.";
-    return { ok: true, message: `Đã lưu hồ sơ sản phẩm. ${categoryNotice}${translationWarning}${warning ? ` ${warning}` : ""}` };
+    return { ok: true, message: `Đã lưu hồ sơ sản phẩm.${categoryNotice ? ` ${categoryNotice}` : ""}${translationWarning}${warning ? ` ${warning}` : ""}` };
   } catch (err) {
     return { ok: false, message: err instanceof Error ? err.message : "Lỗi không xác định" };
   }

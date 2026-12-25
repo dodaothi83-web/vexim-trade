@@ -283,7 +283,9 @@ export default async function EditProductPage({
             categories={categories}
             supplierCategories={supplierCategories}
             mediaState={{ ready: readiness.ready, shareable: readiness.shareable }}
-            savedPrice={{ buyerPrice: visiblePrice, blockers: priceBlockers, publicProduct: canView }}
+            savedPrice={{ buyerPrice: visiblePrice, blockers: priceBlockers, publicProduct: canView,
+              publicHref: canView && category ? `/products/${encodeURIComponent(category.slug)}/${encodeURIComponent(product.id)}` : null,
+              missingHref: !canView && showWebsiteSection ? "#product-publication-status" : null }}
             correctionCategories={product.supplier_review_status === "approved" ? categoryOptions : undefined}
             savedTranslationCurrent={translationState.current}
           />
