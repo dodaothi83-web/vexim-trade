@@ -67,7 +67,9 @@ assert.doesNotMatch(form, /Write with AI|AI-powered|✨/, 'Không dùng chữ qu
 assert.match(form, /if \(!verifiedEmail\) \{[\s\S]*?requestCode\(\);/);
 assert.match(form, /requestBuyerSignInAction\(\{ email: data\.email, challengeToken: signInToken/);
 assert.match(form, /<FormChallenge key=\{signInRound\} purpose="buyer-sign-in"/);
-assert.match(form, /verifyBuyerCodeAction\(\{ email: data\.email, code/);
+assert.match(form, /await verifyCode\(data\.email, code\)/);
+assert.doesNotMatch(form, /verifyBuyerCodeAction/, 'Server Action đặt cookie làm /rfq dựng lại form, mất nội dung và thông báo lỗi');
+assert.doesNotMatch(form.slice(form.indexOf('function confirmCode'), form.indexOf('function send(')), /clearDraft/, 'Chưa gửi được thì giữ bản nháp');
 assert.match(form, /setSignedIn\(email\);[\s\S]*?send\(email\);/);
 assert.match(form, /readOnly=\{codeSent\}/, 'Đã gửi mã thì khoá ô email');
 assert.match(form, /key === "websiteHp" \|\| !\(key in draft\.data\)/, 'Khôi phục nháp không lấy honeypot');

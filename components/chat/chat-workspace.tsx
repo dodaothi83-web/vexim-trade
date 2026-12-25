@@ -9,6 +9,7 @@ import { DeliveryTicks, PRESENCE_LABELS, PresenceDot, PresenceLine, deliveryStat
 import { ComposerFiles, MessageFiles, chatFileLabels, useChatUploads, type ChatFileView } from "@/components/chat/chat-attachments";
 import { CHAT_FILE_ACCEPT } from "@/lib/chat/attachments-core";
 import { ChatFollowToggle, ChatQuotePanel, chatQuoteLabels, type ChatFollowView, type ChatQuoteTargetView } from "@/components/chat/chat-quote";
+import { ComposerMenu } from "@/components/chat/composer-menu";
 import { SHOW_SUPPLIER_ACTIVITY_TO_BUYERS } from "@/lib/public/supplier-activity";
 
 export interface ChatLabels {
@@ -47,8 +48,8 @@ export interface ChatLabels {
 }
 
 interface ConversationView { id: string; counterpart: string; counterpartHref: string | null; productName: string | null; preview: string | null; lastMessageAt: string | null; unread: boolean; counterpartReadAt?: string | null; counterpartLastSeen?: string | null; veximFollowingUp?: boolean;
-  /** Chỉ phía nhà cung cấp, cuộc của một RFQ được báo giá: nút "Báo giá" trong ô chat. */
-  quote?: ChatQuoteTargetView | null; follow?: ChatFollowView | null }
+  /** Chỉ phía nhà cung cấp: các RFQ báo giá được trong cuộc này, có thì hiện nút "Báo giá". */
+  quotes?: ChatQuoteTargetView[]; follow?: ChatFollowView | null }
 /** Dòng danh sách không có tin mới trong lượt hỏi lại: chỉ phần đổi theo thời gian. */
 type ConversationStatus = Pick<ConversationView, "id" | "lastMessageAt" | "unread" | "counterpartReadAt" | "counterpartLastSeen" | "veximFollowingUp">;
 interface ProductCardView { id: string; name: string; imageUrl: string | null; href: string | null; price: string | null }
@@ -137,8 +138,10 @@ function ProductCard({ card, label, mine }: { card: ProductCardView; label: stri
  * chỉ hiện một cột. Tin mới được hỏi lại máy chủ định kỳ khi tab đang mở, không cần kết nối
  * thời gian thực. Enter để gửi, Shift+Enter để xuống dòng.
  */
-export function ChatWorkspace({ side, labels, locale, initialId = null, product = null, supplier = null, initialDraft = "", quickQuestions = [], variant = "page", onClose, closeLabel = "Close", expandHref, expandLabel = "Open full page" }: {
+export function ChatWorkspace({ side, labels, locale, initialId = null, initialQuote = null, product = null, supplier = null, initialDraft = "", quickQuestions = [], variant = "page", onClose, closeLabel = "Close", expandHref, expandLabel = "Open full page" }: {
   side: "buyer" | "supplier"; labels: ChatLabels; locale: string; initialId?: string | null;
+  /** Lượt mời RFQ cần báo giá: mở sẵn form báo giá khi cuộc `initialId` tải xong. */
+  initialQuote?: string | null;
   /** Có khi mở từ trang sản phẩm: thẻ sản phẩm được đính kèm sẵn phía trên ô nhập. */
   product?: ChatDraftProduct | null;
   /** Có khi mở từ trang nhà cung cấp: cuộc trò chuyện với nhà cung cấp này, không gắn sản phẩm. */
@@ -167,6 +170,8 @@ export function ChatWorkspace({ side, labels, locale, initialId = null, product 
   // Form "Báo giá" trong ô chat (phía nhà cung cấp) và câu báo đã gửi.
   const [quoteOpen, setQuoteOpen] = useState(false);
   const [quoteSent, setQuoteSent] = useState(false);
+  const [quoteMatchId, setQuoteMatchId] = useState<string | null>(null);
+  const quoteToOpen = useRef(initialQuote);
   const fileLabels = chatFileLabels(locale);
   // Tệp chỉ gửi trong cuộc đã có; cuộc mới tạo khi gửi tin chữ đầu tiên.
   const canAttach = Boolean(activeId && activeId !== NEW_ID);
@@ -297,6 +302,7 @@ export function ChatWorkspace({ side, labels, locale, initialId = null, product 
   useEffect(() => {
     setQuoteOpen(false);
     setQuoteSent(false);
+    setQuoteMatchId(null);
     if (!activeId) { setThread(null); return; }
     setError(null);
     setUnseen(false);
@@ -311,6 +317,7 @@ export function ChatWorkspace({ side, labels, locale, initialId = null, product 
     if (!popup) {
       const url = new URL(window.location.href);
       url.searchParams.set("c", activeId);
+      url.searchParams.delete("quote");
       window.history.replaceState(null, "", url);
     }
     let timer = 0;
@@ -325,6 +332,15 @@ export function ChatWorkspace({ side, labels, locale, initialId = null, product 
     document.addEventListener("visibilitychange", onVisible);
     return () => { stopped = true; window.clearTimeout(timer); document.removeEventListener("visibilitychange", onVisible); };
   }, [activeId, loadThread, popup, product, supplier, bump]);
+  // Bấm "Báo giá" ở trang RFQ: mở sẵn form của đúng RFQ đó, một lần, khi cuộc đã tải.
+  useEffect(() => {
+    if (!quoteToOpen.current || !thread || thread.conversation.id !== activeId) return;
+    const wanted = quoteToOpen.current;
+    quoteToOpen.current = null;
+    if (activeId !== initialId || !thread.conversation.quotes?.some((q) => q.matchId === wanted)) return;
+    setQuoteMatchId(wanted);
+    setQuoteOpen(true);
+  }, [thread, activeId, initialId]);
   // Mở lại cuộc cũ đang nói về đúng sản phẩm này thì không đính kèm lại, tránh thẻ lặp.
   const attachChecked = useRef(false);
   useEffect(() => {
@@ -420,7 +436,8 @@ export function ChatWorkspace({ side, labels, locale, initialId = null, product 
   }, [list, activeId, thread]);
   const showAttached = attached && activeId !== null && activeId === productThreadId;
   const headerProduct = active?.productName ?? thread?.conversation.productName ?? null;
-  const quote = thread && thread.conversation.id === activeId ? thread.conversation.quote ?? null : null;
+  const quotes = thread && thread.conversation.id === activeId ? thread.conversation.quotes ?? [] : [];
+  const quote = quotes.find((q) => q.matchId === quoteMatchId) ?? quotes[0] ?? null;
 
   const fullPageHref = expandHref ? `${expandHref}${activeId && activeId !== NEW_ID ? `?c=${encodeURIComponent(activeId)}` : ""}` : null;
 
@@ -485,7 +502,7 @@ export function ChatWorkspace({ side, labels, locale, initialId = null, product 
             {popup && onClose && <button type="button" onClick={onClose} aria-label={closeLabel} className="rounded-md p-1.5 text-ink-500 hover:bg-ink-100 md:hidden"><X className="h-5 w-5" /></button>}
           </div>
         </header>
-        <div className="relative flex min-h-0 flex-1 flex-col">
+        <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
         <div ref={scrollRef} onScroll={onScroll} className="min-h-0 flex-1 space-y-2.5 overflow-y-auto bg-ink-50/60 px-4 py-4" role="log">
           <p className="mx-auto max-w-md rounded-lg bg-white px-3 py-2 text-center text-[11.5px] leading-4 text-ink-500 shadow-sm">{labels.notice}</p>
           {(() => {
@@ -525,6 +542,19 @@ export function ChatWorkspace({ side, labels, locale, initialId = null, product 
           <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />{labels.newMessages ?? "New messages"}
         </button>}
         </div>
+        {/* Form báo giá đứng ngoài form nhập tin: form lồng form thì trình duyệt không gửi báo giá mà tải lại trang. */}
+        {side === "supplier" && quoteOpen && quote && activeId && <ChatQuotePanel key={quote.matchId} conversationId={activeId} target={quote} targets={quotes} onTarget={setQuoteMatchId} locale={locale}
+          onClose={() => setQuoteOpen(false)}
+          onSent={(message) => {
+            setQuoteOpen(false);
+            setQuoteMatchId(null);
+            setQuoteSent(true);
+            if (message) setThread((t) => t && t.conversation.id === activeId && !t.messages.some((m) => m.id === (message as MessageView).id)
+              ? { ...t, messages: [...t.messages, message as MessageView] } : t);
+            bump();
+            // Tải lại cuộc: nút đổi thành "Sửa báo giá" với giá vừa gửi.
+            void loadThread(activeId);
+          }} />}
         <form className={cx("relative border-t border-ink-100 p-3", dragging && "bg-brand-50/60")} onSubmit={(e) => { e.preventDefault(); void send(); }}
           onDragOver={canAttach ? (e) => { if (Array.from(e.dataTransfer.types).includes("Files")) { e.preventDefault(); setDragging(true); } } : undefined}
           onDragLeave={canAttach ? (e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false); } : undefined}
@@ -532,17 +562,6 @@ export function ChatWorkspace({ side, labels, locale, initialId = null, product 
           {dragging && <p className="pointer-events-none absolute inset-2 z-10 flex items-center justify-center rounded-xl border-2 border-dashed border-brand-300 bg-white/90 text-[13px] font-semibold text-brand-800">{fileLabels.drop}</p>}
           {error && <p role="alert" className="mb-2 rounded-md bg-red-50 px-3 py-1.5 text-[12.5px] text-red-800">{error}</p>}
           {quoteSent && !quoteOpen && <p role="status" data-testid="chat-quote-sent" className="mb-2 rounded-md bg-emerald-50 px-3 py-1.5 text-[12.5px] font-semibold text-emerald-800">{chatQuoteLabels(locale).sent}</p>}
-          {side === "supplier" && quoteOpen && quote && activeId && <ChatQuotePanel conversationId={activeId} target={quote} locale={locale}
-            onClose={() => setQuoteOpen(false)}
-            onSent={(message) => {
-              setQuoteOpen(false);
-              setQuoteSent(true);
-              if (message) setThread((t) => t && t.conversation.id === activeId && !t.messages.some((m) => m.id === (message as MessageView).id)
-                ? { ...t, messages: [...t.messages, message as MessageView] } : t);
-              bump();
-              // Tải lại cuộc: nút đổi thành "Sửa báo giá" với giá vừa gửi.
-              void loadThread(activeId);
-            }} />}
           {canAttach && uploads.notice && <p role="alert" className="mb-2 rounded-md bg-amber-50 px-3 py-1.5 text-[12.5px] text-amber-900">{uploads.notice}</p>}
           {canAttach && <ComposerFiles drafts={uploads.drafts} labels={fileLabels} locale={locale} onRetry={uploads.retry} onRemove={uploads.remove} />}
           {showAttached && <div className="mb-2 flex items-center gap-3 rounded-xl border border-ink-200 bg-ink-50/70 p-2 pr-1.5" data-testid="chat-attached-product">
@@ -555,16 +574,17 @@ export function ChatWorkspace({ side, labels, locale, initialId = null, product 
             {activeId !== NEW_ID && <button type="button" onClick={() => setAttached(null)} aria-label={labels.removeAttached} className="rounded-md p-1.5 text-ink-400 hover:bg-ink-100 hover:text-ink-700"><X className="h-4 w-4" /></button>}
           </div>}
           <div className="flex items-end gap-2">
-            {side === "supplier" && quote && <button type="button" onClick={() => { setQuoteSent(false); setQuoteOpen((open) => !open); }} aria-expanded={quoteOpen}
-              data-testid="chat-quote" className="flex h-11 shrink-0 items-center gap-1.5 rounded-lg border border-brand-300 bg-white px-3 text-[13px] font-semibold text-brand-700 hover:bg-brand-50">
-              <FileText className="h-4 w-4" /><span>{quote.revise ? chatQuoteLabels(locale).revise : chatQuoteLabels(locale).open}</span></button>}
             {canAttach && <>
               <input ref={fileInput} type="file" multiple accept={CHAT_FILE_ACCEPT} className="hidden" data-testid="chat-file-input"
                 onChange={(e) => { const picked = e.currentTarget.files; if (picked?.length) { setError(null); void uploads.addFiles(Array.from(picked)); } e.currentTarget.value = ""; }} />
-              <button type="button" onClick={() => fileInput.current?.click()} aria-label={fileLabels.attach} title={`${fileLabels.attach}. ${fileLabels.hint}`}
+              {side === "supplier" ? <ComposerMenu key={activeId} label={chatQuoteLabels(locale).more} items={[
+                ...(quote ? [{ id: "chat-quote", icon: FileText, label: quote.revise ? chatQuoteLabels(locale).revise : chatQuoteLabels(locale).open,
+                  onSelect: () => { setQuoteSent(false); setQuoteOpen(true); } }] : []),
+                { id: "chat-attach", icon: Paperclip, label: fileLabels.attach, onSelect: () => fileInput.current?.click() },
+              ]} /> : <button type="button" onClick={() => fileInput.current?.click()} aria-label={fileLabels.attach} title={`${fileLabels.attach}. ${fileLabels.hint}`}
                 className="flex h-11 w-10 shrink-0 items-center justify-center rounded-lg text-ink-500 transition hover:bg-ink-100 hover:text-brand-800" data-testid="chat-attach">
                 <Paperclip className="h-5 w-5" />
-              </button>
+              </button>}
             </>}
             <textarea id={popup ? "ask-supplier-message" : undefined} autoFocus={popup || !!initialDraft} value={draft}
               // Câu mở đầu điền sẵn: con trỏ đặt sau câu đó để gõ tiếp, không chèn lên trước.

@@ -23,7 +23,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!result.ok) return json({ error: result.error }, result.error === "unavailable" || result.error === "notFound" ? 409 : 400);
     revalidatePath("/supplier/portal/rfqs");
     revalidatePath("/buyer/account");
-    revalidatePath(`/buyer/account/requests/${conversation.rfq_id}`);
+    revalidatePath(`/buyer/account/requests/${result.rfqId}`);
     return json({ message: result.message ? (await messageViews([result.message], "supplier", viewer.store))[0] : null }, 201);
   } catch (error) {
     if (error instanceof ChatError) return json({ error: error.code }, 404);

@@ -9,7 +9,7 @@ import { submitRfqAction } from "./actions";
 import { FormChallenge } from "@/components/form-challenge";
 import { useBuyerEnquiryAuth } from "@/components/buyer-enquiry-auth";
 import { GoogleGIcon } from "@/components/google-g-icon";
-import { requestBuyerSignInAction, verifyBuyerCodeAction } from "@/app/(public)/buyer/sign-in/actions";
+import { requestBuyerSignInAction } from "@/app/(public)/buyer/sign-in/actions";
 import { managedGuideHref } from "@/lib/guides/buyer-pages";
 import { buyerAuthMessages, type BuyerAuthErrorKey } from "@/lib/i18n/buyer-auth";
 import { usePublicSession, usePublicSessionActions } from "@/lib/buyer/public-session-context";
@@ -75,6 +75,17 @@ const MIN_DETAILS = 20;
 // New enquiries use comparable weight units; packaging belongs in the request details.
 const UNITS = ["MT", "kg"];
 const INCOTERMS = ["FOB", "CIF", "CFR", "EXW", "DAP", "FCA"];
+/**
+ * Kiểm mã qua API, không qua Server Action: action đặt cookie thì Next.js tải lại cây trang, mà /rfq là bản
+ * dựng sẵn được viết lại nên form bị dựng mới, mất nội dung, tệp và mọi thông báo sau đó.
+ */
+async function verifyCode(email: string, code: string): Promise<{ ok: boolean; errorKey?: BuyerAuthErrorKey } | null> {
+  const res = await fetch("/api/buyer/sign-in/verify", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, code }),
+  }).catch(() => null);
+  return res ? await res.json().catch(() => null) : null;
+}
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
@@ -353,12 +364,12 @@ export function RfqForm({
   function confirmCode() {
     setAuthError(null);
     startAuth(async () => {
-      const res = await verifyBuyerCodeAction({ email: data.email, code, next: currentPath() }).catch(() => null);
+      const res = await verifyCode(data.email, code);
       if (!res?.ok) { setAuthError(res?.errorKey ?? "generic"); return; }
       const email = data.email.trim().toLowerCase();
       setSignedIn(email);
       setCodeSent(false);
-      clearDraft();
+      // Bản nháp chỉ xoá khi yêu cầu đã gửi được (trong send).
       send(email);
     });
   }

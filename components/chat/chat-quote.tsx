@@ -4,10 +4,11 @@ import { useState } from "react";
 import { Bell, BellOff, Loader2, Send, X } from "lucide-react";
 import { CHAT_QUOTE_LABELS, type ChatQuoteErrorKey } from "@/lib/chat/quote-labels";
 
-/** Nút "Báo giá" và form trong ô chat có giá trị điền sẵn này (từ GET /api/chat/[id]). */
+/** Mỗi RFQ báo giá được trong cuộc chat có giá trị điền sẵn này (từ GET /api/chat/[id]). */
 export interface ChatQuoteTargetView {
   matchId: string;
   code: string;
+  title: string;
   revise: boolean;
   defaults: { price: string; currency: string; unit: string; incoterm: string; leadTimeDays: string; validUntil: string; moq: string; note: string };
 }
@@ -27,10 +28,13 @@ export function chatQuoteLabels(locale: string) {
 
 /**
  * Form báo giá nằm ngay trên ô nhập tin. Gửi xong máy chủ lưu và công bố báo giá (người mua nhận một
- * email, thấy trong danh sách), rồi thêm một tin báo giá vào cuộc chat. Tài liệu gửi bằng nút kẹp giấy.
+ * email, thấy trong danh sách), rồi thêm một tin báo giá vào cuộc chat. Tài liệu gửi bằng nút +.
+ * Đây là một <form>: phải đặt NGOÀI form nhập tin. Form lồng form thì trình duyệt bỏ onSubmit và tải lại trang.
+ * Đổi RFQ (`targets` có nhiều dòng) thì nơi gọi đổi `key` để form nhận giá trị điền sẵn mới.
  */
-export function ChatQuotePanel({ conversationId, target, locale, onClose, onSent }: {
-  conversationId: string; target: ChatQuoteTargetView; locale: string; onClose: () => void;
+export function ChatQuotePanel({ conversationId, target, targets, onTarget, locale, onClose, onSent }: {
+  conversationId: string; target: ChatQuoteTargetView; targets: ChatQuoteTargetView[]; onTarget: (matchId: string) => void;
+  locale: string; onClose: () => void;
   onSent: (message: unknown) => void;
 }) {
   const t = chatQuoteLabels(locale);
@@ -50,7 +54,7 @@ export function ChatQuotePanel({ conversationId, target, locale, onClose, onSent
     setSending(true);
     setError(null);
     const res = await fetch(`/api/chat/${encodeURIComponent(conversationId)}/quote`, {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(values),
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...values, match_id: target.matchId }),
     }).catch(() => null);
     setSending(false);
     const data = res ? await res.json().catch(() => null) as { message?: unknown; error?: string } | null : null;
@@ -62,11 +66,14 @@ export function ChatQuotePanel({ conversationId, target, locale, onClose, onSent
     onSent(data?.message ?? null);
   }
 
-  return <form onSubmit={submit} data-testid="chat-quote-form" className="mb-2 rounded-xl border border-brand-200 bg-brand-50/40 p-3">
+  return <form onSubmit={submit} data-testid="chat-quote-form" className="mx-3 my-3 min-h-0 overflow-y-auto rounded-xl border border-brand-200 bg-brand-50/40 p-3">
     <div className="flex items-center justify-between gap-2">
       <p className="text-[13.5px] font-bold text-ink-900">{t.title.replace("{code}", target.code)}</p>
       <button type="button" onClick={onClose} aria-label={t.close} className="rounded-md p-1.5 text-ink-500 hover:bg-ink-100"><X className="h-4 w-4" /></button>
     </div>
+    {targets.length > 1 && <label className={`${label} mt-2`}>{t.rfq}<select value={target.matchId} disabled={sending} onChange={(e) => onTarget(e.target.value)}
+      data-testid="chat-quote-rfq" className="input mt-1 h-10 text-[13.5px]">
+      {targets.map((o) => <option key={o.matchId} value={o.matchId}>{[o.code, o.title].filter(Boolean).join(" · ")}</option>)}</select></label>}
     <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
       <label className={label}>{t.price}<input name="price" required inputMode="decimal" value={values.price} onChange={set("price")} className={field("price")} aria-invalid={invalid("price") || undefined} /></label>
       <label className={label}>{t.currency}<select name="currency" value={values.currency} onChange={set("currency")} className={field("currency")}>

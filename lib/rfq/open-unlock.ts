@@ -1,5 +1,6 @@
 import type { DataStore } from "@/lib/db/types";
 import type { Rfq } from "@/lib/types";
+import { buyerProductTitle } from "@/lib/buyer/request-summary";
 import { openRevealConsented } from "@/lib/rfq/buyer-contact";
 
 /**
@@ -30,6 +31,11 @@ export async function rfqBuyerChatEmail(store: DataStore, rfq: Rfq): Promise<str
   const buyer = rfq.buyer_id ? await store.getBuyer(rfq.buyer_id).catch(() => null) : null;
   const snapshot = ((rfq.specs ?? {}) as Record<string, unknown>).buyer_contact as { email?: unknown } | undefined;
   return (buyer?.email?.trim() || (typeof snapshot?.email === "string" ? snapshot.email.trim() : "")).toLowerCase();
+}
+
+/** Tên hàng ngắn của RFQ (câu đầu, một dòng) cho tên cuộc chat và ô chọn RFQ khi báo giá. */
+export function rfqShortTitle(rfq: Pick<Rfq, "product_text">): string {
+  return buyerProductTitle(rfq.product_text).split("\n")[0].split(/\.\s/)[0].slice(0, 120).trim();
 }
 
 /**

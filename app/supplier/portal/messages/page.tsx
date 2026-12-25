@@ -13,14 +13,15 @@ export async function generateMetadata() {
 }
 
 /** Tin nhắn với người mua (thay cho email trực tiếp của "Ask supplier"). */
-export default async function SupplierMessagesPage({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
+export default async function SupplierMessagesPage({ searchParams }: { searchParams: Promise<{ c?: string; quote?: string }> }) {
   const access = await supplierPortalAccess();
   if (!access) redirect("/login");
   if (!portalApproved(access.supplier)) redirect("/supplier/portal");
   const { intl, m } = await getPortalMessages();
-  const { c } = await searchParams;
+  const { c, quote } = await searchParams;
+  const id = (value?: string) => value && /^[0-9a-f-]{8,64}$/i.test(value) ? value : null;
   return <>
     <PageHeader help={<GuideHint topic="bao-gia" />} title={m.chat.title} sub={m.chat.sub} />
-    <ChatWorkspace side="supplier" labels={m.chat} locale={intl} initialId={c && /^[0-9a-f-]{8,64}$/i.test(c) ? c : null} />
+    <ChatWorkspace side="supplier" labels={m.chat} locale={intl} initialId={id(c)} initialQuote={id(quote)} />
   </>;
 }
