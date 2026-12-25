@@ -3,11 +3,12 @@ import type { StudioAiRequest, StudioAiResult } from "@/lib/ai/studio-openai";
 import { getStore } from "@/lib/db";
 import type { DataStore } from "@/lib/db/types";
 import type { KnowledgeSnapshot } from "@/lib/seo-kb/kb-loader";
-import { createAiDraftFromBrief, fingerprintOfPost } from "@/lib/content-opportunities/draft-service";
+import { createAiDraftFromBrief, fingerprintOfPost, MAX_DRAFT_ATTEMPTS } from "@/lib/content-opportunities/draft-service";
 import {
   approveBrief, categoryName, duplicateFor, loadOpportunityContext, readinessFor, researchBrief, researchBriefAgain, setTopicStatus,
 } from "@/lib/content-opportunities/service";
 import { runEditorialReview } from "@/lib/content-studio/editorial-service";
+import type { Post } from "@/lib/types";
 import type { ReviewDecision } from "@/lib/content-studio/editorial-rules";
 
 /**
@@ -91,6 +92,34 @@ export async function writeArticle(briefId: string, actor: FlowActor, deps: Flow
   });
   const result = await createAiDraftFromBrief(briefId, actor, { ...deps, store, mode: failedBefore ? "retry" : "generate" });
   return result.ok ? { ok: true, postId: result.postId } : result;
+}
+
+/** Còn viết lại cả bài được không, và vì sao không. Dùng chung cho nút bấm và máy chủ. */
+export function rewriteState(post: Post): { allowed: true; left: number } | { allowed: false; reason: string } {
+  const review = (post.ai_review ?? {}) as { brief_id?: unknown; state?: unknown; attempts?: unknown; generated_fingerprint?: unknown };
+  if (post.origin !== "ai" || post.status !== "draft" || review.state !== "ready" || typeof review.brief_id !== "string") {
+    return { allowed: false, reason: "Chỉ viết lại được bản nháp do AI viết xong." };
+  }
+  const left = MAX_DRAFT_ATTEMPTS - Number(review.attempts ?? 1);
+  if (left <= 0) return { allowed: false, reason: `Bài đã được viết ${MAX_DRAFT_ATTEMPTS} lần. Hãy sửa từng đoạn bên dưới.` };
+  if (fingerprintOfPost(post) !== review.generated_fingerprint) {
+    return { allowed: false, reason: "Bài đã được sửa tay. Hãy sửa từng đoạn bên dưới để giữ phần bạn đã sửa." };
+  }
+  return { allowed: true, left };
+}
+
+export async function rewriteArticle(postId: string, note: string, actor: FlowActor, deps: FlowDeps = {}): Promise<{ ok: true } | { ok: false; message: string }> {
+  const store = deps.store ?? getStore();
+  const post = await store.getPost(postId);
+  if (!post) return { ok: false, message: "Không tìm thấy bài viết." };
+  const state = rewriteState(post);
+  if (!state.allowed) return { ok: false, message: state.reason };
+  const review = post.ai_review as { brief_id: string; editorial?: { issues?: { severity: string }[] } };
+  if (!note.trim() && !(review.editorial?.issues ?? []).some((i) => i.severity !== "INFO")) {
+    return { ok: false, message: "Chưa có góp ý nào. Ghi điều bạn muốn sửa rồi bấm lại." };
+  }
+  const result = await createAiDraftFromBrief(review.brief_id, actor, { ...deps, store, mode: "regenerate", note });
+  return result.ok ? { ok: true } : result;
 }
 
 export type SelfCheckResult = { ok: true; decision: ReviewDecision; rewritten: boolean; openIssues: number } | { ok: false; message: string };

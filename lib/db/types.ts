@@ -88,6 +88,7 @@ export type SupplierMediaDeleteResult =
 /** Các trường Content Studio được phép ghi qua giao diện. Không gồm id, thời gian, người cập nhật. */
 export type StudioSettingsPatch = Partial<{
   automation_paused: boolean;
+  auto_generate_enabled: boolean;
   emergency_stopped: boolean;
   emergency_stopped_at: string | null;
   emergency_stopped_by: string | null;

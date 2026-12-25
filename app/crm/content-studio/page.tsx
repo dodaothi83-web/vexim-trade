@@ -53,7 +53,7 @@ export default async function ContentStudioOverviewPage() {
   const emergency = settings?.emergency_stopped ?? false;
   const paused = settings?.automation_paused ?? false;
   const automation: AutomationState | null = settingsReady
-    ? automationState({ emergency_stopped: emergency, automation_paused: paused })
+    ? automationState({ emergency_stopped: emergency, automation_paused: paused, auto_generate_enabled: settings?.auto_generate_enabled })
     : null;
 
   const budgetLimit = values?.monthly_budget_usd ?? DEFAULT_MONTHLY_BUDGET_USD;

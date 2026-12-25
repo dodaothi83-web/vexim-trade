@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 
 import {
   addProductPhotosAction, applyBlockEditAction, approveDraftAction, createAiCoverAction, expertApproveAction, insertInternalLinkAction, keepBlockEditAction, proposeBlockEditAction,
-  reviewDraftAction, verifyClaimAction, type DraftActionResult,
+  reviewDraftAction, rewriteDraftAction, verifyClaimAction, type DraftActionResult,
 } from "@/app/crm/content-studio/drafts/actions";
 
 export type PanelIssue = { severity: "BLOCK" | "REVISE" | "INFO"; location: string; explanation: string; correction: string };
@@ -42,6 +42,8 @@ export interface EditorialPanelData {
   visualPending: boolean;
   /** Bài còn là bản nháp đã viết xong, có thể chọn ảnh. */
   canAddImages: boolean;
+  /** Viết lại cả bài: còn mấy lần, hoặc vì sao không dùng được. null khi không phải bản nháp AI. */
+  rewrite: { allowed: true; left: number } | { allowed: false; reason: string } | null;
 }
 
 const SCORE_LABELS: Record<keyof PanelScores, string> = {
@@ -69,6 +71,22 @@ export function EditorialReviewPanel({ data, canExpert }: { data: EditorialPanel
     setMessage(r);
     if (r.ok) window.location.reload();
   });
+  const [note, setNote] = useState("");
+  const [rewriting, setRewriting] = useState<string | null>(null);
+  const rewrite = () => start(async () => {
+    try {
+      setRewriting("Đang viết lại…");
+      const r = await rewriteDraftAction(data.postId, note);
+      if (!r.ok) { setMessage(r); return; }
+      setRewriting("Đang kiểm tra lại…");
+      await reviewDraftAction(data.postId);
+      window.location.reload();
+    } catch {
+      setMessage({ ok: false, message: "Mất kết nối khi đang xử lý. Tải lại trang để xem kết quả." });
+    } finally {
+      setRewriting(null);
+    }
+  });
   const [blockId, setBlockId] = useState(data.blocks[0]?.id ?? "");
   const [op, setOp] = useState(PANEL_BLOCK_OPS[0].id);
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
@@ -91,6 +109,23 @@ export function EditorialReviewPanel({ data, canExpert }: { data: EditorialPanel
       )}
 
       {!data.reviewed && <p className="mt-4 text-sm text-neutral-600">Chưa có kết quả kiểm tra. Bấm “Kiểm tra bài viết” để bắt đầu.</p>}
+
+      {data.rewrite && (
+        <div className="my-4 rounded-md border border-neutral-200 p-3 text-sm">
+          <p className="font-medium">Viết lại theo góp ý</p>
+          {data.rewrite.allowed ? (
+            <>
+              <p className="mt-1 text-xs text-neutral-600">AI sửa cả bài theo các vấn đề đã nêu và góp ý của bạn. Bài hiện tại sẽ được thay. Còn {data.rewrite.left} lần.</p>
+              <label htmlFor="rewrite-note" className="mt-3 block text-xs font-medium">Góp ý của bạn (không bắt buộc)</label>
+              <textarea id="rewrite-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} rows={3}
+                placeholder="Ví dụ: rút ngắn mở bài, thêm bảng so sánh hai loại." className="mt-1 w-full rounded-md border border-neutral-300 px-2 py-1" />
+              <button type="button" disabled={pending} onClick={rewrite}
+                className="mt-2 rounded-md bg-neutral-900 px-3 py-1 text-white hover:bg-neutral-800 disabled:opacity-60">{rewriting ?? "Viết lại bài"}</button>
+              {rewriting && <p role="status" className="mt-1 text-xs text-neutral-600">Mất vài phút. Giữ trang này mở.</p>}
+            </>
+          ) : <p className="mt-1 text-xs text-neutral-600">{data.rewrite.reason}</p>}
+        </div>
+      )}
 
       {data.canAddImages && (
         <div className="my-4 rounded-md border border-neutral-200 p-3 text-sm">

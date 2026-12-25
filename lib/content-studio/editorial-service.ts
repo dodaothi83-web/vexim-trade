@@ -88,7 +88,10 @@ export async function buildReviewInput(post: Post, store: DataStore): Promise<{ 
     ...c,
     status: c.human_verified_by ? "HUMAN_VERIFIED" : computeClaimStatus({ source_id: c.source_id, scope: c.scope, type: c.type, unit: c.unit ?? null, human_verified_by: null }, sources),
   }));
-  const publishedUrls = new Set((await store.listPosts({ status: "published" })).map((p) => `${PUBLIC_SITE_ORIGIN}${blogPostPath(p)}`));
+  const published = await store.listPosts({ status: "published" });
+  const publishedUrls = new Set(published.map((p) => `${PUBLIC_SITE_ORIGIN}${blogPostPath(p)}`));
+  // Tên bài được dẫn link có thể chứa con số (ví dụ W240). Đó là tên bài, không phải số liệu bịa.
+  const linkedTitles = published.filter((p) => post.content.includes(blogPostPath(p))).map((p) => p.title);
   const allowedUrls = new Set<string>([...publishedUrls, ...(payload.category_url ? [payload.category_url] : []), ...sources.map((s) => s.url)]);
   const ctaUrl = typeof review.cta_url === "string" ? review.cta_url : null;
   const base = {
@@ -100,7 +103,7 @@ export async function buildReviewInput(post: Post, store: DataStore): Promise<{ 
   const saved = (Array.isArray(brief?.meta.evidence) ? brief.meta.evidence : []) as { summary?: unknown }[];
   const summaries = saved.map((e) => e.summary).filter((x): x is string => typeof x === "string");
   const evidenceText = summaries.length > 0
-    ? [...summaries, ...stored.map((c) => c.statement), payload.query ?? "", payload.h1 ?? ""].join("\n")
+    ? [...summaries, ...stored.map((c) => c.statement), payload.query ?? "", payload.h1 ?? "", ...linkedTitles].join("\n")
     : undefined;
   const input: ReviewInput = { ...base, evidenceText, allowedUrls, sources, expertApproved: expert?.fingerprint === fingerprint };
   return { input, claims, fingerprint };

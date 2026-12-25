@@ -272,7 +272,7 @@ export interface DiscoveryResult {
 }
 
 /** Quét ngành hàng công khai và đề xuất chủ đề theo nhóm mở rộng. Chỉ ghi chủ đề ứng viên; không gọi AI. */
-export async function discoverOpportunities(actor: Actor, store: DataStore = getStore()): Promise<ServiceResult<DiscoveryResult>> {
+export async function discoverOpportunities(actor: Actor, store: DataStore = getStore(), options: { readyOnly?: boolean } = {}): Promise<ServiceResult<DiscoveryResult>> {
   const ctx = await loadOpportunityContext(store);
   const kb = loadKnowledgeBase();
   const result: DiscoveryResult = { created: 0, updateCandidates: 0, held: 0, skippedExisting: 0 };
@@ -281,6 +281,7 @@ export async function discoverOpportunities(actor: Actor, store: DataStore = get
     if (!category.is_published) continue;
     const name = categoryName(category);
     if (publicProductsIn(ctx, category.slug).length === 0) continue;
+    if (options.readyOnly && !readinessFor(ctx, category).ready) continue;
     for (const sub of subtopicsFor({ hasHarvest: hasHarvest(category, ctx.categories) })) {
       if (inputs.length >= MAX_NEW_TOPICS_PER_RUN) break;
       const query = clusterQuery(sub.queryTemplate, name);

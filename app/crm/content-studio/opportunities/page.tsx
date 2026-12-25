@@ -6,6 +6,7 @@ import { isMissingSchemaError } from "@/lib/content-studio/settings-core";
 import { loadOpportunityContext, categoryName, duplicateFor, readinessFor, scoreTopic, inventoryForDisplay, type OpportunityContext } from "@/lib/content-opportunities/service";
 import { ACTION_LABELS, PRIORITY_LABELS } from "@/lib/content-opportunities/labels";
 import { INTENT_LABELS } from "@/lib/content-opportunities/intent";
+import { buildRoadmap, STAGE_STATUS_LABELS, type RoadmapStage, type StageStatus } from "@/lib/content-opportunities/roadmap";
 import type { Post, SeoBrief, SeoTopic } from "@/lib/types";
 import { Badge, Card, formatDate } from "@/components/ui";
 import { PageHeader } from "@/components/page-header";
@@ -18,6 +19,7 @@ export const maxDuration = 300;
 export const metadata = { title: "Cơ hội nội dung" };
 
 const TABS = [
+  { id: "roadmap", label: "Lộ trình" },
   { id: "new", label: "1. Chọn chủ đề" },
   { id: "drafts", label: "2. Bài chờ duyệt" },
   { id: "updates", label: "Bài cũ cần cập nhật" },
@@ -50,7 +52,7 @@ export default async function ContentOpportunitiesPage({ searchParams }: { searc
   const session = await requirePagePermission("blog.manage");
   const canManage = hasPermission(session.role, "seo.manage");
   const { tab: rawTab } = await searchParams;
-  const tab: TabId = TABS.some((t) => t.id === rawTab) ? (rawTab as TabId) : "new";
+  const tab: TabId = TABS.some((t) => t.id === rawTab) ? (rawTab as TabId) : "roadmap";
   const data = await read();
 
   return (
@@ -85,6 +87,7 @@ export default async function ContentOpportunitiesPage({ searchParams }: { searc
             ))}
           </nav>
 
+          {tab === "roadmap" && <Roadmap ctx={data.ctx} canManage={canManage} />}
           {tab === "new" && canManage && <Suggest ctx={data.ctx} />}
           {tab === "new" && <NewTopics ctx={data.ctx} canManage={canManage} />}
           {tab === "drafts" && <Drafts ctx={data.ctx} />}
@@ -105,6 +108,92 @@ export default async function ContentOpportunitiesPage({ searchParams }: { searc
         </>
       )}
     </div>
+  );
+}
+
+const STAGE_COLORS: Record<StageStatus, string> = { published: GREEN, draft: AMBER, waiting: GREY, missing: RED };
+const QUEUE_SHOWN = 6;
+const ITEMS_SHOWN = 3;
+
+/** Lộ trình từng ngành: người mua cần biết gì trước khi gửi yêu cầu báo giá, và bài nào còn thiếu. */
+function Roadmap({ ctx, canManage }: { ctx: OpportunityContext; canManage: boolean }) {
+  const { industries, notReady, queue } = buildRoadmap(ctx);
+  const hasMissing = industries.some((i) => i.stages.some((s) => s.status === "missing"));
+  return (
+    <div className="space-y-6">
+      <Card className="space-y-3 p-5">
+        <div>
+          <h2 className="text-base font-semibold text-slate-900">Nên viết tiếp</h2>
+          <p className="text-sm text-slate-600">Ưu tiên câu hỏi chưa có bài và gần lúc gửi yêu cầu báo giá nhất.</p>
+        </div>
+        {queue.length === 0 ? (
+          <p className="text-sm text-slate-700">Chưa có chủ đề sẵn sàng để viết. Mở “Chọn chủ đề” để thêm.</p>
+        ) : (
+          <ol className="divide-y divide-slate-100">
+            {queue.slice(0, QUEUE_SHOWN).map((q, i) => (
+              <li key={q.topicId} className="flex flex-wrap items-start justify-between gap-3 py-3">
+                <div className="min-w-0 flex-1 basis-60">
+                  <p className="font-medium text-slate-900">{i + 1}. {q.query}</p>
+                  <p className="text-xs text-slate-600">{q.categoryName} · {q.stageLabel}{q.fillsGap ? "" : " · viết thêm"}</p>
+                </div>
+                {canManage && <WriteArticleButton topicId={q.topicId} />}
+              </li>
+            ))}
+          </ol>
+        )}
+        {canManage && hasMissing && <DiscoverButton />}
+      </Card>
+
+      {industries.map((industry) => (
+        <section key={industry.categoryId} aria-labelledby={`roadmap-${industry.categoryId}`} className="space-y-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id={`roadmap-${industry.categoryId}`} className="text-base font-semibold text-slate-900">{industry.name}</h2>
+            <p className="text-sm text-slate-600">{industry.stages.filter((s) => s.status === "published").length} trên {industry.stages.length} câu hỏi đã có bài</p>
+          </div>
+          <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white text-sm">
+            {industry.stages.map((s) => (
+              <li key={s.key} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 px-4 py-3 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_120px]">
+                <div><p className="font-medium text-slate-900">{s.label}</p><p className="text-xs text-slate-500">{s.question}</p></div>
+                <div className="order-last col-span-2 md:order-none md:col-span-1"><StageItems stage={s} /></div>
+                <div><Badge color={STAGE_COLORS[s.status]}>{STAGE_STATUS_LABELS[s.status]}</Badge></div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+
+      {notReady.length > 0 && (
+        <details className="text-sm">
+          <summary className="cursor-pointer font-medium text-[#1F3E74]">{notReady.length} ngành chưa đủ sản phẩm để viết. Xem còn thiếu gì</summary>
+          <ul className="mt-3 space-y-2">
+            {notReady.map((r) => (
+              <li key={r.slug} className="rounded-lg border border-slate-200 bg-white p-3">
+                <span className="font-medium text-slate-900">{r.name}</span>
+                <p className="mt-1 text-xs text-slate-600">{r.missing.join(" ")}</p>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  );
+}
+
+function StageItems({ stage }: { stage: RoadmapStage }) {
+  const items = [
+    ...stage.published.map((p) => ({ key: p.id, text: p.title, href: p.path })),
+    ...stage.drafts.map((p) => ({ key: p.id, text: `${p.title} (bản nháp)`, href: `/crm/posts/${p.id}` })),
+  ];
+  // Đã có bài thì chỉ hiện bài. Chưa có thì hiện chủ đề đang chờ viết.
+  const rows = items.length > 0 ? items : stage.topics.map((t) => ({ key: t.id, text: t.query, href: null }));
+  if (rows.length === 0) return <span className="text-slate-500">Thêm chủ đề ở tab “Chọn chủ đề”.</span>;
+  return (
+    <ul className="space-y-1">
+      {rows.slice(0, ITEMS_SHOWN).map((r) => (
+        <li key={r.key}>{r.href ? <Link className="text-[#1F3E74] underline" href={r.href}>{r.text}</Link> : <span className="text-slate-700">{r.text}</span>}</li>
+      ))}
+      {rows.length > ITEMS_SHOWN && <li className="text-xs text-slate-500">và {rows.length - ITEMS_SHOWN} {items.length > 0 ? "bài" : "chủ đề"} khác</li>}
+    </ul>
   );
 }
 

@@ -11,6 +11,7 @@ const initial: StudioActionResult = { ok: false, message: "" };
 
 export interface StudioFormValues {
   automation_paused: boolean;
+  auto_generate_enabled: boolean;
   weekly_post_target: number;
   publish_weekdays: number[];
   run_hour: number;
@@ -41,6 +42,14 @@ export function StudioSettingsForm({ values }: { values: StudioFormValues }) {
     <form action={action} className="space-y-6">
       <fieldset className="space-y-4">
         <legend className="text-[13px] font-bold uppercase tracking-wide text-ink-500">Lịch và ngân sách</legend>
+
+        <label className="flex items-start gap-3">
+          <input type="checkbox" name="auto_generate_enabled" defaultChecked={values.auto_generate_enabled} className="mt-1 h-4 w-4" />
+          <span>
+            <span className="block text-sm font-semibold text-ink-900">Tự viết bản nháp theo lộ trình</span>
+            <span className="block text-sm text-ink-600">Mỗi ngày đã chọn, AI viết một bản nháp cho bước còn thiếu bài. Bạn đọc và duyệt trước khi đăng.</span>
+          </span>
+        </label>
 
         <label className="flex items-start gap-3">
           <input type="checkbox" name="automation_paused" defaultChecked={values.automation_paused} className="mt-1 h-4 w-4" />
