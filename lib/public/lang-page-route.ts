@@ -21,6 +21,11 @@ function pageOf(pathname: string): string | null {
   return (LANG_PAGES as readonly string[]).includes(clean) ? clean : null;
 }
 
+/** Đường dẫn bản dựng sẵn của một trang theo ngôn ngữ, dùng cho cả rewrite lẫn revalidatePath. */
+export function langPageRenderPath(page: (typeof LANG_PAGES)[number], lang: LangPageLang): string {
+  return `${page}${RENDER}/${lang}`;
+}
+
 /** Đường dẫn bản dựng sẵn cho một lượt xem; null nếu không phải trang song ngữ tĩnh. Query khác bị bỏ qua. */
 export function langPageRenderTarget(pathname: string, params: URLSearchParams): string | null {
   const page = pageOf(pathname);

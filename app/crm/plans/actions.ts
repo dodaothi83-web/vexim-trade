@@ -7,6 +7,7 @@ import { getSupabaseClient } from "@/lib/db/supabase";
 import { getStore } from "@/lib/db";
 import { INSTANT_ALERTS_PER_DAY_MAX, PLAN_FEATURE_LENGTH, PLAN_FEATURE_MAX, PLAN_PRICE_MAX } from "@/lib/supplier-plan-catalog";
 import { isSupplierPlan } from "@/lib/supplier-plans";
+import { LANG_PAGE_LANGS, langPageRenderPath } from "@/lib/public/lang-page-route";
 import { revalidatePublicCatalog } from "@/lib/public/revalidate-public";
 
 export type PlanCatalogResult = { ok: boolean; message: string } | null;
@@ -78,6 +79,6 @@ export async function savePlanCatalogAction(_previous: PlanCatalogResult, form: 
   revalidatePath("/crm/plans/catalog");
   revalidatePath("/supplier/portal", "layout");
   // Trang so sánh gói công khai (bản dựng sẵn vi và en).
-  revalidatePath("/for-suppliers/plans/render/[lang]", "page");
+  for (const lang of LANG_PAGE_LANGS) revalidatePath(langPageRenderPath("/for-suppliers/plans", lang));
   return { ok: true, message: `Đã lưu gói ${name}.` };
 }
