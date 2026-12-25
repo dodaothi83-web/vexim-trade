@@ -83,14 +83,14 @@ export function rfqExample(family: string | null, locale: Locale): RfqExample {
 
 export const REQUIREMENT_COPY = {
   en: {
-    title: "Suppliers quote faster when you mention:", done: "Your request covers what suppliers need to quote.",
-    spec: "Specification", packing: "Packaging", certs: "Certificates", use: "How you use it", added: "mentioned", missing: "not mentioned yet",
+    title: "Suppliers quote faster with these details. Select one to add it:", done: "Your request covers what suppliers need to quote.",
+    spec: "Specification", packing: "Packaging", certs: "Certificates", use: "Intended use", added: "mentioned", add: "Add {item} to your request",
     show: "See an example", hide: "Hide example", exampleTitle: "Example request", product: "Product",
     exampleNote: "For reference only. Write what you need in your own words.",
   },
   vi: {
-    title: "Nhà cung cấp báo giá nhanh hơn khi bạn nêu:", done: "Yêu cầu đã đủ thông tin để nhà cung cấp báo giá.",
-    spec: "Quy cách", packing: "Đóng gói", certs: "Chứng nhận", use: "Mục đích dùng", added: "đã nêu", missing: "chưa nêu",
+    title: "Nhà cung cấp báo giá nhanh hơn khi có các mục sau. Bấm để thêm:", done: "Yêu cầu đã đủ thông tin để nhà cung cấp báo giá.",
+    spec: "Quy cách", packing: "Đóng gói", certs: "Chứng nhận", use: "Mục đích sử dụng", added: "đã nêu", add: "Thêm {item} vào yêu cầu",
     show: "Xem ví dụ", hide: "Ẩn ví dụ", exampleTitle: "Yêu cầu mẫu", product: "Sản phẩm",
     exampleNote: "Chỉ để tham khảo. Hãy viết theo nhu cầu của bạn.",
   },
