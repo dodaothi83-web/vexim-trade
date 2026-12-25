@@ -24,10 +24,10 @@ const countries = load("lib/countries.ts", {});
 const publicCountry = load("lib/public/country.ts", { "@/lib/countries": countries });
 const board = load("lib/rfq/board.ts", { "@/lib/rfq/channel": channel, "@/lib/rfq/buyer-contact": contact, "@/lib/buyer/request-summary": summary, "@/lib/countries": countries, "@/lib/public/country": publicCountry, "@/lib/rfq/buyer-labels": buyerLabelsModule });
 const rfqLib = { generateAccessToken: () => "tok", isLikelyWebmail: (e) => /@gmail\.com$/.test(e), rfqDayKey: () => "20261215", generateRfqCode: (n, d) => `RFQ-${d}-${String(n).padStart(5, "0")}` };
-const intake = load("lib/rfq/staff-intake.ts", {});
+const intake = load("lib/rfq/staff-intake.ts", { "./incoterms": load("lib/rfq/incoterms.ts", {}) });
 const boardDisplay = load("lib/rfq/board-display.ts", {});
 const staff = load("lib/rfq/staff-create.ts", {
-  "@/lib/rfq/staff-intake": intake, "@/lib/rfq": rfqLib, "@/lib/buyer/request-summary": summary, "@/lib/rfq/shipping": shipping, "@/lib/rfq/buyer-contact": contact,
+  "@/lib/rfq/staff-intake": intake, "@/lib/rfq": rfqLib, "@/lib/buyer/request-summary": summary, "@/lib/rfq/shipping": shipping, "@/lib/rfq/payment-terms": load("lib/rfq/payment-terms.ts", {}), "@/lib/rfq/buyer-contact": contact,
   "@/lib/rfq/board-display": boardDisplay, "@/lib/countries": countries,
 });
 
@@ -48,7 +48,7 @@ const base = {
   product_name: "Cashew kernels W320", contact_agreed: false,
   product_text: "Cashew kernels W320 for Hamburg Foods GmbH snack line", category_slug: "cashew", grade: "W320", packaging: "Vacuum 2x10kg",
   certifications: "HACCP", quantity: "18", unit: "MT", frequency: "Monthly", destination_country: "Germany", destination_port: "Hamburg",
-  incoterm: "CIF", shipment_month: "2027-03", shipping_method: "sea_fcl", target_price: "6.5", target_price_currency: "USD", target_price_unit: "kg",
+  incoterm: "CIF", shipment_month: "2027-03", shipping_method: "sea_fcl", payment_terms: "lc_sight", target_price: "6.5", target_price_currency: "USD", target_price_unit: "kg",
   notes: "Gặp ở Gulfood", channel: "trade_fair", intake_note: "Gulfood 2027", send_ack: false,
 };
 const actor = { id: "u-staff", email: "staff@vexim.test" };
@@ -57,10 +57,10 @@ const actor = { id: "u-staff", email: "staff@vexim.test" };
 assert.match(staff.validateStaffRfq({ ...base, email: "x" }), /email/);
 assert.match(staff.validateStaffRfq({ ...base, quantity: "0" }), /số lượng/);
 assert.match(staff.validateStaffRfq({ ...base, channel: "" }), /kênh/);
-assert.match(staff.validateStaffRfq({ ...base, destination_country: "Chennai" }), /nước nhận hàng trong danh sách/);
+assert.match(staff.validateStaffRfq({ ...base, destination_country: "Chennai" }), /quốc gia nhập khẩu trong danh sách/);
 assert.match(staff.validateStaffRfq({ ...base, country: "Đức" }), /quốc gia người mua trong danh sách/);
 assert.equal(staff.validateStaffRfq({ ...base, destination_country: "germany", country: "usa" }), null, "Tên khác quen dùng được nhận");
-assert.match(staff.validateStaffRfq({ ...base, destination_country: " " }), /nước nhận hàng/);
+assert.match(staff.validateStaffRfq({ ...base, destination_country: " " }), /quốc gia nhập khẩu/);
 assert.equal(staff.validateStaffRfq(base), null);
 
 // Tạo RFQ

@@ -16,6 +16,7 @@ import { TextEncoder } from 'node:util';
 import vm from 'node:vm';
 import ts from 'typescript';
 import * as rfqShippingModule from "../lib/rfq/shipping.ts";
+import * as paymentTermsModule from "../lib/rfq/payment-terms.ts";
 import * as boardDisplayModule from "../lib/rfq/board-display.ts";
 import * as countriesModule from "../lib/countries.ts";
 import * as whatsappModule from "../lib/whatsapp.ts";
@@ -153,6 +154,7 @@ function makeSubmit({ afterImpl }) {
     './background': background,
     './submit-input': inputMod,
     './shipping': rfqShippingModule,
+    './payment-terms': paymentTermsModule,
     './board-display': boardDisplayModule,
     '@/lib/countries': countriesModule, '@/lib/whatsapp': whatsappModule,
   }, { RFQ_REJECT_WEBMAIL: 'false' });

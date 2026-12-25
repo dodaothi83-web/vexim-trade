@@ -92,7 +92,7 @@ export async function quickApproveExportAction(fd: FormData): Promise<Result> {
     if (!media.length) return { ok: false, message: "Hồ sơ chưa có tệp chứng từ nào. Bấm Trả lại để nhà cung cấp tải bổ sung." };
     for (const asset of media) if (asset.status !== "checked") await store.updateMedia(asset.id, { status: "checked" });
 
-    await markSubmitted(verification, "Xét nhanh: người duyệt trả lời Có cho cả ba câu (tên công ty, ngày và nước nhận hàng, chứng từ rõ ràng).");
+    await markSubmitted(verification, "Xét nhanh: người duyệt trả lời Có cho cả ba câu (tên công ty, ngày và quốc gia nhập khẩu, chứng từ rõ ràng).");
     await store.addAuditLog({
       actor_id: staff.uid, actor_email: staff.email, entity: "supplier", entity_id: verification.supplier_id,
       action: "verification.quick_review.l3",

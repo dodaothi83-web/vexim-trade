@@ -8,7 +8,7 @@
 
 export const EXPORT_REVIEW_QUESTIONS = [
   { key: "company_match", text: "Tên công ty trên chứng từ khớp với nhà cung cấp này?" },
-  { key: "shipment_info", text: "Chứng từ có ngày xuất hàng và nước nhận hàng?" },
+  { key: "shipment_info", text: "Chứng từ có ngày xuất hàng và quốc gia nhập khẩu?" },
   { key: "readable", text: "Chứng từ rõ, đọc được, không có dấu hiệu sửa chữa?" },
 ] as const;
 
@@ -18,7 +18,7 @@ export type ExportReviewQuestionKey = typeof EXPORT_REVIEW_QUESTIONS[number]["ke
 export const EXPORT_RETURN_REASONS = [
   "Tệp bị mờ hoặc không mở được. Vui lòng tải lại bản rõ hơn.",
   "Tên công ty trên chứng từ không khớp với hồ sơ. Vui lòng gửi chứng từ đúng tên công ty.",
-  "Thiếu ngày xuất hàng hoặc nước nhận hàng. Vui lòng bổ sung chứng từ có các thông tin này.",
+  "Thiếu ngày xuất hàng hoặc quốc gia nhập khẩu. Vui lòng bổ sung chứng từ có các thông tin này.",
   "Thiếu trang hoặc thiếu chứng từ của lô hàng. Vui lòng tải đủ các trang.",
 ] as const;
 

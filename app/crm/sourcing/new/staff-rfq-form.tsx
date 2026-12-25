@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronDown, Loader2 } from "lucide-react";
 
 import { createStaffRfqAction, type StaffRfqFormState } from "./actions";
+import { PAYMENT_TERMS, PAYMENT_TERM_LABELS } from "@/lib/rfq/payment-terms";
 import { SHIPPING_METHODS, SHIPPING_METHOD_LABELS } from "@/lib/rfq/shipping";
 import { STAFF_INTAKE_CHANNELS, STAFF_INTAKE_LABELS, STAFF_RFQ_INCOTERMS, STAFF_RFQ_UNITS } from "@/lib/rfq/staff-intake";
 import { detectCategory } from "@/lib/rfq/category-detect";
@@ -53,7 +54,7 @@ function EntryGuide() {
 
 /**
  * Cùng thứ tự và cùng ô như form RFQ công khai (app/(public)/rfq/rfq-form.tsx): tên sản phẩm, một ô dán
- * nguyên văn, số lượng, nước nhận, tháng, Incoterm, email. Quy cách, đóng gói, chứng nhận, cảng... hệ thống
+ * nguyên văn, số lượng, quốc gia nhập khẩu, cảng đích, tháng giao hàng, Incoterm, email. Quy cách, đóng gói, chứng nhận, cảng... hệ thống
  * tách từ nguyên văn sau khi lưu (lib/rfq/enrich.ts); nhân viên chỉ mở "Thêm chi tiết" khi cần.
  */
 export function StaffRfqForm({ categories }: { categories: Array<{ slug: string; name: string }> }) {
@@ -122,14 +123,23 @@ export function StaffRfqForm({ categories }: { categories: Array<{ slug: string;
             <select name="unit" defaultValue="MT" aria-label="Đơn vị" className="input w-24 shrink-0 rounded-l-none border-l-0">{STAFF_RFQ_UNITS.map((u) => <option key={u}>{u}</option>)}</select>
           </span>
         </Field>
-        <Field label="Nước nhận hàng" required>
-          <CountryInput name="destination_country" required className="input mt-1 w-full" placeholder="Gõ tên nước bằng tiếng Anh" invalidMessage="Chọn một nước trong danh sách." />
+        <Field label="Quốc gia nhập khẩu" required>
+          <CountryInput name="destination_country" required className="input mt-1 w-full" placeholder="Gõ tên quốc gia bằng tiếng Anh" invalidMessage="Chọn một quốc gia trong danh sách." />
         </Field>
-        <Field label="Tháng cần hàng"><input name="shipment_month" type="month" className="input mt-1 w-full" /></Field>
+        <Field label="Cảng đích" hint="Cần có khi hỏi giá CFR hoặc CIF.">
+          <input name="destination_port" maxLength={120} className="input mt-1 w-full" placeholder="Jebel Ali" />
+        </Field>
+        <Field label="Tháng giao hàng"><input name="shipment_month" type="month" className="input mt-1 w-full" /></Field>
         <Field label="Incoterm">
           <select name="incoterm" defaultValue="" className="input mt-1 w-full">
             <option value="">Chưa rõ</option>
             {STAFF_RFQ_INCOTERMS.map((i) => <option key={i}>{i}</option>)}
+          </select>
+        </Field>
+        <Field label="Điều kiện thanh toán">
+          <select name="payment_terms" defaultValue="" className="input mt-1 w-full">
+            <option value="">Chưa rõ</option>
+            {PAYMENT_TERMS.map((p) => <option key={p} value={p}>{PAYMENT_TERM_LABELS.vi[p]}</option>)}
           </select>
         </Field>
         <Field label="Ngành hàng" hint={picked === null && category ? "Hệ thống tự chọn theo nội dung. Sai thì chọn lại." : undefined}>
@@ -147,17 +157,16 @@ export function StaffRfqForm({ categories }: { categories: Array<{ slug: string;
           <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden /> Thêm chi tiết (không bắt buộc)
         </summary>
         <div className="grid gap-4 border-t border-ink-100 p-3 sm:grid-cols-2">
-          <Field label="Quy cách / grade"><input name="grade" maxLength={200} className="input mt-1 w-full" /></Field>
+          <Field label="Quy cách"><input name="grade" maxLength={200} className="input mt-1 w-full" /></Field>
           <Field label="Đóng gói"><input name="packaging" maxLength={200} className="input mt-1 w-full" /></Field>
           <Field label="Chứng nhận"><input name="certifications" maxLength={300} className="input mt-1 w-full" /></Field>
-          <Field label="Cảng đến"><input name="destination_port" maxLength={120} className="input mt-1 w-full" /></Field>
-          <Field label="Tần suất">
+          <Field label="Tần suất mua">
             <select name="frequency" defaultValue="" className="input mt-1 w-full">
               <option value="">Chưa rõ</option>
               {FREQUENCIES.map((f) => <option key={f}>{f}</option>)}
             </select>
           </Field>
-          <Field label="Vận chuyển">
+          <Field label="Phương thức vận chuyển">
             <select name="shipping_method" defaultValue="" className="input mt-1 w-full">
               <option value="">Chưa rõ</option>
               {SHIPPING_METHODS.map((m) => <option key={m} value={m}>{SHIPPING_METHOD_LABELS.vi[m]}</option>)}
@@ -170,7 +179,7 @@ export function StaffRfqForm({ categories }: { categories: Array<{ slug: string;
               <select name="target_price_unit" defaultValue="kg" aria-label="Đơn vị giá" className="input w-20 shrink-0"><option value="kg">/kg</option><option value="MT">/MT</option></select>
             </span>
           </Field>
-          <Field label="Khối lượng mua mỗi năm" hint="Nhà cung cấp thấy ô này."><input name="buyer_volume_note" maxLength={80} className="input mt-1 w-full" placeholder="200 đến 500 MT/năm" /></Field>
+          <Field label="Khối lượng mua/năm" hint="Nhà cung cấp thấy ô này."><input name="buyer_volume_note" maxLength={80} className="input mt-1 w-full" placeholder="200 đến 500 MT/năm" /></Field>
           <Field label="Ghi chú cho Vexim" hint="Chỉ nhân viên Vexim đọc." className="sm:col-span-2">
             <textarea name="notes" rows={2} maxLength={4000} className="input mt-1 w-full resize-y" />
           </Field>
@@ -188,7 +197,7 @@ export function StaffRfqForm({ categories }: { categories: Array<{ slug: string;
         <Field label="Người liên hệ"><input name="contact_name" maxLength={120} className="input mt-1 w-full" /></Field>
         <Field label="Điện thoại / WhatsApp"><input name="phone" maxLength={40} className="input mt-1 w-full" /></Field>
         <Field label="Quốc gia người mua">
-          <CountryInput name="country" className="input mt-1 w-full" placeholder="Gõ tên nước bằng tiếng Anh" invalidMessage="Chọn một nước trong danh sách." />
+          <CountryInput name="country" className="input mt-1 w-full" placeholder="Gõ tên quốc gia bằng tiếng Anh" invalidMessage="Chọn một quốc gia trong danh sách." />
         </Field>
         <Field label="Website"><input name="website" maxLength={200} className="input mt-1 w-full" placeholder="company.com" /></Field>
       </div>

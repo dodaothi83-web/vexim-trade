@@ -7,16 +7,16 @@ export type ShippingMethod = (typeof SHIPPING_METHODS)[number];
 
 export const SHIPPING_METHOD_LABELS: Record<"en" | "vi", Record<ShippingMethod, string>> = {
   en: {
-    sea_fcl: "Sea freight, full container (FCL)",
-    sea_lcl: "Sea freight, shared container (LCL)",
+    sea_fcl: "Sea freight FCL",
+    sea_lcl: "Sea freight LCL",
     air: "Air freight",
     express: "Express courier (DHL, FedEx, UPS)",
     rail: "Rail freight",
     road: "Road freight",
   },
   vi: {
-    sea_fcl: "Đường biển, nguyên container (FCL)",
-    sea_lcl: "Đường biển, hàng lẻ (LCL)",
+    sea_fcl: "Đường biển FCL",
+    sea_lcl: "Đường biển LCL",
     air: "Đường hàng không",
     express: "Chuyển phát nhanh (DHL, FedEx, UPS)",
     rail: "Đường sắt",

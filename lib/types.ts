@@ -1218,6 +1218,8 @@ export interface QuoteTerms {
   price_options?: Array<{ label: string; price: number }>;
   /** Lượng đặt tối thiểu nhà cung cấp chào (chữ tự do, ví dụ "1 x 20ft" hoặc "5 MT"). */
   moq?: string;
+  /** Điều kiện thanh toán nhà cung cấp chấp nhận (mã ở lib/rfq/payment-terms.ts). */
+  payment?: string;
 }
 
 export interface RfqQuoteVersion {
@@ -1314,6 +1316,7 @@ export type SupplierRfqInvitation = Pick<RfqMatch,
       destination_port?: unknown;
       shipment_month?: unknown;
       shipping_method?: unknown;
+      payment_terms?: unknown;
       target_price_unit?: unknown;
       /** Target price is shown to the supplier only when this is true (the public form always sets it). */
       share_target_price?: unknown;

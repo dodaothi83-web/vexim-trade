@@ -12,6 +12,8 @@ import { GoogleGIcon } from "@/components/google-g-icon";
 import { requestBuyerSignInAction } from "@/app/(public)/buyer/sign-in/actions";
 import { RequirementCheck, RfqExamplePanel } from "@/components/rfq-requirement-check";
 import { REQUIREMENT_COPY } from "@/lib/i18n/rfq-examples";
+import { RFQ_INCOTERMS } from "@/lib/rfq/incoterms";
+import { PAYMENT_TERMS, PAYMENT_TERM_LABELS, paymentTermNote } from "@/lib/rfq/payment-terms";
 import { coveredRequirements } from "@/lib/rfq/requirement-check";
 import { managedGuideHref } from "@/lib/guides/buyer-pages";
 import { buyerAuthMessages, type BuyerAuthErrorKey } from "@/lib/i18n/buyer-auth";
@@ -79,7 +81,7 @@ const MIN_DETAILS = 20;
 const LARGE_MT = 100;
 // New enquiries use comparable weight units; packaging belongs in the request details.
 const UNITS = ["MT", "kg"];
-const INCOTERMS = ["FOB", "CIF", "CFR", "EXW", "DAP", "FCA"];
+const INCOTERMS: readonly string[] = RFQ_INCOTERMS;
 /**
  * Kiểm mã qua API, không qua Server Action: action đặt cookie thì Next.js tải lại cây trang, mà /rfq là bản
  * dựng sẵn được viết lại nên form bị dựng mới, mất nội dung, tệp và mọi thông báo sau đó.
@@ -97,7 +99,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * Form thư hỏi hàng (12/2026): **một màn hình**, như một lá thư hỏi hàng trên các sàn B2B.
  *
  * Bắt buộc: tên sản phẩm, yêu cầu chi tiết (lời của người mua), số lượng, nơi giao đến, email
- * đã xác minh. Tuỳ chọn: tệp (chỉ RFQ chung), tháng cần hàng, Incoterm. Quy cách, đóng gói,
+ * đã xác minh. Tuỳ chọn: tệp (chỉ RFQ chung), cảng đích, tháng cần hàng, Incoterm, thanh toán. Quy cách, đóng gói,
  * chứng nhận, giá mục tiêu, cảng, tần suất... người mua viết trong thư; sau khi gửi, hệ thống
  * tách chúng vào đúng ô cho nhà cung cấp (lib/rfq/enrich.ts, không chặn việc gửi).
  * Nút "Use a template" chỉ điền một khung thư khi người mua bấm, không bao giờ tự điền.
@@ -183,6 +185,8 @@ export function RfqForm({
     incoterm: similar && INCOTERMS.includes(similar.incoterm) ? similar.incoterm : "",
     shipment_month: "",
     destination_country: "",
+    destination_port: "",
+    payment_terms: "",
     wants_samples: wantsSamples,
     preferred_supplier_ids: initialSupplierIds,
     email: buyerEmail,
@@ -401,8 +405,9 @@ export function RfqForm({
         target_price_unit: null,
         share_target_price: false,
         shipping_method: null,
+        payment_terms: data.payment_terms || null,
         destination_country: data.destination_country || null,
-        destination_port: null,
+        destination_port: data.destination_port.trim() || null,
         needed_by: null,
         shipment_month: data.shipment_month || null,
         marketing_opt_in: data.marketing_opt_in,
@@ -705,18 +710,28 @@ export function RfqForm({
               </Field>
               <Field label={t.form.destination} required error={errors.destination_country} id="rfq-destination_country">
                 {/* Danh sách nước chung (lib/countries.ts); chỉ nhận tên trong danh sách. */}
-                <CountryInput id="rfq-destination_country" value={data.destination_country} maxLength={LIMITS.destination_country}
+                <CountryInput id="rfq-destination_country" value={data.destination_country} maxLength={LIMITS.destination_country} placeholder={t.form.destinationPlaceholder}
                   onChange={(value) => update("destination_country", value)} ariaInvalid={Boolean(errors.destination_country)} />
+              </Field>
+              <Field label={t.form.destinationPort} id="rfq-destination_port" hint={t.form.destinationPortHint}>
+                <input id="rfq-destination_port" className="input" value={data.destination_port} maxLength={LIMITS.destination_port}
+                  onChange={(e) => update("destination_port", e.target.value)} placeholder={t.form.destinationPortPlaceholder} />
               </Field>
               <Field label={t.form.whenNeeded} id="rfq-shipment_month">
                 {/* Ô chọn tháng của trình duyệt; giá trị vẫn là YYYY-MM. */}
                 <input type="month" id="rfq-shipment_month" className="input" value={data.shipment_month} onChange={(e) => update("shipment_month", e.target.value)} />
               </Field>
               <Field label={t.form.incoterm} id="rfq-incoterm"
-                hint={contextProduct?.incoterm ? fill(t.form.incotermHintProduct, { incoterm: contextProduct.incoterm }) : t.form.incotermHint}>
+                hint={contextProduct?.incoterm ? fill(t.form.incotermHintProduct, { incoterm: contextProduct.incoterm }) : undefined}>
                 <select id="rfq-incoterm" className="input" value={data.incoterm} onChange={(e) => update("incoterm", e.target.value)}>
                   <option value="">{t.form.incotermNotSure}</option>
                   {INCOTERMS.map((i) => <option key={i}>{i}</option>)}
+                </select>
+              </Field>
+              <Field label={t.form.payment} id="rfq-payment_terms" hint={data.payment_terms === "other" ? t.form.paymentOtherHint : paymentTermNote(data.payment_terms, lang) ?? undefined}>
+                <select id="rfq-payment_terms" className="input" value={data.payment_terms} onChange={(e) => update("payment_terms", e.target.value)}>
+                  <option value="">{t.form.paymentNotSure}</option>
+                  {PAYMENT_TERMS.map((p) => <option key={p} value={p}>{PAYMENT_TERM_LABELS[lang][p]}</option>)}
                 </select>
               </Field>
             </div>

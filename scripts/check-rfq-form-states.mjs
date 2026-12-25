@@ -12,6 +12,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as jsx from 'react/jsx-runtime';
 import * as rfqShippingModule from "../lib/rfq/shipping.ts";
+import * as paymentTermsModule from "../lib/rfq/payment-terms.ts";
 import * as countriesModule from "../lib/countries.ts";
 import * as whatsappModule from "../lib/whatsapp.ts";
 
@@ -44,11 +45,13 @@ const mocks = {
   '@/components/rfq-requirement-check': { RequirementCheck: () => null, RfqExamplePanel: () => null },
   '@/lib/i18n/rfq-examples': await import('../lib/i18n/rfq-examples.ts'),
   '@/lib/rfq/requirement-check': await import('../lib/rfq/requirement-check.ts'),
+  '@/lib/rfq/incoterms': await import('../lib/rfq/incoterms.ts'),
   '@/lib/rfq/grade-tags': await import('../lib/rfq/grade-tags.ts'),
   '@/lib/rfq/category-detect': await import('../lib/rfq/category-detect.ts'),
   '@/lib/i18n/rfq-form': await import('../lib/i18n/rfq-form.ts'),
   '@/lib/guides/buyer-pages': await import('../lib/guides/buyer-pages.ts'),
   '@/lib/rfq/shipping': rfqShippingModule,
+  '@/lib/rfq/payment-terms': paymentTermsModule,
 };
 const mod = { exports: {} };
 vm.runInNewContext(output, {
@@ -192,10 +195,10 @@ assert.match(route, /"Cache-Control": "no-store"/);
 
 /* Tiếng Việt (?lang=vi): toàn bộ chữ trên form theo từ điển lib/i18n/rfq-form.ts, link giữ ?lang=vi */
 const viMenu = render({ ...baseProps, initialProductId: null, initialGrade: '', initialSupplierIds: [], initialSuppliers: [], lang: 'vi' });
-for (const text of ['Yêu cầu của bạn', 'Tên sản phẩm', 'Số lượng', 'Nước nhận hàng', 'Email công việc', 'Xác minh email và gửi', 'Dùng mẫu']) {
+for (const text of ['Yêu cầu của bạn', 'Tên sản phẩm', 'Số lượng', 'Quốc gia nhập khẩu', 'Cảng đích', 'Email công việc', 'Xác minh email và gửi', 'Dùng mẫu']) {
   assert.ok(viMenu.includes(text), `Form tiếng Việt có "${text}"`);
 }
-for (const text of ['Verify email and send', 'Use a template', 'Your request', 'Destination country']) {
+for (const text of ['Verify email and send', 'Use a template', 'Your request', 'Destination country', 'Destination port']) {
   assert.ok(!viMenu.includes(text), `Form tiếng Việt không còn "${text}"`);
 }
 assert.ok(render({ ...baseProps, initialProductId: null, initialGrade: '', initialSupplierIds: [], initialSuppliers: [], lang: 'vi', managedOption: true })

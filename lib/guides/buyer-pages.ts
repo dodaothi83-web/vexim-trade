@@ -51,7 +51,7 @@ const VI = [
   heading("b1", "Bạn nhận được gì"),
   list("b2", "unordered", [
     "<strong>Tiết kiệm thời gian</strong> Vexim thay bạn tìm và liên hệ nhà cung cấp phù hợp.",
-    "<strong>Đúng nhu cầu</strong> Vexim đối chiếu từng nhà cung cấp với quy cách, số lượng và nơi giao bạn cần.",
+    "<strong>Đúng nhu cầu</strong> Vexim đối chiếu từng nhà cung cấp với quy cách, số lượng và cảng đích bạn cần.",
     "<strong>Yêu cầu của bạn không đăng công khai</strong> Chỉ Vexim thấy thông tin liên hệ của bạn.",
     "<strong>Biết chi phí trước</strong> Vexim sẽ báo phí cho bạn trước khi bắt đầu tìm kiếm nhà cung cấp.",
     "<strong>Thuận tiện theo dõi</strong> Xem tiến độ trong tài khoản của bạn.",

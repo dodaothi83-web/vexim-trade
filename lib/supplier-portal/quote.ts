@@ -4,6 +4,7 @@ import { withoutDirectContacts } from "@/lib/public/product-selection";
 import { canDirectPublishRfqQuote, cleanQuoteBuyerNote, openSlotActive } from "@/lib/rfq/portal-core";
 import { isOpenPolicyRfq, rfqBuyerContact } from "@/lib/rfq/buyer-contact";
 import { rfqChannel } from "@/lib/rfq/channel";
+import { isPaymentTerm, paymentTermLabel } from "@/lib/rfq/payment-terms";
 
 /** Drafts remain private until publication. Direct RFQs and open RFQ slots publish after
  * saving. Published versions are immutable buyer snapshots. */
@@ -16,13 +17,14 @@ const CLOSED_RFQ = ["won", "lost", "spam"];
 
 export type QuoteErrorKey =
   | "notFound" | "closed" | "expired" | "price" | "currency" | "unit" | "incoterm" | "leadTime" | "validUntil" | "note" | "buyerNote"
-  | "deliveryPlace" | "quantity" | "specMatch" | "specNote" | "priceOptions" | "moq";
+  | "deliveryPlace" | "quantity" | "specMatch" | "specNote" | "priceOptions" | "moq" | "payment" | "paymentNote";
 
 /** Ô trên form ứng với từng lỗi, để giao diện hiện lỗi ngay dưới ô đó. */
 export const QUOTE_ERROR_FIELD: Partial<Record<QuoteErrorKey, string>> = {
   price: "price", currency: "currency", unit: "unit", incoterm: "incoterm", leadTime: "lead_time_days",
   validUntil: "valid_until", buyerNote: "buyer_note", deliveryPlace: "delivery_place", quantity: "quantity_value",
   specMatch: "spec_match", specNote: "spec_note", priceOptions: "price_options", moq: "moq",
+  payment: "payment", paymentNote: "buyer_note",
 };
 export const QUOTE_SPEC_LEVELS = ["full", "partial", "alternative"] as const;
 const DELIVERY_PLACE_MAX = 120;
@@ -76,6 +78,10 @@ export function parseSupplierQuote(fd: FormData, now = new Date()): { ok: true; 
   if (mode === "partial" && (!qty.ok || !qty.text)) return { ok: false, error: "quantity" };
   const moq = cleanTermText(fd.get("moq"), MOQ_MAX);
   if (!moq.ok) return { ok: false, error: "moq" };
+  // Thanh toán không bắt buộc; "Điều kiện khác" thì phải ghi rõ trong lời nhắn để người mua so sánh được.
+  const payment = String(fd.get("payment") ?? "").trim();
+  if (payment && !isPaymentTerm(payment)) return { ok: false, error: "payment" };
+  if (payment === "other" && !publicNote.note) return { ok: false, error: "paymentNote" };
   // Người mua đã hỏi giá: hiệu lực bắt buộc để người mua biết giá giữ tới khi nào.
   const validRaw = String(fd.get("valid_until") ?? "").trim();
   const day = /^\d{4}-\d{2}-\d{2}$/.test(validRaw) ? Date.parse(`${validRaw}T23:59:59Z`) : NaN;
@@ -102,6 +108,7 @@ export function parseSupplierQuote(fd: FormData, now = new Date()): { ok: true; 
   else if (level) terms.spec_match = { level: level as "partial" | "alternative", note: specNote.text };
   if (priceOptions.length) terms.price_options = priceOptions;
   if (moq.text) terms.moq = moq.text;
+  if (payment) terms.payment = payment;
   return { ok: true, value: { intent: "quote", price, currency, unit, incoterm, leadTimeDays, validUntil: validRaw, note,
     buyerNote: publicNote.note, terms } };
 }
@@ -159,8 +166,9 @@ export async function recordSupplierPortalQuote(input: {
         `Incoterm: ${quote.incoterm}`,
         `Lead time: ${quote.leadTimeDays} ngày`,
         quote.terms.moq ? `MOQ: ${quote.terms.moq}` : null,
+        quote.terms.payment ? `Thanh toán: ${paymentTermLabel(quote.terms.payment, "vi")}` : null,
         `Hiệu lực đến: ${quote.validUntil}`,
-        quote.terms.delivery_place ? `Nơi giao: ${quote.terms.delivery_place}` : null,
+        quote.terms.delivery_place ? `Cảng hoặc nơi giao hàng: ${quote.terms.delivery_place}` : null,
         quote.terms.quantity ? `Số lượng: ${quote.terms.quantity.mode === "full" ? "đủ theo yêu cầu" : quote.terms.quantity.value}` : null,
         quote.terms.spec_match ? `Quy cách: ${{ full: "đáp ứng đủ", partial: "đáp ứng một phần", alternative: "quy cách thay thế" }[quote.terms.spec_match.level]}${quote.terms.spec_match.note ? ` (${quote.terms.spec_match.note})` : ""}` : null,
         ...(quote.terms.price_options ?? []).map((o) => `Mức giá khác: ${o.label}: ${o.price} ${quote.currency} / ${quote.unit}`),

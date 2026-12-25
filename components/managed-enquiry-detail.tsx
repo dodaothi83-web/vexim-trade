@@ -7,6 +7,7 @@ import { MANAGED_STEPS, managedStage } from "@/lib/rfq/managed";
 import { buyerManagedStage, managedBuyerCopy } from "@/lib/i18n/managed-rfq";
 import { rfqProductParts } from "@/lib/rfq/product-text";
 import type { Rfq } from "@/lib/types";
+import { paymentTermLabel } from "@/lib/rfq/payment-terms";
 
 /** Trang yêu cầu "Nhờ Vexim tìm" của người mua: giai đoạn hiện tại và nội dung đã gửi. Không hiện ghi chú nội bộ hay số tiền. */
 export function ManagedEnquiryDetail({ rfq, locale, contactPrompt, sent = false }: { rfq: Rfq; locale: Locale; contactPrompt?: React.ReactNode; sent?: boolean }) {
@@ -22,7 +23,9 @@ export function ManagedEnquiryDetail({ rfq, locale, contactPrompt, sent = false 
     ...(product.requirements ? [[t.requirements, product.requirements]] : []),
     [t.quantity, rfq.quantity && rfq.unit ? `${rfq.quantity} ${rfq.unit}` : t.empty],
     [t.destination, rfq.destination_country ?? t.empty],
+    ...(typeof rfq.specs?.destination_port === "string" && rfq.specs.destination_port ? [[t.port, rfq.specs.destination_port]] : []),
     ["Incoterm", rfq.incoterm ?? t.empty],
+    ...(paymentTermLabel(rfq.specs?.payment_terms, locale) ? [[locale === "vi" ? "Điều kiện thanh toán" : "Payment terms", paymentTermLabel(rfq.specs?.payment_terms, locale)!]] : []),
   ];
   return (
     <div lang={locale} className="mx-auto max-w-3xl px-5 py-10 sm:px-6 lg:px-8">

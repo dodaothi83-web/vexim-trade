@@ -22,7 +22,7 @@ const NOTICES: Record<string, { tone: "ok" | "warn"; text: string }> = {
   bad_country: { tone: "warn", text: "Thị trường phải là một nước trong danh sách (tên tiếng Anh)." },
   not_eligible: { tone: "warn", text: "Yêu cầu này không đăng được: RFQ đã đóng hoặc đang cách ly spam." },
   extra_saved: { tone: "ok", text: "Đã lưu. Thẻ RFQ đã cập nhật." },
-  extra_leak: { tone: "warn", text: "Cảng đến hoặc tần suất còn thông tin liên hệ của người mua. Sửa rồi lưu lại." },
+  extra_leak: { tone: "warn", text: "Cảng đích hoặc tần suất còn thông tin liên hệ của người mua. Sửa rồi lưu lại." },
   extra_closed: { tone: "warn", text: "Bài không còn mở nên không sửa được." },
   buyer_saved: { tone: "ok", text: "Đã lưu." },
 };
@@ -31,7 +31,7 @@ const STATUS_LABEL: Record<string, string> = { draft: "Bản nháp", published: 
 
 /**
  * Mục "Bảng yêu cầu mua hàng" trong RFQ chung: soạn bài, duyệt đăng hoặc không đăng. Sau khi quyết định,
- * mục này chỉ để xem, trừ cảng đến và tần suất của bài đang mở (`canEditExtra`).
+ * mục này chỉ để xem, trừ cảng đích và tần suất của bài đang mở (`canEditExtra`).
  */
 export function RfqBoardPanel({ rfq, post, categories, canManage, canEditExtra = false, notice }: {
   rfq: Rfq; post: RfqBoardPost | null; categories: Category[]; canManage: boolean; canEditExtra?: boolean; notice?: string;
@@ -60,7 +60,7 @@ export function RfqBoardPanel({ rfq, post, categories, canManage, canEditExtra =
     </div>
     <p className="mt-1 text-[12.5px] leading-relaxed text-ink-600">
       {canManage
-        ? "Nội dung dưới đây là bài nhà cung cấp sẽ thấy. Hệ thống đã gạch email, website, số điện thoại và tên người mua tìm thấy; đọc lại trước khi đăng. Đăng rồi thì chỉ sửa được cảng đến và tần suất."
+        ? "Nội dung dưới đây là bài nhà cung cấp sẽ thấy. Hệ thống đã gạch email, website, số điện thoại và tên người mua tìm thấy; đọc lại trước khi đăng. Đăng rồi thì chỉ sửa được cảng đích và tần suất."
         : post?.status === "published" ? "Bài đã đăng. Bài tự đóng khi hết hạn hoặc khi người mua chọn báo giá." : "Nội dung bài trên bảng (chỉ xem)."}
     </p>
     {canManage && boardInQueue(rfq) && <p className="mt-3 rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-[12.5px] text-sky-900">Yêu cầu đang trong hàng chờ, thời gian xét duyệt chưa được tính. Lưu nháp hoặc duyệt đăng khi bắt đầu xét duyệt.</p>}
@@ -107,11 +107,11 @@ export function RfqBoardPanel({ rfq, post, categories, canManage, canEditExtra =
           <label className={label}>Thị trường<CountryInput name="destination_country" className={input} defaultValue={values.destination_country ?? ""}
             placeholder="Gõ tên nước bằng tiếng Anh" invalidMessage="Chọn một nước trong danh sách." /></label>
           <label className={label}>Incoterm<input name="incoterm" className={input} defaultValue={values.incoterm ?? ""} maxLength={20} /></label>
-          <label className={label}>Tháng cần hàng<input name="shipment_month" type="month" className={input} defaultValue={values.shipment_month ?? ""} /></label>
+          <label className={label}>Tháng giao hàng<input name="shipment_month" type="month" className={input} defaultValue={values.shipment_month ?? ""} /></label>
           <label className={label}>Giá mục tiêu<input name="target_price_label" className={input} defaultValue={values.target_price_label ?? ""} maxLength={80} />
             <span className="mt-0.5 block font-normal text-ink-400">Chỉ điền khi người mua chia sẻ giá.</span></label>
           <label className={label}>Tần suất<input name="frequency" className={input} defaultValue={values.frequency ?? ""} maxLength={40} list="board-frequency" /></label>
-          <label className={label}>Cảng đến<input name="destination_port" className={input} defaultValue={values.destination_port ?? ""} maxLength={120} />
+          <label className={label}>Cảng đích<input name="destination_port" className={input} defaultValue={values.destination_port ?? ""} maxLength={120} />
             {post && !post.destination_port && draft.destination_port ? <span className="mt-0.5 block font-normal text-ink-400">RFQ ghi: {draft.destination_port}</span> : null}</label>
         </div>
         {frequencyOptions}
@@ -138,8 +138,8 @@ export function RfqBoardPanel({ rfq, post, categories, canManage, canEditExtra =
       {post?.status === "rejected" && boardRejectReason(rfq) && <p className="mt-4 text-[13px] text-ink-800">Lý do không đăng: {boardRejectReason(rfq)!.vi}</p>}
       <dl className="mt-4 grid gap-x-6 gap-y-2 text-[13px] sm:grid-cols-2">
         {([["Tên hiển thị", values.buyer_label], ["Tiêu đề", values.title], ["Ngành hàng", categories.find((c) => c.slug === values.category_slug)?.name_i18n?.vi ?? values.category_slug],
-          ["Số lượng", values.quantity_label], ["Thị trường", values.destination_country], ["Incoterm", values.incoterm], ["Tháng cần hàng", values.shipment_month],
-          ["Giá mục tiêu", values.target_price_label], ["Cảng đến", values.destination_port], ["Tần suất", values.frequency], ["Chứng nhận", values.certifications]] as const)
+          ["Số lượng", values.quantity_label], ["Quốc gia nhập khẩu", values.destination_country], ["Incoterm", values.incoterm], ["Tháng giao hàng", values.shipment_month],
+          ["Giá mục tiêu", values.target_price_label], ["Cảng đích", values.destination_port], ["Tần suất", values.frequency], ["Chứng nhận", values.certifications]] as const)
           .filter(([, v]) => !!v).map(([k, v]) => <div key={k}><dt className="text-[11px] uppercase tracking-wider text-ink-400">{k}</dt><dd className="text-ink-800">{v}</dd></div>)}
         {values.description && <div className="sm:col-span-2"><dt className="text-[11px] uppercase tracking-wider text-ink-400">Mô tả</dt><dd className="whitespace-pre-line text-ink-800">{values.description}</dd></div>}
         {values.clarification && <div className="sm:col-span-2"><dt className="text-[11px] uppercase tracking-wider text-ink-400">Ghi chú thêm</dt><dd className="whitespace-pre-line text-ink-800">{values.clarification}</dd></div>}
@@ -149,7 +149,7 @@ export function RfqBoardPanel({ rfq, post, categories, canManage, canEditExtra =
         <h3 className="text-[13px] font-semibold text-ink-900">Bổ sung từ người mua</h3>
         <p className="mt-0.5 text-[12.5px] text-ink-600">Ô để trống sẽ không hiện trên thẻ RFQ.</p>
         <div className="mt-2 grid gap-3 sm:grid-cols-2">
-          <label className={label}>Cảng đến<input name="destination_port" className={input} defaultValue={post.destination_port ?? ""} maxLength={120} />
+          <label className={label}>Cảng đích<input name="destination_port" className={input} defaultValue={post.destination_port ?? ""} maxLength={120} />
             {!post.destination_port && draft.destination_port ? <span className="mt-0.5 block font-normal text-ink-400">RFQ ghi: {draft.destination_port}</span> : null}</label>
           <label className={label}>Tần suất<input name="frequency" className={input} defaultValue={post.frequency ?? ""} maxLength={40} list="board-frequency" />
             {!post.frequency && draft.frequency ? <span className="mt-0.5 block font-normal text-ink-400">RFQ ghi: {draft.frequency}</span> : null}</label>

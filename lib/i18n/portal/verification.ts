@@ -605,7 +605,7 @@ const vi: VerificationMessages = {
       privacy: "Chứng từ của bạn được bảo mật và không hiển thị công khai.",
       refLabel: "Mã lô / số hợp đồng",
       dateLabel: "Ngày giao hàng",
-      destinationLong: "Nơi đến / cảng dỡ",
+      destinationLong: "Quốc gia nhập khẩu / cảng đích",
       noteLabel: "Ghi chú (không bắt buộc)",
       refPlaceholder: "VD: PO-2026-118",
       destinationPlaceholder: "VD: Hamburg, Đức",
@@ -637,7 +637,7 @@ const vi: VerificationMessages = {
       docsExtra: "Có thể gửi thêm: phiếu đóng gói, C/O, giấy kiểm dịch, hợp đồng ủy thác xuất khẩu.",
       noteTitle: "Lưu ý",
       notes: [
-        "Tên công ty, ngày xuất và nước nhận hàng phải đọc được.",
+        "Tên công ty, ngày xuất và quốc gia nhập khẩu phải đọc được.",
         "Được che giá, thông tin người mua và số tài khoản.",
         "Tải đủ các trang của mỗi chứng từ.",
         "Chứng từ chỉ Vexim xem, không hiển thị cho người mua.",

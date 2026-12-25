@@ -84,7 +84,7 @@ export default async function ExportReviewPage({ params }: { params: Promise<{ r
           <dl className="mt-2 grid gap-2 text-[14px] sm:grid-cols-3">
             <Info label="Mã lô / đơn" value={shipment.ref} />
             <Info label="Ngày xuất" value={shipment.date ? new Date(`${shipment.date}T00:00:00`).toLocaleDateString("vi-VN") : null} />
-            <Info label="Nước nhận hàng" value={shipment.destination} />
+            <Info label="Quốc gia nhập khẩu" value={shipment.destination} />
           </dl>
           {note && <p className="mt-3 rounded-lg bg-ink-50 p-3 text-[13px] text-ink-700"><strong>Nhà cung cấp ghi chú:</strong> {note}</p>}
         </Card>

@@ -16,7 +16,7 @@ export type StaffRfqFormState = { error: string | null };
 const TEXT_FIELDS = [
   "company", "contact_name", "email", "phone", "country", "product_name", "product_text", "category_slug", "grade", "packaging",
   "certifications", "quantity", "unit", "frequency", "destination_country", "destination_port", "incoterm",
-  "shipment_month", "shipping_method", "target_price", "target_price_currency", "target_price_unit", "notes",
+  "shipment_month", "shipping_method", "payment_terms", "target_price", "target_price_currency", "target_price_unit", "notes",
   "channel", "source_url", "source_posted_on", "intake_note", "website", "board_display", "buyer_volume_note",
 ] as const;
 

@@ -262,7 +262,7 @@ export function BuyerForm({
               placeholder="VD: 30% cọc, 70% khi nhận copy B/L"
             />
           </Field>
-          <Field label="Điều kiện giao">
+          <Field label="Incoterm">
             <select
               className="input"
               value={v("incoterm")}
@@ -275,7 +275,7 @@ export function BuyerForm({
               ))}
             </select>
           </Field>
-          <Field label="Cảng đến">
+          <Field label="Cảng đích">
             <input
               className="input"
               value={v("port")}

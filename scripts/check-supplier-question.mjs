@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 import * as rfqShippingModule from "../lib/rfq/shipping.ts";
+import * as paymentTermsModule from "../lib/rfq/payment-terms.ts";
 import * as boardDisplayModule from "../lib/rfq/board-display.ts";
 import * as countriesModule from "../lib/countries.ts";
 import * as whatsappModule from "../lib/whatsapp.ts";
@@ -69,6 +70,7 @@ const submit = load('../lib/rfq/submit.ts', {
   './channel': { rfqChannel: () => 'sourcing', MANAGED_RFQ_ROUTE: 'vexim' }, './managed': { managedSourcingEnabled: () => false },
   './submit-input': { parseSubmitRfqInput: (raw) => ({ ok: true, data: raw }) },
   './shipping': rfqShippingModule,
+  './payment-terms': paymentTermsModule,
   './board-display': boardDisplayModule,
   '@/lib/countries': countriesModule, '@/lib/whatsapp': whatsappModule,
   '@/lib/security/challenge': { consumeFormChallenge: () => {}, verifyFormChallenge: ({ token }) => (token ? { ok: true } : { ok: false, reason: 'missing' }) },
