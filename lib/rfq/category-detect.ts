@@ -63,3 +63,8 @@ export function categoryHint(slug: string | null | undefined): string | null {
   if (!slug) return null;
   return FAMILIES.find((family) => family.slug.test(slug))?.hint ?? null;
 }
+
+/** Nhóm hàng của yêu cầu đang nhập: theo danh mục đã chọn, chưa có thì theo tên sản phẩm. */
+export function productFamily(slug: string | null | undefined, name: string): string | null {
+  return (slug ? FAMILIES.find((family) => family.slug.test(slug))?.key : null) ?? familyFor(name)?.key ?? null;
+}

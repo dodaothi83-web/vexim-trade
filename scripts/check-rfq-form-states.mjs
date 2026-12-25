@@ -40,6 +40,10 @@ const mocks = {
   '@/lib/buyer/public-session-context': { usePublicSession: () => ({ buyerEmail: null }), usePublicSessionActions: () => ({ setSignedIn() {} }) },
   '@/components/ui': { cx: (...parts) => parts.filter(Boolean).join(' ') },
   '@/lib/rfq/input-limits': await import('../lib/rfq/input-limits.ts'),
+  // Hiển thị của danh sách và mẫu kiểm ở check-rfq-requirement-check.mjs và trên trình duyệt.
+  '@/components/rfq-requirement-check': { RequirementCheck: () => null, RfqExamplePanel: () => null },
+  '@/lib/i18n/rfq-examples': await import('../lib/i18n/rfq-examples.ts'),
+  '@/lib/rfq/requirement-check': await import('../lib/rfq/requirement-check.ts'),
   '@/lib/rfq/grade-tags': await import('../lib/rfq/grade-tags.ts'),
   '@/lib/rfq/category-detect': await import('../lib/rfq/category-detect.ts'),
   '@/lib/i18n/rfq-form': await import('../lib/i18n/rfq-form.ts'),

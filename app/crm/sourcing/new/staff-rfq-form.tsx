@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, Loader2 } from "lucide-react";
 
@@ -8,6 +8,9 @@ import { createStaffRfqAction, type StaffRfqFormState } from "./actions";
 import { SHIPPING_METHODS, SHIPPING_METHOD_LABELS } from "@/lib/rfq/shipping";
 import { STAFF_INTAKE_CHANNELS, STAFF_INTAKE_LABELS, STAFF_RFQ_INCOTERMS, STAFF_RFQ_UNITS } from "@/lib/rfq/staff-intake";
 import { detectCategory } from "@/lib/rfq/category-detect";
+import { RequirementCheck } from "@/components/rfq-requirement-check";
+import { REQUIREMENT_COPY } from "@/lib/i18n/rfq-examples";
+import { coveredRequirements, REQUIREMENT_KEYS } from "@/lib/rfq/requirement-check";
 import { CountryInput } from "@/components/country-input";
 
 const FREQUENCIES = ["One-time", "Monthly", "Quarterly", "Spot", "Contract"];
@@ -18,6 +21,34 @@ function Field({ label, required, hint, children, className }: { label: string; 
     {children}
     {hint && <span className="mt-1 block text-[11.5px] leading-snug text-ink-500">{hint}</span>}
   </label>;
+}
+
+const GUIDE_KEY = "vexim:crm-rfq-guide-closed";
+
+/** Cách nhập đúng, mở sẵn; nhân viên đã gập lại thì lần sau vẫn gập. */
+function EntryGuide() {
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    try { if (ref.current && localStorage.getItem(GUIDE_KEY) === "1") ref.current.open = false; } catch { /* trình duyệt chặn lưu trữ: để mở */ }
+  }, []);
+  return <details ref={ref} open data-testid="staff-rfq-guide" className="group rounded-lg border border-brand-200 bg-brand-50/50"
+    onToggle={(e) => { try { localStorage.setItem(GUIDE_KEY, e.currentTarget.open ? "0" : "1"); } catch { /* bỏ qua */ } }}>
+    <summary className="flex cursor-pointer list-none items-center gap-1.5 px-3 py-2.5 text-[13px] font-semibold text-brand-800 [&::-webkit-details-marker]:hidden">
+      <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden /> Cách nhập đúng
+    </summary>
+    <div className="grid gap-3 px-3 pb-3 text-[12.5px] leading-5 text-ink-800 sm:grid-cols-2">
+      <div><p className="font-bold text-emerald-800">Nên</p><ul className="mt-1 list-disc space-y-1 pl-4">
+        <li>Dán nguyên văn lời người mua, kể cả câu ngắn hay sai chính tả.</li>
+        <li>Thiếu thông tin thì hỏi lại người mua rồi bổ sung.</li>
+        <li>Giữ đúng số lượng và đơn vị của tin gốc.</li>
+      </ul></div>
+      <div><p className="font-bold text-rose-800">Không nên</p><ul className="mt-1 list-disc space-y-1 pl-4">
+        <li>Viết lại cho hay hơn hoặc dịch sang ngôn ngữ khác.</li>
+        <li>Tự thêm quy cách, chứng nhận người mua không nói.</li>
+        <li>Dùng một đoạn mô tả cho nhiều RFQ.</li>
+      </ul></div>
+    </div>
+  </details>;
 }
 
 /**
@@ -33,6 +64,11 @@ export function StaffRfqForm({ categories }: { categories: Array<{ slug: string;
   // null: theo hệ thống đoán; chuỗi: nhân viên tự chọn.
   const [picked, setPicked] = useState<string | null>(null);
   const category = picked ?? detectCategory(`${text.name}\n${text.details}`, categories) ?? "";
+  // Ô chi tiết điền tay cũng tính là đã có thông tin.
+  const [filled, setFilled] = useState({ grade: false, packaging: false, certifications: false });
+  const found = coveredRequirements(`${text.name}\n${text.details}`);
+  const covered = { ...found, spec: found.spec || filled.grade, packing: found.packing || filled.packaging, certs: found.certs || filled.certifications };
+  const missing = REQUIREMENT_KEYS.filter((key) => !covered[key]).map((key) => REQUIREMENT_COPY.vi[key].toLowerCase());
   const fromSite = channel === "b2b_site";
   const needsConfirm = fromSite || !agreed;
 
@@ -68,6 +104,7 @@ export function StaffRfqForm({ categories }: { categories: Array<{ slug: string;
 
     <section className="card space-y-4 p-5">
       <h2 className="text-[15px] font-bold text-ink-900">Yêu cầu của người mua</h2>
+      <EntryGuide />
       <Field label="Tên sản phẩm" required>
         <input name="product_name" required minLength={2} maxLength={150} autoComplete="off" className="input mt-1 w-full" placeholder="Cashew kernels W320"
           value={text.name} onChange={(e) => setText((t) => ({ ...t, name: e.target.value }))} />
@@ -76,6 +113,8 @@ export function StaffRfqForm({ categories }: { categories: Array<{ slug: string;
         <textarea name="product_text" required minLength={20} rows={6} maxLength={3800} className="input mt-1 w-full resize-y"
           value={text.details} onChange={(e) => setText((t) => ({ ...t, details: e.target.value }))} />
       </Field>
+      {text.details.trim() && <RequirementCheck covered={covered} locale="vi" done="Đã đủ thông tin để nhà cung cấp báo giá."
+        title={`Người mua chưa nói: ${missing.join(", ")}. Hãy hỏi lại nếu liên hệ được.`} />}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Số lượng" required>
           <span className="mt-1 flex">
@@ -100,7 +139,10 @@ export function StaffRfqForm({ categories }: { categories: Array<{ slug: string;
           </select>
         </Field>
       </div>
-      <details className="group rounded-lg border border-ink-200">
+      <details className="group rounded-lg border border-ink-200" onChange={(e) => {
+        const { name, value } = e.target as unknown as HTMLInputElement;
+        if (name === "grade" || name === "packaging" || name === "certifications") setFilled((f) => ({ ...f, [name]: value.trim().length > 0 }));
+      }}>
         <summary className="flex cursor-pointer list-none items-center gap-1.5 px-3 py-2.5 text-[13px] font-semibold text-brand-700 [&::-webkit-details-marker]:hidden">
           <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden /> Thêm chi tiết (không bắt buộc)
         </summary>
