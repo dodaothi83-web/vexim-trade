@@ -218,7 +218,7 @@ const quoteRoute = read('app/api/chat/[id]/quote/route.ts');
 assert.match(quoteRoute, /sameOrigin/, 'Chặn gửi từ trang khác');
 assert.match(quoteRoute, /submitChatQuote\(/);
 const workspace = read('components/chat/chat-workspace.tsx');
-assert.match(workspace, /data-testid="chat-quote"/, 'Nút Báo giá trong ô chat');
+assert.match(workspace, /<ComposerMenu[\s\S]*?id: "chat-quote"[\s\S]*?id: "chat-attach"/, 'Nút + của nhà cung cấp có Báo giá và Đính kèm tệp');
 assert.match(workspace, /<ChatQuotePanel/);
 // Form báo giá là <form>: nằm trong form nhập tin thì trình duyệt bỏ onSubmit và tải lại trang, báo giá mất (lỗi 19/12/2026).
 const composer = workspace.slice(workspace.indexOf('<form'), workspace.lastIndexOf('</form>'));

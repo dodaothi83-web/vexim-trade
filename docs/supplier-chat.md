@@ -87,7 +87,7 @@ Hộp chat của nhân viên (`components/crm/support-inbox.tsx`) làm giống c
 ## Tệp đính kèm (2026-11)
 
 Chủ dự án duyệt 24/11/2026. Người mua và nhà cung cấp gửi được tệp trong cuộc trò chuyện đã có
-(cuộc mới tạo khi gửi tin chữ đầu tiên, sau đó mới hiện nút kẹp giấy).
+(cuộc mới tạo khi gửi tin chữ đầu tiên, sau đó mới hiện nút kẹp giấy). Phía nhà cung cấp, đính kèm tệp và báo giá nằm trong nút + cạnh ô nhập tin.
 
 - **Loại tệp:** PDF, ảnh JPG/PNG/WebP, Excel `.xlsx`, Word `.docx`, CSV. Không nhận tệp chạy được,
   tệp nén (.zip, .rar), `.doc`/`.xls` cũ hay loại khác. Máy chủ kiểm **nội dung thật** (vài KB

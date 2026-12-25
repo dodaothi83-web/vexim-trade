@@ -9,6 +9,7 @@ import { DeliveryTicks, PRESENCE_LABELS, PresenceDot, PresenceLine, deliveryStat
 import { ComposerFiles, MessageFiles, chatFileLabels, useChatUploads, type ChatFileView } from "@/components/chat/chat-attachments";
 import { CHAT_FILE_ACCEPT } from "@/lib/chat/attachments-core";
 import { ChatFollowToggle, ChatQuotePanel, chatQuoteLabels, type ChatFollowView, type ChatQuoteTargetView } from "@/components/chat/chat-quote";
+import { ComposerMenu } from "@/components/chat/composer-menu";
 import { SHOW_SUPPLIER_ACTIVITY_TO_BUYERS } from "@/lib/public/supplier-activity";
 
 export interface ChatLabels {
@@ -573,16 +574,17 @@ export function ChatWorkspace({ side, labels, locale, initialId = null, initialQ
             {activeId !== NEW_ID && <button type="button" onClick={() => setAttached(null)} aria-label={labels.removeAttached} className="rounded-md p-1.5 text-ink-400 hover:bg-ink-100 hover:text-ink-700"><X className="h-4 w-4" /></button>}
           </div>}
           <div className="flex items-end gap-2">
-            {side === "supplier" && quote && <button type="button" onClick={() => { setQuoteSent(false); setQuoteOpen((open) => !open); }} aria-expanded={quoteOpen}
-              data-testid="chat-quote" className="flex h-11 shrink-0 items-center gap-1.5 rounded-lg border border-brand-300 bg-white px-3 text-[13px] font-semibold text-brand-700 hover:bg-brand-50">
-              <FileText className="h-4 w-4" /><span>{quote.revise ? chatQuoteLabels(locale).revise : chatQuoteLabels(locale).open}</span></button>}
             {canAttach && <>
               <input ref={fileInput} type="file" multiple accept={CHAT_FILE_ACCEPT} className="hidden" data-testid="chat-file-input"
                 onChange={(e) => { const picked = e.currentTarget.files; if (picked?.length) { setError(null); void uploads.addFiles(Array.from(picked)); } e.currentTarget.value = ""; }} />
-              <button type="button" onClick={() => fileInput.current?.click()} aria-label={fileLabels.attach} title={`${fileLabels.attach}. ${fileLabels.hint}`}
+              {side === "supplier" ? <ComposerMenu key={activeId} label={chatQuoteLabels(locale).more} items={[
+                ...(quote ? [{ id: "chat-quote", icon: FileText, label: quote.revise ? chatQuoteLabels(locale).revise : chatQuoteLabels(locale).open,
+                  onSelect: () => { setQuoteSent(false); setQuoteOpen(true); } }] : []),
+                { id: "chat-attach", icon: Paperclip, label: fileLabels.attach, onSelect: () => fileInput.current?.click() },
+              ]} /> : <button type="button" onClick={() => fileInput.current?.click()} aria-label={fileLabels.attach} title={`${fileLabels.attach}. ${fileLabels.hint}`}
                 className="flex h-11 w-10 shrink-0 items-center justify-center rounded-lg text-ink-500 transition hover:bg-ink-100 hover:text-brand-800" data-testid="chat-attach">
                 <Paperclip className="h-5 w-5" />
-              </button>
+              </button>}
             </>}
             <textarea id={popup ? "ask-supplier-message" : undefined} autoFocus={popup || !!initialDraft} value={draft}
               // Câu mở đầu điền sẵn: con trỏ đặt sau câu đó để gõ tiếp, không chèn lên trước.

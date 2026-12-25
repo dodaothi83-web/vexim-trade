@@ -28,7 +28,7 @@ export function chatQuoteLabels(locale: string) {
 
 /**
  * Form báo giá nằm ngay trên ô nhập tin. Gửi xong máy chủ lưu và công bố báo giá (người mua nhận một
- * email, thấy trong danh sách), rồi thêm một tin báo giá vào cuộc chat. Tài liệu gửi bằng nút kẹp giấy.
+ * email, thấy trong danh sách), rồi thêm một tin báo giá vào cuộc chat. Tài liệu gửi bằng nút +.
  * Đây là một <form>: phải đặt NGOÀI form nhập tin. Form lồng form thì trình duyệt bỏ onSubmit và tải lại trang.
  * Đổi RFQ (`targets` có nhiều dòng) thì nơi gọi đổi `key` để form nhận giá trị điền sẵn mới.
  */
