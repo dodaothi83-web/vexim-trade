@@ -186,6 +186,12 @@ export function ProductForm({
     setForm((current) => current.ready_for_buyer === savedReady ? current : { ...current, ready_for_buyer: savedReady });
     setSavedSnapshot((saved) => saved.form.ready_for_buyer === savedReady ? saved : { ...saved, form: { ...saved.form, ready_for_buyer: savedReady } });
   }, [savedReady]);
+  // Máy chủ có thể không nhận "Sẵn sàng" dù lần lưu thành công. Mốc đã lưu theo đúng máy chủ,
+  // để nút Lưu còn bấm được thay vì mờ đi trong khi sản phẩm chưa đăng.
+  const savedAt = product?.updated_at ?? null;
+  useEffect(() => {
+    setSavedSnapshot((saved) => saved.form.ready_for_buyer === savedReady ? saved : { ...saved, form: { ...saved.form, ready_for_buyer: savedReady } });
+  }, [savedAt, savedReady]);
 
   const set = (k: string, v: string | number | boolean) => setForm((f) => ({ ...f, [k]: v }));
   const v = (k: string) => String(form[k] ?? "");

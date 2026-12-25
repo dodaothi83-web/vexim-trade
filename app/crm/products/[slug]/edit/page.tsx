@@ -173,7 +173,10 @@ export default async function EditProductPage({
   const currentGrade = !quantityEditor ? null : quantityEditor.grade
     ? { grade: quantityEditor.grade, custom: quantityEditor.v2?.customGrade === true, source: "price" as const }
     : currentProductGrade(product.specs, null);
-  const outsideGrade = category ? gradeOutsideCategory(currentGrade, category) : null;
+  // So với đúng danh mục mà bảng giá dùng, không so với danh mục đoán từ tên sản phẩm.
+  const priceCategorySlug = product.reviewed_category_slug || product.supplier_category_proposal || product.category;
+  const gradeCategory = categories.find((c) => c.slug === priceCategorySlug) ?? category;
+  const outsideGrade = gradeCategory ? gradeOutsideCategory(currentGrade, gradeCategory) : null;
   const gradeWarning = outsideGrade && currentGrade ? gradeOutsideCategoryMessage(outsideGrade, currentGrade) : null;
   const translationState = productTranslationState(product);
   const websiteChecks: Array<{ done: boolean; label: string; automatic?: boolean; href?: string }> = supplierReviewedListing ? [

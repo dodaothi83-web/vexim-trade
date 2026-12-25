@@ -1615,8 +1615,14 @@ export async function updateProductAction(
     input.supplier_id = existing.supplier_id;
     input.category = existing.category;
     const assigned = await autoAssignProduct(input, str(raw.category));
-    const productCategory = existing.reviewed_category_slug && (supplierProduct || ![input.name !== existing.name, input.spec !== existing.spec, input.description !== existing.description].some(Boolean))
-      ? await store.getCategoryBySlug(existing.reviewed_category_slug) : assigned;
+    // Danh mục Vexim đã chốt được giữ khi sửa nội dung. Với sản phẩm do Vexim tạo, nhân viên đổi được
+    // bằng cách chọn danh mục khác trong form; sản phẩm của nhà cung cấp đổi qua thao tác chốt danh mục riêng.
+    // Sản phẩm từng bị mất danh mục đã chốt (lỗi cũ khi sửa nội dung) được chốt lại theo danh mục đang chọn.
+    const pickedSlug = str(raw.category);
+    const reviewedSlug = !supplierProduct && assigned && pickedSlug === assigned.slug &&
+      (existing.reviewed_category_slug || isLeafCategory(assigned, await store.listCategories({ publishedOnly: false })))
+      ? assigned.slug : existing.reviewed_category_slug ?? null;
+    const productCategory = reviewedSlug ? await store.getCategoryBySlug(reviewedSlug) : assigned;
     input.specs = saveProductAttributes(productCategory, raw.product_attributes,
       productCategory?.slug === (existing.reviewed_category_slug ?? existing.category) ? existing.specs : {});
     if (raw.lead_time_unit !== undefined || raw.lead_time_value !== undefined) {
@@ -1654,17 +1660,11 @@ export async function updateProductAction(
     // the stored value when sanitizing both sides yields the same description.
     const descriptionDetailChanged = input.description_detail !== existingDescriptionDetail;
     if (!descriptionDetailChanged) input.description_detail = existing.description_detail ?? null;
-    const identityChanged = input.name !== existing.name || input.spec !== existing.spec || input.description !== existing.description || descriptionDetailChanged ||
-      JSON.stringify(input.specs) !== JSON.stringify(existing.specs ?? {});
-    // The human-reviewed category outranks text inference. Supplier products
-    // keep that staff decision and their internal readiness during ordinary saves.
-    if (existing.reviewed_category_slug && (supplierProduct || !identityChanged)) input.category = existing.reviewed_category_slug;
-    else if (!assigned && !supplierProduct) input.ready_for_buyer = false;
-    // CRM-created products retain the legacy identity-change invalidation.
-    if (existing.reviewed_category_slug && identityChanged && !supplierProduct) {
-      input.reviewed_category_slug = null;
-      input.ready_for_buyer = false;
-    }
+    // Sửa tên, mô tả hay quy cách không ẩn sản phẩm đang đăng. Chỉ tắt khi không còn danh mục nào để đặt sản phẩm vào.
+    if (reviewedSlug) {
+      input.category = reviewedSlug;
+      input.reviewed_category_slug = reviewedSlug;
+    } else if (!assigned && !supplierProduct) input.ready_for_buyer = false;
 
     // Supplier-authored products cannot use the legacy keyword fallback to turn buyer-ready on.
     if (input.ready_for_buyer && supplierProduct && !input.reviewed_category_slug &&
@@ -1673,8 +1673,8 @@ export async function updateProductAction(
     // Only buyer-shareable media can make a classified CRM-created product ready.
     // Supplier readiness is changed only by Duyệt và đăng, not this form.
     if (input.ready_for_buyer && !supplierProduct) {
-      if (existing.reviewed_category_slug) {
-        const reviewed = await store.getCategoryBySlug(existing.reviewed_category_slug);
+      if (reviewedSlug) {
+        const reviewed = productCategory;
         if (!reviewed || reviewed.status !== "published" || !reviewed.is_published)
           return { ok: false, message: "Danh mục đã chốt không còn xuất bản; Vexim cần chọn lại." };
       }
@@ -1701,10 +1701,8 @@ export async function updateProductAction(
     if (!updated) return { ok: false, message: "Trạng thái sản phẩm đã thay đổi. Hãy tải lại trang trước khi lưu." };
     const warning = await syncSupplierIndustries(existing.supplier_id);
     revalidateAll();
-    const categoryNotice = existing.reviewed_category_slug
-      ? identityChanged && !supplierProduct
-        ? "Nội dung sản phẩm đã đổi; cần Vexim chốt lại danh mục trước khi công khai."
-        : "Danh mục Vexim đã chốt được giữ nguyên."
+    const categoryNotice = reviewedSlug
+      ? reviewedSlug === existing.reviewed_category_slug ? "Danh mục Vexim đã chốt được giữ nguyên." : "Đã đổi danh mục sản phẩm."
       : assigned ? `Hệ thống phân loại ${assigned.name_i18n.en || assigned.slug}; không tự công khai.` : "Chưa nhận diện được ngành; đã tắt sẵn sàng gửi người mua.";
     return { ok: true, message: `Đã lưu hồ sơ sản phẩm. ${categoryNotice}${translationWarning}${warning ? ` ${warning}` : ""}` };
   } catch (err) {
