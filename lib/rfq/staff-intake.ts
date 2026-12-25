@@ -6,7 +6,7 @@ export const STAFF_INTAKE_LABELS: Record<StaffIntakeChannel, string> = {
   meeting: "Gặp trực tiếp", other: "Kênh khác",
 };
 export const STAFF_RFQ_UNITS = ["MT", "kg"] as const;
-export const STAFF_RFQ_INCOTERMS = ["FOB", "CIF", "CFR", "EXW", "DAP", "FCA"] as const;
+export { RFQ_INCOTERMS as STAFF_RFQ_INCOTERMS } from "./incoterms";
 
 
 /** Link tin gốc trên sàn khác: chỉ nhận http(s), không nhận link của chính Vexim. */

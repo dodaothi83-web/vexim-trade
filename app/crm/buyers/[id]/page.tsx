@@ -72,7 +72,7 @@ export default async function BuyerDetailPage({
   // nguyên văn lá thư chuyển sang khối "Yêu cầu của người mua". Không sửa dữ liệu đã lưu.
   const { title: productTitle, request: buyerRequest } = buyerOrderSummary(buyer);
   const latestRfq = [...buyerRfqs].sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null;
-  // Nơi nhận: cảng staff đã ghi, không có thì nước nhận hàng người mua chọn trong RFQ gần nhất.
+  // Nơi nhận: cảng staff đã ghi, không có thì quốc gia nhập khẩu người mua chọn trong RFQ gần nhất.
   const destination = buyer.port?.trim() || latestRfq?.destination_country?.trim() || null;
   const payment = [buyer.payment_method, buyer.payment_terms].filter(Boolean).join(" · ") || null;
 
@@ -152,8 +152,8 @@ export default async function BuyerDetailPage({
             <dl className="grid grid-cols-2 gap-px border-y border-ink-100 bg-ink-100 sm:grid-cols-4">
               <Fact label="Số lượng" value={buyer.quantity} />
               <Fact label="Giá mục tiêu" value={buyer.target_price} />
-              <Fact label="Điều kiện giao" value={buyer.incoterm} />
-              <Fact label="Nơi nhận hàng" value={destination} />
+              <Fact label="Điều kiện giao hàng" value={buyer.incoterm} />
+              <Fact label="Cảng đích / quốc gia" value={destination} />
               <Fact label="Thanh toán" value={payment} className="col-span-2 sm:col-span-4" />
             </dl>
             <div className="px-4 py-4">

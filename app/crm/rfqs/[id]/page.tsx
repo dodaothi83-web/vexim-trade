@@ -292,7 +292,7 @@ export default async function RfqDetailPage({
                 {rfq.quantity && rfq.unit ? `${rfq.quantity} ${rfq.unit}` : "—"}
                 {rfq.frequency ? <span className="ml-1 text-ink-500">/ {rfq.frequency}</span> : null}
               </Field>
-              <Field icon={<MapPin className="h-4 w-4" />} label="Điểm đến · Incoterm">
+              <Field icon={<MapPin className="h-4 w-4" />} label="Quốc gia nhập khẩu · Cảng đích · Incoterm">
                 {rfq.destination_country ?? "—"}
                 {String(specs.destination_port ?? "") && <span className="text-ink-500"> · {String(specs.destination_port)}</span>}
                 <span className="text-ink-500"> · {rfq.incoterm ?? "—"}</span>

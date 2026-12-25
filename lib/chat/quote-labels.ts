@@ -2,8 +2,8 @@
 export const CHAT_QUOTE_LABELS = {
   vi: {
     more: "Thêm", open: "Báo giá", revise: "Sửa báo giá", title: "Báo giá cho {code}", rfq: "Báo giá cho RFQ", close: "Đóng",
-    price: "Giá *", currency: "Tiền tệ", unit: "Đơn vị *", incoterm: "Incoterm", leadTime: "Giao được sau (ngày) *",
-    validUntil: "Hiệu lực đến *", moq: "Lượng đặt tối thiểu (MOQ)", moqPlaceholder: "Ví dụ: 1 container 20ft",
+    price: "Giá *", currency: "Tiền tệ", unit: "Đơn vị *", incoterm: "Incoterm", leadTime: "Thời gian giao hàng (ngày) *",
+    validUntil: "Hiệu lực đến *", moq: "Số lượng đặt tối thiểu (MOQ)", moqPlaceholder: "Ví dụ: 1 container 20ft",
     note: "Lời nhắn cho người mua", notePlaceholder: "Quy cách, đóng gói, thanh toán…",
     follow: "Báo ngay qua email", followHint: "Mỗi tin người mua gửi, bạn nhận email và thông báo trong cổng ngay, không chờ gộp. Báo giá đầu tự bật.", followFailed: "Chưa đổi được. Hãy thử lại.",
     files: "Tài liệu (bảng giá, COA, ảnh) gửi bằng nút + cạnh ô nhập tin.",
@@ -11,7 +11,7 @@ export const CHAT_QUOTE_LABELS = {
     sent: "Đã gửi báo giá. Người mua nhận email và thấy báo giá trong tài khoản.",
     errors: {
       price: "Nhập giá lớn hơn 0, tối đa 4 chữ số thập phân.", currency: "Chọn tiền tệ.", unit: "Nhập đơn vị, tối đa 20 ký tự.",
-      incoterm: "Chọn Incoterm.", leadTime: "Thời gian giao từ 1 đến 365 ngày.", validUntil: "Chọn ngày hiệu lực từ hôm nay tới 12 tháng tới.",
+      incoterm: "Chọn Incoterm.", leadTime: "Thời gian giao hàng từ 1 đến 365 ngày.", validUntil: "Chọn ngày hiệu lực từ hôm nay tới 12 tháng tới.",
       moq: "MOQ tối đa 60 ký tự, không kèm liên hệ.", buyerNote: "Lời nhắn tối đa 1000 ký tự, không kèm email, điện thoại hay đường dẫn.",
       closed: "RFQ này đã đổi hoặc đã đóng. Tải lại trang để xem trạng thái mới.",
       unavailable: "Cuộc chat này không gửi báo giá được nữa.", unknown: "Chưa gửi được báo giá. Hãy thử lại.",
@@ -19,7 +19,7 @@ export const CHAT_QUOTE_LABELS = {
   },
   en: {
     more: "More", open: "Send quote", revise: "Revise quote", title: "Quote for {code}", rfq: "RFQ to quote", close: "Close",
-    price: "Price *", currency: "Currency", unit: "Unit *", incoterm: "Incoterm", leadTime: "Ready to ship in (days) *",
+    price: "Price *", currency: "Currency", unit: "Unit *", incoterm: "Incoterm", leadTime: "Lead time (days) *",
     validUntil: "Valid until *", moq: "Minimum order (MOQ)", moqPlaceholder: "e.g. 1 x 20ft container",
     note: "Message to the buyer", notePlaceholder: "Specification, packing, payment terms…",
     follow: "Email me right away", followHint: "Get an email and a portal notice for every message from this buyer, without waiting for the digest. Turned on with your first quote.", followFailed: "Could not change this. Please try again.",

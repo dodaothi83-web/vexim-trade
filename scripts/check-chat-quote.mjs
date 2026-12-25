@@ -104,7 +104,7 @@ assert.equal(revised.defaults.moq, '2 MT');
 
 const body = rfqQuote.chatQuoteBody({ code: 'RFQ-1', price: 1250, currency: 'USD', unit: 'MT', incoterm: 'FOB', moq: '1 x 20ft', leadTimeDays: 20,
   validUntil: '2027-01-30', note: 'Grade A', offerUrl: 'https://x/o', revise: false });
-for (const line of ['Quotation · RFQ-1', 'Price: 1250 USD / MT, FOB', 'MOQ: 1 x 20ft', 'Ready to ship in: 20 days', 'Valid until: 2027-01-30', 'Grade A', 'View the full quote: https://x/o']) {
+for (const line of ['Quotation · RFQ-1', 'Price: 1250 USD / MT, FOB', 'MOQ: 1 x 20ft', 'Lead time: 20 days', 'Valid until: 2027-01-30', 'Grade A', 'View the full quote: https://x/o']) {
   assert.ok(body.includes(line), `Tin báo giá có: ${line}`);
 }
 assert.ok(!rfqQuote.chatQuoteBody({ code: 'R', price: 1, currency: 'USD', unit: 'MT', incoterm: 'FOB', leadTimeDays: 1, validUntil: 'd', offerUrl: 'u', revise: true }).includes('MOQ'), 'Không có MOQ thì bỏ dòng');

@@ -245,7 +245,8 @@ export function BuyerEnquiryDetail({ rfq, buyer, quotes = [], preQuoteSuppliers 
           {productParts.requirements && <Row k={locale === "vi" ? "Yêu cầu của bạn" : "Your requirements"} v={productParts.requirements} />}
           {isQuestion ? <Row k={locale === "vi" ? "Câu hỏi" : "Question"} v={String(rfq.specs?.notes ?? (locale === "vi" ? "Chưa có" : "Not given"))} /> : <>
             <Row k={locale === "vi" ? "Số lượng" : "Quantity"} v={rfq.quantity && rfq.unit ? `${rfq.quantity} ${rfq.unit}` : (locale === "vi" ? "Chưa có" : "Not given")} />
-            <Row k={locale === "vi" ? "Nơi giao" : "Destination"} v={rfq.destination_country ?? (locale === "vi" ? "Chưa có" : "Not given")} />
+            <Row k={locale === "vi" ? "Quốc gia nhập khẩu" : "Destination country"} v={rfq.destination_country ?? (locale === "vi" ? "Chưa có" : "Not given")} />
+            {typeof rfq.specs?.destination_port === "string" && rfq.specs.destination_port && <Row k={locale === "vi" ? "Cảng đích" : "Destination port"} v={rfq.specs.destination_port} />}
             <Row k="Incoterm" v={rfq.incoterm ?? (locale === "vi" ? "Chưa có" : "Not given")} />
           </>}
           {buyer && <Row k={locale === "vi" ? "Công ty" : "Company"} v={buyer.company} />}

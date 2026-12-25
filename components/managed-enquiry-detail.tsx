@@ -22,6 +22,7 @@ export function ManagedEnquiryDetail({ rfq, locale, contactPrompt, sent = false 
     ...(product.requirements ? [[t.requirements, product.requirements]] : []),
     [t.quantity, rfq.quantity && rfq.unit ? `${rfq.quantity} ${rfq.unit}` : t.empty],
     [t.destination, rfq.destination_country ?? t.empty],
+    ...(typeof rfq.specs?.destination_port === "string" && rfq.specs.destination_port ? [[t.port, rfq.specs.destination_port]] : []),
     ["Incoterm", rfq.incoterm ?? t.empty],
   ];
   return (

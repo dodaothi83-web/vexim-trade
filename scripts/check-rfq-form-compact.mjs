@@ -37,15 +37,15 @@ assert.match(form, /const MIN_DETAILS = 20;/, 'Ngưỡng khớp cờ too_short c
 
 /* 3. Ô đã bỏ khỏi form: không hiện, nhưng payload gửi null để hệ thống tách từ thư */
 for (const gone of ['label="Company"', 'label="Your name"', 'Phone / WhatsApp', 'label="Company country"', 'label="Website"', 'label="Business type"',
-  'Target price (optional)', 'Shipping method', 'Packaging / labelling', 'Required certificates', 'Destination port', 'Purchase frequency',
+  'Target price (optional)', 'Shipping method', 'Packaging / labelling', 'Required certificates', 'Purchase frequency',
   'Grade / spec', 'Additional notes', 'Pre-shipment inspection', 'Video factory call', 'How suppliers see your request']) {
   assert.ok(!form.includes(gone), `Form không còn ô "${gone}"`);
 }
 const payload = form.slice(form.indexOf('submitRfqAction({'), form.indexOf('}).catch', form.indexOf('submitRfqAction({')));
-for (const field of ['frequency', 'target_price', 'shipping_method', 'destination_port', 'packaging', 'certifications', 'message']) {
+for (const field of ['frequency', 'target_price', 'shipping_method', 'packaging', 'certifications', 'message']) {
   assert.match(payload, new RegExp(`\\b${field}: null,`), `Payload gửi "${field}: null" để enrich chỉ điền ô trống`);
 }
-for (const field of ['product_name', 'product_text', 'source_product_id', 'category_slug', 'grade', 'quantity', 'unit', 'incoterm', 'destination_country',
+for (const field of ['product_name', 'product_text', 'source_product_id', 'category_slug', 'grade', 'quantity', 'unit', 'incoterm', 'destination_country', 'destination_port',
   'shipment_month', 'wants_samples', 'preferred_supplier_ids', 'marketing_opt_in', 'honeypot', 'challenge_token', 'email', 'consent', 'share_contact_consent']) {
   assert.ok(new RegExp(`\\b${field}[:,]`).test(payload), `Payload còn gửi "${field}"`);
 }
@@ -93,7 +93,7 @@ assert.match(buyerFiles, /RFQ_MAX_FILE_BYTES = 2 \* 1024 \* 1024/);
 
 /* 7. Gọn thật: số ô <Field> trên form */
 const fields = (form.match(/<Field\b/g) ?? []).length;
-assert.ok(fields <= 8, `Form tối đa 7 ô (tên, tệp, số lượng, nơi giao, tháng, Incoterm, email), thêm số WhatsApp khi nhờ Vexim tìm; đang có ${fields}`);
+assert.ok(fields <= 9, `Form tối đa 8 ô (tên, tệp, số lượng, quốc gia nhập khẩu, cảng đích, tháng, Incoterm, email), thêm số WhatsApp khi nhờ Vexim tìm; đang có ${fields}`);
 assert.match(form, /\{managed && \(\s*<div[^>]*>\s*<Field label=\{t\.form\.whatsapp\}/, 'Ô WhatsApp chỉ hiện khi đã tick');
 assert.doesNotMatch(form, /<aside|requiredChecks/, 'Một cột: bỏ thẻ tiến độ cạnh form (chủ sàn 23/12/2026)');
 assert.match(form, /@min-\[640px\]:grid-cols-2/);

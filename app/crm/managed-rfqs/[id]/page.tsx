@@ -62,9 +62,10 @@ export default async function ManagedRfqPage({ params, searchParams }: {
   const facts: Array<[string, React.ReactNode]> = [
     ["Sản phẩm", product.product],
     ["Số lượng", rfq.quantity && rfq.unit ? `${rfq.quantity} ${rfq.unit}` : "—"],
-    ["Nơi giao", rfq.destination_country ?? "—"],
+    ["Quốc gia nhập khẩu", rfq.destination_country ?? "—"],
+    ["Cảng đích", typeof specs.destination_port === "string" && specs.destination_port ? specs.destination_port : "—"],
     ["Incoterm", rfq.incoterm ?? "—"],
-    ["Tháng cần hàng", typeof specs.shipment_month === "string" ? specs.shipment_month : "—"],
+    ["Tháng giao hàng", typeof specs.shipment_month === "string" ? specs.shipment_month : "—"],
     ["Người mua gửi lúc", date(rfq.created_at)],
     ["Công ty", buyer ? <Link key="b" href={`/crm/buyers/${buyer.id}`} className="text-brand-700 hover:underline">{buyer.company}</Link> : "—"],
     ["Liên hệ", [buyer?.contact_name, buyer?.email, buyer?.phone].filter(Boolean).join(" · ") || "—"],

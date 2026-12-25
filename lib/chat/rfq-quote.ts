@@ -108,7 +108,7 @@ export function chatQuoteBody(input: { code: string; price: number; currency: st
     `${input.revise ? "Updated quotation" : "Quotation"} · ${input.code}`,
     `Price: ${input.price} ${input.currency} / ${input.unit}, ${input.incoterm}`,
     input.moq ? `MOQ: ${input.moq}` : null,
-    `Ready to ship in: ${input.leadTimeDays} days`,
+    `Lead time: ${input.leadTimeDays} days`,
     `Valid until: ${input.validUntil}`,
     input.note ? `\n${input.note}` : null,
     `\nView the full quote: ${input.offerUrl}`,

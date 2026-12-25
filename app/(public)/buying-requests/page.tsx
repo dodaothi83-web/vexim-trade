@@ -82,8 +82,8 @@ const COPY = {
     noMatch: "No open requests in this category.", showAll: "Show all requests",
     unavailable: "Requests could not be loaded. Please try again in a few minutes.",
     buyerIn: (c: string) => `Buyer in ${c}`, buyer: "Buyer",
-    quantity: "Quantity", terms: "Delivery terms", market: "Market", neededBy: "Needed by",
-    targetPrice: "Target price", certificates: "Certificates", frequency: "Frequency", destinationPort: "Destination port", clarified: "Vexim note:", buyerContact: "Buyer contact, partly hidden",
+    quantity: "Quantity", terms: "Incoterm", market: "Destination country", neededBy: "Shipment month",
+    targetPrice: "Target price", certificates: "Certificates", frequency: "Buying frequency", destinationPort: "Destination port", clarified: "Vexim note:", buyerContact: "Buyer contact, partly hidden",
     contactHidden: "Open the RFQ to see the full contact and chat with the buyer.",
     awaiting: "Verifying the buyer", awaitingHint: "Suppliers can open this request once the buyer is verified.",
     quote: "Sign in to open RFQ", openRfq: "Open RFQ", similar: "Post a similar request",
@@ -110,8 +110,8 @@ const COPY = {
     noMatch: "Ngành này chưa có yêu cầu đang mở.", showAll: "Xem tất cả yêu cầu",
     unavailable: "Chưa tải được danh sách. Hãy thử lại sau ít phút.",
     buyerIn: (c: string) => `Người mua tại ${c}`, buyer: "Người mua",
-    quantity: "Số lượng", terms: "Điều kiện giao", market: "Thị trường", neededBy: "Cần hàng",
-    targetPrice: "Giá mục tiêu", certificates: "Chứng nhận", frequency: "Tần suất", destinationPort: "Cảng đến", clarified: "Ghi chú của Vexim:", buyerContact: "Liên hệ người mua, đã che một phần",
+    quantity: "Số lượng", terms: "Incoterm", market: "Quốc gia nhập khẩu", neededBy: "Tháng giao hàng",
+    targetPrice: "Giá mục tiêu", certificates: "Chứng nhận", frequency: "Tần suất mua", destinationPort: "Cảng đích", clarified: "Ghi chú của Vexim:", buyerContact: "Liên hệ người mua, đã che một phần",
     contactHidden: "Mở RFQ để xem đầy đủ liên hệ và chat với người mua.",
     awaiting: "Đang xác thực người mua", awaitingHint: "Nhà cung cấp mở được yêu cầu này khi xác thực xong người mua.",
     quote: "Đăng nhập để mở RFQ", openRfq: "Mở RFQ", similar: "Đăng yêu cầu tương tự",
@@ -234,7 +234,7 @@ function PublicPostCard({ post, lang, categoryName }: { post: BoardFeedPost; lan
     [t.neededBy, month ? t.month(Number(month[2]), month[1]) : null],
     [t.certificates, clean(post.certifications)],
   ];
-  // Cảng đến và tần suất nằm hàng dưới, chỉ hiện khi người mua cho biết; 4 cột của hàng trên không xê dịch.
+  // Cảng đích và tần suất nằm hàng dưới, chỉ hiện khi người mua cho biết; 4 cột của hàng trên không xê dịch.
   const extraFacts: Array<[string, string | null]> = [
     [t.destinationPort, clean(post.destination_port ?? null)],
     [t.frequency, lang === "en" ? frequencyEn(clean(post.frequency)) : clean(post.frequency)],

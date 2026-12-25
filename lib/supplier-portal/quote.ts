@@ -160,7 +160,7 @@ export async function recordSupplierPortalQuote(input: {
         `Lead time: ${quote.leadTimeDays} ngày`,
         quote.terms.moq ? `MOQ: ${quote.terms.moq}` : null,
         `Hiệu lực đến: ${quote.validUntil}`,
-        quote.terms.delivery_place ? `Nơi giao: ${quote.terms.delivery_place}` : null,
+        quote.terms.delivery_place ? `Cảng hoặc nơi giao hàng: ${quote.terms.delivery_place}` : null,
         quote.terms.quantity ? `Số lượng: ${quote.terms.quantity.mode === "full" ? "đủ theo yêu cầu" : quote.terms.quantity.value}` : null,
         quote.terms.spec_match ? `Quy cách: ${{ full: "đáp ứng đủ", partial: "đáp ứng một phần", alternative: "quy cách thay thế" }[quote.terms.spec_match.level]}${quote.terms.spec_match.note ? ` (${quote.terms.spec_match.note})` : ""}` : null,
         ...(quote.terms.price_options ?? []).map((o) => `Mức giá khác: ${o.label}: ${o.price} ${quote.currency} / ${quote.unit}`),

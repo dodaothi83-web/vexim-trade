@@ -12,6 +12,7 @@ import { GoogleGIcon } from "@/components/google-g-icon";
 import { requestBuyerSignInAction } from "@/app/(public)/buyer/sign-in/actions";
 import { RequirementCheck, RfqExamplePanel } from "@/components/rfq-requirement-check";
 import { REQUIREMENT_COPY } from "@/lib/i18n/rfq-examples";
+import { RFQ_INCOTERMS } from "@/lib/rfq/incoterms";
 import { coveredRequirements } from "@/lib/rfq/requirement-check";
 import { managedGuideHref } from "@/lib/guides/buyer-pages";
 import { buyerAuthMessages, type BuyerAuthErrorKey } from "@/lib/i18n/buyer-auth";
@@ -79,7 +80,7 @@ const MIN_DETAILS = 20;
 const LARGE_MT = 100;
 // New enquiries use comparable weight units; packaging belongs in the request details.
 const UNITS = ["MT", "kg"];
-const INCOTERMS = ["FOB", "CIF", "CFR", "EXW", "DAP", "FCA"];
+const INCOTERMS: readonly string[] = RFQ_INCOTERMS;
 /**
  * Kiểm mã qua API, không qua Server Action: action đặt cookie thì Next.js tải lại cây trang, mà /rfq là bản
  * dựng sẵn được viết lại nên form bị dựng mới, mất nội dung, tệp và mọi thông báo sau đó.
@@ -183,6 +184,7 @@ export function RfqForm({
     incoterm: similar && INCOTERMS.includes(similar.incoterm) ? similar.incoterm : "",
     shipment_month: "",
     destination_country: "",
+    destination_port: "",
     wants_samples: wantsSamples,
     preferred_supplier_ids: initialSupplierIds,
     email: buyerEmail,
@@ -402,7 +404,7 @@ export function RfqForm({
         share_target_price: false,
         shipping_method: null,
         destination_country: data.destination_country || null,
-        destination_port: null,
+        destination_port: data.destination_port.trim() || null,
         needed_by: null,
         shipment_month: data.shipment_month || null,
         marketing_opt_in: data.marketing_opt_in,
@@ -705,8 +707,12 @@ export function RfqForm({
               </Field>
               <Field label={t.form.destination} required error={errors.destination_country} id="rfq-destination_country">
                 {/* Danh sách nước chung (lib/countries.ts); chỉ nhận tên trong danh sách. */}
-                <CountryInput id="rfq-destination_country" value={data.destination_country} maxLength={LIMITS.destination_country}
+                <CountryInput id="rfq-destination_country" value={data.destination_country} maxLength={LIMITS.destination_country} placeholder={t.form.destinationPlaceholder}
                   onChange={(value) => update("destination_country", value)} ariaInvalid={Boolean(errors.destination_country)} />
+              </Field>
+              <Field label={t.form.destinationPort} id="rfq-destination_port" hint={t.form.destinationPortHint}>
+                <input id="rfq-destination_port" className="input" value={data.destination_port} maxLength={LIMITS.destination_port}
+                  onChange={(e) => update("destination_port", e.target.value)} placeholder={t.form.destinationPortPlaceholder} />
               </Field>
               <Field label={t.form.whenNeeded} id="rfq-shipment_month">
                 {/* Ô chọn tháng của trình duyệt; giá trị vẫn là YYYY-MM. */}

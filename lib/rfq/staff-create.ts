@@ -67,8 +67,8 @@ export function validateStaffRfq(input: StaffRfqInput): string | null {
   const qty = Number(input.quantity);
   if (!(qty > 0) || !Number.isFinite(qty)) return "Nhập số lượng lớn hơn 0.";
   if (!(STAFF_RFQ_UNITS as readonly string[]).includes(input.unit)) return "Chọn đơn vị số lượng.";
-  if (!input.destination_country.trim()) return "Nhập nước nhận hàng.";
-  if (!canonicalCountryName(input.destination_country)) return "Chọn nước nhận hàng trong danh sách (tên tiếng Anh).";
+  if (!input.destination_country.trim()) return "Chọn quốc gia nhập khẩu.";
+  if (!canonicalCountryName(input.destination_country)) return "Chọn quốc gia nhập khẩu trong danh sách (tên tiếng Anh).";
   if (input.country.trim() && !canonicalCountryName(input.country)) return "Chọn quốc gia người mua trong danh sách (tên tiếng Anh).";
   if (input.incoterm && !(STAFF_RFQ_INCOTERMS as readonly string[]).includes(input.incoterm)) return "Incoterm không hợp lệ.";
   if (input.target_price && !(Number(input.target_price) > 0)) return "Giá mục tiêu phải lớn hơn 0.";
