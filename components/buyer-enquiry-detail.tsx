@@ -84,8 +84,8 @@ function openStatusInfo(rfq: Rfq, locale: Locale, hasQuote: boolean) {
       : "This request has not been posted. Contact support if you need assistance." };
   if (status === "new" || status === "needs_review" || status === "in_progress") return { tone: "bg-sky-50 text-sky-800 ring-sky-200", dot: "bg-sky-500", icon: ShieldCheck,
     title: vi ? "Chờ duyệt đăng" : "Awaiting review",
-    body: vi ? "Vexim kiểm tra yêu cầu trước khi đăng lên bảng yêu cầu mua hàng. Trên bảng, liên hệ của bạn được che một phần."
-      : "Vexim checks your request before posting it on the buying requests board. Your contact details are partly hidden on the board." };
+    body: vi ? "Vexim kiểm tra yêu cầu trong 1 ngày làm việc rồi đăng lên bảng yêu cầu mua hàng. Bạn nhận email khi bài được đăng và khi có báo giá."
+      : "Vexim checks your request within 1 working day, then posts it on the buying requests board. We email you when it is posted and for each quote." };
   return { tone: "bg-amber-50 text-amber-800 ring-amber-200", dot: "bg-amber-500", icon: Timer,
     title: hasQuote ? (vi ? "Đã có báo giá" : "Quotes available") : (vi ? "Đang nhận báo giá" : "Receiving quotes"),
     body: vi ? "Nhà cung cấp gửi báo giá thẳng cho bạn, mỗi báo giá kèm một email báo. Mở từng báo giá để xem đủ điều kiện và chat với nhà cung cấp."
@@ -123,12 +123,16 @@ export type BuyerQuote = { id: string; supplier: string; location: string | null
 export type BuyerPreQuoteSupplier = { id: string; supplierId: string; supplier: string; chatHref: string; noReply?: boolean };
 
 export function BuyerEnquiryDetail({ rfq, buyer, quotes = [], preQuoteSuppliers = [], declined = [], directOutcome = null,
-  quotesUnavailable = false, locale = "en", introPrompt, contactPrompt, boardDisplay, open = null }: {
+  quotesUnavailable = false, locale = "en", introPrompt, contactPrompt, topPrompt, sent = false, boardDisplay, open = null }: {
   rfq: Rfq; buyer: Buyer; quotes?: BuyerQuote[]; preQuoteSuppliers?: BuyerPreQuoteSupplier[];
   declined?: Array<{ id: string; supplier: string }>; directOutcome?: "declined" | "no_response" | null;
   quotesUnavailable?: boolean; locale?: Locale;
   /** Lời mời nhận giới thiệu nhà cung cấp cùng ngành (chỉ khi người mua chưa bật). */
   introPrompt?: React.ReactNode;
+  /** Việc phải làm trước khi nhận báo giá (xác nhận RFQ Vexim nhập): đứng trên cùng. */
+  topPrompt?: React.ReactNode;
+  /** Vừa gửi xong từ form. */
+  sent?: boolean;
   /** Ô bổ sung công ty và tên sau khi gửi thư hỏi hàng (chỉ khi bản liên hệ còn thiếu). */
   contactPrompt?: React.ReactNode;
   /** Bài trên bảng yêu cầu mua hàng: người mua đổi giữa ẩn danh và hiện tên công ty. */
@@ -155,8 +159,9 @@ export function BuyerEnquiryDetail({ rfq, buyer, quotes = [], preQuoteSuppliers 
           { label: rfq.code },
         ]}
       />
-      {contactPrompt && <div className="mt-4">{contactPrompt}</div>}
-      {introPrompt && <div className="mt-4">{introPrompt}</div>}
+      {topPrompt && <div className="mt-4">{topPrompt}</div>}
+      {sent && <p role="status" className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[14px] font-semibold text-emerald-900">
+        {locale === "vi" ? "Đã gửi yêu cầu của bạn." : "Your request is sent."}</p>}
 
       <div className="mt-6 rounded-2xl border border-ink-200 bg-white p-7 shadow-sm">
         <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-ink-500">
@@ -173,7 +178,7 @@ export function BuyerEnquiryDetail({ rfq, buyer, quotes = [], preQuoteSuppliers 
 
         <div className="mt-5 rounded-lg bg-ink-50 p-4">
           <div className="flex items-start gap-3">
-            <Icon className="mt-0.5 h-5 w-5 text-brand-700" aria-hidden="true" />
+            <Icon className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" aria-hidden="true" />
             <p className="text-[14px] leading-relaxed text-ink-700">{info.body}</p>
           </div>
         </div>
@@ -266,6 +271,9 @@ export function BuyerEnquiryDetail({ rfq, buyer, quotes = [], preQuoteSuppliers 
               : "Check progress and send messages in your account. Email is for notifications only.")}
         </p>
       </div>
+      {/* Trạng thái và báo giá đứng trước: đó là điều người mua mở trang để xem. */}
+      {contactPrompt && <div className="mt-4">{contactPrompt}</div>}
+      {introPrompt && <div className="mt-4">{introPrompt}</div>}
     </div>
   );
 }

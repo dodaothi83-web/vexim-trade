@@ -56,7 +56,7 @@ const prompt = load('components/buyer-contact-prompt.tsx', {
 const initial = { company: '', contact_name: '', country: '', phone: '', website: '', business_type: '' };
 const html = renderToStaticMarkup(React.createElement(prompt.BuyerContactPrompt, { rfqId: 'r1', direct: true, initial, sent: true, locale: 'en', action: async () => {} }));
 for (const name of ['company', 'contact_name', 'country', 'phone', 'website', 'business_type', 'rfq_id']) assert.ok(html.includes(`name="${name}"`), `Có ô ${name}`);
-assert.ok(html.includes('Your inquiry is sent.') && html.includes('Shared only with the supplier(s) you selected'));
+assert.ok(html.includes('Shared only with the supplier(s) you selected'));
 const vi = renderToStaticMarkup(React.createElement(prompt.BuyerContactPrompt, { rfqId: 'r1', direct: false, initial, status: 'error', locale: 'vi', action: async () => {} }));
 assert.ok(vi.includes('Cho nhà cung cấp biết ai đang hỏi') && vi.includes('Nhập tên công ty và tên của bạn.'));
 

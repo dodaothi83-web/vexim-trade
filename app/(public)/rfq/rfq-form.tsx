@@ -72,6 +72,8 @@ const FILE_ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image
 /** Thư quá ngắn không đủ để báo giá (và là dấu hiệu spam ở lib/rfq/index.ts scoreSpam). */
 const MIN_DETAILS = 20;
 
+/** Từ mức này (khoảng 4 container 20 feet) form nhắc kiểm tra lại đơn vị; không chặn gửi. */
+const LARGE_MT = 100;
 // New enquiries use comparable weight units; packaging belongs in the request details.
 const UNITS = ["MT", "kg"];
 const INCOTERMS = ["FOB", "CIF", "CFR", "EXW", "DAP", "FCA"];
@@ -352,7 +354,7 @@ export function RfqForm({
     saveDraft(draftData());
     setAuthError(null);
     startAuth(async () => {
-      const res = await requestBuyerSignInAction({ email: data.email, challengeToken: signInToken, next: currentPath() }).catch(() => null);
+      const res = await requestBuyerSignInAction({ email: data.email, challengeToken: signInToken, next: currentPath(), purpose: "request" }).catch(() => null);
       setSignInRound((round) => round + 1);
       if (!res?.ok) { setAuthError(res?.errorKey ?? "generic"); return; }
       setCode("");
@@ -681,6 +683,12 @@ export function RfqForm({
                     {UNITS.map((u) => <option key={u}>{u}</option>)}
                   </select>
                 </div>
+                {data.unit === "MT" && Number(data.quantity) >= LARGE_MT && (
+                  <p role="status" data-testid="unit-check" className="mt-1.5 rounded-md bg-amber-50 px-2.5 py-1.5 text-[12.5px] leading-5 text-amber-900">
+                    {fill(t.form.unitCheck, { quantity: data.quantity, kg: (Number(data.quantity) * 1000).toLocaleString("en-US") })}{" "}
+                    <button type="button" onClick={() => update("unit", "kg")} className="font-semibold underline">{fill(t.form.unitUseKg, { quantity: data.quantity })}</button>
+                  </p>
+                )}
               </Field>
               <Field label={t.form.destination} required error={errors.destination_country} id="rfq-destination_country">
                 {/* Danh sách nước chung (lib/countries.ts); chỉ nhận tên trong danh sách. */}

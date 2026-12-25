@@ -9,7 +9,7 @@ import { rfqProductParts } from "@/lib/rfq/product-text";
 import type { Rfq } from "@/lib/types";
 
 /** Trang yêu cầu "Nhờ Vexim tìm" của người mua: giai đoạn hiện tại và nội dung đã gửi. Không hiện ghi chú nội bộ hay số tiền. */
-export function ManagedEnquiryDetail({ rfq, locale, contactPrompt }: { rfq: Rfq; locale: Locale; contactPrompt?: React.ReactNode }) {
+export function ManagedEnquiryDetail({ rfq, locale, contactPrompt, sent = false }: { rfq: Rfq; locale: Locale; contactPrompt?: React.ReactNode; sent?: boolean }) {
   const t = managedBuyerCopy[locale === "vi" ? "vi" : "en"];
   const stage = buyerManagedStage(managedStage(rfq));
   const steps = [...new Set(MANAGED_STEPS.map(buyerManagedStage))];
@@ -27,6 +27,8 @@ export function ManagedEnquiryDetail({ rfq, locale, contactPrompt }: { rfq: Rfq;
   return (
     <div lang={locale} className="mx-auto max-w-3xl px-5 py-10 sm:px-6 lg:px-8">
       <Breadcrumbs items={[{ label: t.list, href: accountLink("/buyer/account?tab=vexim", locale) }, { label: rfq.code }]} />
+      {sent && <p role="status" className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[14px] font-semibold text-emerald-900">
+        {locale === "vi" ? "Đã gửi yêu cầu của bạn." : "Your request is sent."}</p>}
       {contactPrompt && <div className="mt-4">{contactPrompt}</div>}
       <div className="mt-6 rounded-2xl border border-ink-200 bg-white p-5 shadow-sm sm:p-7">
         <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-ink-500">{t.kind}</p>

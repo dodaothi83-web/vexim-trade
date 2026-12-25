@@ -119,6 +119,8 @@ const { ChatWorkspace } = load('../components/chat/chat-workspace.tsx', {
   '@/components/brand/vexim-icons': { VeximPlatformSupportIcon: icon },
   '@/components/ui': { cx: (...v) => v.filter(Boolean).join(' ') },
   '@/components/chat/presence': { PRESENCE_LABELS: { en: {}, vi: {} }, PresenceDot: icon, PresenceLine: icon, DeliveryTicks: icon, deliveryStatus: () => 'sent' },
+  '@/lib/buyer/account-lang': { accountLink: (href) => href },
+  '@/lib/chat/quote-link': { splitQuoteLink: (text) => ({ text, href: null }), hideQuoteLink: (text) => text },
   '@/components/chat/composer-menu': { ComposerMenu: () => null },
   '@/components/chat/composer-input': { COMPOSER_ICON: '', ComposerInput: (props) => React.createElement('textarea', props) },
   '@/components/chat/chat-quote': { ChatQuotePanel: () => null, chatQuoteLabels: () => ({ open: 'Quote', revise: 'Revise', sent: 'Sent' }) },

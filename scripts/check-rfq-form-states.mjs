@@ -125,7 +125,7 @@ assert.ok(withCard.includes('with only the supplier(s) I selected') && withCard.
 
 /* Đã đăng nhập: không hỏi email, gửi ngay */
 assert.ok(!signedIn.includes('id="rfq-email"') && signedIn.includes('Sending as') && signedIn.includes('buyer@example.com'), 'Đã đăng nhập: hiện email của phiên');
-assert.ok(signedIn.includes('Send inquiry') && !signedIn.includes('Verify email and send') && !signedIn.includes('Confirm with Google'));
+assert.ok(signedIn.includes('Send request') && !signedIn.includes('Verify email and send') && !signedIn.includes('Confirm with Google'));
 
 /* Chip grade chỉ thuộc đúng ngành hàng đang hỏi */
 const { relevantGradeTags } = await import('../lib/rfq/grade-tags.ts');
@@ -191,7 +191,7 @@ const viMenu = render({ ...baseProps, initialProductId: null, initialGrade: '', 
 for (const text of ['Yêu cầu của bạn', 'Tên sản phẩm', 'Số lượng', 'Nước nhận hàng', 'Email công việc', 'Xác minh email và gửi', 'Dùng mẫu']) {
   assert.ok(viMenu.includes(text), `Form tiếng Việt có "${text}"`);
 }
-for (const text of ['Verify email and send', 'Use a template', 'Your inquiry', 'Destination country']) {
+for (const text of ['Verify email and send', 'Use a template', 'Your request', 'Destination country']) {
   assert.ok(!viMenu.includes(text), `Form tiếng Việt không còn "${text}"`);
 }
 assert.ok(render({ ...baseProps, initialProductId: null, initialGrade: '', initialSupplierIds: [], initialSuppliers: [], lang: 'vi', managedOption: true })
