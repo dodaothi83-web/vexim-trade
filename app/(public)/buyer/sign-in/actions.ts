@@ -45,6 +45,7 @@ export async function requestBuyerSignInAction(input: {
   email: string;
   challengeToken?: string | null;
   next?: string | null;
+  purpose?: "request" | "sign-in";
 }): Promise<BuyerSignInActionResult> {
   const email = normalizeBuyerEmail(input.email ?? "");
   if (!isDeliverableEmail(email)) {
@@ -78,6 +79,7 @@ export async function requestBuyerSignInAction(input: {
     linkUrl: `${SITE_URL}${buyerSignInUrl(linkToken, next)}`,
     code,
     minutes: Math.round(SIGN_IN_TTL_MS / 60_000),
+    purpose: input.purpose === "request" ? "request" : "sign-in",
   });
 
   if (!mail.ok && mail.status === "failed") {

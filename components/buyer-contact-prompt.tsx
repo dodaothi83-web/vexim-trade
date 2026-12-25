@@ -6,7 +6,6 @@ import { BUYER_BUSINESS_TYPES } from "@/lib/rfq/buyer-contact";
 
 const COPY = {
   en: {
-    sent: "Your inquiry is sent.",
     title: "Tell suppliers who is asking",
     body: "Suppliers reply faster to a named company. This takes a minute and is optional.",
     direct: "Shared only with the supplier(s) you selected, as you agreed when sending.",
@@ -17,7 +16,6 @@ const COPY = {
     save: "Save details", saved: "Saved. Suppliers now see who is asking.", error: "Enter your company and your name.",
   },
   vi: {
-    sent: "Đã gửi thư hỏi hàng.",
     title: "Cho nhà cung cấp biết ai đang hỏi",
     body: "Nhà cung cấp trả lời nhanh hơn khi biết tên công ty. Chỉ mất một phút và không bắt buộc.",
     direct: "Chỉ chia sẻ với nhà cung cấp bạn đã chọn, như bạn đã đồng ý khi gửi.",
@@ -35,8 +33,8 @@ export type BuyerContactDraft = { company: string; contact_name: string; country
  * Sau khi gửi thư hỏi hàng (chỉ cần email), người mua bổ sung công ty và tên ở đây, không chặn
  * việc gửi. Form thường, không cần JavaScript; action ghi vào bản liên hệ của chính RFQ này.
  */
-export function BuyerContactPrompt({ rfqId, direct, managed = false, initial, sent, status, locale, action }: {
-  rfqId: string; direct: boolean; managed?: boolean; initial: BuyerContactDraft; sent?: boolean; status?: "saved" | "error" | null;
+export function BuyerContactPrompt({ rfqId, direct, managed = false, initial, status, locale, action }: {
+  rfqId: string; direct: boolean; managed?: boolean; initial: BuyerContactDraft; status?: "saved" | "error" | null;
   locale: Locale; action: (fd: FormData) => Promise<void>;
 }) {
   const t = COPY[locale === "vi" ? "vi" : "en"];
@@ -44,7 +42,6 @@ export function BuyerContactPrompt({ rfqId, direct, managed = false, initial, se
   return (
     <form id="contact" action={action} className="scroll-mt-20 rounded-xl border border-brand-200 bg-brand-50/50 p-5">
       <input type="hidden" name="rfq_id" value={rfqId} />
-      {sent && <p role="status" className="mb-3 text-[13.5px] font-semibold text-emerald-700">{t.sent}</p>}
       <h2 className="text-[15px] font-bold text-ink-900">{managed ? t.managedTitle : t.title}</h2>
       <p className="mt-1 text-[13px] leading-relaxed text-ink-700">{managed ? t.managed : `${t.body} ${direct ? t.direct : t.open}`}</p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">

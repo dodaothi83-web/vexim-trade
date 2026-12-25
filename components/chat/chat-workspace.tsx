@@ -9,6 +9,8 @@ import { DeliveryTicks, PRESENCE_LABELS, PresenceDot, PresenceLine, deliveryStat
 import { ComposerFiles, MessageFiles, chatFileLabels, useChatUploads, type ChatFileView } from "@/components/chat/chat-attachments";
 import { CHAT_FILE_ACCEPT } from "@/lib/chat/attachments-core";
 import { ChatFollowToggle, ChatQuotePanel, chatQuoteLabels, type ChatFollowView, type ChatQuoteTargetView } from "@/components/chat/chat-quote";
+import { accountLink } from "@/lib/buyer/account-lang";
+import { hideQuoteLink, splitQuoteLink } from "@/lib/chat/quote-link";
 import { COMPOSER_ICON, ComposerInput } from "@/components/chat/composer-input";
 import { ComposerMenu } from "@/components/chat/composer-menu";
 import { SHOW_SUPPLIER_ACTIVITY_TO_BUYERS } from "@/lib/public/supplier-activity";
@@ -66,14 +68,18 @@ function sameMessage(a: MessageView, b: MessageView) {
  * Bong bóng chữ của một tin. Tin bên kia đã dịch tự động có dòng nhỏ bên dưới để xem lại bản gốc:
  * người đọc luôn kiểm tra được chính xác câu người gửi viết.
  */
-function MessageBody({ message: m, title, labels }: { message: MessageView; title: string; labels: ChatLabels }) {
+function MessageBody({ message: m, title, labels, side, locale }: { message: MessageView; title: string; labels: ChatLabels; side: "buyer" | "supplier"; locale: string }) {
   const [showOriginal, setShowOriginal] = useState(false);
   const translated = !m.mine && !!m.original;
+  // Trang báo giá là của người mua: bên nhà cung cấp chỉ thấy nội dung, không thấy nút.
+  const { text, href } = splitQuoteLink((translated && showOriginal ? m.original : m.body) ?? "");
   return <>
     <div title={title} data-testid={translated ? "chat-translated-message" : undefined}
       className={cx("max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-[14px] leading-6 shadow-sm",
         m.mine ? "rounded-br-md bg-brand-700 text-white" : "rounded-bl-md bg-white text-ink-900 ring-1 ring-ink-100", m.pending && "opacity-70")}>
-      {translated && showOriginal ? m.original : m.body}
+      {text}
+      {href && side === "buyer" && <Link href={accountLink(href, locale === "vi" ? "vi" : "en")} data-testid="chat-view-quote"
+        className="btn btn-primary mt-2.5 flex min-h-10 w-full justify-center whitespace-normal">{locale === "vi" ? "Xem báo giá" : "View quote"}</Link>}
     </div>
     {translated && <span className="mt-0.5 px-1 text-[10.5px] text-ink-400">
       {labels.translated ?? "Translated automatically"} ·{" "}
@@ -469,7 +475,7 @@ export function ChatWorkspace({ side, labels, locale, initialId = null, initialQ
                 </span>
                 {c.productName && <span className="block truncate text-[11.5px] text-ink-500">{c.productName}</span>}
                 <span className="mt-0.5 flex items-center gap-2">
-                  <span className={cx("min-w-0 flex-1 truncate text-[12.5px]", c.unread ? "font-semibold text-ink-800" : "text-ink-500")}>{c.id === NEW_ID ? labels.newConversation ?? "" : c.preview}</span>
+                  <span className={cx("min-w-0 flex-1 truncate text-[12.5px]", c.unread ? "font-semibold text-ink-800" : "text-ink-500")}>{c.id === NEW_ID ? labels.newConversation ?? "" : hideQuoteLink(c.preview ?? "")}</span>
                   {c.unread && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-rose-500" aria-label={labels.unread} />}
                 </span>
               </span>
@@ -517,7 +523,7 @@ export function ChatWorkspace({ side, labels, locale, initialId = null, initialQ
               return <div key={m.id} className={cx("flex flex-col", m.mine ? "items-end" : "items-start")}>
                 {showCard && <ProductCard card={card} label={labels.about} mine={m.mine} />}
                 {m.attachments && m.attachments.length > 0 && <MessageFiles files={m.attachments} mine={m.mine} labels={fileLabels} locale={locale} onMediaLoad={keepAtBottom} />}
-                {m.body && <MessageBody message={m} title={fullTime(m.createdAt, locale)} labels={labels} />}
+                {m.body && <MessageBody message={m} title={fullTime(m.createdAt, locale)} labels={labels} side={side} locale={locale} />}
                 <span className="mt-0.5 flex items-center gap-1 px-1 text-[10.5px] text-ink-400">
                   {shortTime(m.createdAt, locale)}
                   {m.mine && <DeliveryTicks status={deliveryStatus(m, thread.conversation.counterpartReadAt)} labels={presence} showText={m.id === lastMine} />}

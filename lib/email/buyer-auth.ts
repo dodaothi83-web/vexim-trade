@@ -22,6 +22,8 @@ export interface BuyerSignInMailInput {
   code: string;
   /** Số phút còn hiệu lực, in vào thư để người đọc biết phải làm nhanh. */
   minutes: number;
+  /** Mã để gửi yêu cầu mua hàng (form /rfq) hay để đăng nhập: thư nói đúng việc người mua đang làm. */
+  purpose?: "request" | "sign-in";
 }
 
 /** Người mới nhận đúng thư này, nên thư phải tự nói Vexim là gì và tài khoản dùng để làm gì. */
@@ -36,9 +38,11 @@ const BENEFITS: { lead: string; text: string }[] = [
 ];
 
 function buildMail(input: BuyerSignInMailInput) {
-  const subject = `${input.code} is your Vexim Trade sign-in code`;
+  const request = input.purpose === "request";
+  const subject = request ? `${input.code} is your code to send your Vexim Trade request` : `${input.code} is your Vexim Trade sign-in code`;
+  const intro = request ? "Enter this code on the request form to send your request." : "Use this code to sign in.";
   const body = `
-    <p style="margin:0 0 14px;">Use this code to sign in. It expires in ${input.minutes} minutes:</p>
+    <p style="margin:0 0 14px;">${intro} It expires in ${input.minutes} minutes:</p>
     <p style="margin:0 0 18px;font-size:30px;font-weight:800;letter-spacing:8px;font-family:'SFMono-Regular',Consolas,monospace;">${escapeHtml(input.code)}</p>
     <p style="margin:0 0 18px;">Or open this link on the same device:</p>
     <p style="margin:0 0 20px;"><a href="${escapeHtml(input.linkUrl)}" style="display:inline-block;padding:11px 20px;background:${brandColors.primary};color:#ffffff;border-radius:8px;font-weight:700;text-decoration:none;">Sign in</a></p>
@@ -67,7 +71,7 @@ function buildMail(input: BuyerSignInMailInput) {
     to: [input.email],
     from: FROM_ADDRESS,
     subject,
-    html: wrapPlainEmail({ title: "Sign in to Vexim Trade", body, preheader: `${input.code} expires in ${input.minutes} minutes` }),
+    html: wrapPlainEmail({ title: request ? "Send your request" : "Sign in to Vexim Trade", body, preheader: `${input.code} expires in ${input.minutes} minutes` }),
     text,
   };
 }

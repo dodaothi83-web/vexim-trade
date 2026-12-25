@@ -66,7 +66,7 @@ export async function sendRfqAckBuyer({ rfq, buyer }: { rfq: Rfq; buyer: Buyer }
   const link = buyerUrl(rfq.id);
   const body = `<p>${direct ? (rfq.status === "new" ? "Your quote request is saved; delivery to the supplier will retry automatically." : "Your quote request is now with the supplier(s) you selected. You and the suppliers manage these transactions directly; Vexim Trade is not the intermediary.") :
     managed ? "Vexim will contact you on WhatsApp to confirm what you need and the fee. Your request is not public." :
-    "We have received your buying request. Vexim reviews it, then suppliers in your product category quote you directly. Quotes appear in your account."}</p>
+    "We have received your buying request. Vexim checks it within 1 working day, then suppliers in your product category quote you directly. Quotes appear in your account."}</p>
     <p><a href="${escapeHtml(link)}">${managed ? "Sign in to follow your request" : "Sign in to view your request, quotes and conversations"}</a></p>
     <p>${direct ? "If no supplier fits, post a buying request instead. " : ""}${managed ? "Please do not reply to this email. Replies do not update your request." : "Do not reply to this notification: email replies do not update your request."}</p>`;
   const html = wrapPlainEmail({ title: escapeHtml(title), body });

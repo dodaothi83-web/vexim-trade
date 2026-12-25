@@ -117,12 +117,12 @@ export default async function BuyerEnquiryPage({ params, searchParams }: {
   const contactStatus = query?.contact === "saved" ? "saved" : query?.contact === "error" ? "error" : null;
   const contactPrompt = rfq.specs?.buyer_contact_consent_source === "rfq_form" && !["won", "lost", "spam"].includes(rfq.status) &&
     (contactMissing || contactStatus)
-    ? <BuyerContactPrompt rfqId={rfq.id} direct={rfqChannel(rfq) === "direct"} managed={managed} sent={query?.sent === "1"} status={contactStatus} locale={locale}
+    ? <BuyerContactPrompt rfqId={rfq.id} direct={rfqChannel(rfq) === "direct"} managed={managed} status={contactStatus} locale={locale}
       action={buyerContactAction} initial={{ company: str(contact.company), contact_name: str(contact.contact_name), country: str(contact.country),
         phone: str(contact.phone), website: str(contact.website), business_type: str(contact.business_type) }} />
     : null;
-  if (managed) return <ManagedEnquiryDetail rfq={rfq} locale={locale} contactPrompt={contactPrompt} />;
-  return <BuyerEnquiryDetail rfq={rfq} contactPrompt={confirmPrompt || contactPrompt ? <div className="space-y-4">{confirmPrompt}{contactPrompt}</div> : null} boardDisplay={boardDisplay} buyer={buyer} quotes={quotes} preQuoteSuppliers={preQuoteSuppliers}
+  if (managed) return <ManagedEnquiryDetail rfq={rfq} locale={locale} contactPrompt={contactPrompt} sent={query?.sent === "1"} />;
+  return <BuyerEnquiryDetail rfq={rfq} topPrompt={confirmPrompt} contactPrompt={contactPrompt} sent={query?.sent === "1"} boardDisplay={boardDisplay} buyer={buyer} quotes={quotes} preQuoteSuppliers={preQuoteSuppliers}
     declined={declined} directOutcome={directOutcome} introPrompt={introPrompt}
     quotesUnavailable={quotesUnavailable} locale={locale} open={openRfq ? open ?? { quoted: 0, total: openRfqSummary([], new Date()).total } : null} />;
 }
