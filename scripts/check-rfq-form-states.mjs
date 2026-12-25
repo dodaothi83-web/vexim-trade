@@ -92,7 +92,7 @@ for (const html of [withCard, menuOnly]) {
   }
   assert.ok(html.includes('Verify email and send'), 'Nút gửi nằm ngay trên form');
   assert.ok(!html.includes('aria-current="step"') && !html.includes('Continue'), 'Không còn thanh bước');
-  for (const gone of ['id="rfq-company"', 'id="rfq-contact_name"', 'id="rfq-phone"', 'id="rfq-country"', 'Target price', 'Add details']) {
+  for (const gone of ['id="rfq-company"', 'id="rfq-contact_name"', 'id="rfq-country"', 'Target price', 'Add details']) {
     assert.ok(!html.includes(gone), `Form không còn "${gone}"`);
   }
   assert.ok(html.includes('Use a template'), 'Có nút mẫu thư');
@@ -115,7 +115,7 @@ assert.ok(!menuOnly.includes('<aside') && !/\d\/\d required/.test(menuOnly), 'B�
 assert.ok(!menuOnly.includes('id="rfq-managed"'), 'Dịch vụ chưa mở thì không có ô tick nhờ Vexim');
 const managedMenu = render({ ...baseProps, initialProductId: null, initialGrade: '', initialSupplierIds: [], initialSuppliers: [], managedOption: true });
 assert.ok(managedMenu.indexOf('id="rfq-managed"') > managedMenu.indexOf('id="rfq-email"') && managedMenu.indexOf('id="rfq-managed"') < managedMenu.indexOf('id="rfq-consent"'), 'Ô tick nằm cuối form, ngay trên ô đồng ý');
-assert.ok(!managedMenu.includes('id="rfq-phone"'), 'Chưa tick thì không hỏi số WhatsApp');
+assert.equal(managedMenu.split('id="rfq-phone"').length, 2, 'Chỉ một ô điện thoại, nằm cạnh email');
 assert.ok(managedMenu.includes('appears on the buying requests board'), 'Chưa tick thì vẫn là đăng công khai');
 assert.ok(!render({ ...baseProps, contextProduct, managedOption: true }).includes('id="rfq-managed"'), 'Hỏi giá đích danh không có ô tick này');
 
