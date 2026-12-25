@@ -169,7 +169,7 @@ assert.match(read('app/supplier/portal/rfqs/request-details.tsx'), /!item\.buyer
 const openChat = read('lib/rfq/open-chat.ts');
 assert.match(openChat, /rfqRequestChatBody\(/, 'Tin đầu của cuộc chat mang nội dung yêu cầu của người mua');
 const feedSrc = read('lib/rfq/board-feed.ts');
-assert.match(feedSrc, /isOpenPolicyRfq\(rfq\) && boardPostOpen\(post, rfq\.status, now\)[\s\S]{0,600}slotsLeft\(await store\.listRfqMatches\(post\.rfq_id\), at\)/, 'Bảng chỉ có RFQ chung, kèm số suất còn trống');
+assert.match(feedSrc, /isOpenPolicyRfq\(rfq\) && (?:!awaitingBuyerConfirm\(rfq\) && )?boardPostOpen\(post, rfq\.status, now\)[\s\S]{0,900}slotsLeft\(await store\.listRfqMatches\(post\.rfq_id\), at\)/, 'Bảng chỉ có RFQ chung, kèm số suất còn trống');
 assert.doesNotMatch(feedSrc, /supplier_id/, 'Bảng công khai chỉ có số chỗ, không có ai đang giữ chỗ');
 const reminders = read('lib/rfq/slot-reminders.ts');
 assert.match(reminders, /slotReminderDue\(match, now\)/);

@@ -8,7 +8,7 @@ import { revalidatePublicBoard } from "@/lib/public/revalidate-board";
 import { boardAccess, portalApproved } from "@/lib/supplier-portal/onboarding";
 import { boardPostOpen } from "@/lib/rfq/board";
 import { demoRfqIds, showDemoEverywhere } from "@/lib/rfq/demo";
-import { isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
+import { awaitingBuyerConfirm, isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
 import { openSlotActive } from "@/lib/rfq/portal-core";
 import { openRfqBuyerChat } from "@/lib/rfq/open-chat";
 import { instantAlertsPerDayFor, monthlyQuoteSlotLimit } from "@/lib/supplier-plans";
@@ -40,6 +40,8 @@ async function openPostFor(fd: FormData) {
 export async function claimQuoteSlotAction(fd: FormData) {
   const { store, supplier, user, post, rfq } = await openPostFor(fd);
   if (!isOpenPolicyRfq(rfq)) redirect(`${BASE}?notice=closed#post-${post.id}`);
+  // Người mua chưa xác nhận: chưa mở được và không trừ lượt.
+  if (awaitingBuyerConfirm(rfq)) redirect(`${BASE}?notice=awaitingBuyer#post-${post.id}`);
   const catalog = await readPlanCatalog().catch(() => null);
   const result = await store.claimRfqQuoteSlot(rfq.id, supplier.id, monthlyQuoteSlotLimit(supplier, catalog));
   if (result.status !== "ok") {

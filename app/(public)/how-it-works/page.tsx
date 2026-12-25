@@ -73,7 +73,7 @@ export default async function HowItWorksPage({
         {
           icon: Lock,
           title: "Liên hệ theo đúng luồng",
-          desc: "Hỏi giá nhà cung cấp: chỉ nhà cung cấp bạn chọn thấy liên hệ. Yêu cầu mua hàng: nhà cung cấp chỉ thấy khi bạn chia sẻ.",
+          desc: "Hỏi giá nhà cung cấp: chỉ nhà cung cấp bạn chọn thấy liên hệ. Yêu cầu mua hàng: chỉ nhà cung cấp mở yêu cầu (tối đa 8) mới thấy.",
         },
         {
           icon: Handshake,
@@ -90,7 +90,7 @@ export default async function HowItWorksPage({
         {
           icon: Lock,
           title: "Contact stays in the right channel",
-          desc: "Quote requests: only the supplier you choose sees your contact. Buying requests: suppliers see it only if you share it.",
+          desc: "Quote requests: only the supplier you choose sees your contact. Buying requests: only the suppliers that open yours (up to 8) see it.",
         },
         {
           icon: Handshake,

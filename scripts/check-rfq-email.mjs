@@ -8,12 +8,12 @@ function load(file, mocks = {}) {
   const mod = { exports: {} };
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(new URL(file, import.meta.url), 'utf8'),
     { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText,
-    { module: mod, exports: mod.exports, process, console, Date, Set, Map,
+    { module: mod, exports: mod.exports, process, console, URL, Date, Set, Map,
       require: (id) => { assert.ok(id in mocks, `${file}: unexpected ${id}`); return mocks[id]; } }, { filename: file });
   return mod.exports;
 }
 const config = { MAIL_DOMAIN: 'veximtrade.com', FROM_ADDRESS: 'Vexim <hello@veximtrade.com>',
-  resendConfigured: () => true, COMPANY: { name: 'Vexim Trade', whatsappUrl: 'https://wa.me/84383154311' } };
+  resendConfigured: () => true, COMPANY: { name: 'Vexim Trade', whatsappUrl: 'https://wa.me/84383154311', contactEmail: 'contact@veximtrade.com' } };
 const routing = load('../lib/rfq/reply-routing.ts', { '@/lib/config': config });
 assert.equal(routing.supplierReplyAddress, undefined, 'The app cannot mint a new RFQ reply alias');
 assert.equal(routing.buyerReplyAddress, undefined);
@@ -77,7 +77,7 @@ assert.match(mails.at(-1).html, /contact you on WhatsApp to confirm what you nee
 await rfqMail.sendRfqNewInternal({ rfq: { ...viaVexim, status: 'needs_review' }, buyer: { ...buyer, phone: '+49 151 23456789' } });
 assert.match(mails.at(-1).subject, /^\[REVIEW\] \[RFQ qua Vexim\]/);
 assert.match(mails.at(-1).html, /Cashew.*https:\/\/wa\.me\/4915123456789/s);
-const lifecycle = load('../lib/rfq/buyer-notify.ts', { ...common, '@/lib/rfq/channel': channel,
+const lifecycle = load('../lib/rfq/buyer-notify.ts', { ...common, '@/lib/rfq/channel': channel, '@/lib/rfq/buyer-contact': load('../lib/rfq/buyer-contact.ts'),
   '@/lib/rfq/board': { BOARD_POST_DAYS: 30 }, '@/lib/rfq/slots': { RFQ_QUOTE_SLOTS: 8 }, '@/lib/rfq/board-reject': load('../lib/rfq/board-reject.ts') });
 assert.equal((await lifecycle.notifyBuyerRfqStatus(direct, 'lost')).sent, false, 'Staff cannot notify a direct transaction as mediated sourcing');
 assert.equal((await lifecycle.notifyBuyerRfqStatus(sourcing, 'sampling')).sent, true);
@@ -97,6 +97,12 @@ const staffEntry = { ...sourcing, id: 'rfq-staff', specs: { staff_intake: { chan
 assert.equal((await lifecycle.notifyBuyerRfqStatus(staffEntry, 'board_published')).reason, 'staff_entry_no_ack', 'Người mua chưa nhận thư xác nhận thì không gửi');
 await rfqMail.sendRfqAckBuyer({ rfq: staffEntry, buyer });
 assert.equal((await lifecycle.notifyBuyerRfqStatus(staffEntry, 'board_published')).sent, true);
+// Tin sưu tầm chưa xác nhận: chỉ có thư xin xác nhận, nói rõ nguồn và liên hệ đang ẩn, không có thư trạng thái.
+const waiting = { ...sourcing, id: 'rfq-waiting', product_text: 'Cashew W320', specs: { buyer_contact_policy_version: 'rfq_open_v1', buyer_confirm_required_at: '2026-12-25T00:00:00Z', staff_intake: { channel: 'b2b_site' } } };
+assert.equal((await lifecycle.notifyBuyerRfqStatus(waiting, 'board_published')).reason, 'awaiting_buyer_confirm');
+await rfqMail.sendBuyerConfirmRequest({ rfq: waiting, buyer, sourceUrl: 'https://www.example-b2b.com/buy/123' });
+assert.match(mails.at(-1).subject, /^Please confirm your buying request/);
+assert.match(mails.at(-1).html, /found a buying request on example-b2b\.com[\s\S]*Until you confirm, suppliers cannot see who you are[\s\S]*requests\/rfq-waiting[\s\S]*remove it/);
 mailWorks = false;
 await assert.rejects(() => rfqMail.sendRfqNewInternal({ rfq: { ...sourcing, id: 'rfq-internal-fail' }, buyer }), /chưa gửi được/);
 assert.equal(audits.at(-1).action, 'internal_notice_failed', 'Thư nội bộ lỗi được ghi nhật ký');

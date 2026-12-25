@@ -76,7 +76,23 @@ export function buyerContactConsentSpec(contact: RfqBuyerContact, consentAt: str
  * ghi nhận người mua nào đã đọc câu mới).
  */
 export function openRevealConsented(rfq: Pick<Rfq, "specs">): boolean {
-  return isOpenPolicyRfq(rfq);
+  return isOpenPolicyRfq(rfq) && !awaitingBuyerConfirm(rfq);
+}
+
+/**
+ * RFQ Vexim nhập mà người mua chưa tự xác nhận (tin sưu tầm từ sàn khác, hoặc nhân viên chưa có đồng ý
+ * chia sẻ liên hệ). Khi còn chờ: bài lên bảng có nhãn, nhà cung cấp chưa mở được, liên hệ không hiện
+ * ở đâu, không gửi email mời báo giá. Người mua đăng nhập đúng email rồi bấm xác nhận thì thành RFQ thường.
+ */
+export function awaitingBuyerConfirm(rfq: { specs?: unknown }): boolean {
+  const specs = (rfq.specs ?? {}) as Record<string, unknown>;
+  return typeof specs.buyer_confirm_required_at === "string" && typeof specs.buyer_confirmed_at !== "string";
+}
+
+/** Người mua đã xác nhận: từ đây RFQ có cùng dấu đồng ý như RFQ họ tự gửi qua form. */
+export function buyerConfirmedSpecs(specs: Record<string, unknown> | null | undefined, at: string): Record<string, unknown> {
+  return { ...(specs ?? {}), buyer_confirmed_at: at, buyer_contact_consent_at: at,
+    buyer_contact_consent_source: "rfq_form", buyer_contact_reveal_on_open: RFQ_OPEN_REVEAL_VERSION };
 }
 
 export function managedContactConsentSpec(contact: RfqBuyerContact, consentAt: string) {

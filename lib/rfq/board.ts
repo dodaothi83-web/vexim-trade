@@ -167,8 +167,11 @@ export function draftBoardPost(rfq: Rfq, categorySlug: string | null): Partial<R
   const title = redactBoardText(buyerProductTitle(rfq.product_text) || rfq.product_text, identity).slice(0, 200);
   const grade = str(specs.grade).trim();
   const packaging = str(specs.packaging).trim();
+  // Tên sản phẩm ở dòng đầu đã là tiêu đề: không lặp lại trong mô tả.
+  const lines = rfq.product_text.trim().replace(/\r\n/g, "\n").split("\n");
+  const details = lines.length > 1 && redactBoardText(lines[0], identity).trim() === title ? lines.slice(1).join("\n").trim() : rfq.product_text.trim();
   const description = redactBoardText([
-    rfq.product_text.trim(),
+    details,
     grade && `Quy cách: ${grade}.`,
     packaging && `Đóng gói: ${packaging}.`,
   ].filter(Boolean).join("\n"), identity).slice(0, 2000);

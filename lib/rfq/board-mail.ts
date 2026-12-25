@@ -58,7 +58,8 @@ export function buildBoardDigestMail(supplierName: string, to: string[], posts: 
 /** Chạy trong cron hằng ngày. Mỗi nhà cung cấp tối đa một thư mỗi ngày (khoá theo bảng rfq_board_digests). */
 export async function runBoardDigest(store: DataStore, now = new Date()) {
   const result = { sent: 0, skipped: 0, failed: 0 };
-  const posts = await listOpenBoardPosts(store, now.getTime());
+  // Tin người mua chưa xác nhận thì chưa mở được, nên không gửi email mời báo giá.
+  const posts = (await listOpenBoardPosts(store, now.getTime())).filter((post) => !post.awaiting_buyer);
   if (!posts.some((p) => Date.parse(p.published_at ?? "") >= now.getTime() - 24 * 3_600_000)) return result;
   const [suppliers, users] = await Promise.all([store.listSuppliers(), store.listUsers()]);
   const emails = new Map<string, string[]>();

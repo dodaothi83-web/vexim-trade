@@ -39,7 +39,7 @@ export async function generateMetadata() {
   return { title: m.board.metaTitle, robots: { index: false, follow: false } };
 }
 
-const NOTICES = ["closed", "followSaved", "instantSaved", "instantLocked", "slotsFull", "slotQuota", "slotUsed", "chatUnavailable"] as const;
+const NOTICES = ["closed", "followSaved", "instantSaved", "instantLocked", "slotsFull", "slotQuota", "slotUsed", "chatUnavailable", "awaitingBuyer"] as const;
 const OK_NOTICES = new Set<string>(["followSaved", "instantSaved"]);
 type Notice = (typeof NOTICES)[number];
 
@@ -252,10 +252,12 @@ function PostCard({ post, buyer, copy, locale, categoryName, slot, contact, quot
       <CountryFlag country={post.destination_country} />
       <span className="font-semibold text-ink-800">{post.buyer_label}</span>
       <span aria-hidden>·</span><span>{postedLabel(post.published_at, copy)}</span>
-      <span aria-hidden>·</span><span className="inline-flex items-center gap-1 text-emerald-700"><CheckCircle2 aria-hidden className="h-3.5 w-3.5" />{copy.verifiedEmail}</span>
+      {post.awaiting_buyer
+        ? <span data-testid="awaiting-buyer" className="rounded-full bg-amber-50 px-2 py-0.5 text-[11.5px] font-semibold text-amber-900 ring-1 ring-amber-200">{copy.awaiting.badge}</span>
+        : <><span aria-hidden>·</span><span className="inline-flex items-center gap-1 text-emerald-700"><CheckCircle2 aria-hidden className="h-3.5 w-3.5" />{copy.verifiedEmail}</span></>}
       {categoryName && <span className="ml-auto rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-800">{categoryName}</span>}
     </div>
-    {(buyer?.checked || buyer?.history) && <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11.5px]">
+    {!post.awaiting_buyer && (buyer?.checked || buyer?.history) && <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11.5px]">
       {buyer.checked && <span data-testid="buyer-checked" className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800 ring-1 ring-emerald-200">
         <CheckCircle2 aria-hidden className="h-3.5 w-3.5" />{copy.buyer.checked}</span>}
       {buyer.history && <span data-testid="buyer-history" className="rounded-full bg-ink-50 px-2 py-0.5 font-medium text-ink-700 ring-1 ring-ink-200">
@@ -273,17 +275,18 @@ function PostCard({ post, buyer, copy, locale, categoryName, slot, contact, quot
     </dl>
     <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-ink-100 pt-3">
       <span className="flex flex-wrap items-start gap-x-3 gap-y-1">
-      <SlotStatus left={post.slots.left} total={post.slots.total} meter labels={{
+      {!post.awaiting_buyer && <SlotStatus left={post.slots.left} total={post.slots.total} meter labels={{
           open: fill(copy.slots.left, { left: post.slots.left, total: post.slots.total }),
           few: post.slots.left === 1 ? copy.slots.fewOne : fill(copy.slots.few, { left: post.slots.left }),
           full: fill(copy.slots.full, { total: post.slots.total }),
-        }} />
+        }} />}
       <span className="inline-flex items-center gap-1 text-[12px] text-ink-600"><Clock aria-hidden className="h-3.5 w-3.5" />{days <= 1 ? copy.lastDay : fill(copy.daysLeft, { count: days })}</span></span>
       <div className="ml-auto flex flex-wrap gap-2">
         <SlotButton post={post} slot={slot} opened={opened} quotaReached={quotaReached} copy={copy} />
-        <ChatButton post={post} opened={opened} copy={copy} />
+        {!post.awaiting_buyer && <ChatButton post={post} opened={opened} copy={copy} />}
       </div>
     </div>
+    {post.awaiting_buyer && <p className="mt-2 text-[12.5px] leading-5 text-ink-600">{copy.awaiting.hint}</p>}
 
   </article>;
 }
@@ -293,6 +296,7 @@ function SlotButton({ post, slot, opened, quotaReached, copy }: { post: BoardFee
   const muted = "inline-flex items-center rounded-lg bg-ink-100 px-3 py-2 text-[13px] font-semibold text-ink-600";
   if (slot) return <span data-testid="rfq-opened" className={opened ? "inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-3 py-2 text-[13px] font-semibold text-emerald-800" : muted}>
     {opened && <CheckCircle2 aria-hidden className="h-4 w-4" />}{copy.slots.used}</span>;
+  if (post.awaiting_buyer) return <span className={muted}>{copy.awaiting.button}</span>;
   if (post.slots.left === 0) return <span className={muted}>{copy.slots.fullButton}</span>;
   if (quotaReached) return <span className={muted}>{copy.slots.quotaButton}</span>;
   return <form action={claimQuoteSlotAction}>

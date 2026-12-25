@@ -2,7 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
+import { awaitingBuyerConfirm, buyerConfirmedSpecs, isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
+import { BOARD_POST_DAYS } from "@/lib/rfq/board";
+import { revalidatePublicBoard } from "@/lib/public/revalidate-board";
+import { afterResponse } from "@/lib/rfq/background";
+import { sendInstantBoardAlerts } from "@/lib/rfq/instant-alert";
+import { notifyBuyerRfqStatus } from "@/lib/rfq/buyer-notify";
 import { openSlotActive } from "@/lib/rfq/portal-core";
 import { openRfqBuyerChat } from "@/lib/rfq/open-chat";
 import { requireOwnedBuyerEnquiry } from "@/lib/buyer/enquiry-access";
@@ -74,4 +79,38 @@ export async function buyerContactAction(fd: FormData): Promise<void> {
   revalidatePath("/supplier/portal/rfqs");
   revalidatePath(`/crm/rfqs/${rfq.id}`);
   redirect(`${back}?contact=saved#contact`);
+}
+
+/**
+ * RFQ Vexim nhập (tin từ sàn khác hoặc chưa có đồng ý chia sẻ liên hệ): chính người mua, đăng nhập đúng
+ * email, xác nhận hoặc gỡ. Xác nhận xong nhà cung cấp mới mở được và mới nhận email; bài tính lại ngày đăng.
+ */
+export async function buyerConfirmAction(fd: FormData): Promise<void> {
+  const rfqId = String(fd.get("rfq_id") ?? "");
+  const back = `/buyer/account/requests/${encodeURIComponent(rfqId)}`;
+  const { rfq, buyer } = await requireOwnedBuyerEnquiry({ id: rfqId, next: back });
+  if (!isOpenPolicyRfq(rfq) || !awaitingBuyerConfirm(rfq) || ["won", "lost", "spam"].includes(rfq.status)) redirect(back);
+  const answer = String(fd.get("answer") ?? "");
+  if (answer !== "confirm" && answer !== "remove") redirect(back);
+  const store = getStore();
+  const now = new Date();
+  if (answer === "confirm") {
+    const updated = await store.updateRfq(rfq.id, { specs: buyerConfirmedSpecs(rfq.specs as Record<string, unknown>, now.toISOString()) });
+    const post = await store.getRfqBoardPostByRfq(rfq.id);
+    if (post?.status === "published") {
+      await store.saveRfqBoardPost(rfq.id, { published_at: now.toISOString(),
+        expires_at: new Date(now.getTime() + BOARD_POST_DAYS * 86_400_000).toISOString() });
+      await afterResponse("instant board alert", () => sendInstantBoardAlerts(store, rfq.id));
+      await afterResponse("buyer board notice", () => notifyBuyerRfqStatus(updated, "board_published"));
+    }
+  } else {
+    await store.updateRfq(rfq.id, { status: "lost", lost_reason: "buyer_declined" });
+  }
+  await store.addAuditLog({ actor_id: null, actor_email: buyer.email!.trim().toLowerCase(), entity: "rfq", entity_id: rfq.id,
+    action: answer === "confirm" ? "buyer_confirmed_request" : "buyer_removed_request", before: { status: rfq.status }, after: null }).catch(() => undefined);
+  revalidatePublicBoard();
+  revalidatePath(back);
+  revalidatePath("/supplier/portal/board");
+  revalidatePath(`/crm/rfqs/${rfq.id}`);
+  redirect(`${back}?confirm=${answer === "confirm" ? "done" : "removed"}`);
 }

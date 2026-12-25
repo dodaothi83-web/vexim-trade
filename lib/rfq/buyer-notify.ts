@@ -12,6 +12,7 @@ import { COMPANY, FROM_ADDRESS, resendConfigured } from "@/lib/config";
 import { SITE_URL } from "@/lib/site";
 import { getStore } from "@/lib/db";
 import { rfqChannel } from "@/lib/rfq/channel";
+import { awaitingBuyerConfirm } from "@/lib/rfq/buyer-contact";
 import { BOARD_POST_DAYS } from "@/lib/rfq/board";
 import { boardRejectReason } from "@/lib/rfq/board-reject";
 import { RFQ_QUOTE_SLOTS } from "@/lib/rfq/slots";
@@ -67,6 +68,8 @@ export async function notifyBuyerRfqStatus(
   _chosenMatchId?: string | null,
 ): Promise<{ sent: boolean; reason?: string }> {
   if (!rfq.buyer_id || rfqChannel(rfq) !== "sourcing") return { sent: false, reason: "no_buyer" };
+  // Người mua chưa xác nhận tin này là của họ: chỉ nhận thư xin xác nhận, không nhận thư trạng thái.
+  if (awaitingBuyerConfirm(rfq)) return { sent: false, reason: "awaiting_buyer_confirm" };
   const store = getStore();
   const history = await store.listMessagesForRfq(rfq.id);
   // RFQ nhân viên nhập mà không gửi thư xác nhận: người mua chưa biết có yêu cầu này, không gửi thư bất ngờ.
