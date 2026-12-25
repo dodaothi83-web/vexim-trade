@@ -776,7 +776,7 @@ export function RfqForm({
                   hint={t.form.emailHint}>
                   {/* Đã gửi mã thì khoá ô: server chỉ nhận RFQ từ đúng email đã xác minh. */}
                   <input id="rfq-email" readOnly={codeSent} autoComplete="email" type="email" maxLength={LIMITS.email}
-                    className={cx("input", codeSent && "bg-ink-50")} value={data.email} onChange={(e) => update("email", e.target.value)} placeholder="name@company.com" />
+                    className={cx("input", codeSent && "bg-ink-50")} value={data.email} onChange={(e) => update("email", e.target.value)} placeholder={t.form.emailPlaceholder} />
                 </Field>
               )}
               {/* Chỉ bắt buộc khi nhờ Vexim tìm. Dòng dưới ô nói rõ ai thấy số này. */}

@@ -195,7 +195,7 @@ assert.match(route, /"Cache-Control": "no-store"/);
 
 /* Tiếng Việt (?lang=vi): toàn bộ chữ trên form theo từ điển lib/i18n/rfq-form.ts, link giữ ?lang=vi */
 const viMenu = render({ ...baseProps, initialProductId: null, initialGrade: '', initialSupplierIds: [], initialSuppliers: [], lang: 'vi' });
-for (const text of ['Yêu cầu của bạn', 'Tên sản phẩm', 'Số lượng', 'Quốc gia nhập khẩu', 'Cảng đích', 'Email công việc', 'Xác minh email và gửi', 'Dùng mẫu']) {
+for (const text of ['Yêu cầu của bạn', 'Tên sản phẩm', 'Số lượng', 'Quốc gia nhập khẩu', 'Cảng đích', 'Nhập email của bạn', 'Xác minh email và gửi', 'Dùng mẫu']) {
   assert.ok(viMenu.includes(text), `Form tiếng Việt có "${text}"`);
 }
 for (const text of ['Verify email and send', 'Use a template', 'Your request', 'Destination country', 'Destination port']) {
