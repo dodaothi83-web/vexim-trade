@@ -160,7 +160,7 @@ export function StaffRfqForm({ categories }: { categories: Array<{ slug: string;
       </label>
       {channel && <p className={`rounded-md px-3 py-2 text-[12.5px] leading-relaxed ${needsConfirm ? "bg-amber-50 text-amber-900" : "bg-ink-50 text-ink-700"}`}>
         {needsConfirm
-          ? "Bài đăng có nhãn “Vexim sưu tầm, người mua chưa xác nhận”. Khi người mua xác nhận, nhà cung cấp mới mở được và thấy liên hệ."
+          ? "Bài lên bảng như RFQ thường. Nhà cung cấp mở được sau khi người mua xác nhận qua email, hoặc bạn xác thực với người mua trong trang RFQ."
           : "Sau khi Vexim duyệt đăng, nhà cung cấp mở RFQ là thấy liên hệ người mua."}
       </p>}
     </section>

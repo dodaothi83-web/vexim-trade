@@ -100,6 +100,12 @@ const confirmed = { ...rfq, specs: contact.buyerConfirmedSpecs(rfq.specs, "2026-
 assert.equal(contact.awaitingBuyerConfirm(confirmed), false, "Người mua xác nhận thì thành RFQ thường");
 assert.equal(contact.openRevealConsented(confirmed), true);
 assert.equal(confirmed.specs.buyer_contact_consent_at, "2026-12-26T00:00:00Z");
+const verified = { ...rfq, specs: contact.staffVerifiedSpecs(rfq.specs, "staff@vexim.test", "2026-12-26T00:00:00Z") };
+assert.equal(contact.awaitingBuyerConfirm(verified), false, "Nhân viên xác thực với người mua thì nhà cung cấp mở được");
+assert.equal(contact.openRevealConsented(verified), true);
+assert.equal(verified.specs.buyer_contact_consent_source, "staff_entry", "Không ghi thành người mua tự xác thực email");
+assert.equal(boardDisplay.buyerCompanyCheck?.(verified)?.by ?? verified.specs.buyer_company_checked.by, "staff@vexim.test", "Có badge người mua đã được kiểm tra");
+for (const file of ["app/(public)/buying-requests/page.tsx", "lib/i18n/portal/board.ts"]) assert.doesNotMatch(read(file), /sưu tầm|Collected by/, `${file}: RFQ Vexim nhập hiện như RFQ thường`);
 // Tin từ sàn khác: bắt buộc link và ngày; luôn chờ xác nhận, kể cả khi ô đồng ý bị tích.
 const site = { ...base, channel: "b2b_site", intake_note: "", source_url: "https://www.b2b.test/rfq/9?utm_source=x", source_posted_on: "2026-12-01", contact_agreed: true };
 assert.match(staff.validateStaffRfq({ ...site, source_url: "" }), /link tin gốc/);

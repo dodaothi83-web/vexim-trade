@@ -6,7 +6,9 @@ import { redirect } from "next/navigation";
 import { getSession, guard } from "@/lib/auth/session";
 import { getStore } from "@/lib/db";
 import { sendBuyerConfirmRequest } from "@/lib/email/rfq";
-import { awaitingBuyerConfirm } from "@/lib/rfq/buyer-contact";
+import { awaitingBuyerConfirm, staffVerifiedSpecs } from "@/lib/rfq/buyer-contact";
+import { openConfirmedBoardPost } from "@/lib/rfq/confirm-open";
+import { revalidatePublicBoard } from "@/lib/public/revalidate-board";
 import { CONFIRM_RESEND_MS, lastConfirmMail } from "@/lib/rfq/confirm-mail";
 import { staffIntakeOf } from "@/lib/rfq/staff-create";
 import { assertStaffMayProcessRfq } from "@/lib/rfq/staff-access";
@@ -32,4 +34,24 @@ export async function sendBuyerConfirmAction(fd: FormData) {
     action: "buyer_confirm_requested", before: null, after: { ok: result.ok } }).catch(() => undefined);
   revalidatePath(`/crm/rfqs/${rfq.id}`);
   back(result.ok ? "sent" : "failed");
+}
+
+/** Nhân viên đã liên hệ và người mua đồng ý: RFQ mở cho nhà cung cấp, có badge "Người mua đã được kiểm tra". */
+export async function verifyBuyerAction(fd: FormData) {
+  if (await guard("rfq.manage")) redirect("/crm/dashboard");
+  const store = getStore();
+  const rfq = await assertStaffMayProcessRfq(store, String(fd.get("rfq_id") ?? ""));
+  const back = (state: string) => redirect(`/crm/rfqs/${encodeURIComponent(rfq.id)}?confirm=${state}`);
+  if (!awaitingBuyerConfirm(rfq) || ["won", "lost", "spam"].includes(rfq.status)) back("closed");
+  if (fd.get("buyer_agreed") !== "on") back("agree");
+  const session = await getSession();
+  const now = new Date();
+  const updated = await store.updateRfq(rfq.id, { specs: staffVerifiedSpecs(rfq.specs as Record<string, unknown>, session?.email ?? null, now.toISOString()) });
+  await store.addAuditLog({ actor_id: session?.uid ?? null, actor_email: session?.email ?? null, entity: "rfq", entity_id: rfq.id,
+    action: "staff_verified_buyer", before: null, after: { buyer_agreed: true } }).catch(() => undefined);
+  await openConfirmedBoardPost(store, updated, now);
+  revalidatePublicBoard();
+  revalidatePath("/supplier/portal/board");
+  revalidatePath(`/crm/rfqs/${rfq.id}`);
+  back("verified");
 }

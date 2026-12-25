@@ -81,8 +81,9 @@ export function openRevealConsented(rfq: Pick<Rfq, "specs">): boolean {
 
 /**
  * RFQ Vexim nhập mà người mua chưa tự xác nhận (tin sưu tầm từ sàn khác, hoặc nhân viên chưa có đồng ý
- * chia sẻ liên hệ). Khi còn chờ: bài lên bảng có nhãn, nhà cung cấp chưa mở được, liên hệ không hiện
- * ở đâu, không gửi email mời báo giá. Người mua đăng nhập đúng email rồi bấm xác nhận thì thành RFQ thường.
+ * chia sẻ liên hệ). Khi còn chờ: bài lên bảng như RFQ thường, nhà cung cấp chưa mở được, liên hệ không hiện
+ * ở đâu, không gửi email mời báo giá. Hết chờ khi người mua tự xác nhận (đăng nhập đúng email) hoặc
+ * nhân viên đã liên hệ và ghi nhận người mua đồng ý.
  */
 export function awaitingBuyerConfirm(rfq: { specs?: unknown }): boolean {
   const specs = (rfq.specs ?? {}) as Record<string, unknown>;
@@ -93,6 +94,12 @@ export function awaitingBuyerConfirm(rfq: { specs?: unknown }): boolean {
 export function buyerConfirmedSpecs(specs: Record<string, unknown> | null | undefined, at: string): Record<string, unknown> {
   return { ...(specs ?? {}), buyer_confirmed_at: at, buyer_contact_consent_at: at,
     buyer_contact_consent_source: "rfq_form", buyer_contact_reveal_on_open: RFQ_OPEN_REVEAL_VERSION };
+}
+
+/** Nhân viên đã liên hệ người mua: họ xác nhận yêu cầu và đồng ý chia sẻ liên hệ. Hiện badge "đã được kiểm tra". */
+export function staffVerifiedSpecs(specs: Record<string, unknown> | null | undefined, by: string | null, at: string): Record<string, unknown> {
+  return { ...(specs ?? {}), buyer_confirmed_at: at, buyer_confirmed_by: by, buyer_contact_consent_at: at,
+    buyer_company_checked: { by, at } };
 }
 
 export function managedContactConsentSpec(contact: RfqBuyerContact, consentAt: string) {

@@ -3,11 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { awaitingBuyerConfirm, buyerConfirmedSpecs, isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
-import { BOARD_POST_DAYS } from "@/lib/rfq/board";
 import { revalidatePublicBoard } from "@/lib/public/revalidate-board";
-import { afterResponse } from "@/lib/rfq/background";
-import { sendInstantBoardAlerts } from "@/lib/rfq/instant-alert";
-import { notifyBuyerRfqStatus } from "@/lib/rfq/buyer-notify";
+import { openConfirmedBoardPost } from "@/lib/rfq/confirm-open";
 import { openSlotActive } from "@/lib/rfq/portal-core";
 import { openRfqBuyerChat } from "@/lib/rfq/open-chat";
 import { requireOwnedBuyerEnquiry } from "@/lib/buyer/enquiry-access";
@@ -96,13 +93,7 @@ export async function buyerConfirmAction(fd: FormData): Promise<void> {
   const now = new Date();
   if (answer === "confirm") {
     const updated = await store.updateRfq(rfq.id, { specs: buyerConfirmedSpecs(rfq.specs as Record<string, unknown>, now.toISOString()) });
-    const post = await store.getRfqBoardPostByRfq(rfq.id);
-    if (post?.status === "published") {
-      await store.saveRfqBoardPost(rfq.id, { published_at: now.toISOString(),
-        expires_at: new Date(now.getTime() + BOARD_POST_DAYS * 86_400_000).toISOString() });
-      await afterResponse("instant board alert", () => sendInstantBoardAlerts(store, rfq.id));
-      await afterResponse("buyer board notice", () => notifyBuyerRfqStatus(updated, "board_published"));
-    }
+    await openConfirmedBoardPost(store, updated, now);
   } else {
     await store.updateRfq(rfq.id, { status: "lost", lost_reason: "buyer_declined" });
   }
