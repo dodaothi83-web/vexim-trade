@@ -2,9 +2,9 @@
 export const CHAT_QUOTE_LABELS = {
   vi: {
     more: "Thêm", open: "Báo giá", revise: "Sửa báo giá", title: "Báo giá cho {code}", rfq: "Báo giá cho RFQ", close: "Đóng",
-    price: "Giá *", currency: "Tiền tệ", unit: "Đơn vị *", incoterm: "Incoterm", leadTime: "Thời gian giao hàng (ngày) *",
-    validUntil: "Hiệu lực đến *", moq: "Số lượng đặt tối thiểu (MOQ)", moqPlaceholder: "Ví dụ: 1 container 20ft",
-    payment: "Điều kiện thanh toán bạn chấp nhận", paymentNotSure: "Chưa rõ, thương lượng sau", paymentWanted: "Người mua muốn: {terms}",
+    price: "Đơn giá *", currency: "Tiền tệ", unit: "Đơn vị *", incoterm: "Incoterm", leadTime: "Thời gian giao hàng (ngày) *",
+    validUntil: "Hiệu lực đến *", moq: "MOQ", moqPlaceholder: "Ví dụ: 1 container 20ft",
+    payment: "Điều kiện thanh toán", paymentNotSure: "Thương lượng", paymentWanted: "Người mua đề nghị: {terms}",
     note: "Lời nhắn cho người mua", notePlaceholder: "Quy cách, đóng gói, ghi chú thanh toán…",
     follow: "Báo ngay qua email", followHint: "Mỗi tin người mua gửi, bạn nhận email và thông báo trong cổng ngay, không chờ gộp. Báo giá đầu tự bật.", followFailed: "Chưa đổi được. Hãy thử lại.",
     files: "Tài liệu (bảng giá, COA, ảnh) gửi bằng nút + cạnh ô nhập tin.",
@@ -21,9 +21,9 @@ export const CHAT_QUOTE_LABELS = {
   },
   en: {
     more: "More", open: "Send quote", revise: "Revise quote", title: "Quote for {code}", rfq: "RFQ to quote", close: "Close",
-    price: "Price *", currency: "Currency", unit: "Unit *", incoterm: "Incoterm", leadTime: "Lead time (days) *",
-    validUntil: "Valid until *", moq: "Minimum order (MOQ)", moqPlaceholder: "e.g. 1 x 20ft container",
-    payment: "Payment terms you accept", paymentNotSure: "Not sure yet, agree later", paymentWanted: "The buyer prefers: {terms}",
+    price: "Unit price *", currency: "Currency", unit: "Unit *", incoterm: "Incoterm", leadTime: "Lead time (days) *",
+    validUntil: "Valid until *", moq: "MOQ", moqPlaceholder: "e.g. 1 x 20ft container",
+    payment: "Payment terms", paymentNotSure: "Negotiable", paymentWanted: "Buyer's request: {terms}",
     note: "Message to the buyer", notePlaceholder: "Specification, packing, payment details…",
     follow: "Email me right away", followHint: "Get an email and a portal notice for every message from this buyer, without waiting for the digest. Turned on with your first quote.", followFailed: "Could not change this. Please try again.",
     files: "Send files (price list, COA, photos) with the + button next to the message box.",

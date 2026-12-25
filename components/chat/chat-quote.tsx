@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Bell, BellOff, Loader2, Send, X } from "lucide-react";
 import { CHAT_QUOTE_LABELS, type ChatQuoteErrorKey } from "@/lib/chat/quote-labels";
-import { PAYMENT_TERMS, PAYMENT_TERM_LABELS, isPaymentTerm, paymentTermLabel } from "@/lib/rfq/payment-terms";
+import { PAYMENT_TERMS, PAYMENT_TERM_LABELS, isPaymentTerm, paymentTermLabel, paymentTermNote } from "@/lib/rfq/payment-terms";
 
 /** Mỗi RFQ báo giá được trong cuộc chat có giá trị điền sẵn này (từ GET /api/chat/[id]). */
 export interface ChatQuoteTargetView {
@@ -90,6 +90,7 @@ export function ChatQuotePanel({ conversationId, target, targets, onTarget, loca
       <label className={`${label} col-span-2 sm:col-span-4`}>{t.payment}<select name="payment" value={values.payment} onChange={set("payment")} className={field("payment")} aria-invalid={invalid("payment") || undefined}>
         <option value="">{t.paymentNotSure}</option>
         {PAYMENT_TERMS.map((p) => <option key={p} value={p}>{PAYMENT_TERM_LABELS[lang][p]}</option>)}</select>
+        {paymentTermNote(values.payment, lang) && <span className="mt-1 font-normal text-ink-600">{paymentTermNote(values.payment, lang)}</span>}
         {target.buyerPayment && <span data-testid="chat-quote-buyer-payment" className="mt-1 font-normal text-ink-600">{t.paymentWanted.replace("{terms}", paymentTermLabel(target.buyerPayment, lang) ?? "")}</span>}</label>
     </div>
     <label className={`${label} mt-2`}>{t.note}

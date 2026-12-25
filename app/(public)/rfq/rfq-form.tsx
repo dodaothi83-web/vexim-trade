@@ -13,7 +13,7 @@ import { requestBuyerSignInAction } from "@/app/(public)/buyer/sign-in/actions";
 import { RequirementCheck, RfqExamplePanel } from "@/components/rfq-requirement-check";
 import { REQUIREMENT_COPY } from "@/lib/i18n/rfq-examples";
 import { RFQ_INCOTERMS } from "@/lib/rfq/incoterms";
-import { PAYMENT_TERMS, PAYMENT_TERM_LABELS } from "@/lib/rfq/payment-terms";
+import { PAYMENT_TERMS, PAYMENT_TERM_LABELS, paymentTermNote } from "@/lib/rfq/payment-terms";
 import { coveredRequirements } from "@/lib/rfq/requirement-check";
 import { managedGuideHref } from "@/lib/guides/buyer-pages";
 import { buyerAuthMessages, type BuyerAuthErrorKey } from "@/lib/i18n/buyer-auth";
@@ -722,13 +722,13 @@ export function RfqForm({
                 <input type="month" id="rfq-shipment_month" className="input" value={data.shipment_month} onChange={(e) => update("shipment_month", e.target.value)} />
               </Field>
               <Field label={t.form.incoterm} id="rfq-incoterm"
-                hint={contextProduct?.incoterm ? fill(t.form.incotermHintProduct, { incoterm: contextProduct.incoterm }) : t.form.incotermHint}>
+                hint={contextProduct?.incoterm ? fill(t.form.incotermHintProduct, { incoterm: contextProduct.incoterm }) : undefined}>
                 <select id="rfq-incoterm" className="input" value={data.incoterm} onChange={(e) => update("incoterm", e.target.value)}>
                   <option value="">{t.form.incotermNotSure}</option>
                   {INCOTERMS.map((i) => <option key={i}>{i}</option>)}
                 </select>
               </Field>
-              <Field label={t.form.payment} id="rfq-payment_terms" hint={data.payment_terms === "other" ? t.form.paymentOtherHint : t.form.paymentHint}>
+              <Field label={t.form.payment} id="rfq-payment_terms" hint={data.payment_terms === "other" ? t.form.paymentOtherHint : paymentTermNote(data.payment_terms, lang) ?? undefined}>
                 <select id="rfq-payment_terms" className="input" value={data.payment_terms} onChange={(e) => update("payment_terms", e.target.value)}>
                   <option value="">{t.form.paymentNotSure}</option>
                   {PAYMENT_TERMS.map((p) => <option key={p} value={p}>{PAYMENT_TERM_LABELS[lang][p]}</option>)}

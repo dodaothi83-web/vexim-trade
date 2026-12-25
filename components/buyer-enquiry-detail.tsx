@@ -251,7 +251,7 @@ export function BuyerEnquiryDetail({ rfq, buyer, quotes = [], preQuoteSuppliers 
             <Row k={locale === "vi" ? "Số lượng" : "Quantity"} v={rfq.quantity && rfq.unit ? `${rfq.quantity} ${rfq.unit}` : (locale === "vi" ? "Chưa có" : "Not given")} />
             <Row k={locale === "vi" ? "Quốc gia nhập khẩu" : "Destination country"} v={rfq.destination_country ?? (locale === "vi" ? "Chưa có" : "Not given")} />
             {typeof rfq.specs?.destination_port === "string" && rfq.specs.destination_port && <Row k={locale === "vi" ? "Cảng đích" : "Destination port"} v={rfq.specs.destination_port} />}
-            {paymentTermLabel(rfq.specs?.payment_terms, locale) && <Row k={locale === "vi" ? "Thanh toán mong muốn" : "Preferred payment terms"} v={paymentTermLabel(rfq.specs?.payment_terms, locale)!} />}
+            {paymentTermLabel(rfq.specs?.payment_terms, locale) && <Row k={locale === "vi" ? "Điều kiện thanh toán" : "Payment terms"} v={paymentTermLabel(rfq.specs?.payment_terms, locale)!} />}
             {rfq.frequency && <Row k={locale === "vi" ? "Tần suất mua" : "Buying frequency"} v={locale === "vi" ? FREQUENCY_VI[rfq.frequency] ?? rfq.frequency : rfq.frequency} />}
             <Row k="Incoterm" v={rfq.incoterm ?? (locale === "vi" ? "Chưa có" : "Not given")} />
           </>}

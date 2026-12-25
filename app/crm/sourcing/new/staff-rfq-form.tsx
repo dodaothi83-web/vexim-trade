@@ -126,19 +126,19 @@ export function StaffRfqForm({ categories }: { categories: Array<{ slug: string;
         <Field label="Quốc gia nhập khẩu" required>
           <CountryInput name="destination_country" required className="input mt-1 w-full" placeholder="Gõ tên quốc gia bằng tiếng Anh" invalidMessage="Chọn một quốc gia trong danh sách." />
         </Field>
-        <Field label="Cảng đích" hint="Cần có để báo giá CFR hoặc CIF. Người mua không nói thì để trống.">
+        <Field label="Cảng đích" hint="Cần có khi hỏi giá CFR hoặc CIF.">
           <input name="destination_port" maxLength={120} className="input mt-1 w-full" placeholder="Jebel Ali" />
         </Field>
-        <Field label="Tháng giao hàng mong muốn"><input name="shipment_month" type="month" className="input mt-1 w-full" /></Field>
+        <Field label="Tháng giao hàng"><input name="shipment_month" type="month" className="input mt-1 w-full" /></Field>
         <Field label="Incoterm">
           <select name="incoterm" defaultValue="" className="input mt-1 w-full">
             <option value="">Chưa rõ</option>
             {STAFF_RFQ_INCOTERMS.map((i) => <option key={i}>{i}</option>)}
           </select>
         </Field>
-        <Field label="Điều kiện thanh toán" hint="Người mua không nói thì để trống.">
+        <Field label="Điều kiện thanh toán">
           <select name="payment_terms" defaultValue="" className="input mt-1 w-full">
-            <option value="">Chưa rõ, thương lượng sau</option>
+            <option value="">Chưa rõ</option>
             {PAYMENT_TERMS.map((p) => <option key={p} value={p}>{PAYMENT_TERM_LABELS.vi[p]}</option>)}
           </select>
         </Field>
@@ -157,7 +157,7 @@ export function StaffRfqForm({ categories }: { categories: Array<{ slug: string;
           <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden /> Thêm chi tiết (không bắt buộc)
         </summary>
         <div className="grid gap-4 border-t border-ink-100 p-3 sm:grid-cols-2">
-          <Field label="Quy cách / grade"><input name="grade" maxLength={200} className="input mt-1 w-full" /></Field>
+          <Field label="Quy cách"><input name="grade" maxLength={200} className="input mt-1 w-full" /></Field>
           <Field label="Đóng gói"><input name="packaging" maxLength={200} className="input mt-1 w-full" /></Field>
           <Field label="Chứng nhận"><input name="certifications" maxLength={300} className="input mt-1 w-full" /></Field>
           <Field label="Tần suất mua">
@@ -179,7 +179,7 @@ export function StaffRfqForm({ categories }: { categories: Array<{ slug: string;
               <select name="target_price_unit" defaultValue="kg" aria-label="Đơn vị giá" className="input w-20 shrink-0"><option value="kg">/kg</option><option value="MT">/MT</option></select>
             </span>
           </Field>
-          <Field label="Khối lượng mua mỗi năm" hint="Nhà cung cấp thấy ô này."><input name="buyer_volume_note" maxLength={80} className="input mt-1 w-full" placeholder="200 đến 500 MT/năm" /></Field>
+          <Field label="Khối lượng mua/năm" hint="Nhà cung cấp thấy ô này."><input name="buyer_volume_note" maxLength={80} className="input mt-1 w-full" placeholder="200 đến 500 MT/năm" /></Field>
           <Field label="Ghi chú cho Vexim" hint="Chỉ nhân viên Vexim đọc." className="sm:col-span-2">
             <textarea name="notes" rows={2} maxLength={4000} className="input mt-1 w-full resize-y" />
           </Field>

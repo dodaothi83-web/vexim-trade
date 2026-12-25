@@ -25,7 +25,7 @@ export function ManagedEnquiryDetail({ rfq, locale, contactPrompt, sent = false 
     [t.destination, rfq.destination_country ?? t.empty],
     ...(typeof rfq.specs?.destination_port === "string" && rfq.specs.destination_port ? [[t.port, rfq.specs.destination_port]] : []),
     ["Incoterm", rfq.incoterm ?? t.empty],
-    ...(paymentTermLabel(rfq.specs?.payment_terms, locale) ? [[locale === "vi" ? "Thanh toán mong muốn" : "Preferred payment terms", paymentTermLabel(rfq.specs?.payment_terms, locale)!]] : []),
+    ...(paymentTermLabel(rfq.specs?.payment_terms, locale) ? [[locale === "vi" ? "Điều kiện thanh toán" : "Payment terms", paymentTermLabel(rfq.specs?.payment_terms, locale)!]] : []),
   ];
   return (
     <div lang={locale} className="mx-auto max-w-3xl px-5 py-10 sm:px-6 lg:px-8">
