@@ -219,7 +219,7 @@ async function submitRfqChecked(input: SubmitRfqInput): Promise<SubmitRfqResult>
   }
   // Vexim nhắn người mua qua WhatsApp nên số phải dùng được, không chỉ dựa vào form.
   if (managed && !whatsappLink(raw.phone, raw.country, "")) {
-    return { ok: false, message: "Enter your WhatsApp number with the country code, for example +49 151 23456789." };
+    return { ok: false, message: "Enter your phone or WhatsApp number with the country code, for example +49 151 23456789." };
   }
   // Phần người mua tự viết (có thể rỗng khi họ vào từ trang sản phẩm).
   const extraText = typeof raw.product_text === "string" ? raw.product_text.trim() : "";

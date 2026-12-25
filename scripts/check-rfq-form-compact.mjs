@@ -23,8 +23,8 @@ const start = form.indexOf('function validateQuote(');
 const body = form.slice(start, form.indexOf('\n  }', start));
 const keys = [...body.matchAll(/e\.([a-z_]+)\s*=/g)].map((m) => m[1]);
 assert.deepEqual([...new Set(keys)].sort(), ['consent', 'destination_country', 'email', 'phone', 'product_name', 'product_text', 'quantity'].sort(),
-  'Chỉ đòi tên sản phẩm, yêu cầu, số lượng, nơi giao, email và ô đồng ý; thêm số WhatsApp khi nhờ Vexim tìm');
-assert.match(body, /if \(managed && !whatsappLink\(data\.phone/, 'RFQ công khai và đích danh không đòi số WhatsApp');
+  'Chỉ đòi tên sản phẩm, yêu cầu, số lượng, nơi giao, email và ô đồng ý; số điện thoại chỉ đòi khi nhờ Vexim tìm');
+assert.match(body, /if \(managed\) e\.phone = t\.errors\.phoneRequired;\s*else if \(phone && phone !== profile\?\.phone\) e\.phone/, 'RFQ công khai và đích danh không đòi số, có nhập thì cần mã nước');
 for (const key of keys) {
   assert.match(form, new RegExp(`<(?:input|select|textarea|CountryInput)[^>]*id="rfq-${key}"|<(?:input|select|textarea)\\s*\\n\\s*id="rfq-${key}"`),
     `control của "${key}" phải có id="rfq-${key}"`);
@@ -93,8 +93,8 @@ assert.match(buyerFiles, /RFQ_MAX_FILE_BYTES = 2 \* 1024 \* 1024/);
 
 /* 7. Gọn thật: số ô <Field> trên form */
 const fields = (form.match(/<Field\b/g) ?? []).length;
-assert.ok(fields <= 10, `Form tối đa 9 ô (tên, tệp, số lượng, quốc gia nhập khẩu, cảng đích, tháng, Incoterm, thanh toán, email), thêm số WhatsApp khi nhờ Vexim tìm; đang có ${fields}`);
-assert.match(form, /\{managed && \(\s*<div[^>]*>\s*<Field label=\{t\.form\.whatsapp\}/, 'Ô WhatsApp chỉ hiện khi đã tick');
+assert.ok(fields <= 10, `Form tối đa 10 ô (tên, tệp, số lượng, quốc gia nhập khẩu, cảng đích, tháng, Incoterm, thanh toán, email, điện thoại); đang có ${fields}`);
+assert.match(form, /<Field label=\{t\.form\.phone\} required=\{managed\}/, 'Một ô điện thoại cạnh email, chỉ bắt buộc khi nhờ Vexim tìm');
 assert.doesNotMatch(form, /<aside|requiredChecks/, 'Một cột: bỏ thẻ tiến độ cạnh form (chủ sàn 23/12/2026)');
 assert.match(form, /@min-\[640px\]:grid-cols-2/);
 

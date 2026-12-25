@@ -11,7 +11,7 @@ const COPY = {
     direct: "Shared only with the supplier(s) you selected, as you agreed when sending.",
     open: "The suppliers that open your request (up to 8) see these details.",
     managedTitle: "Tell Vexim who is asking", managed: "Vexim uses these details to contact you. Suppliers do not see them.", managedSaved: "Saved.",
-    company: "Company", name: "Your name", country: "Company country", phone: "Phone / WhatsApp (optional)", whatsapp: "WhatsApp number",
+    company: "Company", name: "Your name", country: "Company country", phone: "Phone / WhatsApp (optional)", phoneRequired: "Phone / WhatsApp",
     website: "Website (optional)", type: "Business type (optional)", select: "Select...",
     frequency: "Buying frequency (optional)", frequencyNotSure: "Not sure yet", frequencyLabels: { "One-time": "One-time", Monthly: "Monthly", Quarterly: "Quarterly" },
     save: "Save details", saved: "Saved. Suppliers now see who is asking.", error: "Enter your company and your name.",
@@ -22,7 +22,7 @@ const COPY = {
     direct: "Chỉ chia sẻ với nhà cung cấp bạn đã chọn, như bạn đã đồng ý khi gửi.",
     open: "Nhà cung cấp mở yêu cầu của bạn (tối đa 8) thấy các thông tin này.",
     managedTitle: "Cho Vexim biết ai đang hỏi", managed: "Vexim dùng thông tin này để liên hệ bạn. Nhà cung cấp không thấy.", managedSaved: "Đã lưu.",
-    company: "Công ty", name: "Tên của bạn", country: "Nước của công ty", phone: "Điện thoại / WhatsApp (không bắt buộc)", whatsapp: "Số WhatsApp",
+    company: "Công ty", name: "Tên của bạn", country: "Nước của công ty", phone: "Điện thoại / WhatsApp (không bắt buộc)", phoneRequired: "Điện thoại / WhatsApp",
     website: "Website (không bắt buộc)", type: "Loại hình (không bắt buộc)", select: "Chọn...",
     frequency: "Tần suất mua (không bắt buộc)", frequencyNotSure: "Chưa rõ", frequencyLabels: { "One-time": "Một lần", Monthly: "Hằng tháng", Quarterly: "Hằng quý" },
     save: "Lưu thông tin", saved: "Đã lưu. Nhà cung cấp đã thấy ai đang hỏi.", error: "Nhập tên công ty và tên của bạn.",
@@ -53,7 +53,7 @@ export function BuyerContactPrompt({ rfqId, direct, managed = false, initial, st
           <input name="contact_name" required maxLength={LIMITS.contact_name} autoComplete="name" defaultValue={initial.contact_name} className="input" /></label>
         <label className="block"><span className={field}>{t.country}</span>
           <CountryInput name="country" defaultValue={initial.country} maxLength={LIMITS.country} /></label>
-        <label className="block"><span className={field}>{managed ? <>{t.whatsapp} <span className="text-red-500">*</span></> : t.phone}</span>
+        <label className="block"><span className={field}>{managed ? <>{t.phoneRequired} <span className="text-red-500">*</span></> : t.phone}</span>
           <input name="phone" type="tel" required={managed} maxLength={LIMITS.phone} autoComplete="tel" defaultValue={initial.phone} className="input" /></label>
         <label className="block"><span className={field}>{t.website}</span>
           <input name="website" maxLength={LIMITS.website} defaultValue={initial.website} className="input" placeholder="company.com" /></label>

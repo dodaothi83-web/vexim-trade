@@ -283,7 +283,12 @@ export function RfqForm({
     if (!data.destination_country.trim()) e.destination_country = t.errors.destination;
     else if (!canonicalCountryName(data.destination_country)) e.destination_country = t.errors.destinationList;
     if (!EMAIL_RE.test(data.email)) e.email = t.errors.email;
-    if (managed && !whatsappLink(data.phone, profile?.country, "")) e.phone = t.errors.whatsapp;
+    // Số có mã nước thì nhà cung cấp mới nhắn được. Số đã lưu từ RFQ trước không làm kẹt form.
+    const phone = data.phone.trim();
+    if (!whatsappLink(phone, profile?.country, "")) {
+      if (managed) e.phone = t.errors.phoneRequired;
+      else if (phone && phone !== profile?.phone) e.phone = t.errors.phone;
+    }
     if (!data.consent) e.consent = t.errors.consent;
     return e;
   }
@@ -434,7 +439,7 @@ export function RfqForm({
         company: profile?.company ?? "",
         contact_name: profile?.contact_name ?? "",
         email,
-        phone: managed ? data.phone.trim() : profile?.phone ?? null,
+        phone: data.phone.trim() || null,
         country: profile?.country ?? null,
         website: profile?.website ?? null,
         business_type: profile?.business_type ?? null,
@@ -758,20 +763,29 @@ export function RfqForm({
           )}
 
           {/* Gửi: email đã xác minh, một ô đồng ý, mã 6 số nếu chưa đăng nhập. */}
-          <div className="space-y-3 border-t border-ink-100 pt-4">
-            {verifiedEmail ? (
-              <p className="text-[13px] text-ink-700">
-                {t.form.sendingAs} <span className="font-semibold text-ink-900">{verifiedEmail}</span>
-                {profile?.company && <> · {profile.company}</>}
-              </p>
-            ) : (
-              <Field label={t.form.workEmail} required error={errors.email} id="rfq-email"
-                hint={t.form.emailHint}>
-                {/* Đã gửi mã thì khoá ô: server chỉ nhận RFQ từ đúng email đã xác minh. */}
-                <input id="rfq-email" readOnly={codeSent} autoComplete="email" type="email" maxLength={LIMITS.email}
-                  className={cx("input", codeSent && "bg-ink-50")} value={data.email} onChange={(e) => update("email", e.target.value)} placeholder="name@company.com" />
+          <div className="@container space-y-3 border-t border-ink-100 pt-4">
+            <div className="grid grid-cols-1 items-start gap-x-4 gap-y-3 @min-[640px]:grid-cols-2">
+              {verifiedEmail ? (
+                <div className="min-w-0">
+                  <p className="mb-1 text-[12.5px] font-semibold text-ink-700">{t.form.sendingAs}</p>
+                  <p className="input truncate bg-ink-50 font-semibold text-ink-900" title={verifiedEmail}>{verifiedEmail}</p>
+                  {profile?.company && <p className="mt-0.5 truncate text-[11.5px] text-ink-500">{profile.company}</p>}
+                </div>
+              ) : (
+                <Field label={t.form.workEmail} required error={errors.email} id="rfq-email"
+                  hint={t.form.emailHint}>
+                  {/* Đã gửi mã thì khoá ô: server chỉ nhận RFQ từ đúng email đã xác minh. */}
+                  <input id="rfq-email" readOnly={codeSent} autoComplete="email" type="email" maxLength={LIMITS.email}
+                    className={cx("input", codeSent && "bg-ink-50")} value={data.email} onChange={(e) => update("email", e.target.value)} placeholder="name@company.com" />
+                </Field>
+              )}
+              {/* Chỉ bắt buộc khi nhờ Vexim tìm. Dòng dưới ô nói rõ ai thấy số này. */}
+              <Field label={t.form.phone} required={managed} error={errors.phone} id="rfq-phone"
+                hint={directForm ? t.form.phoneHintDirect : managed ? t.form.phoneHintManaged : t.form.phoneHint}>
+                <input id="rfq-phone" type="tel" autoComplete="tel" maxLength={LIMITS.phone} className="input"
+                  value={data.phone} onChange={(e) => update("phone", e.target.value)} placeholder={t.form.phonePlaceholder} />
               </Field>
-            )}
+            </div>
             {/* Không tick thì yêu cầu lên bảng công khai như mặc định. Đặt ngay trên ô đồng ý vì ô đó đổi nội dung theo lựa chọn này. */}
             {managedOption && !directForm && (
               <div className={cx("rounded-xl border p-4", managed ? "border-brand-600 bg-brand-50" : "border-brand-200 bg-brand-50/50")}>
@@ -790,14 +804,6 @@ export function RfqForm({
                   <Link href={managedGuideHref(lang)} prefetch={false} target="_blank" rel="noopener noreferrer"
                     className="mt-1 inline-block font-semibold text-brand-700 underline">{t.form.managed.more}</Link>
                 </div>
-                {managed && (
-                  <div className="ml-8 mt-3">
-                    <Field label={t.form.whatsapp} required error={errors.phone} id="rfq-phone" hint={t.form.whatsappHint}>
-                      <input id="rfq-phone" type="tel" autoComplete="tel" maxLength={LIMITS.phone} className="input bg-white"
-                        value={data.phone} onChange={(e) => update("phone", e.target.value)} placeholder={t.form.whatsappPlaceholder} />
-                    </Field>
-                  </div>
-                )}
               </div>
             )}
             <label className="flex items-start gap-2 text-[12.5px] leading-relaxed text-ink-700">
