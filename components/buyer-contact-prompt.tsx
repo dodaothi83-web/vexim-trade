@@ -1,7 +1,7 @@
 import { CountryInput } from "@/components/country-input";
 import type { Locale } from "@/lib/i18n/config";
 import { RFQ_FIELD_LIMITS as LIMITS } from "@/lib/rfq/input-limits";
-import { BUYER_BUSINESS_TYPES } from "@/lib/rfq/buyer-contact";
+import { BUYER_BUSINESS_TYPES, BUYER_FREQUENCIES, isBuyerFrequency } from "@/lib/rfq/buyer-contact";
 
 
 const COPY = {
@@ -13,6 +13,7 @@ const COPY = {
     managedTitle: "Tell Vexim who is asking", managed: "Vexim uses these details to contact you. Suppliers do not see them.", managedSaved: "Saved.",
     company: "Company", name: "Your name", country: "Company country", phone: "Phone / WhatsApp (optional)", whatsapp: "WhatsApp number",
     website: "Website (optional)", type: "Business type (optional)", select: "Select...",
+    frequency: "Buying frequency (optional)", frequencyNotSure: "Not sure yet", frequencyLabels: { "One-time": "One-time", Monthly: "Monthly", Quarterly: "Quarterly" },
     save: "Save details", saved: "Saved. Suppliers now see who is asking.", error: "Enter your company and your name.",
   },
   vi: {
@@ -23,11 +24,12 @@ const COPY = {
     managedTitle: "Cho Vexim biết ai đang hỏi", managed: "Vexim dùng thông tin này để liên hệ bạn. Nhà cung cấp không thấy.", managedSaved: "Đã lưu.",
     company: "Công ty", name: "Tên của bạn", country: "Nước của công ty", phone: "Điện thoại / WhatsApp (không bắt buộc)", whatsapp: "Số WhatsApp",
     website: "Website (không bắt buộc)", type: "Loại hình (không bắt buộc)", select: "Chọn...",
+    frequency: "Tần suất mua (không bắt buộc)", frequencyNotSure: "Chưa rõ", frequencyLabels: { "One-time": "Một lần", Monthly: "Hằng tháng", Quarterly: "Hằng quý" },
     save: "Lưu thông tin", saved: "Đã lưu. Nhà cung cấp đã thấy ai đang hỏi.", error: "Nhập tên công ty và tên của bạn.",
   },
 } as const;
 
-export type BuyerContactDraft = { company: string; contact_name: string; country: string; phone: string; website: string; business_type: string };
+export type BuyerContactDraft = { company: string; contact_name: string; country: string; phone: string; website: string; business_type: string; frequency: string };
 
 /**
  * Sau khi gửi thư hỏi hàng (chỉ cần email), người mua bổ sung công ty và tên ở đây, không chặn
@@ -59,6 +61,11 @@ export function BuyerContactPrompt({ rfqId, direct, managed = false, initial, st
           <select name="business_type" defaultValue={initial.business_type} className="input">
             <option value="">{t.select}</option>
             {BUYER_BUSINESS_TYPES.map((type) => <option key={type}>{type}</option>)}
+          </select></label>
+        <label className="block"><span className={field}>{t.frequency}</span>
+          <select name="frequency" defaultValue={isBuyerFrequency(initial.frequency) ? initial.frequency : ""} className="input">
+            <option value="">{t.frequencyNotSure}</option>
+            {BUYER_FREQUENCIES.map((value) => <option key={value} value={value}>{t.frequencyLabels[value]}</option>)}
           </select></label>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-3">

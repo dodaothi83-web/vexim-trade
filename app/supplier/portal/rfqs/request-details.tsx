@@ -22,7 +22,8 @@ export function RequestDetails({ item, copy, className = "rounded-xl border bord
       [copy.frequency, item.request.frequency, undefined, ["frequency"]], [copy.incoterm, item.request.incoterm, undefined, ["incoterm"]],
       [copy.destination, item.destination, undefined, ["destination_country", "destination_port"]],
       [copy.delivery, item.request.delivery, undefined, ["needed_by"]],
-      [copy.shippingMethod, item.request.shippingMethod, undefined, ["shipping_method"]]]],
+      [copy.shippingMethod, item.request.shippingMethod, undefined, ["shipping_method"]],
+      [copy.paymentTerms, item.request.paymentTerms, undefined, ["payment_terms"]]]],
     [copy.specs, [[copy.grade, item.request.grade, undefined, ["grade"]], [copy.packaging, item.request.packaging, undefined, ["packaging"]],
       [copy.certifications, item.request.certifications, undefined, ["certifications"]]]],
   ];

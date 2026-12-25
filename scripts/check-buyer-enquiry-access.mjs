@@ -41,7 +41,7 @@ const detailComponent = load('components/buyer-enquiry-detail.tsx', {
   '@/components/ui': { Breadcrumbs: () => null },
   '@/lib/rfq/portal-copy': copy,
   '@/lib/rfq/board-reject': load('lib/rfq/board-reject.ts', {}),
-  '@/lib/rfq/channel': channel,
+  '@/lib/rfq/channel': channel, '@/lib/rfq/payment-terms': load('lib/rfq/payment-terms.ts', {}), '@/lib/rfq/buyer-labels': load('lib/rfq/buyer-labels.ts', {}),
   '@/lib/rfq/product-text': load('lib/rfq/product-text.ts', {}),
   '@/components/rfq-supplier-chat-button': { RfqSupplierChatButton: ({ children, href }) => React.createElement('a', { href }, children) },
   '@/lib/buyer/account-lang': { accountLink: (href, locale) => locale === 'vi' ? `${href}${href.includes('?') ? '&' : '?'}lang=vi` : href },
@@ -68,7 +68,7 @@ const quoteStore = {
 const detail = load('app/(public)/buyer/account/requests/[id]/page.tsx', {
   '@/lib/buyer/enquiry-access': access, '@/components/buyer-enquiry-detail': detailComponent,
   '@/lib/db': { getStore: () => quoteStore }, '@/lib/i18n/server': { getLocale: async () => 'en' },
-  '@/lib/rfq/portal-core': core, '@/lib/rfq/channel': channel,
+  '@/lib/rfq/portal-core': core, '@/lib/rfq/channel': channel, '@/lib/rfq/payment-terms': load('lib/rfq/payment-terms.ts', {}),
   '@/lib/rfq/chat-link': load('lib/rfq/chat-link.ts', {}), '@/lib/chat/service': { supplierChatAvailable: async () => true },
   './actions': { buyerContactAction: async () => {} },
   '@/components/managed-enquiry-detail': { ManagedEnquiryDetail: () => React.createElement('div', { 'data-managed': true }) },

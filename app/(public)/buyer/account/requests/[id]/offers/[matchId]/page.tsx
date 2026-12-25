@@ -20,6 +20,7 @@ import { supplierChatAvailable } from "@/lib/chat/service";
 import { supplierFilesForOpenRfq } from "@/lib/rfq/quote-files";
 import { formatChatFileSize } from "@/lib/chat/attachments-core";
 import { quoteTermsText } from "@/lib/rfq/quote-terms";
+import { paymentTermLabel } from "@/lib/rfq/payment-terms";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -88,6 +89,7 @@ export default async function BuyerOfferPage({ params, searchParams }: {
               <div><dt className="text-ink-500">{copy.shipping}</dt><dd className="mt-1 break-words font-semibold text-ink-900">{quote.quote_incoterm || copy.notGiven}{terms.deliveryPlace ? ` · ${terms.deliveryPlace}` : ""}</dd></div>
               <div><dt className="text-ink-500">{copy.delivery}</dt><dd className="mt-1 font-semibold text-ink-900">{quote.quote_lead_time_days ? `${quote.quote_lead_time_days} ${copy.days}` : copy.notGiven}</dd></div>
               {terms.moq && <div><dt className="text-ink-500">{copy.moq}</dt><dd data-testid="quote-moq" className="mt-1 break-words font-semibold text-ink-900">{terms.moq}</dd></div>}
+              <div><dt className="text-ink-500">{copy.payment}</dt><dd data-testid="quote-payment" className="mt-1 break-words font-semibold text-ink-900">{paymentTermLabel(terms.payment, locale) ?? copy.notGiven}</dd></div>
               <div><dt className="text-ink-500">{copy.validUntil}</dt><dd className="mt-1 font-semibold text-ink-900">{quote.quote_valid_until ? date(quote.quote_valid_until) : copy.notGiven}</dd></div>
               {terms.quantity && <div><dt className="text-ink-500">{copy.quantityOffered}</dt><dd className="mt-1 break-words font-semibold text-ink-900">{terms.quantity}</dd></div>}
               {terms.spec && <div className="sm:col-span-2"><dt className="text-ink-500">{copy.specMatch}</dt><dd className="mt-1 break-words font-semibold text-ink-900">{terms.spec}</dd>

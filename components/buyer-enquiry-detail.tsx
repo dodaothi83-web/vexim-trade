@@ -9,6 +9,8 @@ import type { Locale } from "@/lib/i18n/config";
 import { boardRejectReason } from "@/lib/rfq/board-reject";
 import { rfqChannel } from "@/lib/rfq/channel";
 import { rfqProductParts } from "@/lib/rfq/product-text";
+import { paymentTermLabel } from "@/lib/rfq/payment-terms";
+import { FREQUENCY_VI } from "@/lib/rfq/buyer-labels";
 
 function directStatusInfo(rfq: Rfq, locale: Locale, hasQuote: boolean, outcome: "declined" | "no_response" | null = null) {
   const vi = locale === "vi";
@@ -116,6 +118,8 @@ export type BuyerQuote = { id: string; supplier: string; location: string | null
   newQuote?: boolean; price: string; incoterm: string | null; leadTimeDays: number | null; validUntil: string | null;
   /** Lượng đặt tối thiểu nhà cung cấp chào. */
   moq?: string | null;
+  /** Điều kiện thanh toán nhà cung cấp chấp nhận, đã thành chữ. */
+  payment?: string | null;
   version?: number; note?: string | null;
   /** RFQ chung: trạng thái người mua đã đặt cho báo giá này. */
   tag?: "selected" | "shared" | "rejected" | null };
@@ -208,7 +212,7 @@ export function BuyerEnquiryDetail({ rfq, buyer, quotes = [], preQuoteSuppliers 
               </div>
               <p className="mt-3 break-words text-[20px] font-extrabold text-brand-900">{q.price}</p>
               <p className="mt-1 text-[12.5px] text-ink-600">
-                {[q.incoterm, q.leadTimeDays != null ? `${q.leadTimeDays} ${copy.days}` : null, q.moq ? `MOQ ${q.moq}` : null, q.validUntil ? `${copy.validUntil} ${q.validUntil}` : null,
+                {[q.incoterm, q.leadTimeDays != null ? `${q.leadTimeDays} ${copy.days}` : null, q.moq ? `MOQ ${q.moq}` : null, q.payment, q.validUntil ? `${copy.validUntil} ${q.validUntil}` : null,
                   q.version && q.version > 1 ? `${copy.version} ${q.version}` : null].filter(Boolean).join(" · ")}
               </p>
               {q.note && <p className="mt-3 line-clamp-2 whitespace-pre-wrap break-words border-t border-ink-100 pt-2 text-[12.5px] leading-5 text-ink-700">{q.note}</p>}
@@ -247,6 +251,8 @@ export function BuyerEnquiryDetail({ rfq, buyer, quotes = [], preQuoteSuppliers 
             <Row k={locale === "vi" ? "Số lượng" : "Quantity"} v={rfq.quantity && rfq.unit ? `${rfq.quantity} ${rfq.unit}` : (locale === "vi" ? "Chưa có" : "Not given")} />
             <Row k={locale === "vi" ? "Quốc gia nhập khẩu" : "Destination country"} v={rfq.destination_country ?? (locale === "vi" ? "Chưa có" : "Not given")} />
             {typeof rfq.specs?.destination_port === "string" && rfq.specs.destination_port && <Row k={locale === "vi" ? "Cảng đích" : "Destination port"} v={rfq.specs.destination_port} />}
+            {paymentTermLabel(rfq.specs?.payment_terms, locale) && <Row k={locale === "vi" ? "Thanh toán mong muốn" : "Preferred payment terms"} v={paymentTermLabel(rfq.specs?.payment_terms, locale)!} />}
+            {rfq.frequency && <Row k={locale === "vi" ? "Tần suất mua" : "Buying frequency"} v={locale === "vi" ? FREQUENCY_VI[rfq.frequency] ?? rfq.frequency : rfq.frequency} />}
             <Row k="Incoterm" v={rfq.incoterm ?? (locale === "vi" ? "Chưa có" : "Not given")} />
           </>}
           {buyer && <Row k={locale === "vi" ? "Công ty" : "Company"} v={buyer.company} />}

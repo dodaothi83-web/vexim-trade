@@ -20,6 +20,7 @@ import { topCategoryOf } from "@/lib/buyer/introductions-server";
 import { introCategoryName } from "@/lib/i18n/buyer-introductions";
 import { awaitingBuyerConfirm, isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
 import { openRfqSummary } from "@/lib/rfq/open-rules";
+import { paymentTermLabel } from "@/lib/rfq/payment-terms";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -86,6 +87,7 @@ export default async function BuyerEnquiryPage({ params, searchParams }: {
         incoterm: offer.quote_incoterm, leadTimeDays: offer.quote_lead_time_days,
         validUntil: offer.quote_valid_until ? offer.quote_valid_until.slice(0, 10) : null,
         moq: typeof offer.quote_terms?.moq === "string" && offer.quote_terms.moq ? offer.quote_terms.moq : null,
+        payment: paymentTermLabel(offer.quote_terms?.payment, locale),
         tag: !openRfq ? null : match.status === "selected" ? "selected" : null });
     }
   } catch (error) {
@@ -119,7 +121,7 @@ export default async function BuyerEnquiryPage({ params, searchParams }: {
     (contactMissing || contactStatus)
     ? <BuyerContactPrompt rfqId={rfq.id} direct={rfqChannel(rfq) === "direct"} managed={managed} status={contactStatus} locale={locale}
       action={buyerContactAction} initial={{ company: str(contact.company), contact_name: str(contact.contact_name), country: str(contact.country),
-        phone: str(contact.phone), website: str(contact.website), business_type: str(contact.business_type) }} />
+        phone: str(contact.phone), website: str(contact.website), business_type: str(contact.business_type), frequency: rfq.frequency ?? "" }} />
     : null;
   if (managed) return <ManagedEnquiryDetail rfq={rfq} locale={locale} contactPrompt={contactPrompt} sent={query?.sent === "1"} />;
   return <BuyerEnquiryDetail rfq={rfq} topPrompt={confirmPrompt} contactPrompt={contactPrompt} sent={query?.sent === "1"} boardDisplay={boardDisplay} buyer={buyer} quotes={quotes} preQuoteSuppliers={preQuoteSuppliers}

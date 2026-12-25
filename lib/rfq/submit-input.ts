@@ -46,6 +46,8 @@ const schema = z.object({
   share_target_price: flag,
   // Mã phương thức vận chuyển (lib/rfq/shipping.ts); mã lạ bị bỏ ở submit.ts, không chặn yêu cầu.
   shipping_method: text(20),
+  // Mã điều kiện thanh toán (lib/rfq/payment-terms.ts); mã lạ cũng bị bỏ ở submit.ts.
+  payment_terms: text(20),
   wants_samples: flag,
   wants_inspection: flag,
   wants_video_call: flag,

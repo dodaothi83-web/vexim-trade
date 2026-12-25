@@ -45,7 +45,7 @@ const payload = form.slice(form.indexOf('submitRfqAction({'), form.indexOf('}).c
 for (const field of ['frequency', 'target_price', 'shipping_method', 'packaging', 'certifications', 'message']) {
   assert.match(payload, new RegExp(`\\b${field}: null,`), `Payload gửi "${field}: null" để enrich chỉ điền ô trống`);
 }
-for (const field of ['product_name', 'product_text', 'source_product_id', 'category_slug', 'grade', 'quantity', 'unit', 'incoterm', 'destination_country', 'destination_port',
+for (const field of ['product_name', 'product_text', 'source_product_id', 'category_slug', 'grade', 'quantity', 'unit', 'incoterm', 'destination_country', 'destination_port', 'payment_terms',
   'shipment_month', 'wants_samples', 'preferred_supplier_ids', 'marketing_opt_in', 'honeypot', 'challenge_token', 'email', 'consent', 'share_contact_consent']) {
   assert.ok(new RegExp(`\\b${field}[:,]`).test(payload), `Payload còn gửi "${field}"`);
 }
@@ -93,7 +93,7 @@ assert.match(buyerFiles, /RFQ_MAX_FILE_BYTES = 2 \* 1024 \* 1024/);
 
 /* 7. Gọn thật: số ô <Field> trên form */
 const fields = (form.match(/<Field\b/g) ?? []).length;
-assert.ok(fields <= 9, `Form tối đa 8 ô (tên, tệp, số lượng, quốc gia nhập khẩu, cảng đích, tháng, Incoterm, email), thêm số WhatsApp khi nhờ Vexim tìm; đang có ${fields}`);
+assert.ok(fields <= 10, `Form tối đa 9 ô (tên, tệp, số lượng, quốc gia nhập khẩu, cảng đích, tháng, Incoterm, thanh toán, email), thêm số WhatsApp khi nhờ Vexim tìm; đang có ${fields}`);
 assert.match(form, /\{managed && \(\s*<div[^>]*>\s*<Field label=\{t\.form\.whatsapp\}/, 'Ô WhatsApp chỉ hiện khi đã tick');
 assert.doesNotMatch(form, /<aside|requiredChecks/, 'Một cột: bỏ thẻ tiến độ cạnh form (chủ sàn 23/12/2026)');
 assert.match(form, /@min-\[640px\]:grid-cols-2/);

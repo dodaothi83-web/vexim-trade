@@ -3291,7 +3291,7 @@ export const localStore: DataStore = {
           source_page: r.source_page, status: r.status, preferred_supplier_ids: r.preferred_supplier_ids,
           grade: specs.grade, packaging: specs.packaging, certifications: specs.certifications,
           destination_port: specs.destination_port, shipment_month: specs.shipment_month,
-          shipping_method: specs.shipping_method, target_price_unit: specs.target_price_unit,
+          shipping_method: specs.shipping_method, payment_terms: specs.payment_terms, target_price_unit: specs.target_price_unit,
           ai_filled: (specs.ai_extract as { filled?: unknown } | undefined)?.filled,
           share_target_price: specs.share_target_price,
           buyer_contact: specs.buyer_contact,

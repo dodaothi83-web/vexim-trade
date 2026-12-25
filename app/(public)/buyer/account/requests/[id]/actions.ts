@@ -9,7 +9,7 @@ import { openSlotActive } from "@/lib/rfq/portal-core";
 import { openRfqBuyerChat } from "@/lib/rfq/open-chat";
 import { requireOwnedBuyerEnquiry } from "@/lib/buyer/enquiry-access";
 import { getStore } from "@/lib/db";
-import { BUYER_BUSINESS_TYPES, snapshotBuyerContact } from "@/lib/rfq/buyer-contact";
+import { BUYER_BUSINESS_TYPES, isBuyerFrequency, snapshotBuyerContact } from "@/lib/rfq/buyer-contact";
 import { RFQ_FIELD_LIMITS } from "@/lib/rfq/input-limits";
 import { normalizeCompanyWebsite } from "@/lib/rfq";
 import { canonicalCountryName } from "@/lib/countries";
@@ -64,7 +64,10 @@ export async function buyerContactAction(fd: FormData): Promise<void> {
   const store = getStore();
   const before = specs.buyer_contact ?? null;
   const contact = snapshotBuyerContact({ company, contact_name: contactName, email, phone, country, website, business_type: businessType });
-  await store.updateRfq(rfq.id, { specs: { ...specs, buyer_contact: contact } });
+  // "Chưa rõ" chỉ bỏ giá trị chọn được ở ô này; không xoá tần suất khác đã có (ví dụ hệ thống đọc từ thư).
+  const picked = value("frequency", 40);
+  const frequency = isBuyerFrequency(picked) ? picked : isBuyerFrequency(rfq.frequency) ? null : rfq.frequency;
+  await store.updateRfq(rfq.id, { specs: { ...specs, buyer_contact: contact }, frequency });
   await store.updateBuyer(buyer.id, {
     company, contact_name: contactName,
     ...(phone ? { phone } : {}), ...(country ? { country } : {}),

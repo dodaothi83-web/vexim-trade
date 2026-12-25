@@ -45,6 +45,7 @@ import { quarantineRfqAction } from "../actions";
 import { RfqBoardPanel } from "./board-panel";
 import { uploadRfqAttachmentAction } from "./upload-action";
 import { addRfqNoteAction } from "./note-action";
+import { paymentTermLabel } from "@/lib/rfq/payment-terms";
 
 export const dynamic = "force-dynamic";
 
@@ -298,6 +299,7 @@ export default async function RfqDetailPage({
                 <span className="text-ink-500"> · {rfq.incoterm ?? "—"}</span>
                 {shippingMethodLabel(specs.shipping_method, "vi") && <span className="text-ink-500"> · {shippingMethodLabel(specs.shipping_method, "vi")}</span>}
               </Field>
+              {paymentTermLabel(specs.payment_terms, "vi") && <Field icon={<Tag className="h-4 w-4" />} label="Điều kiện thanh toán">{paymentTermLabel(specs.payment_terms, "vi")}</Field>}
               <Field icon={<CalendarClock className="h-4 w-4" />} label="Giao hàng">{deliveryLabel(rfq)}</Field>
               <Field icon={<Tag className="h-4 w-4" />} label="Giá mục tiêu">
                 {rfq.target_price

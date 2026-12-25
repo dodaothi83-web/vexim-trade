@@ -1,4 +1,5 @@
 import type { QuoteTerms } from "@/lib/types";
+import { isPaymentTerm } from "@/lib/rfq/payment-terms";
 
 type TermsCopy = { quantityFull: string; quantityFullAny: string; specFull: string; specPartial: string; specAlternative: string };
 
@@ -12,5 +13,5 @@ export function quoteTermsText(terms: QuoteTerms | null | undefined, copy: Terms
   const spec = level === "full" ? copy.specFull : level === "partial" ? copy.specPartial : level === "alternative" ? copy.specAlternative : null;
   const priceOptions = (Array.isArray(t.price_options) ? t.price_options : [])
     .filter((o) => o && typeof o.label === "string" && o.label && Number.isFinite(o.price) && o.price > 0).slice(0, 5);
-  return { deliveryPlace: t.delivery_place || null, moq: typeof t.moq === "string" && t.moq ? t.moq : null, quantity, spec, specNote: level && level !== "full" ? t.spec_match?.note || null : null, priceOptions };
+  return { deliveryPlace: t.delivery_place || null, moq: typeof t.moq === "string" && t.moq ? t.moq : null, payment: isPaymentTerm(t.payment) ? t.payment : null, quantity, spec, specNote: level && level !== "full" ? t.spec_match?.note || null : null, priceOptions };
 }

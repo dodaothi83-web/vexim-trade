@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronDown, Loader2 } from "lucide-react";
 
 import { createStaffRfqAction, type StaffRfqFormState } from "./actions";
+import { PAYMENT_TERMS, PAYMENT_TERM_LABELS } from "@/lib/rfq/payment-terms";
 import { SHIPPING_METHODS, SHIPPING_METHOD_LABELS } from "@/lib/rfq/shipping";
 import { STAFF_INTAKE_CHANNELS, STAFF_INTAKE_LABELS, STAFF_RFQ_INCOTERMS, STAFF_RFQ_UNITS } from "@/lib/rfq/staff-intake";
 import { detectCategory } from "@/lib/rfq/category-detect";
@@ -133,6 +134,12 @@ export function StaffRfqForm({ categories }: { categories: Array<{ slug: string;
           <select name="incoterm" defaultValue="" className="input mt-1 w-full">
             <option value="">Chưa rõ</option>
             {STAFF_RFQ_INCOTERMS.map((i) => <option key={i}>{i}</option>)}
+          </select>
+        </Field>
+        <Field label="Điều kiện thanh toán" hint="Người mua không nói thì để trống.">
+          <select name="payment_terms" defaultValue="" className="input mt-1 w-full">
+            <option value="">Chưa rõ, thương lượng sau</option>
+            {PAYMENT_TERMS.map((p) => <option key={p} value={p}>{PAYMENT_TERM_LABELS.vi[p]}</option>)}
           </select>
         </Field>
         <Field label="Ngành hàng" hint={picked === null && category ? "Hệ thống tự chọn theo nội dung. Sai thì chọn lại." : undefined}>

@@ -3,6 +3,7 @@ import type { DataStore } from "@/lib/db/types";
 import type { Buyer, Rfq } from "@/lib/types";
 import { generateAccessToken, generateRfqCode, isLikelyWebmail, rfqDayKey } from "@/lib/rfq";
 import { isShippingMethod } from "@/lib/rfq/shipping";
+import { isPaymentTerm } from "@/lib/rfq/payment-terms";
 import { buyerContactConsentSpec } from "@/lib/rfq/buyer-contact";
 import { boardDisplaySpec, cleanVolumeNote, parseBoardDisplay } from "@/lib/rfq/board-display";
 
@@ -27,7 +28,7 @@ export type StaffRfqInput = {
   company: string; contact_name: string; email: string; phone: string; country: string;
   product_name: string; product_text: string; category_slug: string; grade: string; packaging: string; certifications: string;
   quantity: string; unit: string; frequency: string; destination_country: string; destination_port: string;
-  incoterm: string; shipment_month: string; shipping_method: string;
+  incoterm: string; shipment_month: string; shipping_method: string; payment_terms: string;
   target_price: string; target_price_currency: string; target_price_unit: string;
   notes: string; channel: string; intake_note: string; send_ack: boolean;
   /** Bảng yêu cầu: "named" chỉ khi người mua đồng ý hiện tên công ty (tuỳ chọn, mặc định ẩn danh). */
@@ -147,6 +148,7 @@ export async function createStaffRfq(store: DataStore, input: StaffRfqInput, act
       shipment_month: /^\d{4}-\d{2}$/.test(input.shipment_month) ? input.shipment_month : null,
       target_price_unit: targetPrice && (input.target_price_unit === "kg" || input.target_price_unit === "MT") ? input.target_price_unit : null,
       shipping_method: isShippingMethod(input.shipping_method) ? input.shipping_method : null,
+      payment_terms: isPaymentTerm(input.payment_terms) ? input.payment_terms : null,
       notes: orNull(input.notes, 4000), // Chỉ Vexim đọc, như ghi chú của RFQ từ form.
       share_target_price: false,
       marketing_opt_in: false,

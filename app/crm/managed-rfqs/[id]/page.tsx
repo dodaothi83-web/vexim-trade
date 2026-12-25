@@ -13,6 +13,7 @@ import { rfqProductParts } from "@/lib/rfq/product-text";
 import { spamFlagDetail } from "@/lib/rfq/spam-flags";
 import { whatsappLink } from "@/lib/whatsapp";
 import { addManagedNoteAction, assignManagedRfqAction, moveManagedStageAction } from "../actions";
+import { paymentTermLabel } from "@/lib/rfq/payment-terms";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "RFQ qua Vexim", robots: { index: false, follow: false } };
@@ -65,6 +66,7 @@ export default async function ManagedRfqPage({ params, searchParams }: {
     ["Quốc gia nhập khẩu", rfq.destination_country ?? "—"],
     ["Cảng đích", typeof specs.destination_port === "string" && specs.destination_port ? specs.destination_port : "—"],
     ["Incoterm", rfq.incoterm ?? "—"],
+    ["Điều kiện thanh toán", paymentTermLabel(specs.payment_terms, "vi") ?? "Chưa rõ"],
     ["Tháng giao hàng", typeof specs.shipment_month === "string" ? specs.shipment_month : "—"],
     ["Người mua gửi lúc", date(rfq.created_at)],
     ["Công ty", buyer ? <Link key="b" href={`/crm/buyers/${buyer.id}`} className="text-brand-700 hover:underline">{buyer.company}</Link> : "—"],

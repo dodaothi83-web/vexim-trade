@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Bell, BellOff, Loader2, Send, X } from "lucide-react";
 import { CHAT_QUOTE_LABELS, type ChatQuoteErrorKey } from "@/lib/chat/quote-labels";
+import { PAYMENT_TERMS, PAYMENT_TERM_LABELS, isPaymentTerm, paymentTermLabel } from "@/lib/rfq/payment-terms";
 
 /** Mỗi RFQ báo giá được trong cuộc chat có giá trị điền sẵn này (từ GET /api/chat/[id]). */
 export interface ChatQuoteTargetView {
@@ -10,7 +11,8 @@ export interface ChatQuoteTargetView {
   code: string;
   title: string;
   revise: boolean;
-  defaults: { price: string; currency: string; unit: string; incoterm: string; leadTimeDays: string; validUntil: string; moq: string; note: string };
+  defaults: { price: string; currency: string; unit: string; incoterm: string; leadTimeDays: string; validUntil: string; moq: string; payment: string; note: string };
+  buyerPayment: string | null;
 }
 
 /** Trạng thái "Báo ngay qua email" của cuộc chat RFQ (từ GET /api/chat/[id]). */
@@ -19,7 +21,7 @@ export interface ChatFollowView { on: boolean }
 const CURRENCIES = ["USD", "EUR", "VND"];
 const INCOTERMS = ["EXW", "FCA", "FOB", "CFR", "CIF", "CPT", "CIP", "DAP", "DDP"];
 const ERROR_FIELD: Partial<Record<ChatQuoteErrorKey, string>> = {
-  price: "price", currency: "currency", unit: "unit", incoterm: "incoterm", leadTime: "lead_time_days", validUntil: "valid_until", moq: "moq", buyerNote: "buyer_note",
+  price: "price", currency: "currency", unit: "unit", incoterm: "incoterm", leadTime: "lead_time_days", validUntil: "valid_until", moq: "moq", payment: "payment", paymentNote: "buyer_note", buyerNote: "buyer_note",
 };
 
 export function chatQuoteLabels(locale: string) {
@@ -38,12 +40,13 @@ export function ChatQuotePanel({ conversationId, target, targets, onTarget, loca
   onSent: (message: unknown) => void;
 }) {
   const t = chatQuoteLabels(locale);
+  const lang = locale.startsWith("vi") ? "vi" : "en";
   const d = target.defaults;
   const [values, setValues] = useState({ price: d.price, currency: CURRENCIES.includes(d.currency) ? d.currency : "USD", unit: d.unit,
-    incoterm: INCOTERMS.includes(d.incoterm) ? d.incoterm : "FOB", lead_time_days: d.leadTimeDays, valid_until: d.validUntil, moq: d.moq, buyer_note: d.note });
+    incoterm: INCOTERMS.includes(d.incoterm) ? d.incoterm : "FOB", lead_time_days: d.leadTimeDays, valid_until: d.validUntil, moq: d.moq, payment: isPaymentTerm(d.payment) ? d.payment : "", buyer_note: d.note });
   const [error, setError] = useState<ChatQuoteErrorKey | null>(null);
   const [sending, setSending] = useState(false);
-  const set = (key: keyof typeof values) => (e: { target: { value: string } }) => setValues((v) => ({ ...v, [key]: e.target.value }));
+  const set = (key: keyof typeof values) => (e: { target: { value: string } }) => { setError(null); setValues((v) => ({ ...v, [key]: e.target.value })); };
   const invalid = (name: string) => !!error && ERROR_FIELD[error] === name;
   const field = (name: string) => `input mt-1 h-10 text-[13.5px]${invalid(name) ? " border-rose-400" : ""}`;
   const label = "flex min-w-0 flex-col text-[12.5px] font-semibold text-ink-700";
@@ -84,6 +87,10 @@ export function ChatQuotePanel({ conversationId, target, targets, onTarget, loca
       <label className={label}>{t.moq}<input name="moq" maxLength={60} value={values.moq} onChange={set("moq")} placeholder={t.moqPlaceholder} className={field("moq")} aria-invalid={invalid("moq") || undefined} /></label>
       <label className={label}>{t.leadTime}<input name="lead_time_days" required type="number" min={1} max={365} value={values.lead_time_days} onChange={set("lead_time_days")} className={field("lead_time_days")} aria-invalid={invalid("lead_time_days") || undefined} /></label>
       <label className={`${label} col-span-2`}>{t.validUntil}<input name="valid_until" required type="date" value={values.valid_until} onChange={set("valid_until")} className={field("valid_until")} aria-invalid={invalid("valid_until") || undefined} /></label>
+      <label className={`${label} col-span-2 sm:col-span-4`}>{t.payment}<select name="payment" value={values.payment} onChange={set("payment")} className={field("payment")} aria-invalid={invalid("payment") || undefined}>
+        <option value="">{t.paymentNotSure}</option>
+        {PAYMENT_TERMS.map((p) => <option key={p} value={p}>{PAYMENT_TERM_LABELS[lang][p]}</option>)}</select>
+        {target.buyerPayment && <span data-testid="chat-quote-buyer-payment" className="mt-1 font-normal text-ink-600">{t.paymentWanted.replace("{terms}", paymentTermLabel(target.buyerPayment, lang) ?? "")}</span>}</label>
     </div>
     <label className={`${label} mt-2`}>{t.note}
       <textarea name="buyer_note" rows={2} maxLength={1000} value={values.buyer_note} onChange={set("buyer_note")} placeholder={t.notePlaceholder}

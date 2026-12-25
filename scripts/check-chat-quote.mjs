@@ -63,9 +63,14 @@ assert.equal(parsed.ok, true, JSON.stringify(parsed));
 assert.equal(parsed.value.terms.moq, '1 x 20ft', 'Đọc MOQ');
 assert.equal('followBuyer' in parsed.value, false, 'Form báo giá không còn nút gạt nhận tin');
 assert.equal(quoteLib.parseSupplierQuote(form({ moq: 'x'.repeat(61) }), now).error, 'moq', 'MOQ quá dài');
+assert.equal('payment' in parsed.value.terms, false, 'Không chọn thanh toán thì không lưu');
+assert.equal(quoteLib.parseSupplierQuote(form({ payment: 'lc_sight' }), now).value.terms.payment, 'lc_sight', 'Đọc điều kiện thanh toán');
+assert.equal(quoteLib.parseSupplierQuote(form({ payment: 'cash' }), now).error, 'payment', 'Mã thanh toán lạ bị chặn');
+assert.equal(quoteLib.parseSupplierQuote(form({ payment: 'other' }), now).error, 'paymentNote', 'Điều kiện khác phải ghi rõ');
+assert.equal(quoteLib.parseSupplierQuote(form({ payment: 'other', buyer_note: 'T/T 50/50' }), now).value.terms.payment, 'other');
 
 /* ---------- 3. Gửi báo giá trong chat ---------- */
-const rfq = { id: 'r1', code: 'RFQ-1', status: 'matching', specs: { buyer_contact_policy_version: 'rfq_open_v1' }, unit: 'MT', incoterm: 'FOB', buyer_email: 'buyer@acme.de', updated_at: T };
+const rfq = { id: 'r1', code: 'RFQ-1', status: 'matching', specs: { buyer_contact_policy_version: 'rfq_open_v1', payment_terms: 'lc_sight' }, unit: 'MT', incoterm: 'FOB', buyer_email: 'buyer@acme.de', updated_at: T };
 const baseMatch = { id: 'm1', rfq_id: 'r1', supplier_id: 's1', status: 'sent_to_supplier', sent_to_supplier_at: T, slot_claimed_at: T, slot_released_at: null, response_due_at: null, quote_price: null,
   supplier_follows_buyer_at: null, updated_at: T, quote_terms: null };
 const conversation = { id: 'c1', rfq_id: 'r1', supplier_id: 's1', buyer_email: 'buyer@acme.de', buyer_notified_at: null };
@@ -94,6 +99,8 @@ const quoteTarget = async (...args) => (await rfqQuote.chatQuoteTargets(...args)
 const target = await quoteTarget(makeStore(baseMatch), conversation, 's1');
 assert.equal(target.matchId, 'm1');
 assert.equal(target.revise, false);
+assert.equal(target.buyerPayment, 'lc_sight', 'Form nhắc điều kiện người mua muốn');
+assert.equal(target.defaults.payment, '', 'Không chọn hộ nhà cung cấp');
 assert.equal(target.defaults.validUntil, '2027-01-16');
 assert.equal(await quoteTarget(makeStore(baseMatch), conversation, 's2'), null, 'Nhà cung cấp khác không thấy nút');
 assert.equal(await quoteTarget(makeStore({ ...baseMatch, slot_claimed_at: null }), conversation, 's1'), null, 'Chưa mở RFQ thì không báo giá');
@@ -102,19 +109,20 @@ const revised = await quoteTarget(makeStore({ ...baseMatch, quote_price: 1200, s
 assert.equal(revised.revise, true);
 assert.equal(revised.defaults.moq, '2 MT');
 
-const body = rfqQuote.chatQuoteBody({ code: 'RFQ-1', price: 1250, currency: 'USD', unit: 'MT', incoterm: 'FOB', moq: '1 x 20ft', leadTimeDays: 20,
+const body = rfqQuote.chatQuoteBody({ code: 'RFQ-1', price: 1250, currency: 'USD', unit: 'MT', incoterm: 'FOB', moq: '1 x 20ft', payment: 'dp_sight', leadTimeDays: 20,
   validUntil: '2027-01-30', note: 'Grade A', offerUrl: 'https://x/o', revise: false });
-for (const line of ['Quotation · RFQ-1', 'Price: 1250 USD / MT, FOB', 'MOQ: 1 x 20ft', 'Lead time: 20 days', 'Valid until: 2027-01-30', 'Grade A', 'View the full quote: https://x/o']) {
+for (const line of ['Quotation · RFQ-1', 'Price: 1250 USD / MT, FOB', 'MOQ: 1 x 20ft', 'Payment: D/P at sight', 'Lead time: 20 days', 'Valid until: 2027-01-30', 'Grade A', 'View the full quote: https://x/o']) {
   assert.ok(body.includes(line), `Tin báo giá có: ${line}`);
 }
 assert.ok(!rfqQuote.chatQuoteBody({ code: 'R', price: 1, currency: 'USD', unit: 'MT', incoterm: 'FOB', leadTimeDays: 1, validUntil: 'd', offerUrl: 'u', revise: true }).includes('MOQ'), 'Không có MOQ thì bỏ dòng');
 
-const fields = { price: '1250', currency: 'USD', unit: 'MT', incoterm: 'FOB', lead_time_days: '20', valid_until: '2027-01-30', moq: '1 x 20ft', buyer_note: 'Grade A' };
+const fields = { price: '1250', currency: 'USD', unit: 'MT', incoterm: 'FOB', lead_time_days: '20', valid_until: '2027-01-30', moq: '1 x 20ft', payment: 'lc_sight', buyer_note: 'Grade A' };
 const ok = await rfqQuote.submitChatQuote({ store: makeStore(baseMatch), conversation, supplierId: 's1', actorEmail: 'owner@mekong.vn', fields });
 assert.equal(ok.ok, true, JSON.stringify(ok));
 assert.equal(ok.message.id, 'msg1');
 assert.equal(recorded.matchId, 'm1');
 assert.equal(recorded.quote.terms.moq, '1 x 20ft');
+assert.equal(recorded.quote.terms.payment, 'lc_sight', 'Thanh toán đi qua tới báo giá lưu');
 assert.deepEqual(JSON.parse(JSON.stringify(log.map((l) => l[0]))), ['publish', 'alert', 'claim'], 'Công bố, báo người mua một email, rồi chặn email chat trùng');
 assert.deepEqual(JSON.parse(JSON.stringify(log[2].slice(1))), ['chat_conversations', 'c1', 'buyer_notified_at', null, '2026-12-17T08:01:00.000Z']);
 assert.equal(posted.length, 1);

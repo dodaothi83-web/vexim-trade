@@ -29,6 +29,11 @@ export type RfqContactShare = {
 export const RFQ_CONTACT_SHARE_NOTE_MAX = 300;
 /** Cùng giá trị ô "Business type" mà form RFQ cũ lưu, để CRM và nhà cung cấp đọc như trước. */
 export const BUYER_BUSINESS_TYPES = ["Importer / Distributor", "Brand / Manufacturer", "Wholesaler", "Retailer", "Trading company", "Other"];
+/** Tần suất mua hỏi sau khi gửi yêu cầu; cùng giá trị với form nhập RFQ trong CRM. */
+export const BUYER_FREQUENCIES = ["One-time", "Monthly", "Quarterly"] as const;
+export function isBuyerFrequency(value: unknown): value is (typeof BUYER_FREQUENCIES)[number] {
+  return typeof value === "string" && (BUYER_FREQUENCIES as readonly string[]).includes(value);
+}
 export type RfqBuyerContact = {
   company: string;
   contact_name: string | null;

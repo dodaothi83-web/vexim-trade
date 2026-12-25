@@ -13,6 +13,7 @@ import { holdsSlot } from "@/lib/rfq/slots";
 import { rfqChannel } from "@/lib/rfq/channel";
 import { shippingMethodLabel, targetPriceText } from "@/lib/rfq/shipping";
 import { BUSINESS_VI, FREQUENCY_VI } from "@/lib/rfq/buyer-labels";
+import { paymentTermLabel } from "@/lib/rfq/payment-terms";
 
 /** Tiền tệ có trong form báo giá (khớp QUOTE_CURRENCIES ở lib/supplier-portal/quote.ts). */
 const QUOTE_DEFAULT_CURRENCIES: readonly string[] = ["USD", "EUR", "VND"];
@@ -57,7 +58,7 @@ export interface PortalInvite {
     delivery: string | null;
     /** Buyer's target price, only when the RFQ allows suppliers to see it. */
     targetPrice: string | null;
-    shippingMethod: string | null;
+    shippingMethod: string | null; paymentTerms: string | null;
     wantsSamples: boolean;
     wantsInspection: boolean;
     wantsVideoCall: boolean;
@@ -231,6 +232,7 @@ function projectInvites(relevant: SupplierRfqInvitation[], products: SupplierPro
         targetPrice: shareTarget
           ? targetPriceText(rfq.target_price, rfq.target_price_currency, rfq.target_price_unit) : null,
         shippingMethod: shippingMethodLabel(rfq.shipping_method, language === "vi" ? "vi" : "en"),
+        paymentTerms: paymentTermLabel(rfq.payment_terms, language === "vi" ? "vi" : "en"),
         wantsSamples: rfq.wants_samples === true, wantsInspection: rfq.wants_inspection === true,
         wantsVideoCall: rfq.wants_video_call === true,
         fromLetter: Array.isArray(rfq.ai_filled) ? rfq.ai_filled.filter((key): key is string => typeof key === "string").slice(0, 30) : [],

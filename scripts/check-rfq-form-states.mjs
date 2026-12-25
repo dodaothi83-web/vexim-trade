@@ -12,6 +12,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as jsx from 'react/jsx-runtime';
 import * as rfqShippingModule from "../lib/rfq/shipping.ts";
+import * as paymentTermsModule from "../lib/rfq/payment-terms.ts";
 import * as countriesModule from "../lib/countries.ts";
 import * as whatsappModule from "../lib/whatsapp.ts";
 
@@ -50,6 +51,7 @@ const mocks = {
   '@/lib/i18n/rfq-form': await import('../lib/i18n/rfq-form.ts'),
   '@/lib/guides/buyer-pages': await import('../lib/guides/buyer-pages.ts'),
   '@/lib/rfq/shipping': rfqShippingModule,
+  '@/lib/rfq/payment-terms': paymentTermsModule,
 };
 const mod = { exports: {} };
 vm.runInNewContext(output, {

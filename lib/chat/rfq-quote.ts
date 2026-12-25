@@ -5,6 +5,7 @@ import type { ChatConversation, ChatMessage, Rfq, RfqMatch } from "@/lib/types";
 import { rfqBuyerContact } from "@/lib/rfq/buyer-contact";
 import { rfqChannel } from "@/lib/rfq/channel";
 import { rfqShortTitle } from "@/lib/rfq/open-unlock";
+import { isPaymentTerm, paymentTermLabel } from "@/lib/rfq/payment-terms";
 import { canDirectPublishRfqQuote } from "@/lib/rfq/portal-core";
 import { runRfqPortalAlerts } from "@/lib/rfq/portal-alerts";
 import { QUOTABLE_MATCH_STATUSES, parseSupplierQuote, recordSupplierPortalQuote, type QuoteErrorKey } from "@/lib/supplier-portal/quote";
@@ -28,7 +29,9 @@ export interface ChatQuoteTarget {
   /** Tên hàng ngắn, để phân biệt khi một cuộc chat có nhiều RFQ. */
   title: string;
   revise: boolean;
-  defaults: { price: string; currency: string; unit: string; incoterm: string; leadTimeDays: string; validUntil: string; moq: string; note: string };
+  defaults: { price: string; currency: string; unit: string; incoterm: string; leadTimeDays: string; validUntil: string; moq: string; payment: string; note: string };
+  /** Điều kiện thanh toán người mua mong muốn (mã): form chỉ nhắc, không chọn hộ nhà cung cấp. */
+  buyerPayment: string | null;
 }
 
 type Quotable = { rfq: Rfq; match: RfqMatch };
@@ -70,8 +73,10 @@ function quoteTarget({ rfq, match }: Quotable, now: Date): ChatQuoteTarget {
       leadTimeDays: match.quote_lead_time_days != null ? String(match.quote_lead_time_days) : "",
       validUntil: match.quote_valid_until ? match.quote_valid_until.slice(0, 10) : vnDatePlus(now, 30),
       moq: match.quote_terms?.moq ?? "",
+      payment: match.quote_terms?.payment ?? "",
       note: match.quote_buyer_note ?? "",
     },
+    buyerPayment: isPaymentTerm(rfq.specs?.payment_terms) ? rfq.specs.payment_terms : null,
   };
 }
 
@@ -102,12 +107,13 @@ export async function setChatFollow(store: DataStore, c: ChatConversation, suppl
 }
 
 /** Tin báo giá trong chat: đủ điều kiện chính và đường dẫn tới báo giá trong tài khoản người mua. */
-export function chatQuoteBody(input: { code: string; price: number; currency: string; unit: string; incoterm: string; moq?: string | null;
+export function chatQuoteBody(input: { code: string; price: number; currency: string; unit: string; incoterm: string; moq?: string | null; payment?: string | null;
   leadTimeDays: number; validUntil: string; note?: string | null; offerUrl: string; revise: boolean }): string {
   const lines = [
     `${input.revise ? "Updated quotation" : "Quotation"} · ${input.code}`,
     `Price: ${input.price} ${input.currency} / ${input.unit}, ${input.incoterm}`,
     input.moq ? `MOQ: ${input.moq}` : null,
+    paymentTermLabel(input.payment) ? `Payment: ${paymentTermLabel(input.payment)}` : null,
     `Lead time: ${input.leadTimeDays} days`,
     `Valid until: ${input.validUntil}`,
     input.note ? `\n${input.note}` : null,
@@ -133,7 +139,7 @@ export async function submitChatQuote(input: { store: DataStore; conversation: C
   const supplier = found ? await store.getSupplier(supplierId).catch(() => null) : null;
   if (!found || !supplier) return { ok: false, error: "unavailable" };
   const fd = new FormData();
-  for (const key of ["price", "currency", "unit", "incoterm", "lead_time_days", "valid_until", "moq", "buyer_note"]) {
+  for (const key of ["price", "currency", "unit", "incoterm", "lead_time_days", "valid_until", "moq", "payment", "buyer_note"]) {
     const value = input.fields[key];
     if (typeof value === "string") fd.set(key, value.slice(0, 1200));
   }
@@ -161,7 +167,7 @@ export async function submitChatQuote(input: { store: DataStore; conversation: C
   try {
     const message = await postMessage({ store, conversation, sender: "supplier", senderEmail: input.actorEmail,
       body: chatQuoteBody({ code: result.code, price: quote.price, currency: quote.currency, unit: quote.unit, incoterm: quote.incoterm,
-        moq: quote.terms.moq ?? null, leadTimeDays: quote.leadTimeDays, validUntil: quote.validUntil, note: quote.buyerNote || null,
+        moq: quote.terms.moq ?? null, payment: quote.terms.payment ?? null, leadTimeDays: quote.leadTimeDays, validUntil: quote.validUntil, note: quote.buyerNote || null,
         offerUrl, revise }) });
     // Người mua đã có email báo giá riêng: không gửi thêm email báo tin chat cho chính tin này.
     await store.claimChatNotification("chat_conversations", conversation.id, "buyer_notified_at", conversation.buyer_notified_at ?? null, message.created_at)

@@ -38,6 +38,7 @@ import { gcRateLimit, rateLimit } from "./rate-limit";
 import { afterResponse } from "./background";
 import { parseSubmitRfqInput } from "./submit-input";
 import { isShippingMethod } from "./shipping";
+import { isPaymentTerm } from "./payment-terms";
 import { boardDisplaySpec, cleanVolumeNote, parseBoardDisplay } from "./board-display";
 import { buyerProductTitle, buyerRequestMessage } from "@/lib/buyer/request-summary";
 
@@ -74,6 +75,7 @@ export interface SubmitRfqInput {
   share_target_price?: boolean;
   /** Mã phương thức vận chuyển (lib/rfq/shipping.ts), lưu trong specs. */
   shipping_method?: string | null;
+  payment_terms?: string | null;
   wants_samples?: boolean;
   wants_inspection?: boolean;
   wants_video_call?: boolean;
@@ -513,6 +515,7 @@ async function submitRfqChecked(input: SubmitRfqInput): Promise<SubmitRfqResult>
       shipment_month: /^\d{4}-\d{2}$/.test(raw.shipment_month ?? "") ? raw.shipment_month : null,
       target_price_unit: raw.target_price_unit?.trim() || null,
       shipping_method: isShippingMethod(raw.shipping_method) ? raw.shipping_method : null,
+      payment_terms: isPaymentTerm(raw.payment_terms) ? raw.payment_terms : null,
       notes: raw.message?.trim() || null, // Desk-only RFQ message; never in supplier projections.
       // Mặc định không chia sẻ: chỉ Vexim thấy giá mục tiêu cho tới khi người mua đồng ý.
       share_target_price: raw.share_target_price === true,
