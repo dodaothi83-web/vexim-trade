@@ -135,10 +135,11 @@ const helper = read("lib/public/revalidate-board.ts");
 assert.match(helper, /for \(const lang of BOARD_RENDER_LANGS\) revalidatePath\(boardRenderPath\(lang\)\);/, "Helper clears the prebuilt board");
 assert.match(helper, /revalidateHomeShell\(\)/, "Helper also refreshes the home 'new requests' section");
 for (const [file, count] of [
-  // Đăng bài (Vexim), mở RFQ (nhà cung cấp). Người mua không còn chọn báo giá (17/12/2026).
+  // Đăng bài (Vexim), mở RFQ (nhà cung cấp). Người mua không còn chọn báo giá (17/12/2026);
+  // người mua xác nhận hoặc gỡ RFQ Vexim nhập thì nhãn và bài trên bảng đổi (25/12/2026).
   ["app/crm/rfqs/[id]/board-actions.ts", 1],
   ["app/supplier/portal/board/actions.ts", 1],
-  ["app/(public)/buyer/account/requests/[id]/actions.ts", 0],
+  ["app/(public)/buyer/account/requests/[id]/actions.ts", 1],
 ]) {
   assert.equal((read(file).match(/revalidatePublicBoard\(\)/g) ?? []).length, count, `${file} refreshes the public board`);
 }

@@ -89,19 +89,18 @@ export async function sendRfqAckBuyer({ rfq, buyer }: { rfq: Rfq; buyer: Buyer }
 export async function sendBuyerConfirmRequest({ rfq, buyer, sourceUrl }: { rfq: Rfq; buyer: Buyer; sourceUrl: string | null }): Promise<{ ok: boolean }> {
   let host: string | null = null;
   try { host = sourceUrl ? new URL(sourceUrl).hostname.replace(/^www\./, "") : null; } catch { host = null; }
-  const product = rfq.product_text.split("\n")[0].trim().slice(0, 150);
   const title = `Please confirm your buying request (Ref ${rfq.code})`;
   const link = buyerUrl(rfq.id);
-  const facts = [product, rfq.quantity ? `${rfq.quantity} ${rfq.unit ?? ""}`.trim() : null, rfq.destination_country ? `to ${rfq.destination_country}` : null].filter(Boolean).join(", ");
+  // Nội dung yêu cầu ở trong tài khoản, không ở trong email; link tin gốc đủ để người mua nhận ra tin của mình.
   const intro = host
-    ? `Vexim Trade, a marketplace for Vietnamese suppliers, found a buying request on ${host} that appears to be yours: ${facts}.`
-    : `Vexim Trade recorded this buying request for you: ${facts}.`;
+    ? `Vexim Trade, a marketplace for Vietnamese suppliers, found a buying request on ${host} that appears to be yours.`
+    : "Vexim Trade, a marketplace for Vietnamese suppliers, recorded a buying request for you.";
   const offer = "If you confirm it, up to 8 Vietnamese suppliers can open the request, see your company, name, email and phone, and contact you. It is free.";
   const hidden = "Until you confirm, suppliers cannot see who you are.";
   const no = `Not yours, or not interested? Open the same link to remove it, or write to ${COMPANY.contactEmail}.`;
-  const html = wrapPlainEmail({ title: escapeHtml(title), body: `<p>${escapeHtml(intro)}</p><p>${offer}</p><p>${hidden}</p>
+  const html = wrapPlainEmail({ title: escapeHtml(title), body: `<p>${escapeHtml(intro)}${host ? ` <a href="${escapeHtml(sourceUrl!)}">See the original post</a>.` : ""}</p><p>${offer}</p><p>${hidden}</p>
     <p><a href="${escapeHtml(link)}">Sign in with this email to confirm or remove it</a></p><p>${escapeHtml(no)}</p>` });
-  const text = `${title}\n${intro}\n${offer}\n${hidden}\nConfirm or remove it: ${link}\n${no}`;
+  const text = `${title}\n${intro}${host ? `\nOriginal post: ${sourceUrl}` : ""}\n${offer}\n${hidden}\nConfirm or remove it: ${link}\n${no}`;
   const result = await transport({ to: buyer.email ? [buyer.email] : [], from: FROM_ADDRESS, subject: title, html, text });
   await getStore().addMessage({
     buyer_id: rfq.buyer_id, supplier_id: null, rfq_id: rfq.id, rfq_match_id: null,
