@@ -1,3 +1,4 @@
+import { supplierPublicName } from "@/lib/public/supplier-name";
 import { getStore } from "@/lib/db";
 import { COMPANY } from "@/lib/config";
 import { publicProductPlaceDisplay } from "@/lib/public/product-detail-display";
@@ -70,7 +71,7 @@ export async function GET(): Promise<Response> {
     if (indexableSuppliers.length) {
       lines.push("## Supplier profiles");
       for (const s of indexableSuppliers) {
-        const name = s.display_name || s.name;
+        const name = supplierPublicName(s);
         const url = `${SITE_URL}/suppliers/${encodeURIComponent(s.slug || s.id)}`;
         // Tỉnh/thành phải là bản tiếng Anh như phần còn lại của tệp: trước đây
         // in thẳng cột `province` nên ra "Hồ Chính Minh" giữa văn bản tiếng Anh.

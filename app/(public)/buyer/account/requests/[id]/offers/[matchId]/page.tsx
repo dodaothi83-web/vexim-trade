@@ -1,3 +1,4 @@
+import { supplierPublicName } from "@/lib/public/supplier-name";
 import Link from "next/link";
 import { accountLink } from "@/lib/buyer/account-lang";
 import { ArrowLeft, ArrowRight, Clock3, FileText, MessageCircle, ShieldCheck } from "lucide-react";
@@ -50,7 +51,7 @@ export default async function BuyerOfferPage({ params, searchParams }: {
     .catch((err) => { console.error("[buyer] quote files unavailable", err); return []; }) : [];
   const chatHref = !sourcing && supplier && await supplierChatAvailable(store, supplier.id) ? accountLink(buyerRfqChatHref(supplier.id, rfq.code), locale) : null;
   const markRead = buyerRfqReadAction.bind(null, rfq.id, match.id);
-  const supplierName = supplier?.display_name ?? supplier?.trade_name ?? supplier?.name ?? (locale === "vi" ? "Nhà cung cấp" : "Supplier");
+  const supplierName = (supplier && supplierPublicName(supplier, locale === "vi" ? "vi" : "en")) || (locale === "vi" ? "Nhà cung cấp" : "Supplier");
   const requestUrl = accountLink(`/buyer/account/requests/${encodeURIComponent(rfq.id)}`, locale);
   const date = (value: string) => new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-GB", {
     dateStyle: "medium", timeZone: "Asia/Ho_Chi_Minh",

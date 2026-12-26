@@ -1,5 +1,6 @@
 // node --experimental-strip-types --no-warnings scripts/check-loading-port.mjs
 // Exercise the real source hash, buyer resolver, product detail and comparison with mock records.
+import * as supplierNames from '../lib/public/supplier-name.ts';
 import { productPageCopyModule } from './lib/product-page-copy.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -27,6 +28,7 @@ function compile(path, mocks) {
     exports, process, console, Date,
     require: (key) => {
       if (key === '@/lib/i18n/product-page') return productPageCopyModule;
+      if (key === '@/lib/public/supplier-name') return supplierNames;
       if (!(key in mocks)) throw new Error(`${path}: unexpected import ${key}`);
       return mocks[key];
     },

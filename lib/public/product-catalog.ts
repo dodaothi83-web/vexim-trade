@@ -11,6 +11,7 @@ import { publicProductAttributes } from "@/lib/product-attributes";
 import { isExpired, productReadiness } from "@/lib/media/readiness";
 import { publicImagePath, publicSupplierImagePath } from "@/lib/media/public-image-path";
 import { listPublicSuppliers, type PublicSupplierCard } from "@/lib/public/catalog";
+import { supplierPublicName } from "@/lib/public/supplier-name";
 import { isSyntheticSupplier } from "@/lib/public/supplier-seo";
 import { isTestOnlyProduct, productBelongsToCategory, productPriceBlockers, productReviewApproved, publicProductCategorySlug, publicProductPrice, publicProductPricePoint, withoutDirectContacts } from "@/lib/public/product-selection";
 import { resolveGrade } from "@/lib/public/grade-resolution";
@@ -207,7 +208,7 @@ export function projectPublicCategoryProduct(
     verificationCount: s.approved_verification_steps.length, verificationSteps: s.approved_verification_steps,
     l2Scope: s.approved_l2_scope ?? null,
     evidenceValidSteps: evidenceValidSteps ?? s.approved_verification_steps.length,
-    supplierName: withoutDirectContacts(s.display_name || s.trade_name || s.name),
+    supplierName: withoutDirectContacts(supplierPublicName(s)),
     supplierId: s.id, supplierSlug: s.slug || null, supplierProfileImage: publicSupplierImagePath(s, "profile"), supplierFoundedYear: s.founded_year ?? null,
     leadTimeDays: p.lead_time_days ?? null, leadTimeText: formatLeadTimeBuyer(p), incoterm: effectiveIncoterm, oem: !!p.oem, odm: !!p.odm, samples: !!p.samples,
     isDemo: !!s.is_demo,

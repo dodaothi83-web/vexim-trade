@@ -12,6 +12,7 @@ import { transport } from "@/lib/email/send";
 import { escapeHtml, wrapPlainEmail } from "@/lib/email/templates";
 import { supplierTypeLabel } from "@/lib/public/catalog";
 import { listPublicCategoryProducts, loadPublicProductCatalogSnapshot } from "@/lib/public/product-catalog";
+import { supplierPublicName } from "@/lib/public/supplier-name";
 import { supplierCapacityDisplay, supplierExportMarketsDisplay, supplierMoqDisplay, supplierProvinceDisplay } from "@/lib/public/supplier-english";
 import { publicSupplierImagePath } from "@/lib/media/public-image-path";
 import { SITE_URL } from "@/lib/site";
@@ -62,7 +63,7 @@ export async function loadDigestData(now = new Date()): Promise<DigestData> {
   for (const [id, cats] of supplierCategories) {
     const s = suppliers.get(id);
     if (!s || s.status !== "published") continue;
-    (pro(id) ? featured : directory).push({ id, name: s.display_name || s.name, href: `/suppliers/${encodeURIComponent(s.slug || s.id)}`, location: supplierProvinceDisplay(s) ? `${supplierProvinceDisplay(s)}, Vietnam` : "Vietnam",
+    (pro(id) ? featured : directory).push({ id, name: supplierPublicName(s), href: `/suppliers/${encodeURIComponent(s.slug || s.id)}`, location: supplierProvinceDisplay(s) ? `${supplierProvinceDisplay(s)}, Vietnam` : "Vietnam",
       type: supplierTypeLabel(s), products: products.filter((p) => p.supplierId === id).slice(0, 3).map((p) => p.name).join(", "),
       checks: VERIFICATION_DISPLAY_ORDER.filter((level) => s.approved_verification_steps.includes(level)).map((level) => level === 1 ? "Business registration checked" : verificationLabel(level, s.approved_l2_scope ?? null)),
       categoryIds: [...cats],

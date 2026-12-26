@@ -126,4 +126,5 @@ Response có `updated`, `unchanged` và chi tiết `results[].code`. `unchanged`
 - Mỗi lần gọi làm một chặng: lập dàn ý, viết, rồi tự kiểm tra. Một bài xong sau khoảng 45 phút. Vì vậy cần gọi mỗi 15 phút, không gọi một lần mỗi ngày.
 - Mỗi ngày trong lịch tối đa một bài, mỗi tuần tối đa bằng mục tiêu tuần. Bài luôn là bản nháp, người duyệt mới đăng được.
 - Lỗi lặp lại không tốn tiền vô hạn: tối đa 3 lần lập dàn ý mỗi ngày, 3 lần viết mỗi bài, 2 lần kiểm tra. Ngân sách tháng và Dừng khẩn cấp vẫn áp dụng.
+- Cùng lần gọi này, hệ thống dịch lại tối đa 2 hồ sơ nhà cung cấp đang đăng có bản tiếng Anh thiếu, cũ hoặc còn tiếng Việt. Việc này chạy cả khi lộ trình bài viết đang tắt. Hồ sơ dịch lỗi được thử lại sau 24 giờ.
 - Response `state`: `off` (chưa bật), `paused`, `stopped`, `not_due` (chưa tới lịch), `due` (đang chạy phía sau). Kết quả từng chặng nằm trong log Vercel, tìm `[content-roadmap]`.

@@ -25,19 +25,49 @@ export function supplierNameCase(name: string): string {
 const LEGAL_FORM_PREFIX =
   /^(?:c\.?\s?ty|cong\s?ty|công\s?ty)\s+(?:tnhh(?:\s+mtv)?|mtv|cp|cổ\s+phần|co\.?,?\s*ltd\.?|jsc|inc\.?|llc)\s*[-,:.]?\s+/iu;
 
-/**
- * Tên ngắn để hiện cho người mua (banner form RFQ, câu "đang hỏi nhà cung cấp nào").
- * Ưu tiên tên hiển thị rồi tên thương mại; nếu chỉ có tên pháp nhân thì hạ kiểu chữ và
- * bỏ tiền tố "Công ty TNHH / CP / Co., Ltd" để câu không bắt đầu bằng tên giấy phép.
- */
-export function supplierShortName(supplier: {
+/** Dấu tiếng Việt: thanh điệu, mũ, trăng, móc. Không đụng ü, ñ, ç của ngôn ngữ khác. */
+const VIETNAMESE_MARKS = /[\u0300\u0301\u0302\u0306\u0309\u031b\u0323]|(?<=[aeiouy][\u0302\u0306\u031b]?)\u0303/giu;
+
+/** Bỏ dấu tiếng Việt trong chữ tiếng Anh: "GIA GIA NGUYÊN COMPANY LIMITED" thành "GIA GIA NGUYEN COMPANY LIMITED". */
+export function withoutVietnameseMarks(text: string): string {
+  return text.normalize("NFD").replace(VIETNAMESE_MARKS, "").normalize("NFC").replace(/đ/g, "d").replace(/Đ/g, "D");
+}
+
+const VIETNAMESE_LEGAL_FORM =
+  /\b(?:cong ty|tnhh|co phan|trach nhiem huu han|mot thanh vien|ho kinh doanh|doanh nghiep tu nhan|hop tac xa)\b/i;
+
+/** Chữ còn loại hình doanh nghiệp tiếng Việt ("CÔNG TY TNHH…"), có dấu hay không: chưa phải bản tiếng Anh. */
+export function hasVietnameseLegalForm(text: string | null | undefined): boolean {
+  return VIETNAMESE_LEGAL_FORM.test(withoutVietnameseMarks(text ?? "").replace(/\s+/g, " "));
+}
+
+type NamedSupplier = {
   name: string;
   trade_name?: string | null;
   display_name?: string | null;
-}): string {
-  const preferred = (supplier.display_name ?? "").trim() || (supplier.trade_name ?? "").trim();
-  if (preferred) return supplierNameCase(preferred);
-  const legal = supplierNameCase(supplier.name ?? "");
-  const short = legal.replace(LEGAL_FORM_PREFIX, "").trim();
-  return short || legal;
+  profile_translation_meta?: { fields?: { legal_name?: string } } | null;
+};
+
+/**
+ * Tên nhà cung cấp cho người mua, chưa hạ kiểu chữ. Bản tiếng Việt giữ tên đã nhập. Bản tiếng Anh bỏ qua
+ * tên còn "Công ty TNHH…" để lấy tên AI đã dịch, và luôn bỏ dấu. Không có tên tiếng Anh nào thì giữ tên đã nhập.
+ */
+export function supplierPublicName(supplier: NamedSupplier, lang: "en" | "vi" = "en"): string {
+  const entered = [supplier.display_name, supplier.trade_name].map((value) => value?.trim() ?? "");
+  const original = entered.find(Boolean) || (supplier.name ?? "").trim();
+  if (lang === "vi") return original;
+  const english = [...entered, supplier.profile_translation_meta?.fields?.legal_name?.trim() ?? "", (supplier.name ?? "").trim()]
+    .find((value) => value && !hasVietnameseLegalForm(value));
+  return english ? withoutVietnameseMarks(english) : original;
+}
+
+/**
+ * Tên ngắn để hiện cho người mua (banner form RFQ, câu "đang hỏi nhà cung cấp nào").
+ * Hạ kiểu chữ; nếu chỉ có tên pháp nhân tiếng Việt thì bỏ tiền tố "Công ty TNHH / CP"
+ * để câu không bắt đầu bằng tên giấy phép.
+ */
+export function supplierShortName(supplier: NamedSupplier, lang: "en" | "vi" = "en"): string {
+  const chosen = supplierNameCase(supplierPublicName(supplier, lang));
+  if (supplier.display_name?.trim() || supplier.trade_name?.trim()) return chosen;
+  return chosen.replace(LEGAL_FORM_PREFIX, "").trim() || chosen;
 }

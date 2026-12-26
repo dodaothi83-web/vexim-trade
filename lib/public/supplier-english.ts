@@ -1,4 +1,5 @@
 import type { Supplier } from "@/lib/types";
+import { hasVietnameseLegalForm, withoutVietnameseMarks } from "@/lib/public/supplier-name";
 import {
   publicExportPortDisplay,
   publicProductCapacityDisplay,
@@ -15,9 +16,13 @@ export function supplierSummaryDisplay(supplier: Pick<Supplier, "summary_i18n" |
   return existing || supplier.intro_source?.trim() || "";
 }
 
+/** Bản dịch đã lưu, bỏ dấu tiếng Việt còn sót ("Vĩnh Phú 41 Street" thành "Vinh Phu 41 Street"). */
+const english = (value: string | null | undefined) => withoutVietnameseMarks(value?.trim() ?? "");
+
 /** Tên pháp lý gốc vẫn nằm trong supplier.name; chỉ ưu tiên bản hiển thị tiếng Anh đã lưu. */
 export function supplierLegalNameDisplay(supplier: Pick<Supplier, "name" | "profile_translation_meta">): string {
-  return supplier.profile_translation_meta?.fields?.legal_name?.trim() || supplier.name || "";
+  const translated = english(supplier.profile_translation_meta?.fields?.legal_name);
+  return translated && !hasVietnameseLegalForm(translated) ? translated : supplier.name || "";
 }
 
 /** MOQ hiển thị cho buyer: ưu tiên bản tiếng Anh đã dịch, lùi về nội dung gốc khi chưa có bản dịch. */
@@ -32,27 +37,27 @@ export function supplierExportMarketsDisplay(supplier: Pick<Supplier, "export_ma
 }
 
 export function supplierProvinceDisplay(supplier: Pick<Supplier, "province" | "profile_translation_meta">): string {
-  return publicProductPlaceDisplay(supplier.profile_translation_meta?.fields?.province?.trim() || supplier.province);
+  return publicProductPlaceDisplay(english(supplier.profile_translation_meta?.fields?.province) || supplier.province);
 }
 
 export function supplierAddressDisplay(supplier: Pick<Supplier, "address" | "profile_translation_meta">): string {
-  return supplier.profile_translation_meta?.fields?.address?.trim() || supplier.address || "";
+  return english(supplier.profile_translation_meta?.fields?.address) || supplier.address || "";
 }
 
 export function supplierProductsDisplay(supplier: Pick<Supplier, "products" | "profile_translation_meta">): string {
-  return supplier.profile_translation_meta?.fields?.products?.trim() || supplier.products || "";
+  return english(supplier.profile_translation_meta?.fields?.products) || supplier.products || "";
 }
 
 export function supplierMarketsDisplay(supplier: Pick<Supplier, "markets" | "profile_translation_meta">): string {
-  return supplier.profile_translation_meta?.fields?.markets?.trim() || supplier.markets || "";
+  return english(supplier.profile_translation_meta?.fields?.markets) || supplier.markets || "";
 }
 
 export function supplierCapacityDisplay(supplier: Pick<Supplier, "capacity_per_month" | "profile_translation_meta">): string {
-  return publicProductCapacityDisplay(supplier.profile_translation_meta?.fields?.capacity_per_month?.trim() || supplier.capacity_per_month);
+  return publicProductCapacityDisplay(english(supplier.profile_translation_meta?.fields?.capacity_per_month) || supplier.capacity_per_month);
 }
 
 export function supplierPaymentTermsDisplay(supplier: Pick<Supplier, "payment_terms" | "profile_translation_meta">): string {
-  return publicProductPaymentTermsDisplay(supplier.profile_translation_meta?.fields?.payment_terms?.trim() || supplier.payment_terms);
+  return publicProductPaymentTermsDisplay(english(supplier.profile_translation_meta?.fields?.payment_terms) || supplier.payment_terms);
 }
 
 function listDisplay(translated: string[] | undefined, source: string[] | undefined): string[] {

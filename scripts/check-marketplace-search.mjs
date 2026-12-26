@@ -26,7 +26,7 @@ import * as comparison from "../lib/public/product-comparison.ts";
 import * as supplierSeo from "../lib/public/supplier-seo.ts";
 import * as cacheCodec from "../lib/public/catalog-cache-codec.ts";
 import * as priceDisplay from "../lib/products/price-display.ts";
-import { supplierNameCase } from "../lib/public/supplier-name.ts";
+import * as supplierNames from "../lib/public/supplier-name.ts";
 import * as categoryFacets from "../lib/public/search-category-facets.ts";
 import * as publicUrl from "../lib/media/public-url.ts";
 
@@ -42,6 +42,7 @@ function load(path, mocks, globals = {}) {
     exports, console: silentConsole, process, Date, Map, Set, URLSearchParams, ...globals,
     require: (name) => {
       if (name === "server-only") return {};
+      if (name === "@/lib/public/supplier-name") return supplierNames;
       assert.ok((name in mocks || name in mediaMocks), `${path}: unexpected import ${name}`);
       return name in mocks ? mocks[name] : mediaMocks[name];
     },
@@ -276,7 +277,7 @@ const supplierCard = load("../components/public/search-supplier-card.tsx", {
   "@/components/brand/vexim-icons": brandIcons,
   "@/components/verified-attribute-badge": { VerifiedAttributeBadge: () => null },
   "@/lib/public/product-selection": selection,
-  "@/lib/public/supplier-name": { supplierNameCase },
+  "@/lib/public/supplier-name": supplierNames,
   "@/lib/verification-attributes": verificationAttributes,
 });
 const searchCatalog = {

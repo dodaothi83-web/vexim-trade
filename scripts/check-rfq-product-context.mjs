@@ -89,7 +89,7 @@ category = { ...category, is_published: true };
 const found = await context.loadRfqProductContext({ categorySlug: 'cashew', supplierId: 's-1', productId: 'p-1' });
 assert.ok(found);
 assert.equal(found.name, 'Cashew Kernels W320');
-assert.equal(found.supplierName, 'Bình Phước Kernel Co., Ltd', 'Tên pháp nhân được hạ kiểu chữ');
+assert.equal(found.supplierName, 'Binh Phuoc Kernel Co., Ltd', 'Tên pháp nhân được hạ kiểu chữ và bỏ dấu cho người mua');
 assert.equal(found.supplierHref, '/suppliers/binh-phuoc-kernel');
 assert.equal(found.imageUrl, '/public-media/media/cashew.jpg');
 assert.deepEqual([...found.checks], ['Documents checked'], 'Hiện tên bước đã duyệt, không hiện "1/3 approved"');

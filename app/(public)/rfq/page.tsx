@@ -73,7 +73,7 @@ export default async function RfqPage({
     .filter((s): s is NonNullable<typeof s> => Boolean(s))
     // Dùng tên ngắn (tên hiển thị → tên thương mại → pháp nhân đã hạ kiểu chữ),
     // không bày tên pháp lý viết hoa toàn bộ lên đầu form.
-    .map((s) => ({ id: s.id, name: supplierShortName({ name: s.name, trade_name: s.trade_name, display_name: s.display_name }) }));
+    .map((s) => ({ id: s.id, name: supplierShortName(s) }));
 
   // Thẻ "You are asking about" chỉ có khi sản phẩm đã qua cổng công bố và đúng nhà cung
   // cấp; mọi trường hợp khác trả null để form quay về trạng thái vào từ menu.

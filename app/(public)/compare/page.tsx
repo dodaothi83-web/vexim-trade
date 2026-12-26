@@ -14,6 +14,7 @@ import {
 } from "@/lib/public/catalog";
 import { parseComparisonIds } from "@/lib/public/product-comparison";
 import { getPublicProductsForComparison } from "@/lib/public/product-comparison-data";
+import { supplierPublicName } from "@/lib/public/supplier-name";
 import { supplierIncotermsDisplay, supplierMoqDisplay, supplierPortsDisplay, supplierProvinceDisplay } from "@/lib/public/supplier-english";
 
 export const dynamic = "force-dynamic";
@@ -68,7 +69,7 @@ export default async function ComparePage({ searchParams }: PageProps) {
                     {suppliers.map((s) => (
                       <th key={s.id} className="min-w-48 px-3 py-3 align-top sm:min-w-[220px] sm:px-4">
                         <Link href={`/suppliers/${encodeURIComponent(s.slug || s.id)}`} className="block text-[15px] font-semibold text-ink-900 hover:text-brand-700">
-                          {s.display_name ?? s.name}
+                          {supplierPublicName(s)}
                         </Link>
                         <p className="mt-1 text-[12px] font-medium text-ink-600">{supplierTypeLabel(s)}</p>
                         <div className="mt-2 flex flex-wrap items-center gap-1.5"><VerifiedAttributeBadge levels={s.approved_verification_steps} l2Scope={s.approved_l2_scope ?? null} align="left" /></div>

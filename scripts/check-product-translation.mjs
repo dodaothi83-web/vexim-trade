@@ -1,5 +1,6 @@
 // node scripts/check-product-translation.mjs — AI dịch sản phẩm sang tiếng Anh: parse kết quả,
 // phát hiện bản dịch đã cũ theo hash nội dung gốc, và các điểm gắn vào luồng nộp/duyệt/công khai.
+import * as supplierNames from '../lib/public/supplier-name.ts';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -28,7 +29,7 @@ function load(file, mocks) {
 
 const { description: productDescription, format: productDescriptionFormat } = loadProductDescription();
 const ai = load('../lib/ai/translate-content.ts', {
-  '@/lib/ai/trade-glossary': { glossaryInstructions: () => '' }, '@/lib/ai/models': aiModels, '@/lib/ai/company-introduction': { readOutputText: () => '' },
+  '@/lib/ai/trade-glossary': { glossaryInstructions: () => '' }, '@/lib/ai/models': aiModels, '@/lib/public/supplier-name': supplierNames, '@/lib/ai/company-introduction': { readOutputText: () => '' },
   '@/lib/products/product-description': productDescription,
   '@/lib/products/product-description-format': productDescriptionFormat,
   '@/lib/types': {},

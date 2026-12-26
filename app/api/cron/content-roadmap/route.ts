@@ -8,6 +8,7 @@
  */
 import { after, NextResponse } from "next/server";
 
+import { refreshSupplierTranslations } from "@/lib/ai/supplier-translation-refresh";
 import { runRoadmapStep, scheduleState } from "@/lib/content-opportunities/roadmap-run";
 import { getStore } from "@/lib/db";
 
@@ -27,6 +28,8 @@ function isAuthorized(req: Request): boolean {
 
 export async function GET(req: Request) {
   if (!isAuthorized(req)) return new NextResponse("Unauthorized", { status: 401 });
+  // Việc riêng, không phụ thuộc lộ trình bài viết: dịch lại hồ sơ nhà cung cấp còn sót tiếng Việt.
+  after(() => refreshSupplierTranslations(getStore()).catch((error) => console.error("[supplier-translation] refresh", error)));
   try {
     const state = scheduleState(await getStore().getStudioSettings(), new Date());
     if (state === "due") {

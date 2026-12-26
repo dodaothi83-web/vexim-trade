@@ -19,7 +19,7 @@ import { getStore } from "@/lib/db";
 import { publicSupplierCertificates } from "@/lib/public/certificates";
 import { productBelongsToCategory, withoutDirectContacts } from "@/lib/public/product-selection";
 import { publicProductTitle } from "@/lib/public/display-name";
-import { supplierNameCase, supplierShortName } from "@/lib/public/supplier-name";
+import { supplierNameCase, supplierPublicName, supplierShortName } from "@/lib/public/supplier-name";
 import { supplierAddressDisplay, supplierProvinceDisplay } from "@/lib/public/supplier-english";
 import { supplierText } from "@/lib/public/supplier-display";
 import { fill, supplierHref, supplierProfileCopy, supplierTypeName, type SupplierLang } from "@/lib/i18n/supplier-profile";
@@ -65,7 +65,7 @@ export async function supplierProfileMetadata(slug: string, lang: SupplierLang):
   }
   const text = supplierText(s, lang);
   // Cùng cách viết tên với tiêu đề H1 (không để "TINIMEX COMPANY LIMITED" viết hoa toàn bộ).
-  const name = safe(supplierShortName(s));
+  const name = safe(supplierShortName(s, lang));
   const base = `${SITE_URL}/suppliers/${encodeURIComponent(s.slug || s.id)}`;
   // Bản tiếng Việt (?lang=vi) tự trỏ canonical về chính nó, như trang danh mục; hai bản khai hreflang cho nhau.
   const url = lang === "vi" ? `${base}?lang=vi` : base;
@@ -108,7 +108,7 @@ export async function SupplierProfileView({ slug, lang }: { slug: string; lang: 
     return category ? [{ id: p.id, supplierId: s.id, categoryPath: categoryPathOf(category.id, categories) }] : [];
   }), readCategoryCertificateData(store, [s.id], { certificates: rawCerts, media: rawSupplierMedia }))
     .catch(() => new Map<string, string[]>()));
-  const name = safe(supplierShortName(s));
+  const name = safe(supplierShortName(s, lang));
   // JSON-LD luôn dùng bản tiếng Anh (cùng dữ liệu có cấu trúc cho mọi bản).
   const summary = safe(supplierText(s, "en").summary);
   const synthetic = isSyntheticSupplier(s);
@@ -177,7 +177,7 @@ export async function SupplierProfileView({ slug, lang }: { slug: string; lang: 
     {related.length > 0 && <section className="mt-12" aria-labelledby="related-title">
       <h2 id="related-title" className="text-left text-base font-semibold text-ink-900">{t.related}</h2>
       <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{related.map((r) => {
-        const relatedName = supplierNameCase(safe(r.display_name || r.name));
+        const relatedName = supplierNameCase(safe(supplierPublicName(r, lang)));
         const relatedLogoPath = publicSupplierImagePath(r, "profile");
         const relatedLogoUrl = relatedLogoPath ? mediaUrl(relatedLogoPath) : null;
         // Thẻ cao bằng nhau: tên tối đa 2 dòng, hàng huy hiệu ghim đáy nên bốn thẻ luôn thẳng hàng.

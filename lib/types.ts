@@ -128,6 +128,8 @@ export interface Supplier {
   export_markets_i18n?: I18nList;
   /** Dấu vết dịch tự động hồ sơ: hash toàn bộ nội dung gốc cần dịch tại thời điểm dịch để phát hiện bản dịch đã cũ. */
   profile_translation_meta?: {
+    /** Lần gần nhất hệ thống tự dịch lại, để hồ sơ lỗi không bị gọi AI liên tục. */
+    refresh_attempted_at?: string;
     /** Phiên bản parser dịch; cache thiếu phiên bản được xem là cần kiểm tra lại. */
     version?: number;
     source_hash: string;
