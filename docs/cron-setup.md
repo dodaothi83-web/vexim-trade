@@ -69,7 +69,7 @@ Tạo một job chạy mỗi ngày:
 - **Header**: `Authorization: Bearer <CRON_SECRET>`
 - **Schedule gợi ý**: `30 18 * * *` UTC, tức 01:30 giờ Hà Nội.
 
-Cần `OPENAI_API_KEY` trên môi trường Production. `OPENAI_HARVEST_RESEARCH_MODEL` là tùy chọn, mặc định `gpt-4.1-mini`. Mỗi lần chạy xử lý một danh mục; có thể đặt `HARVEST_RESEARCH_BATCH_SIZE=2` nếu thời gian chạy và hạn mức API cho phép, tối đa 4.
+Cần `OPENAI_API_KEY` trên môi trường Production. `OPENAI_HARVEST_RESEARCH_MODEL` là tùy chọn, mặc định `gpt-6-luna`. Mỗi lần chạy xử lý một danh mục; có thể đặt `HARVEST_RESEARCH_BATCH_SIZE=2` nếu thời gian chạy và hạn mức API cho phép, tối đa 4.
 
 Cơ chế an toàn:
 

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { pickAiModel, reasoningOptions } from "@/lib/ai/models";
 import { createHash } from "node:crypto";
 
 import { readOutputText } from "@/lib/ai/company-introduction";
@@ -225,8 +226,7 @@ export async function translateProductContent(
   const source = productTranslationSource(sourceInput);
   if (!source.name) throw new Error("Sản phẩm chưa có tên để dịch.");
 
-  const model = process.env.OPENAI_TRANSLATION_MODEL?.trim() ||
-    process.env.OPENAI_EMAIL_DRAFT_MODEL?.trim() || "gpt-4.1-mini";
+  const model = pickAiModel(process.env.OPENAI_TRANSLATION_MODEL, process.env.OPENAI_EMAIL_DRAFT_MODEL);
   const response = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
@@ -243,6 +243,7 @@ export async function translateProductContent(
         },
       ],
       max_output_tokens: 3000,
+      ...reasoningOptions(model),
     }),
     signal: AbortSignal.timeout(60_000),
   });

@@ -1,3 +1,4 @@
+import { pickAiModel, reasoningOptions } from "@/lib/ai/models";
 import { NextResponse } from "next/server";
 
 import { getSession } from "@/lib/auth/session";
@@ -59,17 +60,19 @@ export async function POST(request: Request) {
       : isBody
         ? { name, short_introduction: text("intro", 600), buying_facts: factLines }
         : { name, buying_facts: factLines.slice(0, 6) };
+  const model = pickAiModel(process.env.OPENAI_EMAIL_DRAFT_MODEL);
   try {
     const response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: process.env.OPENAI_EMAIL_DRAFT_MODEL?.trim() || "gpt-4.1-mini",
+        model,
         input: [
           { role: "system", content: [{ type: "input_text", text: isFaq ? FAQ_SYSTEM : isBody ? CATEGORY_BODY_SYSTEM : kind === "category" ? CATEGORY_INTRO_SYSTEM : INTRO_SYSTEM }] },
           { role: "user", content: [{ type: "input_text", text: JSON.stringify({ kind, facts }) }] },
         ],
         max_output_tokens: isFaq ? 1300 : isBody ? 900 : 160,
+        ...reasoningOptions(model),
       }),
       signal: AbortSignal.timeout(isBody || isFaq ? 60_000 : 30_000),
     });

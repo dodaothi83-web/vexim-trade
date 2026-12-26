@@ -60,6 +60,7 @@ export function glossaryInstructions(direction: "vi-en" | "en-vi"): string {
     "Trade glossary (always use these renderings): " + pairs + ".",
     "Keep these exactly as written, never translate or expand them: " + KEEP_AS_IS.join(", ") + ".",
     "Keep every number, unit, price, currency, date and quantity exactly as in the source.",
+    "Keep digits as digits and number words as words. Do not expand crop years such as 2026/27.",
   ].join("\n");
 }
 
@@ -68,8 +69,26 @@ export function numbersIn(text: string): string[] {
   return (text.match(/\d+(?:[.,]\d+)*/g) ?? []).map((n) => n.replace(/[.,](?=\d{3}\b)/g, "").replace(",", ".")).sort();
 }
 
-/** Bản dịch giữ đủ mọi con số của bản gốc (thứ tự không quan trọng). */
+const EN_MONTHS = ["jan(?:uary)?", "feb(?:ruary)?", "mar(?:ch)?", "apr(?:il)?", "may", "june?", "july?", "aug(?:ust)?", "sept?(?:ember)?", "oct(?:ober)?", "nov(?:ember)?", "dec(?:ember)?"];
+const VI_MONTHS = ["một|giêng", "hai", "ba", "tư|bốn", "năm", "sáu", "bảy", "tám", "chín", "mười", "mười một", "mười hai|chạp"];
+
+/** Đổi tên tháng thành số ("Feb", "tháng Hai", "tháng 02" đều thành 2) để hai ngôn ngữ so được với nhau. */
+function monthsAsNumbers(text: string, includeMay: boolean): string {
+  let out = text.replace(/tháng\s+0(?=[1-9](?!\d))/giu, "tháng ");
+  // Từ tháng 12 xuống 1 để "tháng mười hai" không bị đọc thành "tháng mười".
+  for (let m = 12; m >= 1; m -= 1) {
+    out = out.replace(new RegExp(`tháng\\s+(?:${VI_MONTHS[m - 1]})(?!\\p{L})`, "giu"), `tháng ${m}`);
+    if (m !== 5 || includeMay) out = out.replace(new RegExp(`(?<!\\p{L})(?:${EN_MONTHS[m - 1]})(?!\\p{L})`, "giu"), ` ${m} `);
+  }
+  return out;
+}
+
+/**
+ * Bản dịch giữ đủ mọi con số của bản gốc (thứ tự không quan trọng). "Feb" dịch thành "tháng 2" không tính là
+ * thêm số. "May" có thể là tháng Năm hoặc động từ nên chấp nhận cả hai cách đọc.
+ */
 export function sameNumbers(source: string, translation: string): boolean {
-  const a = numbersIn(source); const b = numbersIn(translation);
-  return a.length === b.length && a.every((n, i) => n === b[i]);
+  const readings = (text: string) => [text, monthsAsNumbers(text, true), monthsAsNumbers(text, false)].map((t) => numbersIn(t).join("|"));
+  const target = new Set(readings(translation));
+  return readings(source).some((reading) => target.has(reading));
 }

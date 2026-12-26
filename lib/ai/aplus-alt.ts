@@ -1,5 +1,6 @@
 import "server-only";
 
+import { pickAiModel, reasoningOptions } from "@/lib/ai/models";
 import { readOutputText } from "@/lib/ai/company-introduction";
 import { APLUS_ALT_MAX } from "@/lib/products/aplus";
 import { withoutDirectContacts } from "@/lib/public/product-selection";
@@ -50,7 +51,7 @@ export function cleanAltSuggestion(raw: string): string {
 export async function suggestAplusAlt(input: { bytes: Uint8Array; mime: string; subject: string }): Promise<string | null> {
   const apiKey = process.env.OPENAI_API_KEY?.trim();
   if (!apiKey) return null;
-  const model = process.env.OPENAI_ALT_MODEL?.trim() || process.env.OPENAI_CERT_SCAN_MODEL?.trim() || "gpt-4.1-mini";
+  const model = pickAiModel(process.env.OPENAI_ALT_MODEL, process.env.OPENAI_CERT_SCAN_MODEL);
   const dataUrl = `data:${input.mime};base64,${Buffer.from(input.bytes).toString("base64")}`;
   try {
     const response = await fetch("https://api.openai.com/v1/responses", {
@@ -66,6 +67,7 @@ export async function suggestAplusAlt(input: { bytes: Uint8Array; mime: string; 
           ] },
         ],
         max_output_tokens: 80,
+        ...reasoningOptions(model),
       }),
       // Chạy ngay trong lượt tải ảnh: quá lâu thì bỏ gợi ý, không bắt nhà cung cấp chờ.
       signal: AbortSignal.timeout(15_000),

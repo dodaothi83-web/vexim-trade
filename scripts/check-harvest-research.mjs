@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import vm from "node:vm";
+import * as aiModels from '../lib/ai/models.ts';
 import ts from "typescript";
 
 import * as harvest from "../lib/public/harvest.ts";
@@ -39,7 +40,7 @@ const readOutputText = (payload) => typeof payload.output_text === "string" ? pa
 const readSources = (payload) => Array.isArray(payload.citations) ? payload.citations : [];
 const { researchHarvest } = compile("../lib/ai/harvest-research.ts", {
   "server-only": {},
-  "@/lib/ai/company-introduction": { readOutputText, readSources },
+  '@/lib/ai/models': aiModels, "@/lib/ai/company-introduction": { readOutputText, readSources },
   "@/lib/ai/site-signals": { readPublicHtml: async () => { throw new Error("A test must inject readSource"); } },
   "@/lib/public/harvest": harvest,
   "@/lib/types": {},
@@ -91,7 +92,7 @@ const runResearch = async ({ output = validOutput(), citations, pageText = `Befo
 
 const valid = await runResearch();
 assert.equal(valid.result.ok, true, "A cited, accessible, exact quote produces a verified calendar");
-assert.equal(valid.requestBody.tools[0].type, "web_search_preview", "Research uses real web search");
+assert.equal(valid.requestBody.tools[0].type, "web_search", "Research uses real web search");
 assert.equal(valid.result.harvest.windows[0].start_month, 2);
 assert.equal(valid.result.harvest.windows[0].end_month, 4);
 assert.equal(valid.result.harvest.reviewed_on, "2026-10-25", "Review date uses Vietnam time");

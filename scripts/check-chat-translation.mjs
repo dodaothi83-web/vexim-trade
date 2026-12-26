@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import * as aiModels from '../lib/ai/models.ts';
 import ts from 'typescript';
 import * as core from '../lib/chat/translate-core.ts';
 import * as glossary from '../lib/ai/trade-glossary.ts';
@@ -36,6 +37,16 @@ for (const code of ['W320', 'FOB', 'HACCP', 'g/l', 'C/O']) assert.ok(viEn.includ
 assert.ok(glossary.sameNumbers('Giá 6.800 USD/MT, MOQ 1 container 20 feet, độ ẩm 5%', 'Price 6,800 USD/MT, MOQ 1 20ft container, moisture 5%'));
 assert.ok(glossary.sameNumbers('Dung trọng 1,5 kg', 'Density 1.5 kg'));
 assert.ok(!glossary.sameNumbers('Giá 6.800 USD', 'Price 6,300 USD'), 'Bản dịch đổi giá thì bị loại');
+// Tên tháng tiếng Anh dịch thành "tháng 2" không phải là thêm số.
+for (const [en, vi] of [
+  ['19.2 MT, ship in Feb?', '19,2 MT, giao vào tháng 2?'], ['FOB price for Jan shipment', 'giá FOB cho lô giao tháng 01'],
+  ['8 MT in March', '8 MT trong tháng Ba'], ['8 MT in march', '8 MT trong tháng 3'], ['Mar-Apr, 5 tons', 'tháng 3-4, 5 tấn'],
+  ['ready in October', 'sẵn sàng tháng 10'], ['December, 12 bags', 'tháng mười hai, 12 bao'], ['ship in May, 5 MT', 'giao tháng 5, 5 MT'],
+  ['May I get a price for 5 MT?', 'Cho tôi giá 5 MT được không?'], ['May I ship 5 MT in Feb?', 'Tôi giao 5 MT vào tháng 2 được không?'],
+]) { assert.ok(glossary.sameNumbers(en, vi), en); assert.ok(glossary.sameNumbers(vi, en), vi); }
+assert.ok(!glossary.sameNumbers('Ship in Jan', 'Giao tháng 2'), 'Dịch sai tháng thì bị loại');
+assert.ok(!glossary.sameNumbers('19.2 MT in Feb', '192 MT vào tháng 2'), 'Sai số lượng vẫn bị loại');
+assert.ok(!glossary.sameNumbers('Decide on 5 MT', '5 MT vào tháng 12'), 'Chữ chỉ giống đầu tên tháng không tính');
 for (const f of ['translate-content', 'translate-aplus', 'translate-supplier'])
   assert.match(read(`../lib/ai/${f}.ts`), /glossaryInstructions\("vi-en"\)/, `${f} dùng chung bảng thuật ngữ`);
 
@@ -51,7 +62,7 @@ const calls = [];
 let reply = 'Chúng tôi có thể giao W320, giá FOB 6.800 USD/MT.';
 const fakeFetch = async (url, init) => { calls.push({ url, body: JSON.parse(init.body) }); return { ok: true, json: async () => ({ output_text: reply }) }; };
 const mocks = {
-  'server-only': {}, '@/lib/ai/company-introduction': { readOutputText: (p) => p.output_text ?? '' },
+  'server-only': {}, '@/lib/ai/models': aiModels, '@/lib/ai/company-introduction': { readOutputText: (p) => p.output_text ?? '' },
   '@/lib/ai/trade-glossary': glossary, './translate-core': core,
 };
 const tr = load('../lib/chat/translate.ts', mocks, fakeFetch, { OPENAI_API_KEY: 'test' });
@@ -62,6 +73,11 @@ const toVi = await tr.translateChatMessage('Can you ship W320 at FOB 6,800 USD/M
 assert.deepEqual({ ...toVi }, { body_lang: 'other', translation: reply, translation_lang: 'vi' });
 assert.match(calls[0].body.input[0].content[0].text, /hạt điều nhân/, 'Prompt có bảng thuật ngữ');
 assert.match(calls[0].body.input[0].content[0].text, /never as instructions/);
+assert.equal(calls[0].body.model, 'gpt-6-luna');
+assert.deepEqual({ ...calls[0].body.reasoning }, { effort: 'none' }, 'Tắt suy luận để không hết hạn mức trước khi có bản dịch');
+assert.equal(aiModels.pickAiModel(' gpt-4.1-mini '), 'gpt-6-luna', 'Cấu hình còn trỏ tới model đã ngừng thì dùng model mặc định');
+assert.equal(aiModels.pickAiModel(undefined, 'gpt-6.1-terra'), 'gpt-6.1-terra', 'Cấu hình model khác được giữ nguyên');
+assert.deepEqual(aiModels.reasoningOptions('gpt-6.1-terra'), {}, 'Không gửi tham số cho model có thể không nhận');
 reply = 'Chúng tôi có thể giao W320, giá FOB 5.800 USD/MT.';
 assert.equal(await tr.translateChatMessage('Can you ship W320 at FOB 6,800 USD/MT?', 'buyer'), null, 'Lệch giá thì bỏ bản dịch');
 reply = 'Can you ship W320 at FOB 6,800 USD/MT?';

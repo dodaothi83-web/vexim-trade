@@ -1,4 +1,5 @@
 import "server-only";
+import { pickAiModel, reasoningOptions } from "@/lib/ai/models";
 import { z } from "zod";
 import { readOutputText } from "@/lib/ai/company-introduction";
 import { sniffMime } from "@/lib/media/validate";
@@ -210,6 +211,7 @@ export async function scanCertificateFile(input: {
       : { type: "input_image", image_url: dataUrl, detail: "high" },
   ];
 
+  const model = pickAiModel(process.env.OPENAI_CERT_SCAN_MODEL);
   try {
     const response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
@@ -218,13 +220,14 @@ export async function scanCertificateFile(input: {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: process.env.OPENAI_CERT_SCAN_MODEL?.trim() || "gpt-4.1-mini",
+        model,
         input: [
           { role: "system", content: [{ type: "input_text", text: system }] },
           { role: "user", content: userContent },
         ],
         text: { format: { type: "json_object" } },
         max_output_tokens: 900,
+        ...reasoningOptions(model),
         store: false,
       }),
       signal: AbortSignal.timeout(90_000),

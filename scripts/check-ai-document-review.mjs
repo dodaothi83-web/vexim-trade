@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import vm from 'node:vm';
+import * as aiModels from '../lib/ai/models.ts';
 import ts from 'typescript';
 
 const require = createRequire(import.meta.url);
@@ -54,7 +55,7 @@ const mocks = {
   },
   '@/lib/media/storage': { getObject: async () => { reads++; return { data: new Uint8Array(Buffer.from('%PDF-1.4 mock-file-content')) }; } },
   '@/lib/media/validate': { sniffMime: () => 'application/pdf' },
-  '@/lib/ai/company-introduction': { readOutputText: (payload) => payload.output_text },
+  '@/lib/ai/models': aiModels, '@/lib/ai/company-introduction': { readOutputText: (payload) => payload.output_text },
   '@/lib/ai/document-audit': lib,
   '@/lib/rfq/rate-limit': { rateLimit: () => ({ ok: rateAllowed }) },
   '@/lib/types': { L1_DOC_ITEMS: items },

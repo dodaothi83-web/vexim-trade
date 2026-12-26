@@ -11,6 +11,7 @@
  *   5. Trước khi gửi đi, email/số điện thoại của người mua bị xoá khỏi văn bản.
  *   File này chỉ *đọc và trả dữ liệu*; việc ghi vào DB nằm ở `./enrich` (cũng không throw).
  */
+import { DEFAULT_AI_MODEL, pickAiModel } from "@/lib/ai/models";
 import { RFQ_INCOTERMS } from "./incoterms";
 
 export interface RfqExtractedFields {
@@ -195,6 +196,7 @@ export async function extractRfqFields(
     const message = scrubBuyerContacts(String(input.message ?? "")).slice(0, 4_000);
     if (!product && !message) return { ok: false, reason: "bad_response" };
 
+    const model = pickAiModel(process.env.RFQ_AI_MODEL);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs());
     let response: Response;
@@ -207,7 +209,9 @@ export async function extractRfqFields(
           authorization: `Bearer ${process.env.OPENAI_API_KEY?.trim() ?? ""}`,
         },
         body: JSON.stringify({
-          model: process.env.RFQ_AI_MODEL?.trim() || "gpt-4o-mini",
+          model,
+          // gpt-6-luna chỉ nhận temperature khi tắt suy luận.
+          ...(model === DEFAULT_AI_MODEL ? { reasoning_effort: "none" } : {}),
           temperature: 0,
           response_format: { type: "json_object" },
           messages: [

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { pickAiModel, reasoningOptions } from "@/lib/ai/models";
 import { readOutputText } from "@/lib/ai/company-introduction";
 import { aplusModuleText, aplusNeedsTranslation, aplusSlots, aplusSourceHash, withAplusText, type AplusModule } from "@/lib/products/aplus";
 import { glossaryInstructions } from "@/lib/ai/trade-glossary";
@@ -33,7 +34,7 @@ export async function translateAplusStrings(strings: string[]): Promise<string[]
   if (!strings.length) return [];
   const apiKey = process.env.OPENAI_API_KEY?.trim();
   if (!apiKey) throw new Error("translation_not_configured");
-  const model = process.env.OPENAI_TRANSLATION_MODEL?.trim() || process.env.OPENAI_EMAIL_DRAFT_MODEL?.trim() || "gpt-4.1-mini";
+  const model = pickAiModel(process.env.OPENAI_TRANSLATION_MODEL, process.env.OPENAI_EMAIL_DRAFT_MODEL);
   const response = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
@@ -44,6 +45,7 @@ export async function translateAplusStrings(strings: string[]): Promise<string[]
         { role: "user", content: [{ type: "input_text", text: JSON.stringify(strings) }] },
       ],
       max_output_tokens: 6000,
+      ...reasoningOptions(model),
     }),
     signal: AbortSignal.timeout(60_000),
   });

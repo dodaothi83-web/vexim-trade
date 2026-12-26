@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import vm from 'node:vm';
+import * as aiModels from '../lib/ai/models.ts';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { prerender } from 'react-dom/static';
@@ -37,7 +38,7 @@ const { description, format } = loadProductDescription();
 const translation = compile('../lib/ai/translate-content.ts', {
   'server-only': {},
   'node:crypto': require('node:crypto'),
-  '@/lib/ai/trade-glossary': { glossaryInstructions: () => '' }, '@/lib/ai/company-introduction': { readOutputText: () => '' },
+  '@/lib/ai/trade-glossary': { glossaryInstructions: () => '' }, '@/lib/ai/models': aiModels, '@/lib/ai/company-introduction': { readOutputText: () => '' },
   '@/lib/products/product-description': description,
   '@/lib/products/product-description-format': format,
 });

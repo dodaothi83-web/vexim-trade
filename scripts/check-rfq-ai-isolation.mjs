@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import * as aiModels from '../lib/ai/models.ts';
 import ts from 'typescript';
 import * as rfqShippingModule from "../lib/rfq/shipping.ts";
 import * as paymentTermsModule from "../lib/rfq/payment-terms.ts";
@@ -32,7 +33,7 @@ function load(file, mocks = {}, env = {}) {
 
 const env = { RFQ_AI_EXTRACT: 'true', OPENAI_API_KEY: 'sk-test', RFQ_AI_TIMEOUT_MS: '60' };
 const incoterms = load('../lib/rfq/incoterms.ts');
-const ai = load('../lib/rfq/ai-extract.ts', { './incoterms': incoterms }, env);
+const ai = load('../lib/rfq/ai-extract.ts', { './incoterms': incoterms, '@/lib/ai/models': aiModels }, env);
 const okResponse = (payload) => ({ ok: true, json: async () => payload });
 // Đối tượng trả về từ vm context có prototype khác realm → so sánh qua JSON.
 const same = (actual, expected, message) => assert.equal(JSON.stringify(actual), JSON.stringify(expected), message);
@@ -67,11 +68,11 @@ assert.ok(elapsed < 1500, `Timeout phải cắt nhanh (đo được ${elapsed}ms
 // Tắt mặc định: không có cờ hoặc không có key thì không gọi mạng.
 let fetchCalls = 0;
 const offEnv = { RFQ_AI_EXTRACT: undefined, OPENAI_API_KEY: 'sk-test' };
-const aiOff = load('../lib/rfq/ai-extract.ts', { './incoterms': incoterms }, offEnv);
+const aiOff = load('../lib/rfq/ai-extract.ts', { './incoterms': incoterms, '@/lib/ai/models': aiModels }, offEnv);
 result = await aiOff.extractRfqFields({ productText: 'Cashew' }, { fetchImpl: async () => { fetchCalls += 1; return jsonOf({}); } });
 assert.equal(result.reason, 'disabled');
 assert.equal(fetchCalls, 0, 'AI mặc định tắt, không tốn lượt gọi nào');
-const aiNoKey = load('../lib/rfq/ai-extract.ts', { './incoterms': incoterms }, { RFQ_AI_EXTRACT: 'true' });
+const aiNoKey = load('../lib/rfq/ai-extract.ts', { './incoterms': incoterms, '@/lib/ai/models': aiModels }, { RFQ_AI_EXTRACT: 'true' });
 assert.equal((await aiNoKey.extractRfqFields({ productText: 'Cashew' }, { fetchImpl: async () => jsonOf({}) })).reason, 'disabled');
 
 /* ---------------------------------------------------------------- */
@@ -198,7 +199,7 @@ enrichWithAfter.scheduleRfqEnrichment(job);
 assert.equal(scheduled, 1, 'Việc trích xuất được đẩy vào after(), không chạy trên đường submit');
 await afterTask(); // tác vụ nền chạy sau response, lỗi mạng cũng không làm gì hỏng
 // AI tắt thì không đăng ký tác vụ nền
-const aiDisabled = load('../lib/rfq/ai-extract.ts', { './incoterms': incoterms }, { RFQ_AI_EXTRACT: 'false', OPENAI_API_KEY: 'sk-test' });
+const aiDisabled = load('../lib/rfq/ai-extract.ts', { './incoterms': incoterms, '@/lib/ai/models': aiModels }, { RFQ_AI_EXTRACT: 'false', OPENAI_API_KEY: 'sk-test' });
 const enrichDisabled = load('../lib/rfq/enrich.ts', {
   'next/server': { after: () => { scheduled += 1; } }, './ai-extract': aiDisabled,
 }, { RFQ_AI_EXTRACT: 'false' });

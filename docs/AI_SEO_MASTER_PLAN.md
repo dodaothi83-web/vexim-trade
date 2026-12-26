@@ -165,7 +165,7 @@ Migration không được chạy trên production trong phiên lập trình; ch�
 
 | Rủi ro | Mức | Xử lý |
 |---|---|---|
-| Model gpt-4.1-mini được trang OpenAI ghi là "Deprecated" | Cao | Content Studio đã dùng `gpt-6-luna`. Các chức năng AI khác vẫn dùng gpt-4.1-mini, xem mục 13 (không sửa trong Phase 3) |
+| Model gpt-4.1-mini được trang OpenAI ghi là "Deprecated" | Cao | Content Studio đã dùng `gpt-6-luna`. Các chức năng AI khác đã chuyển sang `gpt-6-luna` ngày 26/12/2026 (`lib/ai/models.ts`), xem mục 13 |
 | Giả định về API chưa kiểm chứng trên tài khoản thật (mục 11) | Cao | Thử một lệnh nhỏ trước khi mở tính năng; không chạy trong phiên này để tránh phát sinh chi phí |
 | Quyền tài khoản OpenAI cho `gpt-6-luna` chưa xác minh | Cao | Chỉ dùng sau khi xác minh; chưa xác minh thì báo rõ, không đổi âm thầm sang model khác |
 | Lệnh tạo đề cương tốn chi phí thật, chưa đo | Trung bình | Giữ chỗ ngân sách trước mỗi lượt; chống gọi trùng; không retry vô hạn |
@@ -184,7 +184,7 @@ Migration không được chạy trên production trong phiên lập trình; ch�
 - Web search: `tools: [{ type: "web_search" }]` (công cụ hiện hành; `web_search_preview` chỉ là bản cũ). Số lượt tính từ các mục `web_search_call` trong phản hồi. Chưa xác nhận trên tài khoản thật.
 - Phản hồi có `usage.input_tokens`, `usage.output_tokens`, và chi tiết cached tokens để tính chi phí.
 - `gpt-6-luna` (Standard, đối chiếu trang model và bảng giá OpenAI, ghi nhận 18/12/2026): 0.10 USD/1M đầu vào, 0.01 cached, 0.50 USD/1M đầu ra; cửa sổ ngữ cảnh 1.05M; hỗ trợ Structured outputs, web search, function calling.
-- Chi phí gpt-4.1-mini (đã cũ, chỉ còn dùng ở chức năng khác): 0.40 USD/1M đầu vào, 1.60 USD/1M đầu ra.
+- Chi phí gpt-4.1-mini (đã cũ, chỉ để tra nhật ký chi phí): 0.40 USD/1M đầu vào, 1.60 USD/1M đầu ra.
 
 ## 12. Quyết định cần giữ cho các phiên sau
 
@@ -216,19 +216,19 @@ Migration không được chạy trên production trong phiên lập trình; ch�
 
 | Chức năng | Tệp | Model trong mã |
 |---|---|---|
-| Dịch nội dung nhà cung cấp | `lib/ai/translate-supplier.ts` | gpt-4.1-mini |
-| Dịch nội dung chung | `lib/ai/translate-content.ts` | gpt-4.1-mini |
-| Dịch A+ | `lib/ai/translate-aplus.ts`, `lib/ai/aplus-alt.ts` | gpt-4.1-mini |
-| Dịch tin nhắn chat | `lib/chat/translate.ts` | gpt-4.1-mini |
-| Dịch bảng RFQ | `lib/rfq/board-translate.ts` | gpt-4.1-mini |
-| Trích xuất RFQ | `lib/rfq/ai-extract.ts` | gpt-4o-mini |
-| Nghiên cứu thu hoạch | `lib/ai/harvest-research.ts` | gpt-4.1-mini |
-| Rà soát bằng chứng xác thực | `lib/ai/evidence-review.ts`, `app/api/verifications/[id]/ai-review/route.ts` | gpt-4.1-mini |
-| Sản phẩm và giới thiệu công ty | `lib/ai/company-products.ts`, `lib/ai/company-introduction.ts` | gpt-4.1-mini |
-| Quét chứng chỉ | `lib/ai/certificate-scan.ts` | gpt-4.1-mini |
-| Soạn thảo biên tập | `app/api/ai/editor-draft/route.ts` | gpt-4.1-mini |
+| Dịch nội dung nhà cung cấp | `lib/ai/translate-supplier.ts` | gpt-6-luna |
+| Dịch nội dung chung | `lib/ai/translate-content.ts` | gpt-6-luna |
+| Dịch A+ | `lib/ai/translate-aplus.ts`, `lib/ai/aplus-alt.ts` | gpt-6-luna |
+| Dịch tin nhắn chat | `lib/chat/translate.ts` | gpt-6-luna |
+| Dịch bảng RFQ | `lib/rfq/board-translate.ts` | gpt-6-luna |
+| Trích xuất RFQ | `lib/rfq/ai-extract.ts` | gpt-6-luna |
+| Nghiên cứu thu hoạch | `lib/ai/harvest-research.ts` | gpt-6-luna |
+| Rà soát bằng chứng xác thực | `lib/ai/evidence-review.ts`, `app/api/verifications/[id]/ai-review/route.ts` | gpt-6-luna |
+| Sản phẩm và giới thiệu công ty | `lib/ai/company-products.ts`, `lib/ai/company-introduction.ts` | gpt-6-luna |
+| Quét chứng chỉ | `lib/ai/certificate-scan.ts` | gpt-6-luna |
+| Soạn thảo biên tập | `app/api/ai/editor-draft/route.ts` | gpt-6-luna |
 
-Trạng thái ngừng hỗ trợ của `gpt-4o-mini` chưa được kiểm tra trong phiên này. Việc nâng cấp các chức năng trên cần đề xuất và duyệt riêng.
+`gpt-4.1-mini` và `gpt-4o-mini` bị OpenAI tắt ngày 14/01/2027. Model mặc định nằm ở `lib/ai/models.ts`; biến môi trường còn trỏ tới hai model này sẽ tự dùng model mặc định.
 
 **Đề xuất Phase 4 (chưa triển khai):** Nghiên cứu và viết bản nháp có nguồn, kèm panel rà soát biên tập; thư viện ảnh (kiểm kê đã có ở 3D, còn lại là quản lý và quyền sử dụng); chỉ bắt đầu sau khi duyệt migration 20270121 và kiểm thử trình duyệt Phase 3.
 

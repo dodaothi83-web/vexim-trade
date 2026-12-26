@@ -22,7 +22,6 @@ export const MAX_AI_SUBMISSION_FILES = 9;
 export const MAX_AI_SUBMISSION_FILE_BYTES = 4 * 1024 * 1024;
 export const MAX_AI_SUBMISSION_TOTAL_BYTES = 18 * 1024 * 1024;
 export const AI_SUBMISSION_MODEL_ENV = "OPENAI_EVIDENCE_REVIEW_MODEL";
-export const AI_SUBMISSION_DEFAULT_MODEL = "gpt-4.1-mini";
 
 const AI_FLAGS = [
   "content_mismatch",

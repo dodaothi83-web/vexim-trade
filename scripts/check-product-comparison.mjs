@@ -4,6 +4,7 @@ import { mediaMocks } from './lib/media-mocks.mjs';
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import * as aiModels from '../lib/ai/models.ts';
 import ts from "typescript";
 import React, { act } from "react";
 import { createRequire } from "node:module";
@@ -67,7 +68,7 @@ const { description, format } = loadProductDescription();
 const translationModule = compile("../lib/ai/translate-content.ts", {
   "server-only": {},
   "node:crypto": require("node:crypto"),
-  "@/lib/ai/trade-glossary": { glossaryInstructions: () => "" }, "@/lib/ai/company-introduction": { readOutputText: () => "" },
+  "@/lib/ai/trade-glossary": { glossaryInstructions: () => "" }, '@/lib/ai/models': aiModels, "@/lib/ai/company-introduction": { readOutputText: () => "" },
   "@/lib/products/product-description": description,
   "@/lib/products/product-description-format": format,
 });

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import * as aiModels from '../lib/ai/models.ts';
 import { createRequire } from 'node:module';
 import ts from 'typescript';
 import { loadProductDescription } from './product-description-test-utils.mjs';
@@ -27,7 +28,7 @@ function load(file, mocks) {
 
 const { description: productDescription, format: productDescriptionFormat } = loadProductDescription();
 const ai = load('../lib/ai/translate-content.ts', {
-  '@/lib/ai/trade-glossary': { glossaryInstructions: () => '' }, '@/lib/ai/company-introduction': { readOutputText: () => '' },
+  '@/lib/ai/trade-glossary': { glossaryInstructions: () => '' }, '@/lib/ai/models': aiModels, '@/lib/ai/company-introduction': { readOutputText: () => '' },
   '@/lib/products/product-description': productDescription,
   '@/lib/products/product-description-format': productDescriptionFormat,
   '@/lib/types': {},

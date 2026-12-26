@@ -1,5 +1,6 @@
 import "server-only";
 
+import { pickAiModel, reasoningOptions } from "@/lib/ai/models";
 import { readOutputText, readSources } from "@/lib/ai/company-introduction";
 import type { SiteSignals } from "@/lib/ai/site-signals";
 import type { ProspectCompanySource } from "@/lib/types";
@@ -133,10 +134,7 @@ export async function extractCompanyProducts(input: {
   const company = input.company.trim().slice(0, 200);
   if (!company) throw new Error("Hồ sơ chưa có tên công ty để tra cứu.");
 
-  const model =
-    process.env.OPENAI_EMAIL_DRAFT_MODEL?.trim() ||
-    process.env.OPENAI_COMPANY_RESEARCH_MODEL?.trim() ||
-    "gpt-4.1-mini";
+  const model = pickAiModel(process.env.OPENAI_EMAIL_DRAFT_MODEL, process.env.OPENAI_COMPANY_RESEARCH_MODEL);
 
   const content: Record<string, unknown>[] = [
     {
@@ -162,6 +160,7 @@ export async function extractCompanyProducts(input: {
         { role: "user", content },
       ],
       max_output_tokens: 500,
+      ...reasoningOptions(model),
     }),
     signal: AbortSignal.timeout(60_000),
   });
