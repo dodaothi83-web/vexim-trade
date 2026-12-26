@@ -5,6 +5,7 @@ import { boardDaysLeft, boardPostOpen, draftBoardPost, maskedBuyerContact, rfqBo
 import { buyerCompanyCheck, buyerVolumeNote } from "@/lib/rfq/board-display";
 import { FREQUENCY_VI } from "@/lib/rfq/buyer-labels";
 import { BOARD_REJECT_REASONS, boardRejectReason } from "@/lib/rfq/board-reject";
+import { quantityConflict } from "@/lib/rfq/staff-intake";
 import { boardInQueue } from "@/lib/rfq/board-queue";
 import { boardBuyerSettingsAction, saveBoardPostAction } from "./board-actions";
 import { saveBoardExtraAction } from "./board-extra-action";
@@ -45,6 +46,7 @@ export function RfqBoardPanel({ rfq, post, categories, canManage, canEditExtra =
   const volume = buyerVolumeNote(rfq);
   const masked = maskedBuyerContact(((rfq.specs ?? {}) as Record<string, unknown>).buyer_contact as Record<string, unknown> | undefined);
   const draft = draftBoardPost(rfq, null);
+  const conflict = quantityConflict(rfq.product_text, Number(rfq.quantity), rfq.unit);
   const input = "input mt-1 w-full text-[13px]";
   const label = "block text-[12px] font-semibold text-ink-600";
   // Gợi ý đúng nhãn chuẩn để trang tiếng Anh đổi được sang tiếng Anh.
@@ -103,7 +105,8 @@ export function RfqBoardPanel({ rfq, post, categories, canManage, canEditExtra =
         <label className={label}>Mô tả công khai<textarea name="description" rows={4} className={input} defaultValue={values.description ?? ""} maxLength={2000} /></label>
         <div className="grid gap-3 sm:grid-cols-3">
           <label className={label}>Số lượng (theo khoảng)<input name="quantity_label" className={input} defaultValue={values.quantity_label ?? ""} maxLength={80} />
-            {rfq.quantity ? <span className="mt-0.5 block font-normal text-ink-400">Thật: {rfq.quantity} {rfq.unit ?? ""}</span> : null}</label>
+            {rfq.quantity ? <span className="mt-0.5 block font-normal text-ink-400">Thật: {rfq.quantity} {rfq.unit ?? ""}</span> : null}
+            {conflict && <span className="mt-0.5 block font-semibold text-amber-800">Người mua viết &quot;{conflict}&quot;. Sửa khoảng số lượng trước khi đăng.</span>}</label>
           <label className={label}>Thị trường<CountryInput name="destination_country" className={input} defaultValue={values.destination_country ?? ""}
             placeholder="Gõ tên nước bằng tiếng Anh" invalidMessage="Chọn một nước trong danh sách." /></label>
           <label className={label}>Incoterm<input name="incoterm" className={input} defaultValue={values.incoterm ?? ""} maxLength={20} /></label>

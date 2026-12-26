@@ -17,7 +17,7 @@ const TEXT_FIELDS = [
   "company", "contact_name", "email", "phone", "country", "product_name", "product_text", "category_slug", "grade", "packaging",
   "certifications", "quantity", "unit", "frequency", "destination_country", "destination_port", "incoterm",
   "shipment_month", "shipping_method", "payment_terms", "target_price", "target_price_currency", "target_price_unit", "notes",
-  "channel", "source_url", "source_posted_on", "intake_note", "website", "board_display", "buyer_volume_note",
+  "channel", "source_url", "source_posted_on", "intake_note", "website", "business_type", "board_display", "buyer_volume_note",
 ] as const;
 
 /** Nhân viên tạo RFQ thay người mua. RFQ chung lên bảng sau khi duyệt; chưa có người mua xác nhận thì bài mang nhãn và chưa mở được. */
@@ -31,7 +31,8 @@ export async function createStaffRfqAction(_prev: StaffRfqFormState, fd: FormDat
   let result: Awaited<ReturnType<typeof createStaffRfq>>;
   try {
     result = await createStaffRfq(store, { ...input, send_ack: fd.get("send_ack") === "on", contact_agreed: fd.get("contact_agreed") === "on" } satisfies StaffRfqInput,
-      { id: actor.uid, email: actor.email });
+      // Hồ sơ người mua ghi phụ trách theo TÊN (lib/auth/scope.ts). Người không phải sale thì để trống cho quản trị viên phân công.
+      { id: actor.uid, email: actor.email, ownerName: actor.role === "sale" ? actor.name?.trim() || null : null });
   } catch (error) {
     console.error("[rfq] staff create failed", error);
     return { error: "Chưa lưu được RFQ. Vui lòng thử lại sau ít phút." };

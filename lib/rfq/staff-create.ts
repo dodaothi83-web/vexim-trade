@@ -4,7 +4,7 @@ import type { Buyer, Rfq } from "@/lib/types";
 import { generateAccessToken, generateRfqCode, isLikelyWebmail, rfqDayKey } from "@/lib/rfq";
 import { isShippingMethod } from "@/lib/rfq/shipping";
 import { isPaymentTerm } from "@/lib/rfq/payment-terms";
-import { buyerContactConsentSpec } from "@/lib/rfq/buyer-contact";
+import { BUYER_BUSINESS_TYPES, buyerContactConsentSpec } from "@/lib/rfq/buyer-contact";
 import { boardDisplaySpec, cleanVolumeNote, parseBoardDisplay } from "@/lib/rfq/board-display";
 
 /**
@@ -17,7 +17,7 @@ import { boardDisplaySpec, cleanVolumeNote, parseBoardDisplay } from "@/lib/rfq/
  * Nguồn nhập chỉ nằm trong `specs.staff_intake` và nhật ký; trường này không có trong phép chiếu
  * dữ liệu gửi nhà cung cấp, bảng yêu cầu mua hàng hay trang công khai.
  */
-import { STAFF_INTAKE_CHANNELS, STAFF_RFQ_INCOTERMS, STAFF_RFQ_UNITS, type StaffIntakeChannel, parseSourceUrl, sourceUrlKey } from "@/lib/rfq/staff-intake";
+import { STAFF_INTAKE_CHANNELS, STAFF_RFQ_INCOTERMS, STAFF_RFQ_UNITS, type StaffIntakeChannel, isCompanyWebsite, parseSourceUrl, quantityConflict, sourceUrlKey } from "@/lib/rfq/staff-intake";
 export { STAFF_INTAKE_CHANNELS, STAFF_INTAKE_LABELS, STAFF_RFQ_INCOTERMS, STAFF_RFQ_UNITS, type StaffIntakeChannel } from "@/lib/rfq/staff-intake";
 
 export type StaffIntake = { channel: StaffIntakeChannel; note: string | null; by_id: string; by_email: string; at: string;
@@ -35,6 +35,8 @@ export type StaffRfqInput = {
   source_url?: string; source_posted_on?: string;
   /** Người mua đã trực tiếp đồng ý với Vexim cho nhà cung cấp thấy liên hệ. Không áp dụng cho tin từ sàn khác. */
   contact_agreed?: boolean;
+  /** Một giá trị trong BUYER_BUSINESS_TYPES; trống khi chưa rõ. */
+  business_type?: string;
   website?: string; board_display?: string; buyer_volume_note?: string;
 };
 
@@ -68,15 +70,18 @@ export function validateStaffRfq(input: StaffRfqInput): string | null {
   const qty = Number(input.quantity);
   if (!(qty > 0) || !Number.isFinite(qty)) return "Nhập số lượng lớn hơn 0.";
   if (!(STAFF_RFQ_UNITS as readonly string[]).includes(input.unit)) return "Chọn đơn vị số lượng.";
+  const conflict = quantityConflict(`${input.product_name}\n${input.product_text}`, qty, input.unit);
+  if (conflict) return `Người mua viết "${conflict}" nhưng bạn nhập ${input.quantity} ${input.unit}. Kiểm tra lại đơn vị.`;
   if (!input.destination_country.trim()) return "Chọn quốc gia nhập khẩu.";
   if (!canonicalCountryName(input.destination_country)) return "Chọn quốc gia nhập khẩu trong danh sách (tên tiếng Anh).";
   if (input.country.trim() && !canonicalCountryName(input.country)) return "Chọn quốc gia người mua trong danh sách (tên tiếng Anh).";
+  if (input.website?.trim() && !isCompanyWebsite(input.website)) return "Website chưa đúng. Nhập dạng company.com hoặc để trống.";
   if (input.incoterm && !(STAFF_RFQ_INCOTERMS as readonly string[]).includes(input.incoterm)) return "Incoterm không hợp lệ.";
   if (input.target_price && !(Number(input.target_price) > 0)) return "Giá mục tiêu phải lớn hơn 0.";
   return null;
 }
 
-export async function createStaffRfq(store: DataStore, input: StaffRfqInput, actor: { id: string; email: string }): Promise<StaffRfqResult> {
+export async function createStaffRfq(store: DataStore, input: StaffRfqInput, actor: { id: string; email: string; ownerName: string | null }): Promise<StaffRfqResult> {
   const error = validateStaffRfq(input);
   if (error) return { ok: false, error };
   const email = input.email.trim().toLowerCase();
@@ -103,12 +108,17 @@ export async function createStaffRfq(store: DataStore, input: StaffRfqInput, act
   const targetPrice = input.target_price ? Number(input.target_price) : null;
   const currency = targetPrice ? (input.target_price_currency === "EUR" ? "EUR" : "USD") : null;
 
-  // Người mua đã có trong CRM: giữ nguyên hồ sơ (không ghi đè dữ liệu nhân viên khác đang chăm sóc).
+  const contactFields = {
+    contact_name: orNull(input.contact_name, 120), phone: orNull(input.phone, 40), country: canonicalCountryName(input.country),
+    website: orNull(input.website ?? "", 200),
+    business_type: BUYER_BUSINESS_TYPES.includes(input.business_type ?? "") ? input.business_type! : null,
+  };
+  // Người mua đã có trong CRM: chỉ điền ô liên hệ còn trống, không ghi đè dữ liệu nhân viên khác đang chăm sóc.
   let buyer = await store.getBuyerByEmail(email);
   if (!buyer) {
     buyer = await store.createBuyer({
-      company: company || (domain && !isLikelyWebmail(email) ? domain : email), contact_name: orNull(input.contact_name, 120), email, email_domain: domain, cc_emails: null,
-      phone: orNull(input.phone, 40), country: canonicalCountryName(input.country), website: null, linkedin: null, instagram: null,
+      company: company || (domain && !isLikelyWebmail(email) ? domain : email), ...contactFields, email, email_domain: domain, cc_emails: null,
+      linkedin: null, instagram: null,
       product: productName,
       spec: [[input.grade, input.packaging, input.certifications].map((v) => v.trim()).filter(Boolean).join(" · "), details]
         .filter(Boolean).join("\n\n") || null,
@@ -116,9 +126,13 @@ export async function createStaffRfq(store: DataStore, input: StaffRfqInput, act
       target_price: targetPrice ? `${targetPrice} ${currency}` : null,
       payment_method: null, payment_terms: null, incoterm: orNull(input.incoterm, 10), port: orNull(input.destination_port, 120),
       expected_ship_date: null, deal_value: null, supplier_id: null, hide_buyer_from_supplier: true,
-      stage: "lead", owner: actor.id, source: "crm_staff", priority: "normal", next_action: null,
-      next_action_date: null, notes: null, business_type: null, is_blocked: false,
+      stage: "lead", owner: actor.ownerName, source: "crm_staff", priority: "normal", next_action: null,
+      next_action_date: null, notes: null, is_blocked: false,
     } as Parameters<DataStore["createBuyer"]>[0]);
+  } else {
+    const known = buyer;
+    const missing = Object.fromEntries(Object.entries(contactFields).filter(([key, value]) => value && !known[key as keyof typeof contactFields]));
+    if (Object.keys(missing).length) buyer = await store.updateBuyer(known.id, missing);
   }
 
   const dayKey = rfqDayKey();
@@ -158,8 +172,7 @@ export async function createStaffRfq(store: DataStore, input: StaffRfqInput, act
       // Người mua tự xem báo giá, chọn và chia sẻ liên hệ trong tài khoản (đăng nhập bằng email này).
       // Bảng yêu cầu dùng ảnh chụp này để xoá tên công ty/người liên hệ khỏi bản nháp.
       ...buyerContactConsentSpec({
-        company, contact_name: orNull(input.contact_name, 120), email,
-        phone: orNull(input.phone, 40), country: canonicalCountryName(input.country), website: orNull(input.website ?? "", 200), business_type: null,
+        company, email, ...contactFields,
       }, now, "staff_entry", true),
       ...(needsConfirm ? { buyer_confirm_required_at: now, buyer_contact_consent_at: null } : {}),
       staff_intake: intake,

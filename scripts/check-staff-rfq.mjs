@@ -37,6 +37,7 @@ function fakeStore(existingBuyer = null) {
     state,
     async getCategoryBySlug(slug) { return slug === "cashew" ? { id: "cat-1", slug } : null; },
     async getBuyerByEmail(email) { return state.buyers.find((b) => b.email === email) ?? null; },
+    async updateBuyer(id, patch) { const b = state.buyers.find((x) => x.id === id); Object.assign(b, patch); return b; },
     async createBuyer(input) { const b = { id: `b-${state.buyers.length + 1}`, ...input }; state.buyers.push(b); return b; },
     async listRfqs() { return [{ code: "RFQ-20261215-00003" }]; },
     async createRfq(input) { const r = { id: "r-1", created_at: "2026-12-15T00:00:00Z", ...input }; state.rfqs.push(r); return r; },
@@ -51,7 +52,7 @@ const base = {
   incoterm: "CIF", shipment_month: "2027-03", shipping_method: "sea_fcl", payment_terms: "lc_sight", target_price: "6.5", target_price_currency: "USD", target_price_unit: "kg",
   notes: "Gặp ở Gulfood", channel: "trade_fair", intake_note: "Gulfood 2027", send_ack: false,
 };
-const actor = { id: "u-staff", email: "staff@vexim.test" };
+const actor = { id: "u-staff", email: "staff@vexim.test", ownerName: "Nguyễn Sale" };
 
 // Kiểm tra dữ liệu
 assert.match(staff.validateStaffRfq({ ...base, email: "x" }), /email/);
@@ -62,6 +63,19 @@ assert.match(staff.validateStaffRfq({ ...base, country: "Đức" }), /quốc gia
 assert.equal(staff.validateStaffRfq({ ...base, destination_country: "germany", country: "usa" }), null, "Tên khác quen dùng được nhận");
 assert.match(staff.validateStaffRfq({ ...base, destination_country: " " }), /quốc gia nhập khẩu/);
 assert.equal(staff.validateStaffRfq(base), null);
+assert.match(staff.validateStaffRfq({ ...base, website: "+18445506200" }), /Website/, "Số điện thoại không phải website");
+assert.equal(staff.validateStaffRfq({ ...base, website: "https://hamburgfoods.de/en" }), null);
+
+// Đơn vị lệch với thư người mua: "500 kg" mà chọn 500 MT thì sai gấp 1.000 lần.
+const letter = { ...base, product_text: "Could you price 500 kg of organic cassia powder? 60 mesh please." };
+assert.match(staff.validateStaffRfq({ ...letter, quantity: "500", unit: "MT" }), /500 kg/);
+assert.equal(staff.validateStaffRfq({ ...letter, quantity: "500", unit: "kg" }), null);
+assert.equal(staff.validateStaffRfq({ ...letter, quantity: "0.5", unit: "MT" }), null, "Quy đổi đúng thì nhận");
+assert.equal(intake.quantityConflict("Trial 20 kg, then 20 MT per month", 20, "MT"), null, "Có chỗ khớp thì không báo");
+assert.equal(intake.quantityConflict("We need 1,200 kg", 1200, "MT"), "1,200 kg");
+assert.equal(intake.quantityConflict("Cần 5 tấn hạt điều", 5, "kg"), "5 tấn");
+assert.equal(intake.quantityConflict("700 cartons, 22.68 kg bag, 15.876 MT in total", 15.876, "MT"), null);
+assert.equal(intake.quantityConflict("No amount given", 5, "MT"), null);
 
 // Tạo RFQ
 const store = fakeStore();
@@ -80,6 +94,7 @@ assert.equal(rfq.specs.staff_intake.channel, "trade_fair");
 assert.equal(rfq.specs.staff_intake.by_email, "staff@vexim.test");
 assert.equal(result.buyer.email, "anna@hamburgfoods.de");
 assert.equal(result.buyer.source, "crm_staff");
+assert.equal(result.buyer.owner, "Nguyễn Sale", "Phụ trách ghi theo tên, không phải mã tài khoản");
 assert.equal(store.state.audit[0].action, "staff_create");
 
 // Liên hệ: RFQ chung theo chính sách mở. Vexim không mời NCC và không chia sẻ liên hệ thay người mua.
@@ -142,6 +157,11 @@ const second = await staff.createStaffRfq(store2, { ...base, company: "New name"
 assert.equal(second.buyer.id, "b-old");
 assert.equal(store2.state.buyers.length, 1);
 assert.equal(store2.state.buyers[0].company, "Old name", "Không ghi đè hồ sơ người mua");
+assert.equal(store2.state.buyers[0].phone, "+49 40 1234", "Ô liên hệ còn trống thì điền từ RFQ");
+const typed = await staff.createStaffRfq(fakeStore(), { ...base, website: "hamburgfoods.de", business_type: "Wholesaler" }, actor);
+assert.equal(typed.buyer.website, "hamburgfoods.de");
+assert.equal(typed.buyer.business_type, "Wholesaler");
+assert.equal(typed.rfq.specs.buyer_contact.business_type, "Wholesaler");
 
 // Nguồn nội bộ không có trong dữ liệu gửi nhà cung cấp (Supabase và kho local)
 const supabase = read("lib/db/supabase.ts");
