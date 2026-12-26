@@ -163,6 +163,27 @@ assert.equal(typed.buyer.website, "hamburgfoods.de");
 assert.equal(typed.buyer.business_type, "Wholesaler");
 assert.equal(typed.rfq.specs.buyer_contact.business_type, "Wholesaler");
 
+// Sửa số lượng RFQ nhân viên nhập nhầm
+const edit = load("lib/rfq/quantity-edit.ts", { "@/lib/rfq/board": board, "@/lib/rfq/staff-intake": intake });
+const wrong = { ...rfq, quantity: 500, unit: "MT", product_text: letter.product_text };
+assert.equal(edit.rfqQuantityLock(wrong, []), null);
+assert.equal(edit.rfqQuantityLock({ ...wrong, specs: {} }, []), "buyer_entered", "Không sửa thay RFQ người mua tự gửi");
+assert.equal(edit.rfqQuantityLock(wrong, [{ id: "m-1" }]), "claimed", "Có nhà cung cấp nhận chỗ thì khoá");
+assert.equal(edit.rfqQuantityLock({ ...wrong, status: "won" }, []), "closed");
+assert.equal(edit.parseRfqQuantity(wrong, "500", "kg").unit, "kg");
+assert.equal(edit.parseRfqQuantity(wrong, "500", "MT").error, "conflict");
+for (const bad of ["", "0", "-1", "abc"]) assert.equal(edit.parseRfqQuantity(wrong, bad, "kg").error, "invalid");
+assert.equal(edit.parseRfqQuantity(wrong, "5", "carton").error, "invalid");
+assert.equal(edit.nextBoardQuantityLabel(wrong, { quantity_label: "Trên 500 MT" }, { quantity: 500, unit: "kg" }), "Dưới 1 MT");
+assert.equal(edit.nextBoardQuantityLabel(wrong, { quantity_label: "2 container" }, { quantity: 500, unit: "kg" }), null, "Giữ khoảng nhân viên tự viết");
+assert.equal(edit.nextBoardQuantityLabel(wrong, null, { quantity: 500, unit: "kg" }), null);
+assert.equal(edit.isSameQuantityText("15.876 MT", { quantity: 15.88, unit: "MT" }), true);
+assert.equal(edit.isSameQuantityText("15 MT", { quantity: 5, unit: "MT" }), false, "Hồ sơ ghi số của RFQ khác thì giữ nguyên");
+const quantityAction = read("app/crm/rfqs/[id]/quantity-action.ts");
+assert.match(quantityAction, /guard\("rfq\.manage"\)/);
+assert.match(quantityAction, /assertStaffMayProcessRfq/);
+assert.match(quantityAction, /rfqQuantityLock\(rfq, await store\.listRfqMatches/, "Kiểm tra khoá ở server");
+
 // Nguồn nội bộ không có trong dữ liệu gửi nhà cung cấp (Supabase và kho local)
 const supabase = read("lib/db/supabase.ts");
 const projection = supabase.slice(supabase.indexOf("async listSupplierRfqInvitations"), supabase.indexOf("async listSupplierRfqInvitations") + 3000);

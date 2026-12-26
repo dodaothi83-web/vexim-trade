@@ -31,6 +31,9 @@ import { assigneeLabel, rfqAssigneeOptions } from "@/lib/rfq/assignees";
 import { spamFlagDetail } from "@/lib/rfq/spam-flags";
 import { rfqChannel } from "@/lib/rfq/channel";
 import { sendBuyerConfirmAction, verifyBuyerAction } from "./confirm-action";
+import { saveRfqQuantityAction } from "./quantity-action";
+import { rfqQuantityLock } from "@/lib/rfq/quantity-edit";
+import { STAFF_RFQ_UNITS } from "@/lib/rfq/staff-intake";
 import { lastConfirmMail } from "@/lib/rfq/confirm-mail";
 import { FormSubmitButton } from "@/components/form-submit-button";
 import { awaitingBuyerConfirm, contactSharedWith, isOpenPolicyRfq } from "@/lib/rfq/buyer-contact";
@@ -82,6 +85,13 @@ const CONFIRM_NOTICE: Record<string, string> = {
   verified: "Đã xác thực người mua. Nhà cung cấp mở được RFQ khi bài đã đăng.",
   agree: "Tích ô người mua đã đồng ý trước khi xác thực.",
   closed: "RFQ này không còn chờ xác nhận.",
+};
+const QUANTITY_NOTICE: Record<string, { ok: boolean; text: string }> = {
+  saved: { ok: true, text: "Đã sửa số lượng." },
+  saved_label_kept: { ok: true, text: "Đã sửa số lượng. Khoảng số lượng trên bài đăng do nhân viên tự viết nên giữ nguyên." },
+  invalid: { ok: false, text: "Nhập số lượng lớn hơn 0 và chọn đơn vị." },
+  conflict: { ok: false, text: "Đơn vị khác với yêu cầu của người mua. Đọc lại yêu cầu rồi chọn đúng đơn vị." },
+  locked: { ok: false, text: "Không sửa được: RFQ đã đóng hoặc đã có nhà cung cấp nhận chỗ." },
 };
 const QUARANTINE_NOTICE: Record<string, { ok: boolean; text: string }> = {
   spam: { ok: true, text: "Đã cách ly RFQ. Bài không lên bảng, người mua không nhận thêm thông báo." },
@@ -169,6 +179,8 @@ export default async function RfqDetailPage({
   const posted = !!post && post.status !== "draft";
   const staffIntake = staffIntakeOf(rfq);
   const awaiting = open && awaitingBuyerConfirm(rfq);
+  const quantityLock = rfqQuantityLock(rfq, matches);
+  const quantityNotice = sp?.quantity ? QUANTITY_NOTICE[sp.quantity] : null;
   const confirmedAt = typeof specs.buyer_confirmed_at === "string" ? specs.buyer_confirmed_at : null;
   const confirmMail = awaiting ? lastConfirmMail(await store.listMessagesForRfq(rfq.id).catch(() => [])) : null;
   const assignee = users.find((u) => u.id === rfq.assigned_to);
@@ -292,6 +304,21 @@ export default async function RfqDetailPage({
               <Field icon={<Tag className="h-4 w-4" />} label="Số lượng">
                 {rfq.quantity && rfq.unit ? `${rfq.quantity} ${rfq.unit}` : "—"}
                 {rfq.frequency ? <span className="ml-1 text-ink-500">/ {rfq.frequency}</span> : null}
+                <span id="quantity" className="block scroll-mt-24" />
+                {quantityNotice && <p role="status" className={`mt-1 text-[12.5px] font-semibold ${quantityNotice.ok ? "text-emerald-700" : "text-amber-800"}`}>{quantityNotice.text}</p>}
+                {canManage && !quantityLock && <details open={!!quantityNotice && !quantityNotice.ok} className="mt-1">
+                  <summary className="cursor-pointer text-[12.5px] font-semibold text-brand-700">Sửa số lượng</summary>
+                  <form action={saveRfqQuantityAction} className="mt-2 flex flex-wrap items-center gap-2">
+                    <input type="hidden" name="rfq_id" value={rfq.id} />
+                    <input name="quantity" type="number" min="0" step="any" required defaultValue={rfq.quantity ?? ""} aria-label="Số lượng" className="input w-28" />
+                    <select name="unit" required defaultValue={rfq.unit ?? ""} aria-label="Đơn vị" className="input w-24">
+                      <option value="" disabled>Đơn vị</option>
+                      {STAFF_RFQ_UNITS.map((u) => <option key={u}>{u}</option>)}
+                    </select>
+                    <FormSubmitButton className="btn btn-primary btn-sm">Lưu</FormSubmitButton>
+                  </form>
+                </details>}
+                {canManage && quantityLock === "claimed" && <span className="mt-1 block text-[12.5px] text-ink-500">Đã có nhà cung cấp nhận chỗ nên không sửa được số lượng.</span>}
               </Field>
               <Field icon={<MapPin className="h-4 w-4" />} label="Quốc gia nhập khẩu · Cảng đích · Incoterm">
                 {rfq.destination_country ?? "—"}
