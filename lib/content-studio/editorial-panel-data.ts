@@ -6,7 +6,7 @@ import { buildReviewInput } from "@/lib/content-studio/editorial-service";
 import { BLOCK_EDIT_LABELS, editableBlocksFromContent } from "@/lib/content-studio/block-edit";
 import type { BlockEditProposal } from "@/lib/content-studio/block-edit-service";
 import { linkSuggestionsForPost } from "@/lib/content-studio/internal-link-service";
-import { SCORE_CRITERIA } from "@/lib/content-studio/editorial-rules";
+import { heldByScoreOnly, SCORE_CRITERIA, type ReviewIssue } from "@/lib/content-studio/editorial-rules";
 
 const STATUS_LABEL: Record<string, string> = {
   UNVERIFIED: "Chưa đối chiếu",
@@ -80,7 +80,7 @@ export async function buildEditorialPanelData(post: Post, store: DataStore): Pro
     blockId: g.blockId, blockLabel: blocks.find((b) => b.id === g.blockId)?.label ?? "Đoạn",
     anchor: g.anchor, url: g.url, targetTitle: g.title, reasonVi: g.reasonVi,
   })) : [];
-  const base = { postId: post.id, reviewed: !!editorial && isAi, decisionLabel: null, decisionTone: null, scores: null, issues: [], claims: [], reviewedAt: null, stale: false, needsExpert: false, expertDone: false, approvedCurrent: false, blocks, proposals, linkSuggestions, depth: null, visualPending: false, canAddImages: isAi && post.status === "draft" && review.state === "ready", rewrite: isAi && post.status === "draft" && review.state === "ready" ? rewriteState(post) : null, guidanceVi: null } satisfies EditorialPanelData;
+  const base = { postId: post.id, reviewed: !!editorial && isAi, decisionLabel: null, decisionTone: null, scores: null, issues: [], claims: [], reviewedAt: null, stale: false, needsExpert: false, expertDone: false, approvedCurrent: false, canApprove: false, blocks, proposals, linkSuggestions, depth: null, visualPending: false, canAddImages: isAi && post.status === "draft" && review.state === "ready", rewrite: isAi && post.status === "draft" && review.state === "ready" ? rewriteState(post) : null, guidanceVi: null } satisfies EditorialPanelData;
   if (!isAi) return { ...base, blocks: [], proposals: [], linkSuggestions: [] };
 
   const { input, fingerprint } = await buildReviewInput(post, store);
@@ -101,11 +101,12 @@ export async function buildEditorialPanelData(post: Post, store: DataStore): Pro
   const expert = editorial.expert_fingerprint as string | null | undefined;
   const depthPanel = depthForPanel(editorial.depth);
   const unverifiedCount = claimsRaw.filter((c) => c.status === "UNVERIFIED" || c.status === "EXPIRED" || c.status === "CONFLICT").length;
+  const scoreOnly = decision === "REVISE" && heldByScoreOnly(rawIssues as ReviewIssue[]);
   const guidanceVi = guidanceForPanel({ decision, depth: depthPanel, unverifiedCount, humanCount: claims.filter((c) => c.needsHuman).length, hasDecision: !!decision });
   return {
     ...base,
     guidanceVi,
-    decisionLabel: decision === "BLOCK" ? "Chặn xuất bản: cần sửa lỗi trước" : decision === "REVISE" ? "Cần sửa trước khi chuyển người duyệt" : decision === "HUMAN_REVIEW" ? "Sẵn sàng cho người duyệt biên tập" : null,
+    decisionLabel: decision === "BLOCK" ? "Chặn xuất bản: cần sửa lỗi trước" : scoreOnly ? "AI góp ý sửa thêm. Bạn là người quyết định." : decision === "REVISE" ? "Cần sửa trước khi chuyển người duyệt" : decision === "HUMAN_REVIEW" ? "Sẵn sàng cho người duyệt biên tập" : null,
     decisionTone: decision === "BLOCK" ? "block" : decision === "REVISE" ? "revise" : decision === "HUMAN_REVIEW" ? "human" : null,
     scores: (editorial.scores ?? null) as PanelScores | null,
     issues,
@@ -114,6 +115,7 @@ export async function buildEditorialPanelData(post: Post, store: DataStore): Pro
     stale: editorial.fingerprint !== fingerprint,
     needsExpert,
     expertDone: expert === fingerprint,
+    canApprove: editorial.fingerprint === fingerprint && (decision === "HUMAN_REVIEW" || scoreOnly),
     approvedCurrent: approval?.fingerprint === fingerprint,
     depth: depthPanel,
     // Ảnh chưa được kiểm tra (giai đoạn 4C). Đây là trạng thái, không phải lỗi ảnh.

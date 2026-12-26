@@ -6,13 +6,13 @@ import { guard, getSession } from "@/lib/auth/session";
 import { rewriteArticle } from "@/lib/content-opportunities/article-flow";
 import { createAiDraftFromBrief } from "@/lib/content-opportunities/draft-service";
 import { recordClaimVerification, recordExpertApproval, recordHumanApproval, runEditorialReview } from "@/lib/content-studio/editorial-service";
-import type { ReviewDecision } from "@/lib/content-studio/editorial-rules";
+import { heldByScoreOnly, totalScore, HUMAN_REVIEW_MIN_SCORE, type GateStep, type ReviewDecision } from "@/lib/content-studio/editorial-rules";
 import { hasPermission, type Permission } from "@/lib/auth/permissions";
 import { applyBlockEdit, keepBlockEdit, proposeBlockEdit } from "@/lib/content-studio/block-edit-service";
 import { addProductPhotos, createAiCover } from "@/lib/content-studio/article-image-service";
 import { insertInternalLink } from "@/lib/content-studio/internal-link-service";
 
-export type DraftActionResult = { ok: boolean; message: string; decision?: ReviewDecision };
+export type DraftActionResult = { ok: boolean; message: string; decision?: ReviewDecision; next?: GateStep };
 
 const DENIED = "Bạn chưa có quyền quản lý bản nháp.";
 const FAILED = "Không hoàn tất thao tác. Vui lòng thử lại.";
@@ -39,7 +39,12 @@ export async function reviewDraftAction(postId: string): Promise<DraftActionResu
     const r = await runEditorialReview(postId, who);
     revalidate(postId);
     if (!r.ok) return { ok: false, message: r.message };
-    return { ok: true, decision: r.decision, message: r.aiRan ? "Đã kiểm tra xong. Xem danh sách bên dưới." : "Đã kiểm tra quy tắc. Còn lỗi chặn nên chưa chạy đánh giá AI." };
+    if (!r.aiRan) return { ok: true, decision: r.decision, next: "fix", message: "Bài còn lỗi phải sửa. Xem danh sách bên dưới." };
+    if (r.decision === "HUMAN_REVIEW") return { ok: true, decision: r.decision, next: "approve", message: "Bài đạt kiểm tra. Đọc lại một lần rồi duyệt." };
+    if (heldByScoreOnly(r.issues) && r.scores) {
+      return { ok: true, decision: r.decision, next: "approve", message: `AI chấm ${totalScore(r.scores)}/10, dưới mức nên đạt là ${HUMAN_REVIEW_MIN_SCORE}. Xem góp ý bên dưới, rồi bạn quyết định sửa hay duyệt.` };
+    }
+    return { ok: true, decision: r.decision, next: "fix", message: "Bài còn lỗi phải sửa. Xem danh sách bên dưới." };
   } catch {
     return { ok: false, message: FAILED };
   }

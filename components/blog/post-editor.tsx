@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
 import { deletePostAction, savePostAction } from "@/app/blog-actions";
+import { approveDraftAction, reviewDraftAction } from "@/app/crm/content-studio/drafts/actions";
 import { BlockEditor } from "@/components/block-editor/block-editor";
 import type { Block } from "@/components/block-editor/types";
 import { Button } from "@/components/editor-ui/button";
@@ -20,6 +21,7 @@ import { SeoPanel } from "@/components/blog/seo-panel";
 import { useImageDimensions } from "@/hooks/use-image-dimensions";
 import { VIEW_BUTTON_CLASS, VIEW_BUTTON_DISABLED_CLASS } from "@/lib/blog/view-button";
 import { BLOG_IMAGE_ACCEPT, BLOG_IMAGE_HINT, blogImageProblem } from "@/lib/blog/image-limits";
+import type { GateStep } from "@/lib/content-studio/editorial-rules";
 import type { Post, PostStatus } from "@/lib/types";
 
 const MIN_PUBLISH_LENGTH = 50;
@@ -54,7 +56,8 @@ function initialStateOf(post: Post | null) {
 export function PostEditor({ post, otherPosts, productCategories = [] }: PostEditorProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string; next?: GateStep } | null>(null);
+  const [step, setStep] = useState<string | null>(null);
   const [postId, setPostId] = useState<string | null>(post?.id ?? null);
 
   const initial = useMemo(() => initialStateOf(post), [post]);
@@ -146,7 +149,7 @@ export function PostEditor({ post, otherPosts, productCategories = [] }: PostEdi
     startTransition(async () => {
       const result = await savePostAction(postId, buildBody(nextStatus));
       if (!result.ok) {
-        setMessage({ kind: "error", text: result.message });
+        setMessage({ kind: "error", text: result.message, next: result.next });
         return;
       }
       setStatus(result.post.status);
@@ -158,6 +161,53 @@ export function PostEditor({ post, otherPosts, productCategories = [] }: PostEdi
       if (!postId) {
         setPostId(result.post.id);
         router.replace(`/crm/posts/${result.post.id}`);
+      }
+    });
+  };
+
+  /** Bài do AI soạn: lưu nội dung đang mở rồi kiểm tra đúng nội dung đó. */
+  const saveAndReview = () => {
+    if (!postId) return;
+    setMessage(null);
+    startTransition(async () => {
+      try {
+        setStep("Đang lưu…");
+        const saved = await savePostAction(postId, buildBody("draft"));
+        if (!saved.ok) { setMessage({ kind: "error", text: saved.message }); return; }
+        setStatus(saved.post.status);
+        setSlug(saved.post.slug);
+        setStep("Đang kiểm tra, mất khoảng một phút…");
+        const review = await reviewDraftAction(postId);
+        setMessage(review.ok
+          ? { kind: review.next === "approve" ? "ok" : "error", text: review.message, next: review.next }
+          : { kind: "error", text: review.message, next: "review" });
+      } catch {
+        setMessage({ kind: "error", text: "Mất kết nối khi đang kiểm tra. Tải lại trang để xem kết quả." });
+      } finally {
+        setStep(null);
+      }
+    });
+  };
+
+  /** Người duyệt xác nhận nội dung vừa kiểm tra rồi đăng. Máy chủ vẫn đối chiếu lại trước khi đăng. */
+  const approveAndPublish = () => {
+    if (!postId) return;
+    setMessage(null);
+    startTransition(async () => {
+      try {
+        setStep("Đang xuất bản…");
+        const approved = await approveDraftAction(postId);
+        if (!approved.ok) { setMessage({ kind: "error", text: approved.message, next: "review" }); return; }
+        const result = await savePostAction(postId, buildBody("published"));
+        if (!result.ok) { setMessage({ kind: "error", text: result.message, next: result.next }); return; }
+        setStatus(result.post.status);
+        setSlug(result.post.slug);
+        setMessage({ kind: "ok", text: "Đã xuất bản bài viết." });
+        router.refresh();
+      } catch {
+        setMessage({ kind: "error", text: "Mất kết nối khi đang xuất bản. Tải lại trang để xem trạng thái bài." });
+      } finally {
+        setStep(null);
       }
     });
   };
@@ -242,8 +292,9 @@ export function PostEditor({ post, otherPosts, productCategories = [] }: PostEdi
         </div>
       </div>
 
+      {step && <p role="status" className="rounded-md border border-ink-200 bg-white px-3 py-2 text-[13px] text-ink-700">{step}</p>}
       {message && (
-        <p
+        <div
           role="status"
           className={
             message.kind === "ok"
@@ -251,8 +302,23 @@ export function PostEditor({ post, otherPosts, productCategories = [] }: PostEdi
               : "rounded-md border border-red-600/30 bg-red-600/5 px-3 py-2 text-[13px] text-red-600"
           }
         >
-          {message.text}
-        </p>
+          <p>{message.text}</p>
+          {message.next && (
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              {message.next === "review" && (
+                <Button type="button" onClick={saveAndReview} disabled={isPending}>
+                  {status === "published" ? "Chuyển về nháp và kiểm tra lại" : "Lưu và kiểm tra lại"}
+                </Button>
+              )}
+              {message.next === "approve" && (
+                <Button type="button" onClick={approveAndPublish} disabled={isPending}>Duyệt và xuất bản</Button>
+              )}
+              {message.next !== "review" && (
+                <a href="#kiem-tra-bai" className="font-semibold underline underline-offset-2">Xem kết quả kiểm tra</a>
+              )}
+            </div>
+          )}
+        </div>
       )}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">

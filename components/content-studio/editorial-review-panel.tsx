@@ -35,6 +35,8 @@ export interface EditorialPanelData {
   needsExpert: boolean;
   expertDone: boolean;
   approvedCurrent: boolean;
+  /** Nội dung hiện tại đã kiểm tra và chỉ còn chờ người duyệt. */
+  canApprove: boolean;
   /** Chiều sâu theo mục đích tìm kiếm (null khi chưa kiểm tra). */
   depth: { label: string; shallow: boolean; present: number; minimum: number; cappedLabels: string[] } | null;
   guidanceVi: string | null;
@@ -92,7 +94,7 @@ export function EditorialReviewPanel({ data, canExpert }: { data: EditorialPanel
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
 
   return (
-    <section aria-labelledby="editorial-review-title" className="mt-8 rounded-lg border border-neutral-200 bg-white p-5">
+    <section id="kiem-tra-bai" aria-labelledby="editorial-review-title" className="mt-8 scroll-mt-24 rounded-lg border border-neutral-200 bg-white p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id="editorial-review-title" className="text-lg font-semibold">Kiểm tra bài viết</h2>
@@ -281,7 +283,7 @@ export function EditorialReviewPanel({ data, canExpert }: { data: EditorialPanel
                 Chuyên gia đã xác nhận nội dung pháp lý/an toàn
               </button>
             )}
-            {!data.approvedCurrent && data.decisionTone === "human" && (
+            {!data.approvedCurrent && data.canApprove && (
               <button type="button" disabled={pending} onClick={() => run(() => approveDraftAction(data.postId))}
                 className="rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-60">
                 Ghi nhận duyệt biên tập

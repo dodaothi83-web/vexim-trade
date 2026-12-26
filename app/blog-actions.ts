@@ -6,12 +6,13 @@ import { PUBLISHED_POSTS_TAG } from "@/lib/blog/queries";
 import { getStore } from "@/lib/db";
 import { getSession, guard } from "@/lib/auth/session";
 import { buildPostPayload, ensureUniqueSlug, slugify } from "@/lib/blog/post-payload";
+import { gateNextStep, type GateStep } from "@/lib/content-studio/editorial-rules";
 import { publishGateForSave } from "@/lib/content-studio/editorial-service";
 import type { Post, PostInput } from "@/lib/types";
 import { notifyIndexNow } from "@/lib/seo/indexnow";
 import { blogPostPath, getBlogCategory } from "@/lib/blog/blog-categories";
 
-export type BlogActionResult = { ok: true; post: Post } | { ok: false; message: string };
+export type BlogActionResult = { ok: true; post: Post } | { ok: false; message: string; next?: GateStep };
 
 /** Xuất bản cần nội dung thực sự, tránh đăng bài rỗng (đồng bộ với module gốc) */
 const MIN_PUBLISH_CHARS = 50;
@@ -121,7 +122,7 @@ export async function savePostAction(
       const publishGate = await guard("blog.publish");
       if (publishGate) return { ok: false, message: "Bạn không có quyền đăng bài này. Nhờ người có quyền xuất bản." };
       const gate = await publishGateForSave(current, { ...current, ...(built.payload as Partial<typeof current>) } as typeof current);
-      if (gate) return { ok: false, message: gate };
+      if (gate) return { ok: false, message: gate, next: gateNextStep(gate) };
     }
 
     const patch: Partial<PostInput> = { ...built.payload } as Partial<PostInput>;

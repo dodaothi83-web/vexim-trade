@@ -14,7 +14,9 @@ import {
   computeClaimStatus,
   decideReview,
   editorialFingerprint,
+  gateNextStep,
   hasExpertTopic,
+  heldByScoreOnly,
   parseAiReview,
   publishGate,
   runDeterministicChecks,
@@ -257,18 +259,19 @@ export async function recordHumanApproval(postId: string, actor: { email: string
   const review = reviewOf(post);
   const stored = (review.editorial ?? null) as StoredEditorialReview | null;
   const { fingerprint, claims } = await buildReviewInput(post, store);
+  const issues = (stored as unknown as { issues?: ReviewIssue[] })?.issues ?? [];
   const block = publishGate({
     origin: post.origin, fingerprint, review: stored, approval: null,
-    hasExpertBlocker: hasExpertTopic((stored as unknown as { issues?: ReviewIssue[] })?.issues ?? []),
+    hasExpertBlocker: hasExpertTopic(issues), scoreOnly: heldByScoreOnly(issues),
   });
   // Cho phép ghi nhận duyệt khi chỉ còn thiếu bước "người duyệt" (không tính lỗi khác).
-  if (block && !block.startsWith("Chưa có người duyệt")) return { ok: false, message: block };
+  if (block && gateNextStep(block) !== "approve") return { ok: false, message: block };
   await store.updatePost(post.id, {
     ai_review: { ...review, claims, human_approval: { by: actor.email, name: actor.name, at: now.toISOString(), fingerprint } },
   });
   await store.addAuditLog({
     actor_email: actor.email, entity: "post", entity_id: postId, action: "content_studio.editorial_approved",
-    before: null, after: { fingerprint, status: "draft" },
+    before: null, after: { fingerprint, status: "draft", ai_decision: stored?.decision ?? null },
   }).catch(() => undefined);
   return { ok: true };
 }
@@ -312,6 +315,6 @@ export async function publishGateForSave(current: Post, merged: Post): Promise<s
   });
   return publishGate({
     origin: current.origin, fingerprint, review: stored, approval,
-    hasExpertBlocker: hasExpertTopic(stored?.issues ?? []),
+    hasExpertBlocker: hasExpertTopic(stored?.issues ?? []), scoreOnly: heldByScoreOnly(stored?.issues ?? []),
   });
 }
