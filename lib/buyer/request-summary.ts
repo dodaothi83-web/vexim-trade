@@ -93,6 +93,7 @@ export function buyerSourceLabel(source: string | null | undefined): string | nu
   const value = (source ?? "").trim();
   if (!value) return null;
   if (value === "/rfq" || value === "rfq_form") return "Form yêu cầu báo giá";
+  if (value === "crm_staff") return "Vexim nhập";
   if (value === "/sourcing" || value === "sourcing_request") return "Form tìm nguồn hàng";
   if (value.startsWith("/products/")) return "Trang sản phẩm";
   if (value.startsWith("/suppliers/")) return "Trang nhà cung cấp";

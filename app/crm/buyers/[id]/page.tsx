@@ -24,6 +24,7 @@ import { LEAD_RATING_STAFF_NOTE, LeadRatingList, leadRatingSummary } from "@/com
 import { migrationHint } from "@/lib/db/migration-hints";
 import { uniqueRfqSuppliers, rfqOutreachStatusLabel } from "@/lib/rfq/buyer-outreach";
 import { RFQ_TONE_CLASS, summarizeBuyerRfqs } from "@/lib/crm/buyer-rfq-summary";
+import { BUSINESS_VI } from "@/lib/rfq/buyer-labels";
 import { buyerOrderSummary, buyerSourceLabel } from "@/lib/buyer/request-summary";
 import { Breadcrumbs, Card, EmptyState, cx, formatDate, relativeTime } from "@/components/ui";
 import { PageHeader } from "@/components/page-header";
@@ -154,7 +155,8 @@ export default async function BuyerDetailPage({
               <Fact label="Giá mục tiêu" value={buyer.target_price} />
               <Fact label="Điều kiện giao hàng" value={buyer.incoterm} />
               <Fact label="Cảng đích / quốc gia" value={destination} />
-              <Fact label="Thanh toán" value={payment} className="col-span-2 sm:col-span-4" />
+              <Fact label="Ngày giao dự kiến" value={buyer.expected_ship_date ? formatDate(buyer.expected_ship_date) : null} className="col-span-2 sm:col-span-1" />
+              <Fact label="Thanh toán" value={payment} className="col-span-2 sm:col-span-3" />
             </dl>
             <div className="px-4 py-4">
               <p className="flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-ink-500 uppercase">
@@ -265,6 +267,10 @@ export default async function BuyerDetailPage({
               <ContactRow icon={<UserRound className="h-3.5 w-3.5" />} label="Sale phụ trách khách"
                 value={buyer.owner} empty={<span className="font-semibold text-amber-700">Chưa có sale phụ trách</span>} />
               <ContactRow icon={<Tag className="h-3.5 w-3.5" />} label="Nguồn" value={buyerSourceLabel(buyer.source)} />
+              <ContactRow icon={<Factory className="h-3.5 w-3.5" />} label="Loại hình"
+                value={buyer.business_type ? BUSINESS_VI[buyer.business_type] ?? (buyer.business_type === "Other" ? "Khác" : buyer.business_type) : null} />
+              <ContactRow icon={<Globe2 className="h-3.5 w-3.5" />} label="Website"
+                value={buyer.website ? <a href={/^https?:\/\//i.test(buyer.website) ? buyer.website : `https://${buyer.website}`} target="_blank" rel="noreferrer" className="text-brand-700 hover:underline">{buyer.website}</a> : null} />
               {buyer.linkedin && <ContactRow icon={<Link2 className="h-3.5 w-3.5" />} label="LinkedIn" value={buyer.linkedin} />}
               {buyer.instagram && <ContactRow icon={<AtSign className="h-3.5 w-3.5" />} label="Instagram" value={buyer.instagram} />}
               <ContactRow icon={<CalendarClock className="h-3.5 w-3.5" />} label="Cập nhật" value={relativeTime(buyer.updated_at)} />

@@ -11,7 +11,9 @@ export function boardSourceKey(post: BoardPostText): string {
 
 /** Dịch sang ngôn ngữ còn lại: bài tiếng Việt → tiếng Anh, bài khác → tiếng Việt. Không đoán được thì không dịch. */
 export function boardTranslationTarget(post: BoardPostText): "vi" | "en" | null {
-  const lang = detectChatLanguage(`${post.title}\n${post.description}`);
+  // Nhãn "Quy cách:", "Đóng gói:" do bản nháp thêm vào, không phải lời người mua: bỏ ra trước khi đoán,
+  // nếu không thư tiếng Anh bị coi là tiếng Việt và không bao giờ được dịch.
+  const lang = detectChatLanguage(`${post.title}\n${post.description.replace(/^(Quy cách|Đóng gói):/gm, "")}`);
   if (!lang) return null;
   return lang === "vi" ? "en" : "vi";
 }

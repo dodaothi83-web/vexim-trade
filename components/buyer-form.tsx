@@ -7,9 +7,13 @@ import { Loader2, Save } from "lucide-react";
 import { createBuyerAction, updateBuyerAction } from "@/app/actions";
 import type { Buyer } from "@/lib/types";
 import { Button, Field, cx } from "@/components/ui";
+import { CountryInput } from "@/components/country-input";
+import { buyerSourceLabel } from "@/lib/buyer/request-summary";
+import { BUYER_BUSINESS_TYPES } from "@/lib/rfq/buyer-contact";
+import { BUSINESS_VI } from "@/lib/rfq/buyer-labels";
+import { RFQ_INCOTERMS } from "@/lib/rfq/incoterms";
 import { useToast } from "@/components/toast";
 
-const INCOTERMS = ["EXW", "FOB", "CFR", "CIF", "DAP", "DDP", "FCA"];
 const PAYMENT_METHODS = ["T/T", "L/C at sight", "L/C trả chậm", "D/P", "D/A", "CAD"];
 const PRIORITIES = [
   { value: "high", label: "Cao" },
@@ -27,6 +31,7 @@ function init(b?: Buyer | null): FormState {
     cc_emails: b?.cc_emails ?? "",
     phone: b?.phone ?? "",
     country: b?.country ?? "",
+    business_type: b?.business_type ?? "",
     website: b?.website ?? "",
     linkedin: b?.linkedin ?? "",
     instagram: b?.instagram ?? "",
@@ -36,13 +41,9 @@ function init(b?: Buyer | null): FormState {
     target_price: b?.target_price ?? "",
     payment_method: b?.payment_method ?? "",
     payment_terms: b?.payment_terms ?? "",
-    incoterm: b?.incoterm ?? "FOB",
+    incoterm: b?.incoterm ?? "",
     port: b?.port ?? "",
     expected_ship_date: b?.expected_ship_date ?? "",
-    deal_value: b?.deal_value ?? "",
-    supplier_id: b?.supplier_id ?? "",
-    hide_buyer_from_supplier: b?.hide_buyer_from_supplier ?? true,
-    stage: b?.stage ?? "lead",
     owner: b?.owner ?? "",
     source: b?.source ?? "",
     priority: b?.priority ?? "normal",
@@ -71,6 +72,10 @@ export function BuyerForm({
   const set = (k: string, v: string | boolean) => setForm((f) => ({ ...f, [k]: v }));
   const v = (k: string) => String(form[k] ?? "");
 
+  // Nguồn do hệ thống ghi ("crm_staff", "/rfq"): hiện tên dễ hiểu và giữ nguyên giá trị gốc.
+  const systemSource = buyer?.source ? buyerSourceLabel(buyer.source) : null;
+  const sourceLabel = systemSource && systemSource !== buyer?.source?.trim() ? systemSource : null;
+
   const dirty = buyer ? JSON.stringify(init(buyer)) !== JSON.stringify(form) : false;
 
   async function submit(e: React.FormEvent) {
@@ -80,15 +85,10 @@ export function BuyerForm({
       return;
     }
     setBusy(true);
-    const payload = {
-      ...form,
-      supplier_id: v("supplier_id") || null,
-      deal_value: v("deal_value") ? Number(v("deal_value")) : null,
-    };
     try {
       const res = buyer
-        ? await updateBuyerAction(buyer.id, payload)
-        : await createBuyerAction(payload);
+        ? await updateBuyerAction(buyer.id, form)
+        : await createBuyerAction(form);
       toast.push({ kind: res.ok ? "success" : "error", title: res.message });
       if (res.ok) {
         if (buyer) {
@@ -125,12 +125,26 @@ export function BuyerForm({
             />
           </Field>
           <Field label="Quốc gia">
-            <input
-              className="input"
+            <CountryInput
               value={v("country")}
-              onChange={(e) => set("country", e.target.value)}
-              placeholder="VD: United Arab Emirates"
+              onChange={(next) => set("country", next)}
+              placeholder="Gõ tên quốc gia bằng tiếng Anh"
+              invalidMessage="Chọn một quốc gia trong danh sách."
             />
+          </Field>
+          <Field label="Loại hình doanh nghiệp">
+            <select
+              className="input"
+              value={v("business_type")}
+              onChange={(e) => set("business_type", e.target.value)}
+            >
+              <option value="">Chưa rõ</option>
+              {BUYER_BUSINESS_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {BUSINESS_VI[type] ?? "Khác"}
+                </option>
+              ))}
+            </select>
           </Field>
 
           <Field label="Người liên hệ">
@@ -194,7 +208,8 @@ export function BuyerForm({
           <Field label="Nguồn khách">
             <input
               className="input"
-              value={v("source")}
+              value={sourceLabel ?? v("source")}
+              readOnly={Boolean(sourceLabel)}
               onChange={(e) => set("source", e.target.value)}
               placeholder="Hội chợ / Website / Giới thiệu..."
             />
@@ -220,9 +235,10 @@ export function BuyerForm({
               placeholder="VD: 500 MT / tháng"
             />
           </Field>
-          <Field label="Quy cách" className="sm:col-span-2">
-            <input
-              className="input"
+          <Field label="Quy cách / yêu cầu" className="sm:col-span-2 lg:col-span-3">
+            <textarea
+              rows={5}
+              className="input resize-y"
               value={v("spec")}
               onChange={(e) => set("spec", e.target.value)}
               placeholder="VD: 25kg PP bag, moisture ≤ 14%"
@@ -242,7 +258,7 @@ export function BuyerForm({
               value={v("payment_method")}
               onChange={(e) => set("payment_method", e.target.value)}
             >
-              <option value="">— Chưa chốt —</option>
+              <option value="">Chưa chốt</option>
               {PAYMENT_METHODS.map((m) => (
                 <option key={m} value={m}>
                   {m}
@@ -268,7 +284,8 @@ export function BuyerForm({
               value={v("incoterm")}
               onChange={(e) => set("incoterm", e.target.value)}
             >
-              {INCOTERMS.map((t) => (
+              <option value="">Chưa chốt</option>
+              {RFQ_INCOTERMS.map((t) => (
                 <option key={t} value={t}>
                   {t}
                 </option>
@@ -345,7 +362,7 @@ export function BuyerForm({
           </Field>
           <Field
             label="Ghi chú nội bộ"
-            hint="Chỉ hiển thị trong hệ thống — KHÔNG bao giờ gửi ra ngoài."
+            hint="Chỉ hiển thị trong hệ thống, không gửi ra ngoài."
             className="sm:col-span-2 lg:col-span-4"
           >
             <textarea

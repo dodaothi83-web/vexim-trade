@@ -8,6 +8,7 @@ const core = await import("../lib/rfq/board-translate-core.ts");
 assert.equal(core.boardTranslationTarget({ title: "Hạt điều nhân loại xuất khẩu", description: "Cần 20 tấn mỗi tháng", clarification: null }), "en");
 assert.equal(core.boardTranslationTarget({ title: "Cashew kernels", description: "We need 20 tons per month", clarification: null }), "vi");
 assert.equal(core.boardTranslationTarget({ title: "123", description: "", clarification: null }), null, "Chỉ có số thì không dịch");
+assert.equal(core.boardTranslationTarget({ title: "Cassia powder", description: "We need 500 kg\r\nQuy cách: 60 mesh.\r\nĐóng gói: 20 kg sacks.", clarification: null }), "vi", "Nhãn tiếng Việt của bản nháp không làm sai chiều dịch");
 
 // 2. Bản dịch chỉ hiện đúng ngôn ngữ người xem và khi khớp bản gốc.
 const post = { title: "Cashew kernels", description: "We need 20 tons", clarification: null };

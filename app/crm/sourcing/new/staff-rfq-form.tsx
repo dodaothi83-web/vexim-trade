@@ -7,11 +7,13 @@ import { ChevronDown, Loader2 } from "lucide-react";
 import { createStaffRfqAction, type StaffRfqFormState } from "./actions";
 import { PAYMENT_TERMS, PAYMENT_TERM_LABELS } from "@/lib/rfq/payment-terms";
 import { SHIPPING_METHODS, SHIPPING_METHOD_LABELS } from "@/lib/rfq/shipping";
-import { STAFF_INTAKE_CHANNELS, STAFF_INTAKE_LABELS, STAFF_RFQ_INCOTERMS, STAFF_RFQ_UNITS } from "@/lib/rfq/staff-intake";
+import { STAFF_INTAKE_CHANNELS, STAFF_INTAKE_LABELS, STAFF_RFQ_INCOTERMS, STAFF_RFQ_UNITS, quantityConflict } from "@/lib/rfq/staff-intake";
 import { detectCategory } from "@/lib/rfq/category-detect";
 import { RequirementCheck } from "@/components/rfq-requirement-check";
 import { REQUIREMENT_COPY } from "@/lib/i18n/rfq-examples";
 import { coveredRequirements, REQUIREMENT_KEYS } from "@/lib/rfq/requirement-check";
+import { BUYER_BUSINESS_TYPES } from "@/lib/rfq/buyer-contact";
+import { BUSINESS_VI } from "@/lib/rfq/buyer-labels";
 import { CountryInput } from "@/components/country-input";
 
 const FREQUENCIES = ["One-time", "Monthly", "Quarterly", "Spot", "Contract"];
@@ -70,6 +72,8 @@ export function StaffRfqForm({ categories }: { categories: Array<{ slug: string;
   const found = coveredRequirements(`${text.name}\n${text.details}`);
   const covered = { ...found, spec: found.spec || filled.grade, packing: found.packing || filled.packaging, certs: found.certs || filled.certifications };
   const missing = REQUIREMENT_KEYS.filter((key) => !covered[key]).map((key) => REQUIREMENT_COPY.vi[key].toLowerCase());
+  const [amount, setAmount] = useState({ quantity: "", unit: "" });
+  const conflict = quantityConflict(`${text.name}\n${text.details}`, Number(amount.quantity), amount.unit);
   const fromSite = channel === "b2b_site";
   const needsConfirm = fromSite || !agreed;
 
@@ -119,9 +123,12 @@ export function StaffRfqForm({ categories }: { categories: Array<{ slug: string;
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Số lượng" required>
           <span className="mt-1 flex">
-            <input name="quantity" type="number" min="0" step="any" required className="input min-w-0 flex-1 rounded-r-none" />
-            <select name="unit" defaultValue="MT" aria-label="Đơn vị" className="input w-24 shrink-0 rounded-l-none border-l-0">{STAFF_RFQ_UNITS.map((u) => <option key={u}>{u}</option>)}</select>
+            <input name="quantity" type="number" min="0" step="any" required className="input min-w-0 flex-1 rounded-r-none"
+              value={amount.quantity} onChange={(e) => setAmount((a) => ({ ...a, quantity: e.target.value }))} />
+            <select name="unit" required value={amount.unit} onChange={(e) => setAmount((a) => ({ ...a, unit: e.target.value }))} aria-label="Đơn vị" className="input w-28 shrink-0 rounded-l-none border-l-0">
+              <option value="" disabled>Đơn vị</option>{STAFF_RFQ_UNITS.map((u) => <option key={u}>{u}</option>)}</select>
           </span>
+          {conflict && <span role="status" className="mt-1 block rounded-md bg-amber-50 px-2.5 py-1.5 text-[12.5px] text-amber-900">Người mua viết &quot;{conflict}&quot;. Kiểm tra lại đơn vị.</span>}
         </Field>
         <Field label="Quốc gia nhập khẩu" required>
           <CountryInput name="destination_country" required className="input mt-1 w-full" placeholder="Gõ tên quốc gia bằng tiếng Anh" invalidMessage="Chọn một quốc gia trong danh sách." />
@@ -194,6 +201,12 @@ export function StaffRfqForm({ categories }: { categories: Array<{ slug: string;
           <input name="email" type="email" required maxLength={200} className="input mt-1 w-full" placeholder="name@company.com" />
         </Field>
         <Field label="Công ty"><input name="company" maxLength={200} className="input mt-1 w-full" /></Field>
+        <Field label="Loại hình doanh nghiệp">
+          <select name="business_type" defaultValue="" className="input mt-1 w-full">
+            <option value="">Chưa rõ</option>
+            {BUYER_BUSINESS_TYPES.map((type) => <option key={type} value={type}>{BUSINESS_VI[type] ?? "Khác"}</option>)}
+          </select>
+        </Field>
         <Field label="Người liên hệ"><input name="contact_name" maxLength={120} className="input mt-1 w-full" /></Field>
         <Field label="Điện thoại / WhatsApp"><input name="phone" maxLength={40} className="input mt-1 w-full" /></Field>
         <Field label="Quốc gia người mua">

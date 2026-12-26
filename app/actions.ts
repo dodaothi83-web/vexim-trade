@@ -1,5 +1,8 @@
 "use server";
 
+import { canonicalCountryName } from "@/lib/countries";
+import { BUYER_BUSINESS_TYPES } from "@/lib/rfq/buyer-contact";
+import { isCompanyWebsite } from "@/lib/rfq/staff-intake";
 import { removeDeletedMediaFromCdn, removeSupplierImageFromCdn, syncMediaCdn } from "@/lib/media/cdn";
 import { revalidatePath } from "next/cache";
 import { revalidatePublicCatalog } from "@/lib/public/revalidate-public";
@@ -161,7 +164,20 @@ function parseBuyerInput(raw: Partial<BuyerInput> & Record<string, unknown>): Bu
     next_action: str(raw.next_action),
     next_action_date: str(raw.next_action_date),
     notes: str(raw.notes),
+    business_type: BUYER_BUSINESS_TYPES.includes(String(raw.business_type ?? "")) ? String(raw.business_type) : null,
   };
+}
+
+/** Lỗi nhập liệu của hồ sơ người mua; null khi hợp lệ. Đổi tên nước về tên chuẩn. */
+function checkBuyerInput(input: Partial<BuyerInput>): string | null {
+  if (input.email && !EMAIL_RE.test(input.email)) return "Email người mua không hợp lệ.";
+  if (input.website && !isCompanyWebsite(input.website)) return "Website chưa đúng. Nhập dạng company.com hoặc để trống.";
+  if (input.country) {
+    const country = canonicalCountryName(input.country);
+    if (!country) return "Chọn quốc gia trong danh sách (tên tiếng Anh).";
+    input.country = country;
+  }
+  return null;
 }
 
 /** Nhân viên kinh doanh chỉ thao tác buyer mình phụ trách. Trả về lỗi nếu không được phép. */
@@ -186,9 +202,8 @@ export async function createBuyerAction(
   if (!input.company || input.company === "Khách chưa đặt tên") {
     return { ok: false, message: "Vui lòng nhập tên công ty / người mua." };
   }
-  if (input.email && !EMAIL_RE.test(input.email)) {
-    return { ok: false, message: "Email người mua không hợp lệ." };
-  }
+  const invalid = checkBuyerInput(input);
+  if (invalid) return { ok: false, message: invalid };
   const store = getStore();
   try {
     const created = await store.createBuyer(input);
@@ -223,10 +238,10 @@ export async function updateBuyerAction(
   const before = await store.getBuyer(id);
   if (!before) return { ok: false, message: "Không tìm thấy khách hàng." };
 
-  const patch = parseBuyerInput(raw);
-  if (patch.email && !EMAIL_RE.test(patch.email)) {
-    return { ok: false, message: "Email người mua không hợp lệ." };
-  }
+  // Chỉ ghi ô form gửi lên: giai đoạn, nhà cung cấp... do luồng RFQ cập nhật không bị giá trị cũ ghi đè.
+  const patch: Partial<BuyerInput> = Object.fromEntries(Object.entries(parseBuyerInput(raw)).filter(([key]) => key in raw));
+  const invalid = checkBuyerInput(patch);
+  if (invalid) return { ok: false, message: invalid };
   // Nhân viên sale không tự chuyển buyer sang người khác; chỉ quản trị viên đổi phụ trách
   if (ownerScopeOf(await getSession()) !== null) patch.owner = before.owner;
 
