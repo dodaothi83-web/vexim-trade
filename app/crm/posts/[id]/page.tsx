@@ -37,7 +37,7 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
 
   return (
     <div>
-      <PageHeader title="Sửa bài viết" sub={`Cập nhật lần cuối: ${new Date(post.updated_at).toLocaleString("vi-VN")}`} />
+      <PageHeader title="Sửa bài viết" sub={`Cập nhật lần cuối: ${new Date(post.updated_at).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}`} />
       <PostEditor post={post} otherPosts={otherPosts} productCategories={productCategories} />
       {panel && <EditorialReviewPanel data={panel} canExpert={hasPermission(session.role, "blog.expert_review")} />}
       <RevisionHistory postId={post.id} />

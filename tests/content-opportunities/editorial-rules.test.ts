@@ -5,7 +5,7 @@ import path from "node:path";
 
 import {
   blocksFromContent, computeClaimStatus, decideReview, editorialFingerprint, hasExpertTopic, parseAiReview,
-  publishGate, runDeterministicChecks, totalScore, validateScores, AI_REVIEW_SCHEMA,
+  gateNextStep, heldByScoreOnly, publishGate, runDeterministicChecks, totalScore, validateScores, AI_REVIEW_SCHEMA,
   type ClaimRecord, type ReviewInput, type ReviewIssue, type Scores,
 } from "@/lib/content-studio/editorial-rules";
 
@@ -170,6 +170,29 @@ test("Cổng đăng bài: bài thủ công không bị ảnh hưởng; bài AI c
   assert.notEqual(publishGate({ origin: "ai", fingerprint: fp, review: { ...review, decision: "REVISE" }, approval: { by: "a", at: "", fingerprint: fp }, hasExpertBlocker: false }), null);
   assert.notEqual(publishGate({ origin: "ai", fingerprint: fp, review, approval: null, hasExpertBlocker: false }), null);
   assert.equal(publishGate({ origin: "ai", fingerprint: fp, review, approval: { by: "a", at: "", fingerprint: fp }, hasExpertBlocker: false }), null);
+});
+
+test("Cổng đăng bài: chỉ rõ việc cần làm tiếp", () => {
+  const review = { decision: "HUMAN_REVIEW" as const, fingerprint: "a", scores: ALL_TOP, reviewed_at: "", reviewer_policy: "", reviewer_prompt: "" };
+  const gate = (over: object) => publishGate({ origin: "ai", fingerprint: "a", review, approval: null, hasExpertBlocker: false, ...over });
+  assert.equal(gateNextStep(gate({ review: null })!), "review");
+  assert.equal(gateNextStep(gate({ fingerprint: "b" })!), "review");
+  assert.equal(gateNextStep(gate({})!), "approve");
+  assert.equal(gateNextStep(gate({ review: { ...review, decision: "BLOCK" } })!), "fix");
+});
+
+test("Điểm AI thấp: người duyệt quyết định, nhưng lỗi quy tắc và lỗi chặn vẫn giữ bài", () => {
+  const issue = (over: Partial<ReviewIssue>): ReviewIssue => ({ id: "x", severity: "REVISE", code: "AI_EDITORIAL", location: "", original: "", explanation: "", correction: "", source: "ai", ...over });
+  assert.equal(heldByScoreOnly([issue({}), issue({ source: "rules", code: "TITLE_LONG" })]), true);
+  assert.equal(heldByScoreOnly([issue({ source: "rules", code: "DEPTH_SHALLOW" })]), false);
+  assert.equal(heldByScoreOnly([issue({ source: "rules", code: "RETAIL_PHRASE" })]), false);
+  assert.equal(heldByScoreOnly([issue({ severity: "BLOCK" })]), false);
+
+  const review = { decision: "REVISE" as const, fingerprint: "a", scores: ALL_TOP, reviewed_at: "", reviewer_policy: "", reviewer_prompt: "" };
+  const args = { origin: "ai", fingerprint: "a", review, hasExpertBlocker: false, scoreOnly: true };
+  assert.equal(gateNextStep(publishGate({ ...args, approval: null })!), "approve");
+  assert.equal(publishGate({ ...args, approval: { by: "a", at: "", fingerprint: "a" } }), null);
+  assert.notEqual(publishGate({ ...args, review: { ...review, decision: "BLOCK" }, approval: { by: "a", at: "", fingerprint: "a" } }), null);
 });
 
 test("Cổng đăng bài: nhóm chuyên gia cần xác nhận riêng cho đúng nội dung", () => {

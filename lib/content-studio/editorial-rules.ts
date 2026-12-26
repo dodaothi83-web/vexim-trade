@@ -534,6 +534,27 @@ export interface StoredHumanApproval {
   fingerprint: string;
 }
 
+const GATE_NOT_REVIEWED = "Bài do AI soạn chưa được kiểm duyệt biên tập.";
+const GATE_STALE = "Nội dung đã đổi sau lần kiểm duyệt. Kiểm tra lại trước khi đăng.";
+const GATE_NOT_APPROVED = "Chưa có người duyệt cho nội dung hiện tại.";
+
+/** Việc người dùng cần làm tiếp: kiểm tra lại, duyệt, hoặc sửa lỗi. */
+export type GateStep = "review" | "approve" | "fix";
+
+export function gateNextStep(reason: string): GateStep {
+  if (reason === GATE_NOT_REVIEWED || reason === GATE_STALE) return "review";
+  return reason === GATE_NOT_APPROVED ? "approve" : "fix";
+}
+
+/**
+ * Bài chỉ bị giữ vì điểm AI, không còn lỗi quy tắc nào (kể cả lỗi thiếu chiều sâu).
+ * Điểm AI dao động giữa các lần chấm cùng một bài, nên người duyệt là người quyết định cuối.
+ */
+export function heldByScoreOnly(issues: ReviewIssue[]): boolean {
+  return !issues.some((i) => i.severity === "BLOCK"
+    || (i.severity === "REVISE" && i.source === "rules" && !ADVISORY_CODES.has(i.code)));
+}
+
 /**
  * Cổng xuất bản cho bài do AI soạn. Trả về lý do chặn, hoặc null nếu được phép.
  * Phải đối chiếu với vân tay của nội dung sẽ được lưu (không tin trường từ client).
@@ -544,13 +565,16 @@ export function publishGate(args: {
   review: StoredEditorialReview | null;
   approval: StoredHumanApproval | null;
   hasExpertBlocker: boolean;
+  /** Kết quả REVISE chỉ do điểm AI (xem heldByScoreOnly): người duyệt được quyết định. */
+  scoreOnly?: boolean;
 }): string | null {
   if (args.origin !== "ai") return null; // bài thủ công giữ quy trình cũ
-  if (!args.review) return "Bài do AI soạn chưa được kiểm duyệt biên tập.";
-  if (args.review.fingerprint !== args.fingerprint) return "Nội dung đã đổi sau lần kiểm duyệt. Kiểm tra lại trước khi đăng.";
-  if (args.review.decision !== "HUMAN_REVIEW") return "Bài còn lỗi cần sửa hoặc chưa đủ điều kiện. Không thể đăng.";
+  if (!args.review) return GATE_NOT_REVIEWED;
+  if (args.review.fingerprint !== args.fingerprint) return GATE_STALE;
+  const passed = args.review.decision === "HUMAN_REVIEW" || (args.review.decision === "REVISE" && args.scoreOnly === true);
+  if (!passed) return "Bài còn lỗi cần sửa hoặc chưa đủ điều kiện. Không thể đăng.";
   if (args.hasExpertBlocker && args.review.expert_fingerprint !== args.fingerprint) return "Thiếu xác nhận của chuyên gia cho nội dung pháp lý, thuế hoặc an toàn thực phẩm.";
-  if (!args.approval || args.approval.fingerprint !== args.fingerprint) return "Chưa có người duyệt cho nội dung hiện tại.";
+  if (!args.approval || args.approval.fingerprint !== args.fingerprint) return GATE_NOT_APPROVED;
   return null;
 }
 
