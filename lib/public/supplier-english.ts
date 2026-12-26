@@ -19,6 +19,9 @@ export function supplierSummaryDisplay(supplier: Pick<Supplier, "summary_i18n" |
 /** Bản dịch đã lưu, bỏ dấu tiếng Việt còn sót ("Vĩnh Phú 41 Street" thành "Vinh Phu 41 Street"). */
 const english = (value: string | null | undefined) => withoutVietnameseMarks(value?.trim() ?? "");
 
+/** Địa danh quen viết liền trong tiếng Anh. Không dùng cho tên công ty. */
+const englishPlaces = (value: string) => value.replace(/\bHa Noi\b/g, "Hanoi").replace(/\bViet Nam\b/g, "Vietnam");
+
 /** Tên pháp lý gốc vẫn nằm trong supplier.name; chỉ ưu tiên bản hiển thị tiếng Anh đã lưu. */
 export function supplierLegalNameDisplay(supplier: Pick<Supplier, "name" | "profile_translation_meta">): string {
   const translated = english(supplier.profile_translation_meta?.fields?.legal_name);
@@ -41,7 +44,7 @@ export function supplierProvinceDisplay(supplier: Pick<Supplier, "province" | "p
 }
 
 export function supplierAddressDisplay(supplier: Pick<Supplier, "address" | "profile_translation_meta">): string {
-  return english(supplier.profile_translation_meta?.fields?.address) || supplier.address || "";
+  return englishPlaces(english(supplier.profile_translation_meta?.fields?.address)) || supplier.address || "";
 }
 
 export function supplierProductsDisplay(supplier: Pick<Supplier, "products" | "profile_translation_meta">): string {
@@ -49,7 +52,7 @@ export function supplierProductsDisplay(supplier: Pick<Supplier, "products" | "p
 }
 
 export function supplierMarketsDisplay(supplier: Pick<Supplier, "markets" | "profile_translation_meta">): string {
-  return english(supplier.profile_translation_meta?.fields?.markets) || supplier.markets || "";
+  return englishPlaces(english(supplier.profile_translation_meta?.fields?.markets)) || supplier.markets || "";
 }
 
 export function supplierCapacityDisplay(supplier: Pick<Supplier, "capacity_per_month" | "profile_translation_meta">): string {

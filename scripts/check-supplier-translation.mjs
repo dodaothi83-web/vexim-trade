@@ -346,6 +346,8 @@ console.log('✅ Annual output translation: independent source/hash/cache, stric
   assert.equal(ai.supplierProfileTranslationState(cached({ legal_name: vietnamese.name, address: '41 Vinh Phu' })).current, false, 'tên chưa dịch phải được dịch lại');
   assert.equal(ai.supplierProfileTranslationState(cached({ legal_name: 'CS JSC', address: '41 Vĩnh Phú' })).current, false, 'còn dấu phải được dịch lại');
 
+  assert.equal(english.supplierAddressDisplay({ address: 'Hà Nội', profile_translation_meta: { fields: { address: 'Cua Nam Ward, Ha Noi City, Viet Nam' } } }), 'Cua Nam Ward, Hanoi City, Vietnam');
+
   // Tên trên trang công khai.
   const { supplierPublicName, supplierShortName, withoutVietnameseMarks } = supplierNames;
   const target = { ...vietnamese, trade_name: vietnamese.name, display_name: null };
