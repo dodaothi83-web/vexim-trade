@@ -1,3 +1,4 @@
+import { supplierPublicName } from "@/lib/public/supplier-name";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowRight, ChevronDown, Filter, PackageSearch, Users } from "lucide-react";
@@ -143,7 +144,7 @@ function categorySearchText(category: Category, byId: Map<string, Category>, chi
 }
 
 function supplierSearchText(supplier: Pick<Supplier, "province" | "profile_translation_meta" | "display_name" | "trade_name" | "name" | "slug">): string {
-  return searchText([supplier.display_name, supplier.trade_name, supplier.name, supplier.slug, supplierProvinceDisplay(supplier)]);
+  return searchText([supplier.display_name, supplier.trade_name, supplier.name, supplierPublicName(supplier), supplier.slug, supplierProvinceDisplay(supplier)]);
 }
 
 function searchHref(state: SearchLinkState, options: { clearFilters?: boolean; resetPages?: boolean } = {}): string {
@@ -381,7 +382,7 @@ async function findResults(tokens: string[], categories: Category[], selected: C
     .map((supplier) => ({
       id: supplier.id,
       slug: supplier.slug || null,
-      name: withoutDirectContacts(supplier.display_name || supplier.trade_name || supplier.name),
+      name: withoutDirectContacts(supplierPublicName(supplier, lang === "vi" ? "vi" : "en")),
       province: withoutDirectContacts(supplierProvinceDisplay(supplier) || (lang === "vi" ? "Việt Nam" : "Vietnam")),
       location: withoutDirectContacts(supplierProvinceDisplay(supplier)),
       type: supplier.supplier_type ?? null,

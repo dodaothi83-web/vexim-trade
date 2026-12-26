@@ -1,3 +1,4 @@
+import * as supplierNames from '../lib/public/supplier-name.ts';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -9,7 +10,7 @@ const read = (path) => fs.readFileSync(new URL(`../${path}`, import.meta.url), '
 function load(path, mocks) {
   const mod = { exports: {} };
   vm.runInNewContext(ts.transpileModule(read(path), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText,
-    { module: mod, exports: mod.exports, process: { env: {} }, require(id) { if (id === 'react/jsx-runtime') return jsx; assert.ok(id in mocks, `Unexpected ${id}`); return mocks[id]; } });
+    { module: mod, exports: mod.exports, process: { env: {} }, require(id) { if (id === 'react/jsx-runtime') return jsx; if (id === '@/lib/public/supplier-name') return supplierNames; assert.ok(id in mocks, `Unexpected ${id}`); return mocks[id]; } });
   return mod.exports;
 }
 let session = null, verified = true, ownerEmail = 'buyer@example.com', accountEmail = 'buyer@example.com';

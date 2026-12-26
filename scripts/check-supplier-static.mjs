@@ -51,7 +51,7 @@ assert.match(page, /<SupplierTrafficBeacon pageKey=\{`profile:\$\{s\.id\}`\} pro
 assert.match(page, /<DownloadFactoryReport lang=\{lang\} code=\{code\} nextPath=/, "The report button decides sign-in state in the browser");
 assert.doesNotMatch(page, /signedIn=\{/, "No server-side sign-in flag on the cached page");
 assert.doesNotMatch(page, /safe\(s\.display_name \|\| s\.name\)/, "Title and JSON-LD use the same name casing as the H1");
-assert.equal((page.match(/safe\(supplierShortName\(s\)\)/g) ?? []).length, 2, "Metadata and page body share supplierShortName");
+assert.equal((page.match(/safe\(supplierShortName\(s, lang\)\)/g) ?? []).length, 2, "Metadata and page body share supplierShortName");
 
 // ---- 1b. Vietnamese prebuilt profile (?lang=vi) -------------------------------------------
 const supplierRoute = load("lib/public/supplier-route.ts", {});

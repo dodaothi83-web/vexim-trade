@@ -69,6 +69,7 @@ export async function ensureSupplierProfileEnglish(
         version: SUPPLIER_PROFILE_TRANSLATION_VERSION,
         source_hash: supplier.profile_translation_meta?.source_hash ?? supplierProfileSourceHash(supplier),
         translated_at: supplier.profile_translation_meta?.translated_at ?? new Date().toISOString(),
+        refresh_attempted_at: supplier.profile_translation_meta?.refresh_attempted_at,
         origin: "staff",
         model: supplier.profile_translation_meta?.model ?? null,
         summary_generated: false,

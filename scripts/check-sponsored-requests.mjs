@@ -1,5 +1,6 @@
 // node --experimental-strip-types --no-warnings scripts/check-sponsored-requests.mjs
 // Real functions with isolated mocked stores; no network or production writes.
+import * as supplierNames from '../lib/public/supplier-name.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -19,7 +20,7 @@ const nodeRequire = createRequire(import.meta.url);
 function load(file, mocks, globals={}) {
   const js=ts.transpileModule(readFileSync(new URL(`../${file}`,import.meta.url),'utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;
   const module={exports:{}};
-  vm.runInNewContext(js,{module,exports:module.exports,console,Date,FormData,process,...globals,require:(id)=>{assert.ok(id in mocks,`Unexpected ${id} in ${file}`);return mocks[id];}},{filename:file});
+  vm.runInNewContext(js,{module,exports:module.exports,console,Date,FormData,process,...globals,require:(id)=>{if(id==='@/lib/public/supplier-name')return supplierNames;assert.ok(id in mocks,`Unexpected ${id} in ${file}`);return mocks[id];}},{filename:file});
   return module.exports;
 }
 const selection=load('lib/public/product-selection.ts',{'@/lib/public/category-assignment':{assignProductCategory},'../products/price-display.ts':priceDisplay});

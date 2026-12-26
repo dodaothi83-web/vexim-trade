@@ -93,8 +93,8 @@ export interface ChatMessageView {
 }
 
 /** Tên ngắn (tên hiển thị, tên thương mại, rồi pháp nhân đã bỏ tiền tố, hạ kiểu chữ). */
-export function supplierName(s: Pick<Supplier, "display_name" | "trade_name" | "name">): string {
-  return supplierShortName({ name: s.name || "Supplier", trade_name: s.trade_name, display_name: s.display_name }) || "Supplier";
+export function supplierName(s: Pick<Supplier, "display_name" | "trade_name" | "name" | "profile_translation_meta">): string {
+  return supplierShortName({ name: s.name || "Supplier", trade_name: s.trade_name, display_name: s.display_name, profile_translation_meta: s.profile_translation_meta }) || "Supplier";
 }
 
 /** Nhà cung cấp chỉ thấy tên công ty người mua đã khai, không thấy email. */

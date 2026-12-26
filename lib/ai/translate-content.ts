@@ -8,6 +8,7 @@ import { hasProductDescriptionMarkup } from "@/lib/products/product-description-
 import { sanitizeProductDescriptionForSave, sanitizeProductDescriptionHtml } from "@/lib/products/product-description";
 import type { SupplierProduct } from "@/lib/types";
 import { glossaryInstructions } from "@/lib/ai/trade-glossary";
+import { withoutVietnameseMarks } from "@/lib/public/supplier-name";
 
 /** Các trường chữ của sản phẩm được dịch sang tiếng Anh cho trang buyer. */
 export const PRODUCT_TRANSLATION_FIELDS = [
@@ -53,6 +54,7 @@ Rules:
 - The "name" field must read as a natural product title a person would write, in the shape "product, spec, province". Keep its length close to the source: do not shorten, condense or reword it into a shorter marketing phrase, and do not pad it with extra descriptors. Never introduce typographic characters the source does not use: no long dashes, curly quotes, ellipsis characters, pipes, underscores, bullets, decorations or emoji. Use a plain hyphen "-" and a comma instead. Never add superlatives or AI-style marketing phrasing (for example Premium, High Quality, Top Grade, Best, 100%, export quality, bulk wholesale, discover, elevate, crafted, perfect for, your trusted). If the source contains such words, keep them only as ordinary translation of what the supplier wrote; do not add more.
 - Keep product grade codes, model codes, numbers, currencies, standard unit symbols and measurement symbols unchanged (for example W320, ST25, 5% broken, kg, MT, ≤ 5%). Translate Vietnamese unit words such as tấn into natural English without converting the quantity.
 - Keep company names and other proper names accurate. Use conventional English spellings for Vietnamese places and ports, such as Ho Chi Minh City and Cat Lai, without changing the location.
+- Write every output in plain English letters: proper names lose their Vietnamese accents ("An Thịnh Phát" becomes "An Thinh Phat").
 - If a field is already in English, return it as is, only fixing obvious spelling mistakes.
 - Translate moq, monthly_capacity, payment_terms, incoterm_place and export_port faithfully. Keep quantities, currencies, Incoterm codes and commercial facts unchanged.
 - Translate raw_material_region and input_material_origin for this specific product. Preserve every stated region, country and combined sourcing fact; do not add verification claims.
@@ -144,7 +146,8 @@ export function parseProductTranslation(
     if (options.strict && normalized[field] && !translated)
       throw new Error(`AI chưa trả về bản dịch cho trường ${field}. Hãy thử lại.`);
     // Manual/legacy parsing remains lossless; live AI writes use strict mode.
-    result[field] = translated || normalized[field];
+    // Tên riêng trong bản tiếng Anh viết không dấu.
+    result[field] = withoutVietnameseMarks(translated) || normalized[field];
   }
   return result;
 }

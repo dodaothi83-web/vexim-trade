@@ -1,4 +1,5 @@
 // node --experimental-strip-types --no-warnings scripts/check-product-comparison.mjs
+import * as supplierNames from '../lib/public/supplier-name.ts';
 import { productPageCopyModule } from './lib/product-page-copy.mjs';
 import { mediaMocks } from './lib/media-mocks.mjs';
 import assert from "node:assert/strict";
@@ -51,6 +52,7 @@ function compile(path, mocks) {
     exports,
     require: (key) => {
       if (key === '@/lib/i18n/product-page') return productPageCopyModule;
+      if (key === '@/lib/public/supplier-name') return supplierNames;
       if (!((key in mocks || key in mediaMocks))) throw new Error(`Unexpected import: ${key}`);
       return key in mocks ? mocks[key] : mediaMocks[key];
     },

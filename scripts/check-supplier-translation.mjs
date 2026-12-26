@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import * as supplierNames from '../lib/public/supplier-name.ts';
 import * as aiModels from '../lib/ai/models.ts';
 import { createRequire } from 'node:module';
 import ts from 'typescript';
@@ -36,7 +37,7 @@ function load(file, mocks, globals = {}) {
 }
 
 const ai = load('../lib/ai/translate-supplier.ts', {
-  '@/lib/ai/trade-glossary': { glossaryInstructions: () => '' }, '@/lib/ai/models': aiModels, '@/lib/ai/company-introduction': { readOutputText: () => '' },
+  '@/lib/ai/trade-glossary': { glossaryInstructions: () => '' }, '@/lib/ai/models': aiModels, '@/lib/public/supplier-name': supplierNames, '@/lib/ai/company-introduction': { readOutputText: () => '' },
   '@/lib/types': {},
 });
 
@@ -68,7 +69,7 @@ assert.throws(() => ai.parseSupplierProfileTranslation(JSON.stringify({ moq_en: 
 
 // Kiểm tra chính hàm gọi OpenAI dùng strict mode, với fetch giả lập và không phát sinh request thật.
 const liveAi = load('../lib/ai/translate-supplier.ts', {
-  '@/lib/ai/trade-glossary': { glossaryInstructions: () => '' }, '@/lib/ai/models': aiModels, '@/lib/ai/company-introduction': { readOutputText: (payload) => payload.output_text ?? '' },
+  '@/lib/ai/trade-glossary': { glossaryInstructions: () => '' }, '@/lib/ai/models': aiModels, '@/lib/public/supplier-name': supplierNames, '@/lib/ai/company-introduction': { readOutputText: (payload) => payload.output_text ?? '' },
   '@/lib/types': {},
 }, {
   AbortSignal,
@@ -123,6 +124,7 @@ assert.equal(ai.supplierProfileTranslationState({ ...legalSource, ...legalPatch,
   'Sửa tên pháp lý gốc phải làm bản hiển thị tiếng Anh cũ hết hạn');
 
 const english = load('../lib/public/supplier-english.ts', {
+  '@/lib/public/supplier-name': supplierNames,
   '@/lib/types': {},
   '@/lib/public/product-detail-display': {
     publicExportPortDisplay,
@@ -327,3 +329,76 @@ assert.equal(english.supplierAnnualOutputDisplay({ capacity_per_month: '10 tấn
 assert.equal(english.supplierAnnualOutputDisplay({ annual_output: '95 tấn mỗi năm' }), '95 metric tons per year');
 assert.throws(() => ai.parseSupplierProfileTranslation(JSON.stringify({ capacity_per_month_en: '10 MT/month' }), { annual_output: '95 tấn/năm' }, { strict: true }), /thiếu nội dung/);
 console.log('✅ Annual output translation: independent source/hash/cache, strict parsing, stale cache fallback, units preserved.');
+
+// Tên công ty không được để nguyên tiếng Việt, và tên riêng trong bản tiếng Anh không có dấu.
+{
+  const vietnamese = { name: 'CÔNG TY CỔ PHẦN ĐẦU TƯ NÔNG NGHIỆP CS', address: 'Vĩnh Phú 41, Tây Ninh' };
+  const src = ai.supplierProfileSource(vietnamese);
+  const answer = (legal_name_en, summary_en = '') => JSON.stringify({ legal_name_en, summary_en, address_en: 'Vĩnh Phú 41 Street, Tây Ninh Province' });
+  assert.throws(() => ai.parseSupplierProfileTranslation(answer(vietnamese.name), src, { strict: true }), /chưa dịch tên công ty/);
+  assert.throws(() => ai.parseSupplierProfileTranslation(answer('CONG TY CO PHAN CS'), src, { strict: true }), /chưa dịch tên công ty/);
+  assert.throws(() => ai.parseSupplierProfileTranslation(answer('CS JSC', 'CÔNG TY TNHH CS exports rice.'), src, { strict: true }), /chưa dịch tên công ty/);
+  const good = ai.parseSupplierProfileTranslation(answer('CS ĐẦU TƯ AGRICULTURE JOINT STOCK COMPANY'), src, { strict: true });
+  assert.equal(good.legal_name_en, 'CS DAU TU AGRICULTURE JOINT STOCK COMPANY');
+  assert.equal(good.address_en, 'Vinh Phu 41 Street, Tay Ninh Province');
+  const cached = (fields) => ({ ...vietnamese, profile_translation_meta: { ...ai.supplierProfilePatch(good, vietnamese, 'ai').profile_translation_meta, fields } });
+  assert.equal(ai.supplierProfileTranslationState(cached({ legal_name: 'CS JSC', address: '41 Vinh Phu' })).current, true);
+  assert.equal(ai.supplierProfileTranslationState(cached({ legal_name: vietnamese.name, address: '41 Vinh Phu' })).current, false, 'tên chưa dịch phải được dịch lại');
+  assert.equal(ai.supplierProfileTranslationState(cached({ legal_name: 'CS JSC', address: '41 Vĩnh Phú' })).current, false, 'còn dấu phải được dịch lại');
+
+  // Tên trên trang công khai.
+  const { supplierPublicName, supplierShortName, withoutVietnameseMarks } = supplierNames;
+  const target = { ...vietnamese, trade_name: vietnamese.name, display_name: null };
+  assert.equal(supplierPublicName(target), vietnamese.name, 'chưa có tên tiếng Anh thì giữ tên đã nhập');
+  const translated = { ...target, profile_translation_meta: { fields: { legal_name: 'CS AGRICULTURAL INVESTMENT JOINT STOCK COMPANY' } } };
+  assert.equal(supplierShortName(translated), 'Cs Agricultural Investment Joint Stock Company');
+  assert.equal(supplierPublicName(translated, 'vi'), vietnamese.name);
+  assert.equal(supplierPublicName({ name: 'Công ty TNHH Việt Nga', trade_name: 'Việt Nga' }), 'Viet Nga');
+  assert.equal(supplierPublicName({ name: 'VGREEN PRO COMPANY LIMITED', display_name: 'CÔNG TY TNHH VGREEN PRO' }), 'VGREEN PRO COMPANY LIMITED');
+  assert.equal(withoutVietnameseMarks('Đắk Lắk, Nguyễn Mỹ, Hưng Yên, Zürich, España'), 'Dak Lak, Nguyen My, Hung Yen, Zürich, España');
+
+  // AI trả lại tên tiếng Việt thì gọi lại đúng một lần, bằng model dành cho hồ sơ.
+  const requests = [];
+  const replies = [answer(vietnamese.name), answer('CS JOINT STOCK COMPANY')];
+  const live = load('../lib/ai/translate-supplier.ts', {
+    '@/lib/ai/trade-glossary': { glossaryInstructions: () => '' }, '@/lib/ai/models': aiModels, '@/lib/public/supplier-name': supplierNames,
+    '@/lib/ai/company-introduction': { readOutputText: (payload) => payload.output_text }, '@/lib/types': {},
+  }, { AbortSignal, fetch: async (_url, init) => { requests.push(JSON.parse(init.body)); return { ok: true, json: async () => ({ output_text: replies.shift() }) }; } });
+  const saved = { key: process.env.OPENAI_API_KEY, model: process.env.OPENAI_SUPPLIER_TRANSLATION_MODEL };
+  process.env.OPENAI_API_KEY = 'test-key'; delete process.env.OPENAI_SUPPLIER_TRANSLATION_MODEL;
+  try {
+    const result = await live.translateSupplierProfile({ source: src, facts: {}, story: '', draftSummary: false });
+    assert.equal(result.translation.legal_name_en, 'CS JOINT STOCK COMPANY');
+    assert.equal(requests.length, 2);
+    assert.equal(requests[0].model, 'gpt-6.1-terra');
+    assert.deepEqual(requests[0].reasoning, { effort: 'low' });
+  } finally {
+    if (saved.key === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = saved.key;
+    if (saved.model !== undefined) process.env.OPENAI_SUPPLIER_TRANSLATION_MODEL = saved.model;
+  }
+
+  // Tự dịch lại: chỉ hồ sơ đang đăng, giữ phần giới thiệu tốt, hồ sơ lỗi chờ 24 giờ.
+  const row = (id, over = {}) => ({ id, status: 'published', slug: null, ...cached({ legal_name: vietnamese.name, address: '41 Vinh Phu' }), summary_i18n: { en: 'Good intro.' }, ...over });
+  const rows = new Map([row('a'), row('b'), row('c'), row('draft', { status: 'draft' })].map((r) => [r.id, r]));
+  const store = {
+    listSuppliers: async () => [...rows.values()], getSupplier: async (id) => rows.get(id), addAuditLog: async () => {},
+    updateSupplier: async (id, patch) => { rows.set(id, { ...rows.get(id), ...patch }); return rows.get(id); },
+  };
+  const calls = [];
+  const refreshed = [];
+  const refresh = load('../lib/ai/supplier-translation-refresh.ts', {
+    '@/lib/ai/translate-supplier': ai, '@/lib/ai/translate-content': { translationConfigured: () => true },
+    '@/lib/ai/supplier-translation-service': { ensureSupplierProfileEnglish: async (_s, id, _a, opts) => { calls.push([id, opts.preserveSummary]); return id === 'a' ? { status: 'failed', message: 'mock' } : { status: 'translated' }; } },
+    '@/lib/public/supplier-name': supplierNames, '@/lib/public/revalidate-supplier': { revalidateSupplierProfile: (id) => refreshed.push(id) },
+    '@/lib/public/revalidate-public': { revalidatePublicCatalog: () => refreshed.push('catalog') }, '@/lib/db/types': {}, '@/lib/types': {},
+  }, { console: { ...console, error: () => {} } });
+  const now = Date.parse('2026-12-26T09:00:00Z');
+  assert.deepEqual({ ...await refresh.refreshSupplierTranslations(store, 2, now) }, { translated: 1, failed: 1 });
+  assert.deepEqual(calls, [['a', true], ['b', true]]);
+  assert.deepEqual(refreshed, ['b', 'catalog']);
+  await refresh.refreshSupplierTranslations(store, 2, now + 900_000);
+  assert.deepEqual(calls.slice(2), [['c', true]], 'hồ sơ vừa thử không gọi lại ngay');
+  await refresh.refreshSupplierTranslations(store, 1, now + 25 * 3600_000);
+  assert.equal(calls.at(-1)[0], 'a', 'sau 24 giờ thử lại');
+}
+console.log('✅ Supplier names: no Vietnamese legal form or accents in English, retry once, stale profiles refreshed.');

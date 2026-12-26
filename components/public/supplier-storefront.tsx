@@ -11,7 +11,7 @@ import { FeaturedProductTile } from "@/components/public/featured-product-tile";
 import { SupplierWebsiteLink } from "@/components/public/supplier-website-link";
 import { SupplierCertificateRail } from "@/components/public/supplier-certificate-rail";
 import { VerifiedAttributeChips } from "@/components/verified-attribute-chips";
-import { supplierShortName } from "@/lib/public/supplier-name";
+import { hasVietnameseLegalForm, supplierShortName, withoutVietnameseMarks } from "@/lib/public/supplier-name";
 import type { PublicSupplierCertificate } from "@/lib/public/certificates";
 import type { PublicSupplierCard } from "@/lib/public/catalog";
 import type { Category } from "@/lib/types";
@@ -109,7 +109,7 @@ export function SupplierStorefront({
   nameTag?: "h1" | "h2";
 }) {
   const NameTag = nameTag;
-  const name = safe(supplierShortName(s));
+  const name = safe(supplierShortName(s, lang));
   const t = supplierProfileCopy[lang];
   const text = supplierText(s, lang);
   const typeLabel = supplierTypeName(s.supplier_type, lang);
@@ -479,7 +479,7 @@ export function SupplierStorefront({
           <h2 className="text-base font-bold text-ink-900">{t.detailsTitle}</h2>
           <dl className="mt-2">
             <div className="border-b border-ink-100 py-3"><dt className="text-xs text-ink-500">{t.legalName}</dt><dd className="mt-0.5 break-words text-sm font-semibold text-ink-800">{safe(text.legalName)}</dd></div>
-            {s.trade_name && s.trade_name !== s.name && <div className="border-b border-ink-100 py-3"><dt className="text-xs text-ink-500">{t.tradeName}</dt><dd className="mt-0.5 break-words text-sm font-semibold text-ink-800">{safe(s.trade_name)}</dd></div>}
+            {s.trade_name && s.trade_name !== s.name && (lang === "vi" || !hasVietnameseLegalForm(s.trade_name)) && <div className="border-b border-ink-100 py-3"><dt className="text-xs text-ink-500">{t.tradeName}</dt><dd className="mt-0.5 break-words text-sm font-semibold text-ink-800">{safe(lang === "vi" ? s.trade_name : withoutVietnameseMarks(s.trade_name))}</dd></div>}
             <div className="border-b border-ink-100 py-3"><dt className="text-xs text-ink-500">{t.registeredAddress}</dt><dd className="mt-0.5 break-words text-sm font-semibold text-ink-800">{safe(text.address) || (text.province ? place : t.askAddress)}</dd></div>
             <div className="py-3"><dt className="text-xs text-ink-500">{t.contact}</dt><dd className="mt-0.5 text-sm font-semibold text-ink-800">{t.introduction}</dd></div>
           </dl>

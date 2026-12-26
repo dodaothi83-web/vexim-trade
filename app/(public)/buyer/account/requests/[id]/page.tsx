@@ -1,3 +1,4 @@
+import { supplierPublicName } from "@/lib/public/supplier-name";
 import { BuyerEnquiryDetail, type BuyerPreQuoteSupplier, type BuyerQuote } from "@/components/buyer-enquiry-detail";
 import { requireOwnedBuyerEnquiry } from "@/lib/buyer/enquiry-access";
 import { getStore } from "@/lib/db";
@@ -63,7 +64,7 @@ export default async function BuyerEnquiryPage({ params, searchParams }: {
     if (direct) directOutcome = buyerDirectOutcome(matches.filter((m) => named.has(m.supplier_id)));
     for (const match of matches) {
       const s = supplierMap.get(match.supplier_id);
-      const supplierName = s?.display_name ?? s?.trade_name ?? s?.name ?? (locale === "vi" ? "Nhà cung cấp" : "Supplier");
+      const supplierName = (s && supplierPublicName(s, locale === "vi" ? "vi" : "en")) || (locale === "vi" ? "Nhà cung cấp" : "Supplier");
       if (direct && named.has(match.supplier_id) && match.status === "declined" && !!match.sent_to_supplier_at && !match.sent_to_buyer_at) {
         declined.push({ id: match.id, supplier: supplierName });
         continue;
