@@ -1,5 +1,6 @@
 import "server-only";
 
+import { pickAiModel, reasoningOptions } from "@/lib/ai/models";
 import { isIP } from "node:net";
 
 import type { ProspectCompanySource } from "@/lib/types";
@@ -98,7 +99,7 @@ export async function generateCompanyIntroduction(input: {
   if (!company) throw new Error("Hồ sơ chưa có tên công ty.");
 
   const promptData = JSON.stringify({ company, website, country });
-  const model = process.env.OPENAI_COMPANY_RESEARCH_MODEL?.trim() || "gpt-4.1-mini";
+  const model = pickAiModel(process.env.OPENAI_COMPANY_RESEARCH_MODEL);
   const response = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
     headers: {
@@ -107,7 +108,7 @@ export async function generateCompanyIntroduction(input: {
     },
     body: JSON.stringify({
       model,
-      tools: [{ type: "web_search_preview" }],
+      tools: [{ type: "web_search" }],
       input: [
         { role: "system", content: [{ type: "input_text", text: SYSTEM_PROMPT }] },
         {
@@ -118,7 +119,8 @@ export async function generateCompanyIntroduction(input: {
           }],
         },
       ],
-      max_output_tokens: 500,
+      max_output_tokens: 3000,
+      ...reasoningOptions(model, "low"),
     }),
     signal: AbortSignal.timeout(90_000),
   });

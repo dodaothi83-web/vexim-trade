@@ -1,5 +1,6 @@
 import "server-only";
 
+import { pickAiModel, reasoningOptions } from "@/lib/ai/models";
 import { readOutputText } from "@/lib/ai/company-introduction";
 import { glossaryInstructions, sameNumbers } from "@/lib/ai/trade-glossary";
 import type { ChatSender } from "@/lib/types";
@@ -25,7 +26,7 @@ export async function translateChatMessage(body: string, sender: ChatSender): Pr
   if (!lang || !target) return null;
   const apiKey = process.env.OPENAI_API_KEY?.trim();
   if (!apiKey) return null;
-  const model = process.env.OPENAI_TRANSLATION_MODEL?.trim() || process.env.OPENAI_EMAIL_DRAFT_MODEL?.trim() || "gpt-4.1-mini";
+  const model = pickAiModel(process.env.OPENAI_TRANSLATION_MODEL, process.env.OPENAI_EMAIL_DRAFT_MODEL);
   const direction = target === "en" ? "vi-en" : "en-vi";
   try {
     const response = await fetch("https://api.openai.com/v1/responses", {
@@ -38,6 +39,7 @@ export async function translateChatMessage(body: string, sender: ChatSender): Pr
           { role: "user", content: [{ type: "input_text", text: body }] },
         ],
         max_output_tokens: 1200,
+        ...reasoningOptions(model),
       }),
       // Người gửi đang chờ tin hiện lên: quá lâu thì gửi bản gốc.
       signal: AbortSignal.timeout(8_000),
@@ -46,7 +48,8 @@ export async function translateChatMessage(body: string, sender: ChatSender): Pr
     if (!response.ok) { console.error("[chat-translate] request failed", response.status); return null; }
     const translation = readOutputText(payload).trim();
     // Bản dịch rỗng, y hệt bản gốc hoặc làm lệch con số (giá, số lượng) thì bỏ, chỉ hiện bản gốc.
-    if (!translation || translation === body.trim() || !sameNumbers(body, translation)) return null;
+    if (!translation || translation === body.trim()) return null;
+    if (!sameNumbers(body, translation)) { console.error("[chat-translate] numbers differ, kept original"); return null; }
     return { body_lang: lang, translation: translation.slice(0, 4000), translation_lang: target };
   } catch (error) {
     console.error("[chat-translate] skipped", error instanceof Error ? error.message : error);

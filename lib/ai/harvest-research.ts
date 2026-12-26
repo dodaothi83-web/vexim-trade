@@ -1,5 +1,6 @@
 import "server-only";
 
+import { pickAiModel, reasoningOptions } from "@/lib/ai/models";
 import { createHash } from "node:crypto";
 
 import { readOutputText, readSources } from "@/lib/ai/company-introduction";
@@ -142,7 +143,7 @@ function failure(code: HarvestResearchFailureCode, message: string, report?: Par
 /** Research and verify one category. This function never writes the category. */
 export async function researchHarvest(category: Pick<Category, "slug" | "name_i18n">, deps: ResearchDependencies = {}): Promise<HarvestResearchResult> {
   const apiKey = deps.apiKey?.trim() || process.env.OPENAI_API_KEY?.trim();
-  const model = deps.model?.trim() || process.env.OPENAI_HARVEST_RESEARCH_MODEL?.trim() || "gpt-4.1-mini";
+  const model = pickAiModel(deps.model, process.env.OPENAI_HARVEST_RESEARCH_MODEL);
   if (!apiKey) return failure("not_configured", "OPENAI_API_KEY is not configured.", { model, source_urls: [], evidence_count: 0 });
 
   const now = deps.now ?? new Date();
@@ -165,12 +166,13 @@ export async function researchHarvest(category: Pick<Category, "slug" | "name_i1
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         model,
-        tools: [{ type: "web_search_preview" }],
+        tools: [{ type: "web_search" }],
         input: [
           { role: "system", content: [{ type: "input_text", text: SYSTEM_PROMPT }] },
           { role: "user", content: [{ type: "input_text", text: userPrompt }] },
         ],
-        max_output_tokens: 5000,
+        max_output_tokens: 10000,
+        ...reasoningOptions(model, "low"),
       }),
       signal: AbortSignal.timeout(75_000),
     });

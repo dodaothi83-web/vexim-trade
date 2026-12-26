@@ -1,5 +1,6 @@
 import "server-only";
 
+import { pickAiModel, reasoningOptions } from "@/lib/ai/models";
 import { createHash } from "node:crypto";
 
 import { readOutputText } from "@/lib/ai/company-introduction";
@@ -284,8 +285,7 @@ export async function translateSupplierProfile(input: {
 }): Promise<{ translation: SupplierProfileTranslation; model: string }> {
   const apiKey = process.env.OPENAI_API_KEY?.trim();
   if (!apiKey) throw new Error("Chưa cấu hình OPENAI_API_KEY trong môi trường máy chủ.");
-  const model = process.env.OPENAI_TRANSLATION_MODEL?.trim() ||
-    process.env.OPENAI_EMAIL_DRAFT_MODEL?.trim() || "gpt-4.1-mini";
+  const model = pickAiModel(process.env.OPENAI_TRANSLATION_MODEL, process.env.OPENAI_EMAIL_DRAFT_MODEL);
   const response = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
@@ -307,6 +307,7 @@ export async function translateSupplierProfile(input: {
         },
       ],
       max_output_tokens: 2400,
+      ...reasoningOptions(model),
     }),
     signal: AbortSignal.timeout(60_000),
   });

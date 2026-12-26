@@ -1,5 +1,6 @@
 import "server-only";
 
+import { pickAiModel, reasoningOptions } from "@/lib/ai/models";
 import { isPartnerL2, l2ScopeForSupplier, l2ScopeMatchesSupplier } from "@/lib/l2-scope";
 
 import { submissionEvidenceErrorMessage } from "@/lib/supplier-portal/submission-evidence-errors";
@@ -7,7 +8,6 @@ import { evidenceMessages } from "@/lib/i18n/portal/evidence";
 import { fill } from "@/lib/i18n/format";
 
 import {
-  AI_SUBMISSION_DEFAULT_MODEL,
   AI_SUBMISSION_MODEL_ENV,
   MAX_AI_SUBMISSION_FILES,
   MAX_AI_SUBMISSION_FILE_BYTES,
@@ -514,7 +514,7 @@ export async function runEvidenceScan(input: {
   const withMedia = bundle.items.filter((i) => i.storage_path);
   if (!withMedia.length) return null;
 
-  const model = process.env[AI_SUBMISSION_MODEL_ENV]?.trim() || AI_SUBMISSION_DEFAULT_MODEL;
+  const model = pickAiModel(process.env[AI_SUBMISSION_MODEL_ENV]);
   const files: { id: string; checklistKey: string; label: string; mime: string; data: Uint8Array }[] = [];
   const skipped: string[] = [];
   let total = 0;
@@ -577,6 +577,7 @@ export async function runEvidenceScan(input: {
       ],
       text: { format: { type: "json_object" } },
       max_output_tokens: 2600,
+      ...reasoningOptions(model),
       store: false,
     }),
     signal: AbortSignal.timeout(120_000),
