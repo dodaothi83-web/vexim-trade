@@ -95,7 +95,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   ]);
   const pendingProducts = pendingProductContent;
   // Tài khoản đăng ký mà chưa nộp hồ sơ là việc đang chờ phía nhà cung cấp, đếm riêng, chỉ người
-  // xem được mọi nhà cung cấp mới thấy (chưa có người phụ trách).
+  // xem được mọi nhà cung cấp mới thấy (chưa có người phụ trách). Chỉ báo ở chuông (dẫn tới trang Tài khoản),
+  // không gắn vào menu Nhà cung cấp vì trang đó không liệt kê các tài khoản này.
   const waitingSupplierSignups = canSuppliers && !badgeScope
     ? await countOrZero("tài khoản chưa nộp hồ sơ", () => store.countSupplierLoginsWithoutProfile()) : 0;
 
@@ -126,7 +127,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const expiringPlans = canSuppliers ? await countOrZero("gói sắp hết hạn", () => countPaidPlansExpiring(Date.now(), badgeScope)) : 0;
 
   // Chuông thông báo của CRM: cùng nguồn số với huy hiệu sidebar, nên hai nơi
-  // không bao giờ lệch nhau. Chỉ đưa vào chuông hàng đang có việc.
+  // không bao giờ lệch nhau (riêng tài khoản chưa nộp hồ sơ chỉ có ở chuông). Chỉ đưa vào chuông hàng đang có việc.
   const queues = [
     { href: "/crm/suppliers?plan=upgrade", label: "Nhà cung cấp xin nâng gói", count: pendingPlanUpgrades },
     { href: "/crm/service-requests", label: "Yêu cầu dịch vụ mới", count: pendingServiceRequests },
@@ -170,7 +171,6 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         unreadMail={unreadMail}
         newBuyers={newBuyers}
         pendingSuppliers={pendingSuppliers}
-        waitingSupplierSignups={waitingSupplierSignups}
         pendingProducts={pendingProducts}
         pendingReviews={pendingReviews}
         pendingSubmissions={pendingSubmissions}

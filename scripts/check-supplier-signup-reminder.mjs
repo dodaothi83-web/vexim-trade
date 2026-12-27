@@ -92,8 +92,10 @@ for (const file of ['../lib/db/local.ts', '../lib/db/supabase.ts']) {
   assert.doesNotMatch(pending, /app_users|\.users\./, `${file}: số chờ duyệt không còn cộng tài khoản chưa nộp hồ sơ`);
 }
 const layout = read('../app/crm/layout.tsx');
-assert.match(layout, /waitingSupplierSignups=\{waitingSupplierSignups\}/);
-assert.match(read('../components/sidebar.tsx'), /đang chờ nhà cung cấp nộp hồ sơ/);
+// Menu Nhà cung cấp chỉ đếm hồ sơ chờ Vexim duyệt (27/12/2026); tài khoản chưa nộp chỉ báo ở chuông, dẫn tới trang Tài khoản.
+assert.match(layout, /href: "\/crm\/settings\/users"[^\n]*count: waitingSupplierSignups/);
+assert.match(layout, /pendingSuppliers=\{pendingSuppliers\}/);
+assert.doesNotMatch(read('../components/sidebar.tsx'), /waitingSupplierSignups/);
 assert.match(read('../lib/crm/staff-digest.ts'), /countSupplierLoginsWithoutProfile\(\)/);
 
 console.log('✅ Supplier signup reminder: day 1 and 4, max 2, no duplicates; CRM badge split.');
