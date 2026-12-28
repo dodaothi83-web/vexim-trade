@@ -1,6 +1,7 @@
 import * as XLSX from "xlsx";
 
 import type { ProductAttributeField } from "../types";
+import { PRICE_CURRENCIES } from "./quantity-pricing.ts";
 
 /**
  * Nhập sản phẩm hàng loạt từ Excel phía nhân viên Vexim.
@@ -24,7 +25,7 @@ export const FIXED_COLUMNS: FixedColumn[] = [
   { key: "spec", header: "Quy cách", hint: "Ví dụ: 25kg/bao, độ ẩm tối đa 14%." },
   { key: "moq", header: "MOQ", hint: "Ví dụ: 5 MT hoặc 1 cont 20ft." },
   { key: "unit", header: "Đơn vị tính", hint: "Ví dụ: MT, kg, thùng." },
-  { key: "lead_time_days", header: "Thời gian giao hàng (ngày)", hint: "Chỉ nhập số ngày, ví dụ 30." },
+  { key: "lead_time_days", header: "Thời gian giao hàng (ngày)", hint: "Chỉ nhập một số từ 1 đến 365, ví dụ 30. Không nhập khoảng như 30-45." },
   { key: "packaging", header: "Đóng gói", hint: "Ví dụ: Bao PP 25kg, hút chân không." },
   { key: "monthly_capacity", header: "Công suất mỗi tháng", hint: "Ví dụ: 500 MT/tháng." },
   { key: "oem", header: "Nhận OEM (Có/Không)", hint: "Điền Có hoặc Không." },
@@ -32,8 +33,8 @@ export const FIXED_COLUMNS: FixedColumn[] = [
   { key: "samples", header: "Có mẫu thử (Có/Không)", hint: "Điền Có hoặc Không." },
   { key: "certifications", header: "Chứng nhận (tự khai)", hint: "Chỉ là thông tin tự khai, Vexim kiểm chứng riêng trước khi hiển thị chứng nhận." },
   { key: "export_port", header: "Cảng xuất", hint: "Ví dụ: Cát Lái." },
-  { key: "ref_price", header: "Giá tham khảo", hint: "Chỉ nhập số, ví dụ 1250. Giá luôn ẩn mặc định, chỉ hiện khi có đồng ý riêng." },
-  { key: "currency", header: "Tiền tệ", hint: "Ví dụ USD. Để trống sẽ hiểu là USD khi có giá." },
+  { key: "ref_price", header: "Giá tham khảo", hint: "Chỉ nhập một số, ví dụ 1250 hoặc 1.25. Không nhập khoảng giá hay đơn vị. Giá luôn ẩn mặc định, chỉ hiện khi có đồng ý riêng." },
+  { key: "currency", header: "Tiền tệ", hint: `Chọn một trong: ${PRICE_CURRENCIES.join(", ")}. Để trống sẽ hiểu là USD khi có giá.` },
 ];
 
 export interface ImportRow {
@@ -41,6 +42,9 @@ export interface ImportRow {
   name: string;
   values: Record<string, string>;
   productAttributes: Record<string, string>;
+  price: number | null;
+  leadTimeDays: number | null;
+  currency: string | null;
   errors: string[];
   warnings: string[];
 }
@@ -133,10 +137,13 @@ function parseBool(text: string): boolean | null {
   return null;
 }
 
-function parsePrice(text: string): number | null | "invalid" {
-  if (!text.trim()) return null;
-  const cleaned = text.replace(/[^\d.,]/g, "").trim();
-  if (!cleaned || !/\d/.test(cleaned)) return "invalid";
+/** Ô kiểu số của Excel được dùng nguyên: 1.125 là 1,125 chứ không phải 1125. Chỉ ô chữ mới cần đoán dấu ngăn cách. */
+function parsePrice(cell: unknown): number | null | "invalid" {
+  if (typeof cell === "number") return Number.isFinite(cell) && cell >= 0 ? cell : "invalid";
+  const cleaned = cellText(cell).replace(/\s/g, "");
+  if (!cleaned) return null;
+  // Không lọc bỏ ký tự lạ: "1000-1200" sẽ thành 10001200 và "-5" thành 5.
+  if (!/^\d[\d.,]*$/.test(cleaned)) return "invalid";
   let normalized = cleaned;
   if (cleaned.includes(",") && cleaned.includes(".")) {
     // Cả hai dấu cùng xuất hiện: dấu đứng sau là dấu thập phân.
@@ -151,6 +158,13 @@ function parsePrice(text: string): number | null | "invalid" {
   const n = Number(normalized);
   if (!Number.isFinite(n) || n < 0) return "invalid";
   return n;
+}
+
+function parseLeadTimeDays(text: string): number | null | "invalid" {
+  if (!text) return null;
+  const match = /^(\d{1,3})\s*(?:ngày|days?)?$/i.exec(text);
+  const days = match ? Number(match[1]) : 0;
+  return days >= 1 && days <= 365 ? days : "invalid";
 }
 
 /** Đọc và kiểm tra file Excel theo mẫu của danh mục. Không ghi dữ liệu ở bước này. */
@@ -189,7 +203,7 @@ export function parseImportWorkbook(data: ArrayBuffer | Buffer | Uint8Array, fie
     const cells = aoa[i] as unknown[];
     const values: Record<string, string> = {};
     for (const col of FIXED_COLUMNS) values[col.key] = get(cells, fixedIndex.get(col.key));
-    if (Object.values(values).every((v) => !v)) continue;
+    if (cells.every((cell) => !cellText(cell))) continue;
 
     const rowNumber = i + 1;
     const errors: string[] = [];
@@ -207,16 +221,21 @@ export function parseImportWorkbook(data: ArrayBuffer | Buffer | Uint8Array, fie
     if (values.spec.length > 1000) errors.push("Quy cách vượt quá 1000 ký tự.");
     if (values.moq.length > 120) errors.push("MOQ vượt quá 120 ký tự.");
     if (values.unit.length > 50) errors.push("Đơn vị tính vượt quá 50 ký tự.");
-    if (values.lead_time_days) {
-      const digits = values.lead_time_days.replace(/[^\d]/g, "");
-      const n = Number(digits);
-      if (!digits || !Number.isInteger(n) || n < 1 || n > 3650) errors.push("Thời gian giao hàng phải là số ngày từ 1 đến 3650.");
-    }
+    const leadTimeDays = parseLeadTimeDays(values.lead_time_days);
+    if (leadTimeDays === "invalid") errors.push("Thời gian giao hàng chỉ nhập một số ngày từ 1 đến 365, ví dụ 30.");
     for (const key of ["oem", "odm", "samples"] as const) {
       if (parseBool(values[key]) === null) errors.push(`Cột ${key === "oem" ? "OEM" : key === "odm" ? "ODM" : "mẫu thử"} chỉ điền Có hoặc Không.`);
     }
-    const price = parsePrice(values.ref_price);
-    if (price === "invalid") errors.push("Giá tham khảo phải là số không âm.");
+    const priceCell = fixedIndex.has("ref_price") ? cells[fixedIndex.get("ref_price")!] : "";
+    const price = parsePrice(priceCell);
+    if (price === "invalid") errors.push("Giá tham khảo chỉ nhập một số, ví dụ 1250. Không nhập khoảng giá hay đơn vị.");
+    else if (typeof priceCell === "string" && /^\d{1,3}[.,]\d{3}$/.test(priceCell.trim())) {
+      warnings.push(`Giá "${priceCell.trim()}" được hiểu là ${price}. Nếu là số lẻ, hãy đổi ô này sang kiểu số trong Excel.`);
+    }
+    const currency = values.currency.toUpperCase() || null;
+    if (currency && !(PRICE_CURRENCIES as readonly string[]).includes(currency)) {
+      errors.push(`Tiền tệ chỉ nhận ${PRICE_CURRENCIES.join(", ")}.`);
+    }
 
     const productAttributes: Record<string, string> = {};
     for (const f of fields) {
@@ -232,7 +251,11 @@ export function parseImportWorkbook(data: ArrayBuffer | Buffer | Uint8Array, fie
       }
     }
 
-    rows.push({ rowNumber, name, values, productAttributes, errors, warnings });
+    rows.push({
+      rowNumber, name, values, productAttributes, currency, errors, warnings,
+      price: price === "invalid" ? null : price,
+      leadTimeDays: leadTimeDays === "invalid" ? null : leadTimeDays,
+    });
     if (rows.length > MAX_IMPORT_ROWS) {
       return { rows: rows.slice(0, MAX_IMPORT_ROWS), fatalError: `File vượt quá ${MAX_IMPORT_ROWS} sản phẩm. Hãy tách thành nhiều file nhỏ hơn.` };
     }
@@ -242,10 +265,28 @@ export function parseImportWorkbook(data: ArrayBuffer | Buffer | Uint8Array, fie
   return { rows, fatalError: null };
 }
 
+type ExistingProduct = { name: string; spec?: string | null; specs?: Record<string, unknown> | null };
+
+/**
+ * Đối chiếu với sản phẩm nhà cung cấp đã có, để nhập lại cùng file (hoặc nhập tiếp sau khi
+ * bị ngắt giữa chừng) không tạo bản trùng. Cùng tên nhưng khác quy cách hay grade vẫn được nhập.
+ */
+export function flagExistingProducts(rows: ImportRow[], existing: ExistingProduct[], fields: ProductAttributeField[]): void {
+  const norm = (value: unknown) => String(value ?? "").trim().toLowerCase();
+  for (const row of rows) {
+    if (!row.name) continue;
+    const sameName = existing.filter((p) => norm(p.name) === norm(row.name));
+    if (!sameName.length) continue;
+    const identical = sameName.some((p) => norm(p.spec) === norm(row.values.spec) &&
+      fields.every((f) => norm(p.specs?.[f.key]) === norm(row.productAttributes[f.key])));
+    if (identical) row.errors.push("Nhà cung cấp đã có sản phẩm này (cùng tên, quy cách và thông số).");
+    else row.warnings.push("Nhà cung cấp đã có sản phẩm cùng tên nhưng khác quy cách hoặc thông số.");
+  }
+}
+
 /** Chuyển một dòng đã kiểm tra thành dữ liệu tạo sản phẩm. Dòng có lỗi không được gọi hàm này. */
 export function rowToProductRaw(row: ImportRow, supplierId: string, categorySlug: string): Record<string, unknown> {
   const v = row.values;
-  const price = parsePrice(v.ref_price);
   return {
     supplier_id: supplierId,
     category: categorySlug,
@@ -254,7 +295,7 @@ export function rowToProductRaw(row: ImportRow, supplierId: string, categorySlug
     spec: v.spec || null,
     moq: v.moq || null,
     unit: v.unit || null,
-    lead_time_days: v.lead_time_days ? Number(v.lead_time_days.replace(/[^\d]/g, "")) : null,
+    lead_time_days: row.leadTimeDays,
     packaging: v.packaging || null,
     monthly_capacity: v.monthly_capacity || null,
     oem: parseBool(v.oem) === true,
@@ -262,8 +303,8 @@ export function rowToProductRaw(row: ImportRow, supplierId: string, categorySlug
     samples: parseBool(v.samples) === true,
     certifications: v.certifications || null,
     export_port: v.export_port || null,
-    ref_price: price === "invalid" ? null : price,
-    currency: v.currency || (price !== null && price !== "invalid" ? "USD" : null),
+    ref_price: row.price,
+    currency: row.currency ?? (row.price !== null ? "USD" : null),
     product_attributes: row.productAttributes,
   };
 }

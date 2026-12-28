@@ -5,6 +5,7 @@ import { Breadcrumbs, Card } from "@/components/ui";
 import { PageHeader } from "@/components/page-header";
 
 import { ImportClient } from "./import-client";
+import { categoryPath, isLeafCategory } from "@/lib/categories/tree";
 import { filterOwnedSuppliers } from "@/lib/auth/supplier-scope";
 
 export const dynamic = "force-dynamic";
@@ -42,7 +43,9 @@ export default async function ProductExcelImportPage() {
       />
       <ImportClient
         suppliers={filterOwnedSuppliers(session, suppliers).map((s) => ({ id: s.id, name: s.display_name || s.name, province: s.province ?? null }))}
-        categories={categories.map((c) => ({ slug: c.slug, name: c.name_i18n?.en || c.slug }))}
+        categories={categories.filter((c) => isLeafCategory(c, categories))
+          .map((c) => ({ slug: c.slug, name: categoryPath(c, categories).map((n) => n.name_i18n?.vi || n.name_i18n?.en || n.slug).join(" › ") }))
+          .sort((a, b) => a.name.localeCompare(b.name, "vi"))}
       />
     </>
   );

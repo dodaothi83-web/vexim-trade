@@ -75,6 +75,8 @@ jobs:
             command: check:image-alt
           - label: Tiêu đề SEO trang sản phẩm
             command: check:product-seo-title
+          - label: Nhập sản phẩm từ Excel
+            command: check:product-import
     steps:
       - uses: actions/checkout@v4
 

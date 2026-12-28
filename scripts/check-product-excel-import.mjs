@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import * as XLSX from "xlsx";
 
-import { buildTemplateWorkbook, parseImportWorkbook, rowToProductRaw, workbookToBuffer } from "../lib/products/excel-import.ts";
+import { buildTemplateWorkbook, FIXED_COLUMNS, flagExistingProducts, parseImportWorkbook, rowToProductRaw, workbookToBuffer } from "../lib/products/excel-import.ts";
 
 const categoryFields = [
   { key: "grade", label: "Grade", type: "select", options: ["W240", "W320", "W450"], filterable: true },
@@ -61,5 +61,30 @@ const junk = XLSX.utils.book_new();
 XLSX.utils.book_append_sheet(junk, XLSX.utils.aoa_to_sheet([["Cột lạ"], ["x"]]), "Sheet1");
 const badFile = parseImportWorkbook(workbookToBuffer(junk), categoryFields);
 assert.ok(badFile.fatalError && badFile.fatalError.includes("Tên sản phẩm"));
+
+// 5. Giá, số ngày và tiền tệ không được đọc sai âm thầm.
+const sheetOf = (items) => {
+  const book = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([FIXED_COLUMNS.map((c) => c.header),
+    ...items.map((item) => FIXED_COLUMNS.map((c) => item[c.key] ?? ""))]), "Sản phẩm");
+  return parseImportWorkbook(workbookToBuffer(book), []).rows;
+};
+const one = (item) => sheetOf([{ name: "SP", ...item }])[0];
+assert.equal(one({ ref_price: 1.125 }).price, 1.125, "ô số 1.125 không được thành 1125");
+assert.equal(one({ ref_price: "1.250" }).price, 1250);
+assert.equal(one({ ref_price: "1.250" }).warnings.length, 1, "chuỗi mơ hồ phải có cảnh báo");
+for (const bad of ["1000-1200", "-5", "1250/MT", -5]) assert.equal(one({ ref_price: bad }).errors.length, 1, `giá ${bad} phải báo lỗi`);
+assert.equal(one({ lead_time_days: 30 }).leadTimeDays, 30);
+assert.equal(one({ lead_time_days: "30 ngày" }).leadTimeDays, 30);
+for (const bad of ["30-45 ngày", "4 tuần", 14.5, 400, 0]) assert.equal(one({ lead_time_days: bad }).errors.length, 1, `thời gian ${bad} phải báo lỗi`);
+assert.equal(one({ ref_price: 5, currency: "usd" }).currency, "USD");
+assert.equal(one({ ref_price: 5, currency: "USD/kg" }).errors.length, 1, "CSDL chỉ nhận mã tiền tệ chuẩn");
+
+// 6. Nhập lại cùng file không tạo bản trùng; khác grade thì vẫn nhập được.
+const again = parseImportWorkbook(workbookToBuffer(wb), categoryFields).rows;
+flagExistingProducts(again, [{ name: "hạt điều w320", spec: "W320", specs: { grade: "W320", origin_note: "Bình Phước" } }], categoryFields);
+assert.ok(again[0].errors.some((e) => e.includes("đã có sản phẩm này")));
+assert.deepEqual(again[3].errors, []);
+assert.ok(again[3].warnings.some((w) => w.includes("cùng tên")));
 
 console.log("ĐẠT: mẫu theo danh mục, kiểm lỗi theo dòng và chuyển dữ liệu nháp đều đúng.");
