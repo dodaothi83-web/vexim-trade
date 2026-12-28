@@ -32,7 +32,8 @@ export function guideTopic(slug: string): GuideTopic | null {
   return GUIDE_TOPICS.find((topic) => topic.slug === slug) ?? null;
 }
 
-/** Slug các bài gắn với từng trang xác thực, để dòng "Hướng dẫn:" đưa đúng bài lên đầu. */
+/** Slug các bài gắn với từng trang, để dòng "Hướng dẫn:" đưa đúng bài lên đầu. */
 export const DOCUMENTS_GUIDE = "chuan-bi-giay-to-xac-minh";
 export const FACTORY_GUIDE = "dat-lich-xac-minh-nha-may";
+export const EXCEL_IMPORT_GUIDE = "nhap-san-pham-tu-excel";
 export const EXPORT_GUIDE = "xac-thuc-lich-su-xuat-khau";
