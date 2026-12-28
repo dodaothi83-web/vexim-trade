@@ -5,6 +5,7 @@ import { GuideHint } from "@/components/guides/guide-hint";
 import { PageHeader } from "@/components/page-header";
 import { ProductImportClient } from "@/components/products/product-import-client";
 import { expandCategoryScope } from "@/lib/categories/tree";
+import { EXCEL_IMPORT_GUIDE } from "@/lib/guides/topics";
 import { getPortalMessages } from "@/lib/i18n/server";
 import { MAX_IMPORT_ROWS } from "@/lib/products/excel-import";
 import { supplierPortalAccess } from "@/lib/supplier-portal/access";
@@ -38,7 +39,7 @@ export default async function SupplierProductImportPage() {
   const leaves = options.filter((c) => c.leaf);
   const scoped = leaves.filter((c) => inScope.has(c.slug));
   return <div lang={locale}>
-    <PageHeader help={<GuideHint topic="san-pham" />}
+    <PageHeader help={<GuideHint topic="san-pham" prefer={EXCEL_IMPORT_GUIDE} />}
       eyebrow={m.products.list.eyebrow}
       title={copy.page.title}
       sub={copy.page.sub}

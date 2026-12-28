@@ -140,7 +140,7 @@ assert.match(read('lib/guides/portal.ts'), /export const readPublishedGuides = c
 assert.match(read('lib/guides/portal.ts'), /catch \(error\) \{ console\.error\("\[supplier-guides\] contextual read", error\); return \[\]; \}/,
   'A failed read only hides hints, never breaks the page');
 const pageTopics = {
-  'san-pham': ['products/new/page.tsx', 'products/[id]/page.tsx', 'products/[id]/aplus/page.tsx', 'storefront/page.tsx', 'categories/page.tsx', 'products/page.tsx'],
+  'san-pham': ['products/new/page.tsx', 'products/import/page.tsx', 'products/[id]/page.tsx', 'products/[id]/aplus/page.tsx', 'storefront/page.tsx', 'categories/page.tsx', 'products/page.tsx'],
   'ho-so-xac-minh': ['documents/page.tsx', 'profile/page.tsx', 'profile/edit/page.tsx', 'verification/page.tsx', 'verification/level-page.tsx', 'verification/factory/page.tsx', 'storefront/company/page.tsx'],
   'bao-gia': ['rfqs/page.tsx', 'messages/page.tsx', 'board/page.tsx'],
   'goi-dich-vu': ['boost/page.tsx', 'services/page.tsx', 'traffic/page.tsx'],
@@ -160,5 +160,16 @@ assert.match(read('components/page-header.tsx'), /\{help\}/);
 assert.match(read('middleware.ts'), /cashew\/\|guides-media\/\)/, 'Guide screenshots are served as static files');
 assert.ok(existsSync(path.join(root, 'public/guides-media/sp-danh-sach.webp')), 'Guide screenshots are bundled');
 assert.equal(payload.guideStepCount([{ id: 'x', type: 'heading', data: { level: 2, text: 'Một tiêu đề' } }]), 0, 'One heading alone is not a step');
+
+// Bài Nhập từ Excel: mọi khối qua được bộ lọc nội dung, ảnh có sẵn, trang Nhập từ Excel trỏ đúng bài.
+const excelSql = read('supabase/migrations/20270128_supplier_guide_excel_import.sql');
+const excelBlocks = JSON.parse(excelSql.split('$c$')[1]);
+const excelGuide = payload.buildGuideInput({ title: 'Excel', slug: topics.EXCEL_IMPORT_GUIDE, topic: 'san-pham', content: excelBlocks });
+assert.equal(excelGuide.errors.length, 0);
+assert.equal(JSON.parse(excelGuide.input.content).length, excelBlocks.length, 'No guide block is dropped');
+assert.ok(excelSql.includes(`'${topics.EXCEL_IMPORT_GUIDE}'`), 'The import page hint points at this guide');
+assert.equal(payload.guideStepCount(excelBlocks), 6);
+for (const block of excelBlocks.filter((b) => b.type === 'image'))
+  assert.ok(existsSync(path.join(root, 'public', block.data.url)), `${block.data.url} is bundled`);
 
 console.log('✅ Supplier guides: private table, CRM editor with video and callout blocks, published-only supplier pages.');
