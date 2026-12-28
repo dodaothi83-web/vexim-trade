@@ -121,7 +121,7 @@ assert.match(page, /<PageHeader/, 'Trang dùng PageHeader chung');
 assert.doesNotMatch(page, /<h1|<main/, 'Trang không tự dựng tiêu đề/khung riêng');
 assert.match(page, /<SupplierCategoryWorkspace/, 'Trang chuyển dữ liệu cho workspace');
 assert.match(page, /productCategorySlug\(product\)/, 'Danh mục của sản phẩm lấy từ một hàm dùng chung');
-assert.match(page, /productReview\(product\)/, 'Trạng thái duyệt lấy từ lớp dữ liệu sản phẩm dùng chung');
+assert.match(page, /productStage\(product\)/, 'Trạng thái duyệt lấy từ lớp dữ liệu sản phẩm dùng chung');
 assert.match(page, /Chưa có danh mục nào để chọn/, 'Giữ nguyên trạng thái chưa có danh mục');
 assert.match(page, /portalApproved\(access\.supplier\)/, 'Giữ kiểm tra quyền cổng');
 assert.match(read('../app/supplier/portal/categories/actions.ts'), /productCategorySlug\(p\)/, 'Server action dùng cùng hàm xác định danh mục của sản phẩm');

@@ -10,7 +10,7 @@ import { supplierAccountAccess, supplierPortalAccess } from "@/lib/supplier-port
 import { boardAccess, canSubmitProfile, portalApproved, storefrontSuspended } from "@/lib/supplier-portal/onboarding";
 import { buildSupplierRfqBoard } from "@/lib/supplier-portal/dashboard";
 import { listOpenBoardPosts, recentBoardPostsForSupplier, type BoardFeedPost } from "@/lib/rfq/board-feed";
-import { productReview } from "@/lib/supplier-portal/product-view";
+import { productStage } from "@/lib/supplier-portal/product-view";
 import { categoryProposalOptions } from "@/lib/supplier-portal/category-proposals";
 import { categoryRequestViews } from "@/lib/supplier-portal/requested-category";
 import { daysUntilExpiry } from "@/lib/certificate-service";
@@ -224,11 +224,11 @@ export default async function SupplierPortal() {
       .catch(() => 0)
     : 0;
 
-  const approvedCount = products.filter((p) => productReview(p) === "approved").length;
-  const pendingCount = products.filter((p) => productReview(p) === "pending").length;
-  const draftCount = products.filter((p) => productReview(p) === "draft").length;
-  const changesCount = products.filter((p) => productReview(p) === "changes_requested").length;
-  const pausedCount = products.filter((p) => productReview(p) === "paused").length;
+  const approvedCount = products.filter((p) => productStage(p) === "approved").length;
+  const pendingCount = products.filter((p) => productStage(p) === "pending").length;
+  const draftCount = products.filter((p) => productStage(p) === "draft").length;
+  const changesCount = products.filter((p) => productStage(p) === "changes_requested").length;
+  const pausedCount = products.filter((p) => productStage(p) === "paused").length;
   const l1Approved = reviews.some((v) => v.target_level === 1 && v.status === "approved");
   // Use the same scope-aware state as the progress panel: an older factory
   // result must never light up a trader's partner-contract check (or vice versa).

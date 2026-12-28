@@ -4,7 +4,9 @@ import { createProductAction } from "@/app/actions";
 import { getStore } from "@/lib/db";
 import { guard } from "@/lib/auth/session";
 import { fieldsFor, saveProductAttributes } from "@/lib/product-attributes";
-import { flagExistingProducts, importTargets, parseImportWorkbook, rowToProductRaw } from "@/lib/products/excel-import";
+import { productImportMessages } from "@/lib/i18n/portal/product-import";
+import { rowToProductRaw, STAFF_IMPORT } from "@/lib/products/excel-import";
+import { readImportFile, readImportRows } from "@/lib/products/import-request";
 import { supplierGate } from "@/lib/auth/supplier-access";
 import { isLeafCategory } from "@/lib/categories/tree";
 import { readPlanCatalog } from "@/lib/supplier-plan-catalog";
@@ -15,8 +17,7 @@ export const dynamic = "force-dynamic";
 // Mỗi sản phẩm cần nhiều lượt đọc ghi CSDL; 200 dòng không kịp trong thời gian mặc định.
 export const maxDuration = 300;
 
-// Vercel chặn yêu cầu lớn hơn 4,5 MB trước khi vào tới đây.
-const MAX_FILE_BYTES = 4 * 1024 * 1024;
+const copy = productImportMessages.vi;
 
 /**
  * Nhập sản phẩm từ Excel phía nhân viên. Hai chế độ dùng chung một lần đọc file:
@@ -35,21 +36,13 @@ export async function POST(request: Request) {
   const supplierId = String(form.get("supplier_id") ?? "").trim();
   const categorySlug = String(form.get("category") ?? "").trim();
   const mode = String(form.get("mode") ?? "preview") === "commit" ? "commit" : "preview";
-  const file = form.get("file");
   if (!supplierId || !categorySlug) {
     return NextResponse.json({ ok: false, message: "Hãy chọn nhà cung cấp và danh mục trước." }, { status: 400 });
   }
   const scopeDenied = await supplierGate(supplierId);
   if (scopeDenied) return NextResponse.json({ ok: false, message: scopeDenied.message }, { status: 403 });
-  if (!(file instanceof File) || file.size === 0) {
-    return NextResponse.json({ ok: false, message: "Chưa chọn file Excel." }, { status: 400 });
-  }
-  if (!/\.xlsx$/i.test(file.name)) {
-    return NextResponse.json({ ok: false, message: "Chỉ nhận file .xlsx. Hãy lưu lại file ở định dạng này." }, { status: 400 });
-  }
-  if (file.size > MAX_FILE_BYTES) {
-    return NextResponse.json({ ok: false, message: "File vượt quá 4 MB. Hãy xoá ảnh trong file hoặc tách nhỏ file." }, { status: 413 });
-  }
+  const upload = readImportFile(form, copy.server);
+  if ("stop" in upload) return NextResponse.json(upload.stop.body, { status: upload.stop.status });
 
   const store = getStore();
   const [supplier, category] = await Promise.all([store.getSupplier(supplierId), store.getCategoryBySlug(categorySlug)]);
@@ -61,53 +54,20 @@ export async function POST(request: Request) {
   }
 
   const fields = fieldsFor(category);
-  let confirmedMapping: unknown;
-  const rawMapping = form.get("mapping");
-  if (typeof rawMapping === "string" && rawMapping) {
-    try { confirmedMapping = JSON.parse(rawMapping.slice(0, 8000)); }
-    catch { return NextResponse.json({ ok: false, message: "Cách ghép cột không hợp lệ. Hãy kiểm tra lại file." }, { status: 400 }); }
-  }
-  const parsed = parseImportWorkbook(new Uint8Array(await file.arrayBuffer()), fields, confirmedMapping);
-  if (parsed.fatalError) return NextResponse.json({ ok: false, message: parsed.fatalError }, { status: 400 });
-  if (parsed.needsMapping) {
-    if (mode === "commit") return NextResponse.json({ ok: false, message: "Hãy ghép cột và kiểm tra file trước khi nhập." }, { status: 400 });
-    return NextResponse.json({
-      ok: true, mode: "map",
-      columns: parsed.columns, mapping: parsed.mapping, sheetName: parsed.sheetName, targets: importTargets(fields),
-    });
-  }
-
   const [ownProducts, planCatalog] = await Promise.all([store.listProductsBySupplier(supplierId), readPlanCatalog()]);
-  const existing = ownProducts.filter((p) => p.supplier_id === supplierId);
-  flagExistingProducts(parsed.rows, existing, fields);
   const plan = supplierPlanRules(supplier, new Date(), planCatalog);
-  const remaining = plan.maxProducts === null ? null : Math.max(0, plan.maxProducts - existing.length);
-
-  const validRows = parsed.rows.filter((r) => !r.errors.length);
-  const previewRows = parsed.rows.map((r) => ({
-    rowNumber: r.rowNumber,
-    name: r.name || "(thiếu tên)",
-    errors: r.errors,
-    warnings: r.warnings,
-  }));
-
-  if (mode === "preview") {
-    return NextResponse.json({
-      ok: true, mode,
-      total: parsed.rows.length,
-      validCount: validRows.length,
-      errorCount: parsed.rows.length - validRows.length,
-      importCount: remaining === null ? validRows.length : Math.min(remaining, validRows.length),
-      planNotice: remaining !== null && remaining < validRows.length
-        ? `Gói ${SUPPLIER_PLAN_LABELS[plan.plan]} còn thêm được ${remaining} sản phẩm, file có ${validRows.length} dòng hợp lệ. Nâng gói trong hồ sơ nhà cung cấp để nhập đủ.`
-        : null,
-      rows: previewRows,
-    });
-  }
+  const read = await readImportRows({
+    form, file: upload.file, fields, commit: mode === "commit",
+    existing: ownProducts.filter((p) => p.supplier_id === supplierId), maxProducts: plan.maxProducts,
+    options: { profile: STAFF_IMPORT, copy }, server: copy.server,
+    planNotice: (remaining, count) => `Gói ${SUPPLIER_PLAN_LABELS[plan.plan]} còn thêm được ${remaining} sản phẩm, file có ${count} dòng hợp lệ. Nâng gói trong hồ sơ nhà cung cấp để nhập đủ.`,
+  });
+  if ("stop" in read) return NextResponse.json(read.stop.body, { status: read.stop.status });
+  if (mode === "preview") return NextResponse.json(read.summary);
 
   const created: Array<{ rowNumber: number; name: string; id: string }> = [];
   const failed: Array<{ rowNumber: number; name: string; message: string; id?: string }> = [];
-  for (const row of validRows) {
+  for (const row of read.validRows) {
     // Thông số được lưu ở bước ghim danh mục bên dưới. Không gửi ở đây vì luồng tạo có thể
     // đoán ra danh mục khác từ tên và từ chối lựa chọn hợp lệ của danh mục đã chọn.
     const result = await createProductAction({ ...rowToProductRaw(row, supplierId, category.slug), product_attributes: {} });
@@ -135,11 +95,7 @@ export async function POST(request: Request) {
   }
 
   return NextResponse.json({
-    ok: true, mode,
-    total: parsed.rows.length,
-    validCount: validRows.length,
-    errorCount: parsed.rows.length - validRows.length,
-    rows: previewRows,
+    ...read.summary,
     created,
     failed,
     message: `Đã nhập ${created.length} sản phẩm nháp cho ${supplier.display_name || supplier.name}. Mở từng sản phẩm để thêm ảnh hoặc catalogue rồi duyệt.`,

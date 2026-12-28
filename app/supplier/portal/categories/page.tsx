@@ -11,7 +11,7 @@ import {
   productCategorySlug,
   registeredSupplierCategorySlugs,
 } from "@/lib/supplier-portal/category-proposals";
-import { productReview } from "@/lib/supplier-portal/product-view";
+import { preparedByVexim, productStage } from "@/lib/supplier-portal/product-view";
 import { getPortalMessages } from "@/lib/i18n/server";
 
 import { SupplierCategoryWorkspace } from "./supplier-category-workspace";
@@ -59,8 +59,9 @@ export default async function SupplierCategoriesPage() {
           id: product.id,
           name: product.name,
           categorySlug: productCategorySlug(product),
-          review: productReview(product),
+          review: productStage(product),
           readyForBuyer: product.ready_for_buyer === true,
+          preparedByVexim: preparedByVexim(product),
         }))}
       />
       : <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">

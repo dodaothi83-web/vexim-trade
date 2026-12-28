@@ -13,6 +13,7 @@ import { PageHeader } from "@/components/page-header";
 import { GuideHint } from "@/components/guides/guide-hint";
 import { getPortalMessages } from "@/lib/i18n/server";
 import { SupplierProductEditor } from "../product-editor";
+import { currentProductGrade } from "@/lib/products/grade-category-check";
 import { readQuantityEditorData } from "@/lib/products/quantity-editor-data";
 import { certificateProductState } from "@/lib/products/product-certificates";
 import { certificateScopeMatch, optoutKey, optoutKeys } from "@/lib/certificate-scope";
@@ -115,7 +116,11 @@ export default async function OwnProductPage({ params, searchParams }: { params:
     if (!strictAccess || !portalApproved(strictAccess.supplier) || strictAccess.supplier.id !== access.supplier.id) return null;
     const strictProduct = await supabaseStore.getProduct(id);
     if (!strictProduct || strictProduct.supplier_id !== strictAccess.supplier.id) return null;
-    return readQuantityEditorData(strictProduct);
+    const data = await readQuantityEditorData(strictProduct);
+    // Grade ghi trong file Excel: chọn sẵn cho bảng giá đầu tiên, nhà cung cấp chỉ còn nhập giá.
+    const imported = data.grade || data.v2 ? null : currentProductGrade(strictProduct.specs, null)?.grade;
+    const grade = imported ? data.standardGrades.find((g) => g.toLowerCase() === imported.toLowerCase()) : null;
+    return grade ? { ...data, grade } : data;
   })().catch((error) => {
     console.error("[quantity-pricing] supplier editor", error);
     return null;

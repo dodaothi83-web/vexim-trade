@@ -1,6 +1,7 @@
 import type { Locale } from "../config";
 import { shellMessages, type ShellMessages } from "./shell";
 import { productsMessages, type ProductsMessages } from "./products";
+import { productImportMessages, type ProductImportMessages } from "./product-import";
 import { productEditorMessages, type ProductEditorMessages } from "./product-editor";
 import { overviewMessages, type OverviewMessages } from "./overview";
 import { profileMessages, type ProfileMessages } from "./profile";
@@ -34,6 +35,7 @@ export type PortalMessages = {
   shell: ShellMessages;
   overview: OverviewMessages;
   products: ProductsMessages;
+  productImport: ProductImportMessages;
   productEditor: ProductEditorMessages;
   profile: ProfileMessages;
   onboarding: OnboardingMessages;
@@ -61,6 +63,7 @@ export const portalMessages: Record<Locale, PortalMessages> = {
     shell: shellMessages.en,
     overview: overviewMessages.en,
     products: productsMessages.en,
+    productImport: productImportMessages.en,
     productEditor: productEditorMessages.en,
     profile: profileMessages.en,
     onboarding: onboardingMessages.en,
@@ -86,6 +89,7 @@ export const portalMessages: Record<Locale, PortalMessages> = {
     shell: shellMessages.vi,
     overview: overviewMessages.vi,
     products: productsMessages.vi,
+    productImport: productImportMessages.vi,
     productEditor: productEditorMessages.vi,
     profile: profileMessages.vi,
     onboarding: onboardingMessages.vi,

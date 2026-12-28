@@ -4,13 +4,22 @@ import { hasPermission } from "@/lib/auth/permissions";
 import { Breadcrumbs, Card } from "@/components/ui";
 import { PageHeader } from "@/components/page-header";
 
-import { ImportClient } from "./import-client";
+import { ProductImportClient } from "@/components/products/product-import-client";
+import { productImportMessages } from "@/lib/i18n/portal/product-import";
+import { MAX_IMPORT_ROWS } from "@/lib/products/excel-import";
 import { categoryPath, isLeafCategory } from "@/lib/categories/tree";
 import { filterOwnedSuppliers } from "@/lib/auth/supplier-scope";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Nhập sản phẩm từ Excel" };
+
+const vi = productImportMessages.vi;
+const copy = {
+  ...vi,
+  setup: { ...vi.setup, title: "1. Chọn nhà cung cấp và danh mục", note: "Nhà cung cấp có bảng Excel riêng thì tải thẳng bảng đó ở bước 2. Tối đa {max} sản phẩm mỗi file." },
+  result: { ...vi.result, commitNote: "Dòng lỗi sẽ bị bỏ qua. Người mua chưa thấy sản phẩm cho tới khi có ảnh và được duyệt." },
+};
 
 export default async function ProductExcelImportPage({ searchParams }: { searchParams: Promise<{ supplier?: string }> }) {
   const { supplier: requestedSupplier } = await searchParams;
@@ -44,7 +53,12 @@ export default async function ProductExcelImportPage({ searchParams }: { searchP
         title="Nhập sản phẩm từ Excel"
         sub="Dùng file mẫu của Vexim hoặc bảng riêng của nhà cung cấp. Sản phẩm nhập vào là bản nháp."
       />
-      <ImportClient
+      <ProductImportClient
+        endpoint="/api/crm/products/import"
+        templateEndpoint="/api/crm/products/import/template"
+        productHref="/crm/products/{id}/edit"
+        copy={copy}
+        maxRows={MAX_IMPORT_ROWS}
         initialSupplierId={owned.find((s) => s.id === requestedSupplier)?.id}
         suppliers={owned.map((s) => ({ id: s.id, name: s.display_name || s.name, province: s.province ?? null }))}
         categories={categories.filter((c) => isLeafCategory(c, categories))

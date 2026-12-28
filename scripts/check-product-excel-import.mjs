@@ -7,7 +7,9 @@
 import assert from "node:assert/strict";
 import * as XLSX from "xlsx";
 
-import { buildTemplateWorkbook, FIXED_COLUMNS, flagExistingProducts, parseImportWorkbook, rowToProductRaw, workbookToBuffer } from "../lib/products/excel-import.ts";
+import { productImportMessages } from "../lib/i18n/portal/product-import.ts";
+import { preparedByVexim, productStage } from "../lib/supplier-portal/product-view.ts";
+import { buildTemplateWorkbook, FIXED_COLUMNS, flagExistingProducts, parseImportWorkbook, rowToProductRaw, SUPPLIER_IMPORT, workbookToBuffer } from "../lib/products/excel-import.ts";
 
 const categoryFields = [
   { key: "grade", label: "Grade", type: "select", options: ["W240", "W320", "W450"], filterable: true },
@@ -85,7 +87,7 @@ assert.equal(one({ ref_price: 5, currency: "USD/kg" }).errors.length, 1, "CSDL c
 // 6. Nhập lại cùng file không tạo bản trùng; khác grade thì vẫn nhập được.
 const again = parseImportWorkbook(workbookToBuffer(wb), categoryFields).rows;
 flagExistingProducts(again, [{ name: "hạt điều w320", spec: "W320", specs: { grade: "W320", origin_note: "Bình Phước" } }], categoryFields);
-assert.ok(again[0].errors.some((e) => e.includes("đã có sản phẩm này")));
+assert.ok(again[0].errors.some((e) => e.includes("Đã có sản phẩm này")));
 assert.deepEqual(again[3].errors, []);
 assert.ok(again[3].warnings.some((w) => w.includes("cùng tên")));
 
@@ -112,5 +114,26 @@ assert.deepEqual(mapped.rows.map((r) => [r.rowNumber, r.name, r.price, r.currenc
 for (const bad of [{ packaging: 3 }, { name: 1, spec: 1 }, { name: 99 }, { name: 1, supplier_id: 2 }, []]) {
   assert.ok(parseImportWorkbook(ownBytes, categoryFields, bad).fatalError, `phải từ chối ${JSON.stringify(bad)}`);
 }
+
+// 8. File của nhà cung cấp: không có cột giá, MOQ, chứng nhận; giới hạn theo form nhập tay của họ.
+const supplierBook = buildTemplateWorkbook(categoryFields, SUPPLIER_IMPORT);
+const supplierHeaders = XLSX.utils.sheet_to_json(supplierBook.Sheets["Sản phẩm"], { header: 1 })[0];
+for (const header of ["Giá tham khảo", "Tiền tệ", "MOQ", "Đơn vị tính", "Chứng nhận (tự khai)"]) assert.ok(!supplierHeaders.includes(header), `file nhà cung cấp không có cột ${header}`);
+XLSX.utils.sheet_add_aoa(supplierBook.Sheets["Sản phẩm"], [["Hạt điều W320", "", "W320"], ["ab", "", "x"], ["x".repeat(181), "", "x"], ["Chưa mô tả"]], { origin: 1 });
+const en = { profile: SUPPLIER_IMPORT, copy: productImportMessages.en };
+const supplierRows = parseImportWorkbook(workbookToBuffer(supplierBook), categoryFields, undefined, en);
+assert.equal(supplierRows.needsMapping, false);
+assert.deepEqual(supplierRows.rows.map((r) => [r.errors.length, r.warnings.length]), [[0, 0], [1, 0], [1, 0], [0, 1]]);
+assert.equal(supplierRows.rows[1].errors[0], productImportMessages.en.issues.shortName, "cổng tiếng Anh báo lỗi bằng tiếng Anh");
+const withPrice = parseImportWorkbook(ownBytes, categoryFields, undefined, en);
+assert.deepEqual(withPrice.mapping, { name: 1, packaging: 3, lead_time_days: 5, "attr:grade": 2 }, "cột giá hiện là Không nhập");
+assert.ok(parseImportWorkbook(ownBytes, categoryFields, { name: 1, ref_price: 4 }, en).fatalError, "không nhận giá gửi kèm từ trình duyệt");
+
+// 9. Sản phẩm nhân viên nhập mà chưa đăng: CSDL ghi "approved" nhưng cổng nhà cung cấp coi là nháp.
+const staffDraft = { supplier_review_status: "approved", ready_for_buyer: false, supplier_originated: false, supplier_category_proposal: null };
+assert.equal(preparedByVexim(staffDraft), true);
+assert.equal(productStage(staffDraft), "draft");
+assert.equal(productStage({ ...staffDraft, ready_for_buyer: true }), "approved");
+assert.equal(productStage({ ...staffDraft, supplier_originated: true }), "approved", "sản phẩm của nhà cung cấp đã duyệt, chờ đăng giữ nguyên");
 
 console.log("ĐẠT: mẫu theo danh mục, kiểm lỗi theo dòng và chuyển dữ liệu nháp đều đúng.");

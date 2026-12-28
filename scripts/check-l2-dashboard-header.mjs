@@ -62,7 +62,7 @@ const dashboard = load('app/supplier/portal/page.tsx', {
   },
   '@/lib/supplier-portal/onboarding': { portalApproved: (supplier) => supplier.onboarding_status === 'approved', canSubmitProfile: (supplier) => supplier.onboarding_status === 'changes_requested' },
   '@/lib/supplier-portal/dashboard': { buildSupplierRfqBoard: () => ({ tasks: [], report: { sent: 0, responded: 0 } }) },
-  '@/lib/supplier-portal/product-view': { productReview: () => 'draft' },
+  '@/lib/supplier-portal/product-view': { preparedByVexim: () => false, productReview: () => 'draft', productStage: () => 'draft' },
   '@/lib/supplier-portal/category-proposals': { categoryProposalOptions: () => [] },
   '@/lib/supplier-portal/requested-category': { categoryRequestViews: () => [] },
   '@/lib/verification': { isL1BusinessLicense: () => false },

@@ -30,6 +30,20 @@ export function productReview(product: SupplierProduct): Exclude<ProductReviewFi
   return product.supplier_review_status ?? "approved";
 }
 
+/**
+ * Sản phẩm nhân viên Vexim nhập mà chưa đăng. CSDL ghi "approved" cho mọi sản phẩm do nhân viên tạo,
+ * nhưng chưa ai duyệt và người mua chưa thấy, nên không được báo là "Đã duyệt" hay đếm là "Đã đăng".
+ */
+export function preparedByVexim(product: SupplierProduct): boolean {
+  return productReview(product) === "approved" && !product.ready_for_buyer &&
+    !product.supplier_originated && !product.supplier_category_proposal;
+}
+
+/** Trạng thái để hiển thị, lọc và đếm trong cổng. Quyền sửa và gửi duyệt vẫn dựa vào productReview. */
+export function productStage(product: SupplierProduct): Exclude<ProductReviewFilter, "all"> {
+  return preparedByVexim(product) ? "draft" : productReview(product);
+}
+
 /** Only owner's uploads or buyer-shareable staff files belong in the private supplier storefront. */
 export function supplierVisibleProductMedia(media: MediaAsset[], supplierId: string, userId: string) {
   return media.filter((asset) => asset.owner_type === "product" && asset.supplier_id === supplierId &&
