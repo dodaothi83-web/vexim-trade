@@ -36,7 +36,7 @@ function leaves(value, trail) {
   if (Array.isArray(value)) return value.flatMap((item, index) => leaves(item, `${trail}[${index}]`));
   return Object.entries(value).flatMap(([key, item]) => leaves(item, trail ? `${trail}.${key}` : key));
 }
-for (const cluster of ["shared", "shell", "overview", "profile", "onboarding", "products", "productEditor", "verification", "documents", "boost", "rfqs", "categories", "traffic", "storefront", "notices", "quantity", "guides", "board"]) {
+for (const cluster of ["shared", "shell", "overview", "profile", "onboarding", "products", "productImport", "productEditor", "verification", "documents", "boost", "rfqs", "categories", "traffic", "storefront", "notices", "quantity", "guides", "board"]) {
   assert.deepEqual(
     shape(portal.vi[cluster], cluster),
     shape(portal.en[cluster], cluster),
@@ -68,7 +68,10 @@ const CONVERTED = [
   "app/supplier/portal/profile/edit/page.tsx",
   "app/supplier/portal/products/page.tsx",
   "app/supplier/portal/products/product-storefront.tsx",
-  "app/supplier/portal/products/excel-template.tsx",
+  "app/supplier/portal/products/import/page.tsx",
+  "app/api/supplier-portal/products/import/route.ts",
+  "components/products/product-import-client.tsx",
+  "components/products/product-import-mapper.tsx",
   "app/supplier/portal/products/product-certificates-form.tsx",
   "app/supplier/portal/products/product-editor.tsx",
   "app/supplier/portal/products/new/page.tsx",

@@ -25,6 +25,8 @@ export type WorkspaceProduct = {
   categorySlug: string | null;
   review: keyof ProductsMessages["statuses"];
   readyForBuyer?: boolean;
+  /** Vexim nhập hộ và chưa đăng: hiện nhãn riêng thay cho "Bản nháp". */
+  preparedByVexim?: boolean;
 };
 
 /**
@@ -232,7 +234,7 @@ export function SupplierCategoryWorkspace({
             </div>
             : <ul className="divide-y divide-ink-100">
               {products.slice(0, 6).map((product) => {
-                const statusLabel = product.review === "approved" && product.readyForBuyer === false
+                const statusLabel = product.preparedByVexim ? copy.products.preparedByVexim : product.review === "approved" && product.readyForBuyer === false
                   ? copy.products.pendingPublish : statuses[product.review] ?? copy.products.pendingPublish;
                 const inScopeProduct = !!product.categorySlug && scope.includes(product.categorySlug);
                 return <li key={product.id} className="flex flex-wrap items-center gap-2 px-4 py-2.5">

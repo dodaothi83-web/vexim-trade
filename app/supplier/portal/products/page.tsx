@@ -5,7 +5,6 @@ import { portalApproved } from "@/lib/supplier-portal/onboarding";
 import { supplierVisibleProductMedia } from "@/lib/supplier-portal/product-view";
 import { repairAttachedBankMedia } from "@/lib/supplier-portal/bank-media";
 import { allowedSupplierCategories, categoryProposalOptions } from "@/lib/supplier-portal/category-proposals";
-import { expandCategoryScope } from "@/lib/categories/tree";
 import { getPortalMessages } from "@/lib/i18n/server";
 import { SUPPLIER_PLAN_LABELS, supplierPlanRules } from "@/lib/supplier-plans";
 import { readPlanCatalog } from "@/lib/supplier-plan-catalog";
@@ -37,12 +36,6 @@ export default async function SupplierProductsPage() {
   const linked = access.supplier.requested_category_slugs?.length ? [] : await access.store.listSupplierCategories(access.supplier.id);
   const scope = allowedSupplierCategories(access.supplier, options, linked).map((c) => c.slug);
   const categoryLabels = Object.fromEntries(options.map((c) => [c.slug, c.label]));
-  // File mẫu theo danh mục nhỏ nhất; chưa chọn phạm vi thì cho chọn mọi danh mục đang mở.
-  const inScope = new Set(expandCategoryScope(scope, allCategories));
-  const leaves = options.filter((c) => c.leaf);
-  const scopedLeaves = leaves.filter((c) => inScope.has(c.slug));
-  const templateCategories = (scopedLeaves.length ? scopedLeaves : leaves)
-    .map((c) => ({ slug: c.slug, label: (locale === "en" ? c.label_en : null) || c.label }));
   const planRules = supplierPlanRules(access.supplier, new Date(), await readPlanCatalog());
   return <SupplierProductStorefront
     plan={{ label: SUPPLIER_PLAN_LABELS[planRules.plan], max: planRules.maxProducts }}
@@ -51,7 +44,6 @@ export default async function SupplierProductsPage() {
     supplierPublished={access.supplier.status === "published"}
     categoryLabels={categoryLabels}
     scope={scope}
-    templateCategories={templateCategories}
     messages={m.products}
     lang={locale}
     intl={intl}

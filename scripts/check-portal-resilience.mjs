@@ -115,7 +115,7 @@ const sharedMocks = {
   '@/lib/auth/session': { requireSession: async () => ({ uid: 'u1', email: 'ncc@example.com', role: 'supplier' }) },
   '@/lib/supplier-portal/onboarding': { canSubmitProfile: () => false, portalApproved: () => true },
   '@/lib/supplier-portal/policy': { INITIAL_DOCUMENT_KEYS: [] },
-  '@/lib/supplier-portal/product-view': { productReview: () => 'draft' },
+  '@/lib/supplier-portal/product-view': { preparedByVexim: () => false, productReview: () => 'draft', productStage: () => 'draft' },
   '@/lib/supplier-portal/category-proposals': { categoryProposalOptions: () => [] },
   // Yêu cầu mở ngành là dữ liệu tuỳ chọn của trang: thiếu bảng thì khối đó trống, trang vẫn chạy.
   '@/lib/supplier-portal/requested-category': { categoryRequestViews: (rows) => rows },

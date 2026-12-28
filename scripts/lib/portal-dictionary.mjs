@@ -26,6 +26,7 @@ export function loadPortalDictionary() {
   const shell = load('shell.ts').shellMessages;
   const overview = load('overview.ts').overviewMessages;
   const products = load('products.ts').productsMessages;
+  const productImport = load('product-import.ts').productImportMessages;
   const productEditor = load('product-editor.ts').productEditorMessages;
   const profile = load('profile.ts').profileMessages;
   const onboarding = load('onboarding.ts').onboardingMessages;
@@ -41,9 +42,9 @@ export function loadPortalDictionary() {
   const guides = load('guides.ts').guidesMessages;
   const board = load('board.ts').boardMessages;
   return {
-    en: { shared: shared.en, shell: shell.en, overview: overview.en, profile: profile.en, onboarding: onboarding.en, products: products.en, productEditor: productEditor.en, verification: verification.en, documents: documents.en, boost: boost.en,
+    en: { shared: shared.en, shell: shell.en, overview: overview.en, profile: profile.en, onboarding: onboarding.en, products: products.en, productImport: productImport.en, productEditor: productEditor.en, verification: verification.en, documents: documents.en, boost: boost.en,
       rfqs: rfqs.en, categories: categories.en, traffic: traffic.en, storefront: storefront.en, notices: notices.en, quantity: quantity.en, guides: guides.en, board: board.en },
-    vi: { shared: shared.vi, shell: shell.vi, overview: overview.vi, profile: profile.vi, onboarding: onboarding.vi, products: products.vi, productEditor: productEditor.vi, verification: verification.vi, documents: documents.vi, boost: boost.vi,
+    vi: { shared: shared.vi, shell: shell.vi, overview: overview.vi, profile: profile.vi, onboarding: onboarding.vi, products: products.vi, productImport: productImport.vi, productEditor: productEditor.vi, verification: verification.vi, documents: documents.vi, boost: boost.vi,
       rfqs: rfqs.vi, categories: categories.vi, traffic: traffic.vi, storefront: storefront.vi, notices: notices.vi, quantity: quantity.vi, guides: guides.vi, board: board.vi },
   };
 }

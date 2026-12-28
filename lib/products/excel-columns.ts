@@ -73,6 +73,8 @@ export function suggestMapping(headers: string[], fixed: Array<{ key: string; he
   for (const s of SYNONYMS) claim(s.key, (h) => s.names.includes(h) || !!s.exactOnly?.includes(h));
   for (const f of fields) claim(`attr:${f.key}`, (h) => h === normalizeHeader(f.label) || h === normalizeHeader(f.key));
   for (const s of SYNONYMS) claim(s.key, (h) => s.names.some((name) => ` ${h} `.includes(` ${name} `)));
+  // Cột nhận ra được nhưng nơi nhập này không dùng (vd. giá ở cổng nhà cung cấp) thì để "Không nhập".
+  for (const s of SYNONYMS) if (!fixed.some((col) => col.key === s.key)) delete mapping[s.key];
   return mapping;
 }
 

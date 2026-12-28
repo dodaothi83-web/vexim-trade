@@ -104,7 +104,7 @@ const portal = load('../app/supplier/portal/page.tsx', {
     PortalSteps: () => null, VerifyRow: () => null, Info: () => null, date: () => '' },
   './pending-profile-refresh': { PendingProfileRefresh: () => null },
   '@/lib/supplier-portal/policy': { INITIAL_DOCUMENT_KEYS: [] },
-  '@/lib/supplier-portal/product-view': { productReview: () => 'draft' },
+  '@/lib/supplier-portal/product-view': { preparedByVexim: () => false, productReview: () => 'draft', productStage: () => 'draft' },
   '@/lib/supplier-portal/category-proposals': { categoryProposalOptions: () => [] },
   '@/lib/rfq/reply-routing': { supplierReplyAddress: () => '' },
   '@/lib/types': { L1_DOC_ITEMS: [] },

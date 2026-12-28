@@ -63,6 +63,7 @@ const view = {
     approved: { label: 'Đã đăng', tone: 'bg-emerald-100' },
     paused: { label: 'Đã tạm ẩn', tone: 'bg-slate-200' },
   },
+  preparedByVexim: () => false,
   productReview: (p) => p.supplier_review_status ?? 'approved',
   privateMediaUrl: (m) => m.storage_path ? `/api/media/file/${m.storage_path}` : null,
   productCanSubmit: (p, media) => ['draft', 'changes_requested', 'paused'].includes(p.supplier_review_status ?? 'approved') &&

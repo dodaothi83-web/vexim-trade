@@ -28,7 +28,7 @@ import {
 import type { MediaAsset, SupplierProduct, Supplier } from "@/lib/types";
 import { productPriceBlockers, productPriceBlockersEn, supplierPriceConsentCurrent } from "@/lib/public/product-selection";
 import type { CategoryProposalOption } from "@/lib/supplier-portal/category-proposals";
-import { PRODUCT_STATUS, privateMediaUrl, productReview } from "@/lib/supplier-portal/product-view";
+import { PRODUCT_STATUS, preparedByVexim, privateMediaUrl, productReview } from "@/lib/supplier-portal/product-view";
 import { addSupplierGradeOptionAction, deleteSupplierDraftProductAction, pauseSupplierProductAction, saveSupplierProductAction, submitSupplierProductAction } from "../product-actions";
 import { useToast } from "@/components/toast";
 import { SupplierAttributeInputs } from "@/components/supplier-attribute-inputs";
@@ -934,8 +934,9 @@ export function SupplierProductEditor({ product, quantityEditor, quantityPolicie
     } finally { setBusy(false); }
   }
 
-  const status = PRODUCT_STATUS[review];
-  const statusLabel = review === "approved" && !live ? copy.toasts.verifiedPendingPublish : statuses[review];
+  const preparing = !!product && preparedByVexim(product);
+  const status = PRODUCT_STATUS[preparing ? "draft" : review];
+  const statusLabel = preparing ? copy.status.preparedLabel : review === "approved" && !live ? copy.toasts.verifiedPendingPublish : statuses[review];
   /** Ảnh chính của sản phẩm đã lưu: ảnh được gắn làm ảnh đại diện, không có thì ảnh đầu tiên. */
   const savedCover = media.find((m) => m.id === product?.featured_media_id && m.kind === "image" && privateMediaUrl(m)) ??
     media.find((m) => m.kind === "image" && privateMediaUrl(m));
@@ -1125,7 +1126,7 @@ export function SupplierProductEditor({ product, quantityEditor, quantityPolicie
         </section>}
 
         {legacyManaged && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-900">
-          {copy.status.legacyManaged}
+          {preparing ? copy.status.preparedByVexim : copy.status.legacyManaged}
         </p>}
 
         {product?.supplier_review_note && <p className="whitespace-pre-wrap rounded-lg border border-rose-200 bg-white px-3 py-2 text-[12.5px] font-semibold text-rose-800">
