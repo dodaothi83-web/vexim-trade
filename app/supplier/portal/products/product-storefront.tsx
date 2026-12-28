@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowRight, BadgeCheck, ChevronLeft, ChevronRight, Clock3, EyeOff, FileText, ImageIcon, PackagePlus, Plus, Search, SlidersHorizontal } from "lucide-react";
+import { ExcelTemplate } from "./excel-template";
 import { ComparePlansLink } from "@/components/supplier-portal/compare-plans-link";
 import type { MediaAsset, SupplierProduct } from "@/lib/types";
 import { PRODUCT_STATUS, SUPPLIER_PRODUCTS_PER_PAGE, privateMediaUrl, productReview, supplierProductPage, type ProductReviewFilter } from "@/lib/supplier-portal/product-view";
@@ -28,7 +29,7 @@ function updatedLabel(value: string | null | undefined, intl: string) {
   return new Intl.DateTimeFormat(intl, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Ho_Chi_Minh" }).format(new Date(time));
 }
 
-export function SupplierProductStorefront({ products, media, supplierPublished, categoryLabels = {}, scope, plan, messages: m, lang, intl, guideHint }: {
+export function SupplierProductStorefront({ products, media, supplierPublished, categoryLabels = {}, scope, templateCategories = [], plan, messages: m, lang, intl, guideHint }: {
   products: SupplierProduct[]; media: MediaAsset[]; supplierPublished: boolean;
   /** Gói đang hiệu lực và số sản phẩm tối đa; hết chỗ thì ẩn nút thêm sản phẩm. */
   /** max null: gói không giới hạn số sản phẩm. */
@@ -37,6 +38,8 @@ export function SupplierProductStorefront({ products, media, supplierPublished, 
   categoryLabels?: Record<string, string>;
   /** Phạm vi danh mục NCC được chọn; sản phẩm ngoài phạm vi bị đánh dấu rõ. */
   scope?: string[];
+  /** Danh mục nhỏ nhất trong phạm vi, dùng để chọn file mẫu Excel. */
+  templateCategories?: Array<{ slug: string; label: string }>;
   messages: ProductsMessages;
   lang: Locale;
   intl: string;
@@ -102,6 +105,8 @@ export function SupplierProductStorefront({ products, media, supplierPublished, 
       <Link href="/supplier/portal/services" className="font-bold underline">{copy.planUpgrade}</Link>
       <ComparePlansLink copy={copy} />
     </p>}
+
+    {!planFull && <ExcelTemplate categories={templateCategories} copy={copy.excel} />}
 
     {outsideScope.length > 0 && <p className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-900">
       <span className="font-bold">{fill(copy.outsideScopeTitle, { count: outsideScope.length })}</span>

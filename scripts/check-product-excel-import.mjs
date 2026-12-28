@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import * as XLSX from "xlsx";
 
-import { buildTemplateWorkbook, parseImportWorkbook, rowToProductRaw, workbookToBuffer } from "../lib/products/excel-import.ts";
+import { buildTemplateWorkbook, FIXED_COLUMNS, flagExistingProducts, parseImportWorkbook, rowToProductRaw, workbookToBuffer } from "../lib/products/excel-import.ts";
 
 const categoryFields = [
   { key: "grade", label: "Grade", type: "select", options: ["W240", "W320", "W450"], filterable: true },
@@ -56,10 +56,61 @@ assert.equal(raw.currency, "USD");
 assert.equal(raw.price_valid_until, undefined, "không còn hạn giá");
 assert.deepEqual(raw.product_attributes, { grade: "W320", origin_note: "Bình Phước" });
 
-// 4. File không đúng mẫu phải báo lỗi chung thay vì nhập bừa.
+// 4. File không đúng mẫu phải chờ ghép cột thay vì nhập bừa.
 const junk = XLSX.utils.book_new();
 XLSX.utils.book_append_sheet(junk, XLSX.utils.aoa_to_sheet([["Cột lạ"], ["x"]]), "Sheet1");
 const badFile = parseImportWorkbook(workbookToBuffer(junk), categoryFields);
-assert.ok(badFile.fatalError && badFile.fatalError.includes("Tên sản phẩm"));
+assert.equal(badFile.needsMapping, true);
+assert.equal(badFile.rows.length, 0);
+assert.deepEqual(badFile.mapping, {});
+
+// 5. Giá, số ngày và tiền tệ không được đọc sai âm thầm.
+const sheetOf = (items) => {
+  const book = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([FIXED_COLUMNS.map((c) => c.header),
+    ...items.map((item) => FIXED_COLUMNS.map((c) => item[c.key] ?? ""))]), "Sản phẩm");
+  return parseImportWorkbook(workbookToBuffer(book), []).rows;
+};
+const one = (item) => sheetOf([{ name: "SP", ...item }])[0];
+assert.equal(one({ ref_price: 1.125 }).price, 1.125, "ô số 1.125 không được thành 1125");
+assert.equal(one({ ref_price: "1.250" }).price, 1250);
+assert.equal(one({ ref_price: "1.250" }).warnings.length, 1, "chuỗi mơ hồ phải có cảnh báo");
+for (const bad of ["1000-1200", "-5", "1250/MT", -5]) assert.equal(one({ ref_price: bad }).errors.length, 1, `giá ${bad} phải báo lỗi`);
+assert.equal(one({ lead_time_days: 30 }).leadTimeDays, 30);
+assert.equal(one({ lead_time_days: "30 ngày" }).leadTimeDays, 30);
+for (const bad of ["30-45 ngày", "4 tuần", 14.5, 400, 0]) assert.equal(one({ lead_time_days: bad }).errors.length, 1, `thời gian ${bad} phải báo lỗi`);
+assert.equal(one({ ref_price: 5, currency: "usd" }).currency, "USD");
+assert.equal(one({ ref_price: 5, currency: "USD/kg" }).errors.length, 1, "CSDL chỉ nhận mã tiền tệ chuẩn");
+
+// 6. Nhập lại cùng file không tạo bản trùng; khác grade thì vẫn nhập được.
+const again = parseImportWorkbook(workbookToBuffer(wb), categoryFields).rows;
+flagExistingProducts(again, [{ name: "hạt điều w320", spec: "W320", specs: { grade: "W320", origin_note: "Bình Phước" } }], categoryFields);
+assert.ok(again[0].errors.some((e) => e.includes("đã có sản phẩm này")));
+assert.deepEqual(again[3].errors, []);
+assert.ok(again[3].warnings.some((w) => w.includes("cùng tên")));
+
+// 7. Bảng riêng của nhà cung cấp: có dòng tên công ty ở trên, tên cột khác mẫu, cột lạ.
+const own = XLSX.utils.book_new();
+XLSX.utils.book_append_sheet(own, XLSX.utils.aoa_to_sheet([["Ghi chú nội bộ"]]), "Bìa");
+XLSX.utils.book_append_sheet(own, XLSX.utils.aoa_to_sheet([
+  ["CÔNG TY TNHH ĐIỀU BÌNH PHƯỚC"], [],
+  ["STT", "Tên hàng", "Grade", "Quy cách đóng gói", "Giá FOB (VND)", "Thời gian giao", "Mã nội bộ"],
+  [1, "Hạt điều A", "w240", "Thùng 50lb", 150000, 20, "X1"],
+  [2, "", "", "", "", "", ""],
+  [3, "Hạt điều B", "W320", "Bao 25kg", 140000, 25, "X2"],
+]), "Bảng giá");
+const ownBytes = workbookToBuffer(own);
+const suggested = parseImportWorkbook(ownBytes, categoryFields);
+assert.equal(suggested.needsMapping, true);
+assert.equal(suggested.sheetName, "Bảng giá");
+assert.deepEqual(suggested.mapping, { name: 1, packaging: 3, lead_time_days: 5, ref_price: 4, "attr:grade": 2 });
+assert.ok(suggested.columns.some((c) => c.header === "Mã nội bộ"), "cột chưa ghép vẫn phải hiện ra");
+const mapped = parseImportWorkbook(ownBytes, categoryFields, suggested.mapping);
+assert.equal(mapped.fatalError, null);
+assert.deepEqual(mapped.rows.map((r) => [r.rowNumber, r.name, r.price, r.currency, r.leadTimeDays, r.productAttributes.grade, r.errors.length]),
+  [[4, "Hạt điều A", 150000, "VND", 20, "W240", 0], [6, "Hạt điều B", 140000, "VND", 25, "W320", 0]]);
+for (const bad of [{ packaging: 3 }, { name: 1, spec: 1 }, { name: 99 }, { name: 1, supplier_id: 2 }, []]) {
+  assert.ok(parseImportWorkbook(ownBytes, categoryFields, bad).fatalError, `phải từ chối ${JSON.stringify(bad)}`);
+}
 
 console.log("ĐẠT: mẫu theo danh mục, kiểm lỗi theo dòng và chuyển dữ liệu nháp đều đúng.");

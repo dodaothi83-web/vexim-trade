@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { getStore } from "@/lib/db";
@@ -42,6 +43,7 @@ export default async function NewProductPage({
         }
         title="Thêm hồ sơ sản phẩm"
         sub="Một hồ sơ cho mỗi dòng sản phẩm / quy cách để dễ so khớp với RFQ của người mua."
+        actions={<Link href={`/crm/products/import?supplier=${encodeURIComponent(supplier.id)}`} className="btn btn-soft">Nhập từ Excel</Link>}
       />
       <div className="mx-auto max-w-4xl">
         <ProductForm supplier={supplier} categories={categories} supplierCategories={supplierCategories} />
