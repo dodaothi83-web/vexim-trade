@@ -98,6 +98,6 @@ export async function POST(request: Request) {
     ...read.summary,
     created,
     failed,
-    message: `Đã nhập ${created.length} sản phẩm nháp cho ${supplier.display_name || supplier.name}. Mở từng sản phẩm để thêm ảnh hoặc catalogue rồi duyệt.`,
+    message: `Đã nhập ${created.length} sản phẩm nháp cho ${supplier.display_name || supplier.name}. Mở từng sản phẩm để bổ sung ảnh, bản tiếng Anh rồi đăng.`,
   });
 }

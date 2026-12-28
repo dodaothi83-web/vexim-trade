@@ -16,7 +16,7 @@ assert.deepEqual(hrefs, [
   '/crm/traffic', '/crm/team',
   // Quản lý nội dung (Content Studio) đứng sau báo cáo, trước nhóm nội dung & cài đặt.
   '/crm/content-studio', '/crm/posts', '/crm/content-studio/opportunities', '/crm/content-studio/settings', '/crm/content-studio/knowledge-review',
-  '/crm/guides', '/crm/categories', '/crm/settings',
+  '/crm/huong-dan', '/crm/guides', '/crm/categories', '/crm/settings',
 ], 'Chats and mail first, then buyers, suppliers, revenue and reports; content studio next; content and settings last');
 assert.match(sidebar, /\{ key: "content", label: "NỘI DUNG & CÀI ĐẶT", collapsible: true \}/, 'Rarely used group is collapsible');
 assert.equal((sidebar.match(/collapsible: true/g) ?? []).length, 1, 'Only the content group collapses, so no badge is ever hidden');

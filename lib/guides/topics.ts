@@ -25,6 +25,14 @@ export const GUIDE_TOPICS: GuideTopic[] = [
     description: { vi: "Quyền lợi từng gói, đẩy sản phẩm và số liệu lượt xem.", en: "Plan benefits, product boosts and view statistics." } },
 ];
 
+/**
+ * Bài cho nhân viên Vexim: cùng bảng, chỉ đọc được trong CRM (/crm/huong-dan). Không nằm trong
+ * GUIDE_TOPICS nên cổng nhà cung cấp không bao giờ hiện bài này.
+ */
+export const STAFF_GUIDE_TOPIC = "nhan-vien";
+export const STAFF_GUIDE_LABEL = "Cho nhân viên Vexim";
+export const STAFF_EXCEL_IMPORT_GUIDE = "nhan-vien-nhap-san-pham-tu-excel";
+
 export const GUIDE_TOPIC_SLUGS = GUIDE_TOPICS.map((topic) => topic.slug);
 export const DEFAULT_GUIDE_TOPIC = GUIDE_TOPICS[0].slug;
 

@@ -33,6 +33,7 @@ import {
   HandHelping,
   Headset,
   BookOpen,
+  FilePenLine,
   ChevronDown,
   FileText,
   LayoutGrid,
@@ -86,7 +87,9 @@ const NAV: {
   { href: "/crm/content-studio/settings", label: "Cài đặt nội dung", icon: SlidersHorizontal, perm: "seo.manage", group: "studio" },
   // Người duyệt chuyên môn: vào thẳng hàng đợi duyệt kiến thức, không cần quyền quản lý hay Cài đặt.
   { href: "/crm/content-studio/knowledge-review", label: "Kiến thức chờ duyệt", icon: CheckCheck, perm: "blog.expert_review", group: "studio" },
-  { href: "/crm/guides", label: "Hướng dẫn", icon: BookOpen, perm: "blog.manage", group: "content" },
+  // Mọi nhân viên đọc được; soạn bài là mục riêng cho người có quyền nội dung.
+  { href: "/crm/huong-dan", label: "Hướng dẫn", icon: BookOpen, group: "content" },
+  { href: "/crm/guides", label: "Soạn hướng dẫn", icon: FilePenLine, perm: "blog.manage", group: "content" },
   { href: "/crm/categories", label: "Danh mục sản phẩm", icon: FolderTree, perm: "categories.view", group: "content" },
   { href: "/crm/settings", label: "Cài đặt", icon: Settings2, perm: "settings.view", group: "content" },
 ];

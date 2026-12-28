@@ -97,7 +97,7 @@ for (const lang of ['en', 'vi']) {
   assert.ok(payload.buildGuideInput({ ...page, topic: 'san-pham' }).errors.length, 'A supplier guide cannot take a buyer page address');
   assert.ok(payload.buildGuideInput({ ...page, slug: 'khac' }).errors.length, 'A buyer page keeps its fixed address');
 }
-assert.match(read('app/supplier/portal/huong-dan/[slug]/page.tsx'), /guide\?\.topic === BUYER_GUIDE_TOPIC \? null : guide/, 'Buyer pages do not open inside the supplier portal');
+assert.match(read('app/supplier/portal/huong-dan/[slug]/page.tsx'), /return guide && guideTopic\(guide\.topic\) \? guide : null;/, 'Buyer pages and staff guides do not open inside the supplier portal');
 assert.match(read('app/(public)/how-it-works/vexim-sourcing/page.tsx'), /if \(!open\) \{[\s\S]{0,160}hasPermission\(session\.role, "blog\.manage"\)\) notFound\(\)/, 'Closed service: staff preview only');
 assert.match(read('lib/guides/buyer-page-server.ts'), /publishedOnly: true/, 'A draft never reaches buyers');
 assert.match(read('app/crm/guides/buyer/[lang]/page.tsx'), /requirePagePermission\("blog\.manage"\)/);
@@ -170,6 +170,25 @@ assert.equal(JSON.parse(excelGuide.input.content).length, excelBlocks.length, 'N
 assert.ok(excelSql.includes(`'${topics.EXCEL_IMPORT_GUIDE}'`), 'The import page hint points at this guide');
 assert.equal(payload.guideStepCount(excelBlocks), 6);
 for (const block of excelBlocks.filter((b) => b.type === 'image'))
+  assert.ok(existsSync(path.join(root, 'public', block.data.url)), `${block.data.url} is bundled`);
+
+// Bài cho nhân viên: đọc trong CRM với mọi vai trò nhân viên, không bao giờ vào cổng nhà cung cấp.
+assert.ok(!topics.GUIDE_TOPIC_SLUGS.includes(topics.STAFF_GUIDE_TOPIC), 'Staff guides never list in the supplier guide centre');
+assert.equal(topics.guideTopic(topics.STAFF_GUIDE_TOPIC), null);
+for (const f of ['app/crm/huong-dan/page.tsx', 'app/crm/huong-dan/[slug]/page.tsx']) {
+  assert.match(read(f), /await requireStaffGuideReader\(\)/, `${f} is for staff`);
+  assert.match(read(f), /robots: \{ index: false, follow: false \}/);
+}
+assert.match(read('app/crm/huong-dan/[slug]/page.tsx'), /publishedOnly: true/, 'Staff read published guides only');
+assert.match(read('components/sidebar.tsx'), /\{ href: "\/crm\/huong-dan", label: "Hướng dẫn", icon: BookOpen, group: "content" \}/, 'Every staff role sees the reader');
+assert.match(read('app/crm/products/import/page.tsx'), /<StaffGuideHint slug=\{STAFF_EXCEL_IMPORT_GUIDE\}/);
+const staffSql = read('supabase/migrations/20270129_staff_guide_excel_import.sql');
+const staffBlocks = JSON.parse(staffSql.split('$c$')[1]);
+const staffGuide = payload.buildGuideInput({ title: 'Excel', slug: topics.STAFF_EXCEL_IMPORT_GUIDE, topic: topics.STAFF_GUIDE_TOPIC, content: staffBlocks });
+assert.equal(staffGuide.errors.length, 0);
+assert.equal(JSON.parse(staffGuide.input.content).length, staffBlocks.length, 'No staff guide block is dropped');
+assert.ok(staffSql.includes(`'${topics.STAFF_EXCEL_IMPORT_GUIDE}'`) && staffSql.includes(`'${topics.STAFF_GUIDE_TOPIC}'`));
+for (const block of staffBlocks.filter((b) => b.type === 'image'))
   assert.ok(existsSync(path.join(root, 'public', block.data.url)), `${block.data.url} is bundled`);
 
 console.log('✅ Supplier guides: private table, CRM editor with video and callout blocks, published-only supplier pages.');

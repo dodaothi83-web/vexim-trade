@@ -3,6 +3,8 @@ import { requirePagePermission } from "@/lib/auth/session";
 import { hasPermission } from "@/lib/auth/permissions";
 import { Breadcrumbs, Card } from "@/components/ui";
 import { PageHeader } from "@/components/page-header";
+import { StaffGuideHint } from "@/components/guides/staff-guide-hint";
+import { STAFF_EXCEL_IMPORT_GUIDE } from "@/lib/guides/topics";
 
 import { ProductImportClient } from "@/components/products/product-import-client";
 import { productImportMessages } from "@/lib/i18n/portal/product-import";
@@ -18,7 +20,7 @@ const vi = productImportMessages.vi;
 const copy = {
   ...vi,
   setup: { ...vi.setup, title: "1. Chọn nhà cung cấp và danh mục", note: "Nhà cung cấp có bảng Excel riêng thì tải thẳng bảng đó ở bước 2. Tối đa {max} sản phẩm mỗi file." },
-  result: { ...vi.result, commitNote: "Dòng lỗi sẽ bị bỏ qua. Người mua chưa thấy sản phẩm cho tới khi có ảnh và được duyệt." },
+  result: { ...vi.result, commitNote: "Dòng lỗi sẽ bị bỏ qua. Người mua chưa thấy sản phẩm cho tới khi bạn bổ sung và đăng từng sản phẩm." },
 };
 
 export default async function ProductExcelImportPage({ searchParams }: { searchParams: Promise<{ supplier?: string }> }) {
@@ -52,6 +54,7 @@ export default async function ProductExcelImportPage({ searchParams }: { searchP
         breadcrumbs={<Breadcrumbs items={[{ label: "Sản phẩm nhà cung cấp", href: "/crm/products" }, { label: "Nhập từ Excel" }]} />}
         title="Nhập sản phẩm từ Excel"
         sub="Dùng file mẫu của Vexim hoặc bảng riêng của nhà cung cấp. Sản phẩm nhập vào là bản nháp."
+        help={<StaffGuideHint slug={STAFF_EXCEL_IMPORT_GUIDE} />}
       />
       <ProductImportClient
         endpoint="/api/crm/products/import"

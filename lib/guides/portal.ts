@@ -17,6 +17,13 @@ export async function requireGuideReader() {
   return session;
 }
 
+/** Mọi vai trò nhân viên đọc được hướng dẫn trong CRM, không cần quyền soạn bài. */
+export async function requireStaffGuideReader() {
+  const session = await requireSession();
+  if (session.role === "supplier") redirect("/supplier/portal/huong-dan");
+  return session;
+}
+
 export type GuideCard = SupplierGuide & { minutes: number; steps: number };
 
 export function toGuideCard(guide: SupplierGuide): GuideCard {
