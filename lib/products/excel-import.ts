@@ -1,14 +1,15 @@
 import * as XLSX from "xlsx";
 
 import type { ProductAttributeField } from "../types";
+import { headerCurrency, readMapping, suggestMapping, templateMapping, type ColumnMapping, type SourceColumn } from "./excel-columns.ts";
 import { PRICE_CURRENCIES } from "./quantity-pricing.ts";
 
 /**
  * Nhập sản phẩm hàng loạt từ Excel phía nhân viên Vexim.
  *
  * Nguyên tắc: một khung cột cố định dùng chung, cộng thêm cột thuộc tính sinh
- * theo từng danh mục từ cấu hình của danh mục đó. File của nhà cung cấp không
- * đúng mẫu sẽ bị báo lỗi theo từng dòng để sửa lại, không nhập thẳng.
+ * theo từng danh mục từ cấu hình của danh mục đó. Bảng riêng của nhà cung cấp
+ * phải qua bước ghép cột (excel-columns.ts); dòng sai được báo lỗi, không nhập thẳng.
  */
 
 export const MAX_IMPORT_ROWS = 200;
@@ -52,6 +53,19 @@ export interface ImportRow {
 export interface ImportParseResult {
   rows: ImportRow[];
   fatalError: string | null;
+  /** File khác mẫu và chưa xác nhận ghép cột: `rows` để trống. */
+  needsMapping: boolean;
+  columns: SourceColumn[];
+  mapping: ColumnMapping;
+  sheetName: string;
+}
+
+/** Các ô của Vexim mà một cột trong file có thể ghép vào. */
+export function importTargets(fields: ProductAttributeField[]): Array<{ key: string; label: string }> {
+  return [
+    ...FIXED_COLUMNS.map((c) => ({ key: c.key, label: c.header })),
+    ...fields.map((f) => ({ key: `attr:${f.key}`, label: f.label })),
+  ];
 }
 
 function attributeHeader(label: string, key: string): string {
@@ -167,45 +181,79 @@ function parseLeadTimeDays(text: string): number | null | "invalid" {
   return days >= 1 && days <= 365 ? days : "invalid";
 }
 
-/** Đọc và kiểm tra file Excel theo mẫu của danh mục. Không ghi dữ liệu ở bước này. */
-export function parseImportWorkbook(data: ArrayBuffer | Buffer | Uint8Array, fields: ProductAttributeField[]): ImportParseResult {
+const HEADER_SCAN_ROWS = 15;
+const MAX_COLUMNS = 80;
+
+interface SourceSheet { sheetName: string; aoa: unknown[][]; headerRow: number; headers: string[]; firstRowNumber: number }
+
+/** Tìm trang và dòng tiêu đề: bảng của nhà cung cấp thường có vài dòng tên công ty ở trên. */
+function findSourceSheet(wb: XLSX.WorkBook, fields: ProductAttributeField[]): SourceSheet | null {
+  let best: (SourceSheet & { score: number }) | null = null;
+  for (const sheetName of wb.SheetNames.filter((n) => n !== "Hướng dẫn" && n !== "Ví dụ").slice(0, 20)) {
+    const sheet = wb.Sheets[sheetName];
+    if (!sheet?.["!ref"]) continue;
+    const aoa = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: "", raw: true, blankrows: true });
+    const firstRowNumber = XLSX.utils.decode_range(sheet["!ref"]).s.r + 1;
+    for (let r = 0; r < Math.min(HEADER_SCAN_ROWS, aoa.length); r++) {
+      const headers = aoa[r].slice(0, MAX_COLUMNS).map((h) => (typeof h === "string" && h.trim().length <= 100 ? h.replace(/\s+/g, " ").trim() : ""));
+      const filled = headers.filter(Boolean).length;
+      if (!filled) continue;
+      const matched = suggestMapping(headers, FIXED_COLUMNS, fields);
+      const score = Object.keys(matched).length * 10 + ("name" in matched ? 15 : 0) + (sheetName === "Sản phẩm" ? 5 : 0) + (filled > 1 ? 1 : 0);
+      if (!best || score > best.score) best = { sheetName, aoa, headerRow: r, headers, firstRowNumber, score };
+    }
+  }
+  return best;
+}
+
+/**
+ * Đọc và kiểm tra file Excel. Không ghi dữ liệu ở bước này.
+ * File đúng mẫu được đọc ngay. File khác mẫu trả `needsMapping` kèm gợi ý; chỉ đọc dòng
+ * sau khi có `confirmedMapping`, để không cột nào bị bỏ qua mà người nhập không biết.
+ */
+export function parseImportWorkbook(data: ArrayBuffer | Buffer | Uint8Array, fields: ProductAttributeField[], confirmedMapping?: unknown): ImportParseResult {
+  const stop = (fatalError: string): ImportParseResult => ({ rows: [], fatalError, needsMapping: false, columns: [], mapping: {}, sheetName: "" });
   let wb: XLSX.WorkBook;
   try {
     wb = XLSX.read(data, { type: "buffer", cellDates: true });
   } catch {
-    return { rows: [], fatalError: "Không đọc được file. Hãy dùng file mẫu .xlsx do hệ thống cung cấp." };
+    return stop("Không đọc được file. Hãy lưu lại file ở định dạng .xlsx rồi thử lại.");
   }
-  const sheetName = wb.SheetNames.includes("Sản phẩm") ? "Sản phẩm" : wb.SheetNames[0];
-  if (!sheetName) return { rows: [], fatalError: "File không có trang dữ liệu nào." };
-  const aoa = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[sheetName], { header: 1, defval: "", raw: true });
-  if (!aoa.length) return { rows: [], fatalError: "Trang dữ liệu trống." };
+  const source = findSourceSheet(wb, fields);
+  if (!source) return stop("File không có dữ liệu.");
+  const { aoa, headers, headerRow, sheetName } = source;
 
-  const headers = (aoa[0] as unknown[]).map((h) => cellText(h));
-  const fixedIndex = new Map<string, number>();
-  for (const col of FIXED_COLUMNS) {
-    const idx = headers.findIndex((h) => h.toLowerCase() === col.header.toLowerCase());
-    if (idx >= 0) fixedIndex.set(col.key, idx);
+  const columns: SourceColumn[] = headers.flatMap((header, index) => {
+    const sample = aoa.slice(headerRow + 1).map((cells) => cellText(cells[index])).find(Boolean) ?? "";
+    return header || sample ? [{ index, header, sample: sample.slice(0, 80), currency: headerCurrency(header) }] : [];
+  });
+  const exact = templateMapping(headers, FIXED_COLUMNS, fields);
+  const isTemplate = "name" in exact && columns.every((c) => Object.values(exact).includes(c.index));
+  let mapping = isTemplate ? exact : suggestMapping(headers, FIXED_COLUMNS, fields);
+  if (confirmedMapping !== undefined && confirmedMapping !== null) {
+    const confirmed = readMapping(confirmedMapping, headers, importTargets(fields).map((t) => t.key));
+    if (!confirmed) return stop("Cách ghép cột không hợp lệ. Hãy kiểm tra lại file.");
+    mapping = confirmed;
+  } else if (!isTemplate) {
+    return { rows: [], fatalError: null, needsMapping: true, columns, mapping, sheetName };
   }
-  if (!fixedIndex.has("name")) {
-    return { rows: [], fatalError: "Không tìm thấy cột \"Tên sản phẩm\". Hãy tải lại file mẫu của danh mục này và không đổi tên cột." };
-  }
-  const attributeIndex = new Map<string, number>();
-  for (const f of fields) {
-    const idx = headers.findIndex((h) => h.includes(`[${f.key}]`) || h.toLowerCase() === f.label.toLowerCase());
-    if (idx >= 0) attributeIndex.set(f.key, idx);
-  }
+  const outcome = (rows: ImportRow[], fatalError: string | null): ImportParseResult =>
+    ({ rows, fatalError, needsMapping: false, columns, mapping, sheetName });
 
   const get = (cells: unknown[], idx: number | undefined) => (idx === undefined ? "" : cellText(cells[idx]));
+  const used = Object.values(mapping);
+  // Bảng riêng hay ghi tiền tệ ngay ở tên cột giá ("Giá (VND)") thay vì có cột tiền tệ.
+  const priceHeaderCurrency = mapping.ref_price === undefined ? null : headerCurrency(headers[mapping.ref_price]);
   const rows: ImportRow[] = [];
   const seenNames = new Map<string, number>();
 
-  for (let i = 1; i < aoa.length; i++) {
+  for (let i = headerRow + 1; i < aoa.length; i++) {
     const cells = aoa[i] as unknown[];
     const values: Record<string, string> = {};
-    for (const col of FIXED_COLUMNS) values[col.key] = get(cells, fixedIndex.get(col.key));
-    if (cells.every((cell) => !cellText(cell))) continue;
+    for (const col of FIXED_COLUMNS) values[col.key] = get(cells, mapping[col.key]);
+    if (used.every((index) => !cellText(cells[index]))) continue;
 
-    const rowNumber = i + 1;
+    const rowNumber = source.firstRowNumber + i;
     const errors: string[] = [];
     const warnings: string[] = [];
 
@@ -226,20 +274,20 @@ export function parseImportWorkbook(data: ArrayBuffer | Buffer | Uint8Array, fie
     for (const key of ["oem", "odm", "samples"] as const) {
       if (parseBool(values[key]) === null) errors.push(`Cột ${key === "oem" ? "OEM" : key === "odm" ? "ODM" : "mẫu thử"} chỉ điền Có hoặc Không.`);
     }
-    const priceCell = fixedIndex.has("ref_price") ? cells[fixedIndex.get("ref_price")!] : "";
+    const priceCell = mapping.ref_price === undefined ? "" : cells[mapping.ref_price];
     const price = parsePrice(priceCell);
     if (price === "invalid") errors.push("Giá tham khảo chỉ nhập một số, ví dụ 1250. Không nhập khoảng giá hay đơn vị.");
     else if (typeof priceCell === "string" && /^\d{1,3}[.,]\d{3}$/.test(priceCell.trim())) {
       warnings.push(`Giá "${priceCell.trim()}" được hiểu là ${price}. Nếu là số lẻ, hãy đổi ô này sang kiểu số trong Excel.`);
     }
-    const currency = values.currency.toUpperCase() || null;
+    const currency = values.currency.toUpperCase() || (price !== null && price !== "invalid" ? priceHeaderCurrency : null);
     if (currency && !(PRICE_CURRENCIES as readonly string[]).includes(currency)) {
       errors.push(`Tiền tệ chỉ nhận ${PRICE_CURRENCIES.join(", ")}.`);
     }
 
     const productAttributes: Record<string, string> = {};
     for (const f of fields) {
-      const raw = get(cells, attributeIndex.get(f.key));
+      const raw = get(cells, mapping[`attr:${f.key}`]);
       if (!raw) continue;
       if (raw.length > 200) { errors.push(`Thuộc tính ${f.label} vượt quá 200 ký tự.`); continue; }
       if (f.type === "select") {
@@ -257,12 +305,12 @@ export function parseImportWorkbook(data: ArrayBuffer | Buffer | Uint8Array, fie
       leadTimeDays: leadTimeDays === "invalid" ? null : leadTimeDays,
     });
     if (rows.length > MAX_IMPORT_ROWS) {
-      return { rows: rows.slice(0, MAX_IMPORT_ROWS), fatalError: `File vượt quá ${MAX_IMPORT_ROWS} sản phẩm. Hãy tách thành nhiều file nhỏ hơn.` };
+      return outcome(rows.slice(0, MAX_IMPORT_ROWS), `File vượt quá ${MAX_IMPORT_ROWS} sản phẩm. Hãy tách thành nhiều file nhỏ hơn.`);
     }
   }
 
-  if (!rows.length) return { rows: [], fatalError: "Không có dòng sản phẩm nào trong file." };
-  return { rows, fatalError: null };
+  if (!rows.length) return outcome([], "Không có dòng sản phẩm nào trong file.");
+  return outcome(rows, null);
 }
 
 type ExistingProduct = { name: string; spec?: string | null; specs?: Record<string, unknown> | null };

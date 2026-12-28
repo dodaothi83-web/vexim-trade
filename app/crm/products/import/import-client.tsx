@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { ColumnMapper, type MappingState } from "./column-mapper";
 import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Loader2, Upload } from "lucide-react";
 
 type PreviewRow = { rowNumber: number; name: string; errors: string[]; warnings: string[] };
@@ -14,22 +15,30 @@ type ImportResponse = {
   errorCount?: number;
   importCount?: number;
   planNotice?: string | null;
+  columns?: MappingState["columns"];
+  mapping?: MappingState["mapping"];
+  sheetName?: string;
+  targets?: MappingState["targets"];
   rows?: PreviewRow[];
   created?: Array<{ rowNumber: number; name: string; id: string }>;
   failed?: Array<{ rowNumber: number; name: string; message: string; id?: string }>;
 };
 
-export function ImportClient({ suppliers, categories }: {
+export function ImportClient({ suppliers, categories, initialSupplierId = "" }: {
+  initialSupplierId?: string;
   suppliers: Array<{ id: string; name: string; province: string | null }>;
   categories: Array<{ slug: string; name: string }>;
 }) {
-  const [supplierId, setSupplierId] = useState("");
+  const [supplierId, setSupplierId] = useState(initialSupplierId);
   const [category, setCategory] = useState("");
   const [busy, setBusy] = useState<"preview" | "commit" | null>(null);
   const [result, setResult] = useState<ImportResponse | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [done, setDone] = useState<string | null>(null);
+
+  // Chỉ có khi file không theo mẫu Vexim: nhân viên xác nhận cột nào ứng với ô nào.
+  const [mapper, setMapper] = useState<MappingState | null>(null);
 
   const ready = supplierId && category;
   const templateHref = useMemo(
@@ -38,24 +47,29 @@ export function ImportClient({ suppliers, categories }: {
   );
 
   // Kết quả kiểm tra chỉ đúng với nhà cung cấp, danh mục và file lúc bấm kiểm tra.
-  function resetResult() { setResult(null); setNotice(null); setDone(null); }
+  function resetResult() { setResult(null); setNotice(null); setDone(null); setMapper(null); }
 
-  async function submit(mode: "preview" | "commit") {
+  async function submit(mode: "preview" | "commit", mapping: MappingState["mapping"] | null) {
     if (!ready) { setNotice("Hãy chọn nhà cung cấp và danh mục trước."); return; }
-    if (!file) { setNotice("Hãy chọn file Excel đã điền theo mẫu."); return; }
+    if (!file) { setNotice("Hãy chọn file Excel."); return; }
     setBusy(mode);
     setNotice(null);
     setDone(null);
-    if (mode === "preview") setResult(null);
+    if (mode === "preview") { setResult(null); if (!mapping) setMapper(null); }
     try {
       const form = new FormData();
       form.set("supplier_id", supplierId);
       form.set("category", category);
       form.set("mode", mode);
       form.set("file", file);
+      if (mapping) form.set("mapping", JSON.stringify(mapping));
       const res = await fetch("/api/crm/products/import", { method: "POST", body: form });
       const data = (await res.json()) as ImportResponse;
       if (!data.ok) { setNotice(data.message ?? "Không xử lý được file."); return; }
+      if (data.mode === "map") {
+        setMapper({ columns: data.columns ?? [], mapping: data.mapping ?? {}, targets: data.targets ?? [], sheetName: data.sheetName ?? "" });
+        return;
+      }
       setResult(data);
       if (mode === "commit") setDone(data.message ?? "Đã nhập xong.");
     } catch {
@@ -104,12 +118,12 @@ export function ImportClient({ suppliers, categories }: {
           >
             <Download className="h-4 w-4" /> Tải file mẫu của danh mục
           </a>
-          <p className="text-xs text-ink-500">File mẫu gồm trang Sản phẩm, trang Hướng dẫn và trang Ví dụ. Tối đa 200 sản phẩm mỗi file.</p>
+          <p className="text-xs text-ink-500">Nhà cung cấp có bảng Excel riêng thì tải thẳng bảng đó ở bước 2. Tối đa 200 sản phẩm mỗi file.</p>
         </div>
       </section>
 
       <section className="card p-5">
-        <h2 className="text-sm font-bold text-ink-900">2. Tải file đã điền và kiểm tra</h2>
+        <h2 className="text-sm font-bold text-ink-900">2. Chọn file và kiểm tra</h2>
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <label className="btn btn-soft cursor-pointer">
             <FileSpreadsheet className="h-4 w-4" /> Chọn file .xlsx
@@ -120,7 +134,7 @@ export function ImportClient({ suppliers, categories }: {
               if (picked) { setFile(picked); resetResult(); }
             }} />
           </label>
-          <button type="button" className="btn btn-primary" disabled={busy !== null} onClick={() => submit("preview")}>
+          <button type="button" className="btn btn-primary" disabled={busy !== null} onClick={() => submit("preview", null)}>
             {busy === "preview" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Kiểm tra file
           </button>
           {file && <span className="min-w-0 break-all text-[13px] text-ink-700">{file.name}</span>}
@@ -136,6 +150,15 @@ export function ImportClient({ suppliers, categories }: {
           </p>
         )}
       </section>
+
+      {mapper && !committed && (
+        <ColumnMapper
+          state={mapper}
+          busy={busy !== null}
+          onChange={(mapping) => { setMapper({ ...mapper, mapping }); setResult(null); setNotice(null); setDone(null); }}
+          onConfirm={() => submit("preview", mapper.mapping)}
+        />
+      )}
 
       {result && (
         <section className="card p-5">
@@ -202,7 +225,7 @@ export function ImportClient({ suppliers, categories }: {
           )}
           {(result.importCount ?? 0) > 0 && result.mode !== "commit" && (
             <div className="mt-4 flex flex-wrap items-center gap-3">
-              <button type="button" className="btn btn-primary" disabled={busy !== null} onClick={() => submit("commit")}>
+              <button type="button" className="btn btn-primary" disabled={busy !== null} onClick={() => submit("commit", mapper?.mapping ?? null)}>
                 {busy === "commit" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
                 Nhập {result.importCount} sản phẩm nháp
               </button>

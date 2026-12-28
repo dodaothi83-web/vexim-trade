@@ -12,7 +12,8 @@ export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Nhập sản phẩm từ Excel" };
 
-export default async function ProductExcelImportPage() {
+export default async function ProductExcelImportPage({ searchParams }: { searchParams: Promise<{ supplier?: string }> }) {
+  const { supplier: requestedSupplier } = await searchParams;
   const session = await requirePagePermission("products.view", "/crm/dashboard");
   const canManage = hasPermission(session.role, "products.manage");
 
@@ -34,15 +35,18 @@ export default async function ProductExcelImportPage() {
     store.listCategories({ publishedOnly: false }).catch(() => []),
   ]);
 
+  const owned = filterOwnedSuppliers(session, suppliers);
+
   return (
     <>
       <PageHeader
         breadcrumbs={<Breadcrumbs items={[{ label: "Sản phẩm nhà cung cấp", href: "/crm/products" }, { label: "Nhập từ Excel" }]} />}
         title="Nhập sản phẩm từ Excel"
-        sub="Nhân viên Vexim nhập hộ sản phẩm của nhà cung cấp. File mẫu sinh theo danh mục; sản phẩm nhập vào là bản nháp chờ duyệt."
+        sub="Dùng file mẫu của Vexim hoặc bảng riêng của nhà cung cấp. Sản phẩm nhập vào là bản nháp."
       />
       <ImportClient
-        suppliers={filterOwnedSuppliers(session, suppliers).map((s) => ({ id: s.id, name: s.display_name || s.name, province: s.province ?? null }))}
+        initialSupplierId={owned.find((s) => s.id === requestedSupplier)?.id}
+        suppliers={owned.map((s) => ({ id: s.id, name: s.display_name || s.name, province: s.province ?? null }))}
         categories={categories.filter((c) => isLeafCategory(c, categories))
           .map((c) => ({ slug: c.slug, name: categoryPath(c, categories).map((n) => n.name_i18n?.vi || n.name_i18n?.en || n.slug).join(" › ") }))
           .sort((a, b) => a.name.localeCompare(b.name, "vi"))}

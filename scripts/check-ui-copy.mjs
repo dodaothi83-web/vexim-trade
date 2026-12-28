@@ -82,6 +82,7 @@ const SCOPE = [
   'app/crm/products/[slug]/edit/translation-panel.tsx',
   'app/crm/products/[slug]/page.tsx',
   'app/crm/products/import/import-client.tsx',
+  'app/crm/products/import/column-mapper.tsx',
   'app/crm/products/import/page.tsx',
   'app/crm/rfqs/actions-inline.ts',
   'app/crm/rfqs/page.tsx',

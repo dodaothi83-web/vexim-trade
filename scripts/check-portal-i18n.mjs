@@ -68,6 +68,7 @@ const CONVERTED = [
   "app/supplier/portal/profile/edit/page.tsx",
   "app/supplier/portal/products/page.tsx",
   "app/supplier/portal/products/product-storefront.tsx",
+  "app/supplier/portal/products/excel-template.tsx",
   "app/supplier/portal/products/product-certificates-form.tsx",
   "app/supplier/portal/products/product-editor.tsx",
   "app/supplier/portal/products/new/page.tsx",

@@ -4,7 +4,7 @@ import { createProductAction } from "@/app/actions";
 import { getStore } from "@/lib/db";
 import { guard } from "@/lib/auth/session";
 import { fieldsFor, saveProductAttributes } from "@/lib/product-attributes";
-import { flagExistingProducts, parseImportWorkbook, rowToProductRaw } from "@/lib/products/excel-import";
+import { flagExistingProducts, importTargets, parseImportWorkbook, rowToProductRaw } from "@/lib/products/excel-import";
 import { supplierGate } from "@/lib/auth/supplier-access";
 import { isLeafCategory } from "@/lib/categories/tree";
 import { readPlanCatalog } from "@/lib/supplier-plan-catalog";
@@ -45,7 +45,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, message: "Chưa chọn file Excel." }, { status: 400 });
   }
   if (!/\.xlsx$/i.test(file.name)) {
-    return NextResponse.json({ ok: false, message: "Chỉ nhận file .xlsx theo mẫu của hệ thống." }, { status: 400 });
+    return NextResponse.json({ ok: false, message: "Chỉ nhận file .xlsx. Hãy lưu lại file ở định dạng này." }, { status: 400 });
   }
   if (file.size > MAX_FILE_BYTES) {
     return NextResponse.json({ ok: false, message: "File vượt quá 4 MB. Hãy xoá ảnh trong file hoặc tách nhỏ file." }, { status: 413 });
@@ -61,8 +61,21 @@ export async function POST(request: Request) {
   }
 
   const fields = fieldsFor(category);
-  const parsed = parseImportWorkbook(new Uint8Array(await file.arrayBuffer()), fields);
+  let confirmedMapping: unknown;
+  const rawMapping = form.get("mapping");
+  if (typeof rawMapping === "string" && rawMapping) {
+    try { confirmedMapping = JSON.parse(rawMapping.slice(0, 8000)); }
+    catch { return NextResponse.json({ ok: false, message: "Cách ghép cột không hợp lệ. Hãy kiểm tra lại file." }, { status: 400 }); }
+  }
+  const parsed = parseImportWorkbook(new Uint8Array(await file.arrayBuffer()), fields, confirmedMapping);
   if (parsed.fatalError) return NextResponse.json({ ok: false, message: parsed.fatalError }, { status: 400 });
+  if (parsed.needsMapping) {
+    if (mode === "commit") return NextResponse.json({ ok: false, message: "Hãy ghép cột và kiểm tra file trước khi nhập." }, { status: 400 });
+    return NextResponse.json({
+      ok: true, mode: "map",
+      columns: parsed.columns, mapping: parsed.mapping, sheetName: parsed.sheetName, targets: importTargets(fields),
+    });
+  }
 
   const [ownProducts, planCatalog] = await Promise.all([store.listProductsBySupplier(supplierId), readPlanCatalog()]);
   const existing = ownProducts.filter((p) => p.supplier_id === supplierId);
