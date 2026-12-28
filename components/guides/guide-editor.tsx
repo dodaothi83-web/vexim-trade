@@ -15,7 +15,7 @@ import { normalizeBlocksFromStorage } from "@/lib/blog/blocks-from-storage";
 import { slugify } from "@/lib/blog/post-payload";
 import { GUIDE_EXTRA_BLOCKS, GUIDE_MIN_PUBLISH_CHARS, guideBlocksPlainText, guideReadingMinutes, guideStepCount } from "@/lib/guides/guide-payload";
 import { BUYER_GUIDE_TOPIC, buyerGuideLang, managedGuideHref, type BuyerGuideDraft } from "@/lib/guides/buyer-pages";
-import { DEFAULT_GUIDE_TOPIC, GUIDE_TOPICS } from "@/lib/guides/topics";
+import { DEFAULT_GUIDE_TOPIC, GUIDE_TOPICS, STAFF_GUIDE_LABEL, STAFF_GUIDE_TOPIC } from "@/lib/guides/topics";
 import type { PostStatus, SupplierGuide } from "@/lib/types";
 
 /**
@@ -42,13 +42,14 @@ export function GuideEditor({ guide, draft = null }: { guide: SupplierGuide | nu
   const [status, setStatus] = useState<PostStatus>(guide?.status ?? "draft");
   const [savedSlug, setSavedSlug] = useState(guide?.slug ?? "");
 
+  const staffGuide = topic === STAFF_GUIDE_TOPIC;
   const plainLength = useMemo(() => guideBlocksPlainText(blocks).length, [blocks]);
   const minutes = useMemo(() => guideReadingMinutes(blocks), [blocks]);
   const steps = useMemo(() => guideStepCount(blocks), [blocks]);
 
   const savedMessage = (next: PostStatus) => buyerPage
     ? next === "published" ? "Đã xuất bản. Trang người mua dùng nội dung này." : "Đã lưu bản nháp. Trang người mua đang dùng nội dung mặc định."
-    : next === "published" ? "Đã xuất bản. Nhà cung cấp thấy bài trong mục Hướng dẫn." : "Đã lưu bản nháp.";
+    : next === "published" ? `Đã xuất bản. ${staffGuide ? "Nhân viên" : "Nhà cung cấp"} thấy bài trong mục Hướng dẫn.` : "Đã lưu bản nháp.";
 
   const save = (nextStatus: PostStatus) => {
     setMessage(null);
@@ -109,7 +110,7 @@ export function GuideEditor({ guide, draft = null }: { guide: SupplierGuide | nu
             <div>
               <Label htmlFor="guide-summary">Tóm tắt</Label>
               <Textarea id="guide-summary" value={summary} onChange={(e) => setSummary(e.target.value)} rows={2} className="mt-1"
-                placeholder={buyerPage ? "Một hai câu nêu lợi ích chính cho người mua" : "Một hai câu cho biết bài giúp nhà cung cấp làm được việc gì"} />
+                placeholder={buyerPage ? "Một hai câu nêu lợi ích chính cho người mua" : "Một hai câu cho biết bài giúp người đọc làm được việc gì"} />
             </div>
           </section>
           <section className="card p-5">
@@ -127,6 +128,7 @@ export function GuideEditor({ guide, draft = null }: { guide: SupplierGuide | nu
               <select id="guide-topic" value={topic} onChange={(e) => setTopic(e.target.value)}
                 className="mt-1 h-9 w-full rounded-md border border-ink-300 bg-white px-2 text-[13px]">
                 {GUIDE_TOPICS.map((item) => <option key={item.slug} value={item.slug}>{item.label.vi}</option>)}
+                <option value={STAFF_GUIDE_TOPIC}>{STAFF_GUIDE_LABEL}</option>
               </select>
             </div>
             <div>
@@ -148,14 +150,16 @@ export function GuideEditor({ guide, draft = null }: { guide: SupplierGuide | nu
             </p>
             {buyerPath && <a href={buyerPath} target="_blank" rel="noopener noreferrer" className="text-[12px] font-semibold text-brand-700 underline">Xem trang người mua</a>}
             {!buyerPage && status === "published" && savedSlug && (
-              <p className="text-[12px] text-ink-500">Nhà cung cấp xem tại <span className="font-mono text-ink-700">/supplier/portal/huong-dan/{savedSlug}</span></p>
+              <Link href={`/crm/huong-dan/${encodeURIComponent(savedSlug)}`} target="_blank" className="text-[12px] font-semibold text-brand-700 underline">Đọc bài</Link>
             )}
           </section>
           <section className="card p-4 text-[12px] leading-5 text-ink-600">
             <h2 className="mb-1 text-[13px] font-bold uppercase tracking-wide text-ink-500">Ai thấy bài này</h2>
             {buyerPage
               ? "Người mua, sau khi mở lựa chọn Yêu cầu Vexim tìm nhà cung cấp trên form yêu cầu mua hàng. Trước đó chỉ nhân viên xem trước được."
-              : "Chỉ nhà cung cấp đã đăng nhập, trong mục Hướng dẫn của cổng nhà cung cấp. Bài không lên blog, không vào Google và không gửi cho người mua."}
+              : staffGuide
+                ? "Chỉ nhân viên Vexim đã đăng nhập, trong mục Hướng dẫn của CRM. Nhà cung cấp và người mua không thấy bài."
+                : "Nhà cung cấp đã đăng nhập, trong mục Hướng dẫn của cổng nhà cung cấp. Nhân viên cũng đọc được trong CRM. Bài không lên blog và không vào Google."}
           </section>
         </aside>
       </div>

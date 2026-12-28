@@ -14,6 +14,7 @@ export type GuideActionResult = { ok: true; guide: SupplierGuide } | { ok: false
 function refreshGuidePages(slug?: string) {
   revalidatePath("/crm/guides");
   revalidatePath("/supplier/portal/huong-dan");
+  revalidatePath("/crm/huong-dan", "layout");
   revalidatePath(MANAGED_GUIDE_PATH);
   if (slug) revalidatePath(`/supplier/portal/huong-dan/${slug}`);
 }

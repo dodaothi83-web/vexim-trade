@@ -7,7 +7,6 @@ import { blocksToHTML } from "@/lib/blocks-to-html";
 import { normalizeBlocksFromStorage } from "@/lib/blog/blocks-from-storage";
 import { getPortalMessages } from "@/lib/i18n/server";
 import { fill } from "@/lib/i18n/format";
-import { BUYER_GUIDE_TOPIC } from "@/lib/guides/buyer-pages";
 import { guideTopic } from "@/lib/guides/topics";
 import { requireGuideReader, toGuideCard } from "@/lib/guides/portal";
 import type { SupplierGuide } from "@/lib/types";
@@ -17,8 +16,8 @@ export const dynamic = "force-dynamic";
 async function readGuide(slug: string): Promise<SupplierGuide | null> {
   try {
     const guide = await getStore().getSupplierGuideBySlug(slug, { publishedOnly: true });
-    // Trang cho người mua nằm chung bảng nhưng không thuộc hướng dẫn nhà cung cấp.
-    return guide?.topic === BUYER_GUIDE_TOPIC ? null : guide;
+    // Trang cho người mua và bài cho nhân viên nằm chung bảng nhưng không thuộc hướng dẫn nhà cung cấp.
+    return guide && guideTopic(guide.topic) ? guide : null;
   }
   catch (error) { console.error("[supplier-guides] portal detail", error); return null; }
 }

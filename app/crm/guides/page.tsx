@@ -5,12 +5,12 @@ import { requirePagePermission } from "@/lib/auth/session";
 import { Button, Card, EmptyState, formatDate } from "@/components/ui";
 import { PageHeader } from "@/components/page-header";
 import { BUYER_GUIDE_TOPIC, MANAGED_GUIDE } from "@/lib/guides/buyer-pages";
-import { GUIDE_TOPICS, guideTopic } from "@/lib/guides/topics";
+import { GUIDE_TOPICS, STAFF_GUIDE_LABEL, STAFF_GUIDE_TOPIC, guideTopic } from "@/lib/guides/topics";
 import type { SupplierGuide } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Hướng dẫn" };
+export const metadata = { title: "Soạn hướng dẫn" };
 
 export default async function GuidesAdminPage() {
   await requirePagePermission("blog.manage");
@@ -25,9 +25,9 @@ export default async function GuidesAdminPage() {
   return (
     <div>
       <PageHeader
-        title="Hướng dẫn"
-        sub="Trang cho người mua và bài trong cổng nhà cung cấp. Không lên blog."
-        actions={<Link href="/crm/guides/new"><Button variant="primary">Viết bài cho nhà cung cấp</Button></Link>}
+        title="Soạn hướng dẫn"
+        sub="Trang cho người mua, bài cho nhà cung cấp và bài cho nhân viên. Không lên blog."
+        actions={<Link href="/crm/guides/new"><Button variant="primary">Viết bài</Button></Link>}
       />
       {!unavailable && <section aria-labelledby="buyer-guides" className="mb-6">
         <h2 id="buyer-guides" className="mb-2 text-[13px] font-bold text-ink-900">Trang cho người mua</h2>
@@ -41,13 +41,13 @@ export default async function GuidesAdminPage() {
           })}
         </Card>
       </section>}
-      {!unavailable && <h2 className="mb-2 text-[13px] font-bold text-ink-900">Bài cho nhà cung cấp</h2>}
+      {!unavailable && <h2 className="mb-2 text-[13px] font-bold text-ink-900">Bài cho nhà cung cấp và nhân viên</h2>}
       {unavailable ? (
         <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-[13px] text-amber-900">
           Chưa đọc được bảng hướng dẫn. Cần chạy migration supabase/migrations/20261231_supplier_guides.sql trên Supabase.
         </p>
       ) : rows.length === 0 ? (
-        <EmptyState icon={null} title="Chưa có bài hướng dẫn" sub="Bấm “Viết bài cho nhà cung cấp” để bắt đầu." />
+        <EmptyState icon={null} title="Chưa có bài hướng dẫn" sub="Bấm “Viết bài” để bắt đầu." />
       ) : (
         <Card className="overflow-x-auto p-0">
           <table className="w-full min-w-[640px] text-left text-[13px]">
@@ -67,7 +67,7 @@ export default async function GuidesAdminPage() {
                     <Link href={`/crm/guides/${guide.id}`} className="font-semibold text-ink-900 hover:text-brand-700 hover:underline">{guide.title}</Link>
                     {guide.summary && <p className="mt-0.5 line-clamp-1 text-[12px] text-ink-500">{guide.summary}</p>}
                   </td>
-                  <td className="px-4 py-3 text-ink-700">{guideTopic(guide.topic)?.label.vi ?? guide.topic}</td>
+                  <td className="px-4 py-3 text-ink-700">{guide.topic === STAFF_GUIDE_TOPIC ? STAFF_GUIDE_LABEL : guideTopic(guide.topic)?.label.vi ?? guide.topic}</td>
                   <td className="px-4 py-3 tabular-nums text-ink-700">{guide.sort_order}</td>
                   <td className="px-4 py-3">
                     <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${guide.status === "published" ? "bg-emerald-50 text-emerald-700" : "bg-ink-100 text-ink-600"}`}>
