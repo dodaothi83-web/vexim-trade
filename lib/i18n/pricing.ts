@@ -69,7 +69,7 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
         "Responses to issues coordinated",
         "Regular progress updates",
       ] },
-      { id: "negotiation", name: "Price negotiation support", from: "", price: "Included", unit: "with supplier sourcing and every package", points: [
+      { id: "negotiation", name: "Price negotiation support", from: "From", price: "$299", unit: "per product category", points: [
         "Vexim negotiates prices with suppliers for you",
         "Minimum order quantity, payment and delivery terms discussed",
         "Updated quotes sent to you to compare",
@@ -90,7 +90,6 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
     rows: [
       { label: "Identify and verify 3 to 5 suppliers", cells: ["Included", "Included", "Included"] },
       { label: "Compare quotes and share supplier contacts", cells: ["Included", "Included", "Included"] },
-      { label: "Negotiate prices with suppliers", cells: ["Included", "Included", "Included"] },
       { label: "Samples for small orders", cells: ["Free*", "Free*", "Free*"] },
       { label: "Factory assessment", cells: [null, "1 factory", "1 factory"] },
       { label: "Production monitoring for one order", cells: [null, null, "1 request"] },
@@ -163,7 +162,7 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
         "Phối hợp xử lý khi có vấn đề",
         "Cập nhật tiến độ định kỳ",
       ] },
-      { id: "negotiation", name: "Hỗ trợ đàm phán giá", from: "", price: "Đã gồm", unit: "khi bạn chọn tìm nhà cung cấp hoặc bất kỳ gói nào", points: [
+      { id: "negotiation", name: "Hỗ trợ đàm phán giá", from: "Từ", price: "$299", unit: "mỗi nhóm sản phẩm", points: [
         "Vexim đàm phán giá với nhà cung cấp giúp bạn",
         "Trao đổi số lượng tối thiểu, thanh toán và giao hàng",
         "Gửi bạn báo giá mới để so sánh",
@@ -184,7 +183,6 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
     rows: [
       { label: "Tìm và xác thực 3 đến 5 nhà cung cấp", cells: ["Có", "Có", "Có"] },
       { label: "So sánh báo giá, gửi liên hệ nhà cung cấp", cells: ["Có", "Có", "Có"] },
-      { label: "Đàm phán giá với nhà cung cấp", cells: ["Có", "Có", "Có"] },
       { label: "Hàng mẫu cho đơn nhỏ", cells: ["Miễn phí*", "Miễn phí*", "Miễn phí*"] },
       { label: "Đánh giá nhà máy", cells: [null, "1 nhà máy", "1 nhà máy"] },
       { label: "Theo dõi sản xuất cho một đơn hàng", cells: [null, null, "1 yêu cầu"] },
