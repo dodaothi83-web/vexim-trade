@@ -26,6 +26,7 @@ const EN = [
   table("f2", [
     ["Vexim finds suppliers", "From $480 per product category"],
     ["You receive", "A list of 3 to 5 suppliers that fit your request, with prices to compare"],
+    ["Price negotiation", "Included"],
     ["Delivery time", "7 business days after Vexim receives the fee"],
     ["Refund", "Full refund if Vexim cannot deliver the list"],
     ["Payment", "Pay Vexim directly after you agree to the fee. No payment on this website."],
@@ -56,7 +57,7 @@ const EN = [
     ["Who sees your contact details", "Up to 8 suppliers who open your request", "Only Vexim"],
     ["Good for", "Getting quotes from several suppliers", "Saving time, or special requirements"],
   ]),
-  note("b7", "You agree on price, samples, payment and delivery with the supplier. Vexim does not sign contracts for you."),
+  note("b7", "Vexim helps negotiate the price. You make the final decision on price, samples, payment and delivery, and sign directly with the supplier."),
 ];
 
 const VI = [
@@ -64,6 +65,7 @@ const VI = [
   table("f2", [
     ["Vexim tìm nhà cung cấp", "Từ $480 mỗi nhóm sản phẩm"],
     ["Bạn nhận được", "Danh sách 3 đến 5 nhà cung cấp phù hợp yêu cầu, kèm giá để so sánh"],
+    ["Đàm phán giá", "Đã gồm"],
     ["Thời gian", "7 ngày làm việc từ khi Vexim nhận phí"],
     ["Hoàn phí", "Hoàn toàn bộ nếu Vexim không giao được danh sách"],
     ["Thanh toán", "Trả trực tiếp cho Vexim sau khi bạn đồng ý mức phí. Không thanh toán trên website."],
@@ -94,7 +96,7 @@ const VI = [
     ["Ai thấy thông tin liên hệ", "Tối đa 8 nhà cung cấp mở yêu cầu", "Chỉ Vexim"],
     ["Phù hợp khi", "Bạn muốn nhận báo giá từ nhiều nhà cung cấp", "Bạn cần tiết kiệm thời gian hoặc có yêu cầu riêng"],
   ]),
-  note("b7", "Bạn tự thỏa thuận giá, hàng mẫu, thanh toán và giao hàng với nhà cung cấp. Vexim không ký hợp đồng thay bạn."),
+  note("b7", "Vexim hỗ trợ đàm phán giá. Bạn quyết định giá, hàng mẫu, thanh toán, giao hàng và ký hợp đồng trực tiếp với nhà cung cấp."),
 ];
 
 export const MANAGED_GUIDE: Record<BuyerGuideLang, BuyerGuideDraft> = {
