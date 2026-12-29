@@ -11,7 +11,7 @@ assert.equal(langPageRenderTarget("/pricing", new URLSearchParams("lang=vi")), "
 for (const lang of ["en", "vi"]) {
   const t = copy[lang];
   assert.deepEqual(t.services.map((s) => s.price), ["$480", lang === "vi" ? "Miễn phí" : "Free", "$79", "$399", "$199", "$299", "$299"]);
-  assert.deepEqual(t.packages.map((p) => p.price), ["$480", "$780", "$1,280"]);
+  assert.deepEqual(t.packages.map((p) => p.price), ["$480", "$780", "$1,480"]);
   assert.deepEqual(t.rows.map((r) => r.cells.map(Boolean)), [
     [true, true, true], [true, true, true], [true, true, true],
     [false, true, true], [false, false, true], [false, false, true], [false, false, true], [false, false, true],

@@ -86,7 +86,7 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
     packages: [
       { id: "basic", name: "Basic", price: "$480" },
       { id: "professional", name: "Professional", price: "$780" },
-      { id: "premium", name: "Premium", price: "$1,280" },
+      { id: "premium", name: "Premium", price: "$1,480" },
     ],
     scope: "Scope of work",
     rows: [
@@ -184,7 +184,7 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
     packages: [
       { id: "basic", name: "Basic", price: "$480" },
       { id: "professional", name: "Professional", price: "$780" },
-      { id: "premium", name: "Premium", price: "$1,280" },
+      { id: "premium", name: "Premium", price: "$1,480" },
     ],
     scope: "Phạm vi công việc",
     rows: [
