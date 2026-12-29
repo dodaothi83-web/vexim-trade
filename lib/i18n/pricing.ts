@@ -3,22 +3,21 @@
  * Nguồn: bảng giá chủ sàn gửi 29/12/2026. Đổi giá thì sửa ở đây, ở lib/guides/buyer-pages.ts
  * (trang "Để Vexim tìm nhà cung cấp") và scripts/check-pricing-page.mjs.
  */
-import type { VeximIconName } from "@/components/brand/vexim-icons";
-
 export type PricingLang = "en" | "vi";
 
-type Service = { id: string; icon: VeximIconName; name: string; from: string; price: string; unit: string; points: string[] };
+type Service = { id: string; name: string; from: string; price: string; unit: string; points: string[] };
 type Row = { label: string; cells: [string | null, string | null, string | null] };
 type Copy = {
   metaTitle: string; metaDescription: string; home: string; crumb: string;
-  h1: string; intro: string; cta: string; whatsapp: string;
+  eyebrow: string; h1: string; intro: string; cta: string; whatsapp: string;
   servicesTitle: string; services: Service[];
   packagesTitle: string; packagesIntro: string; from: string; perPackage: string; fullest: string; choose: string;
   packages: Array<{ id: string; name: string; price: string }>;
   scope: string; rows: Row[]; notIncluded: string; sampleNote: string;
+  noteTitle: string; note: string;
   paymentTitle: string; payment: Array<{ title: string; body: string }>;
   faqTitle: string; faq: Array<{ q: string; a: string }>;
-  closingTitle: string; closingBody: string;
+  closing: string;
 };
 
 export const PRICING_COPY: Record<PricingLang, Copy> = {
@@ -27,43 +26,44 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
     metaDescription: "Starting fees in USD for supplier sourcing, samples, testing, factory assessment, quality inspection and production monitoring in Vietnam.",
     home: "Home",
     crumb: "Pricing",
-    h1: "Sourcing services in Vietnam",
+    eyebrow: "Sourcing services in Vietnam",
+    h1: "Pricing",
     intro: "All fees are starting prices in USD. Before work begins, Vexim confirms the scope of work, delivery schedule and total fee in writing.",
     cta: "Request a quote",
     whatsapp: "Message on WhatsApp",
     servicesTitle: "Choose a single service",
     services: [
-      { id: "sourcing", icon: "sourcing-request", name: "Supplier sourcing and verification", from: "From", price: "$480", unit: "per product category", points: [
+      { id: "sourcing", name: "Supplier sourcing and verification", from: "From", price: "$480", unit: "per product category", points: [
         "3 to 5 suppliers in Vietnam, identified and screened",
         "Company details and supply capacity verified",
         "Supplier contacts handed to you",
         "Products, minimum order quantities (MOQs) and quotes compared",
       ] },
-      { id: "samples", icon: "samples", name: "Product samples", from: "", price: "Free", unit: "for small orders, you pay only for shipping", points: [
+      { id: "samples", name: "Product samples", from: "", price: "Free", unit: "for small orders, you pay only for shipping", points: [
         "Sample preparation coordinated with suppliers",
         "Samples checked, with photos before dispatch",
         "Delivery tracked",
         "Larger sample requests quoted separately",
       ] },
-      { id: "testing", icon: "document", name: "Product testing support", from: "From", price: "$79", unit: "per request", points: [
+      { id: "testing", name: "Product testing support", from: "From", price: "$79", unit: "per request", points: [
         "Help with sampling",
         "Connection with a laboratory",
         "Testing monitored",
         "The laboratory's results delivered to you",
       ] },
-      { id: "factory", icon: "factory", name: "Factory inspection and assessment", from: "From", price: "$399", unit: "per factory", points: [
+      { id: "factory", name: "Factory inspection and assessment", from: "From", price: "$399", unit: "per factory", points: [
         "Company records and facilities reviewed on site",
         "Production lines, supply capacity and quality control reviewed",
         "Photos and a risk assessment",
         "A recommendation on whether to work with the factory",
       ] },
-      { id: "quality", icon: "inspection", name: "Product quality inspection", from: "From", price: "$199", unit: "per inspector-day", points: [
+      { id: "quality", name: "Product quality inspection", from: "From", price: "$199", unit: "per inspector-day", points: [
         "Quantity, appearance and specifications checked",
         "Packaging and labels checked",
         "Compared with the approved sample and your order requirements",
         "Photos and an inspection report",
       ] },
-      { id: "production", icon: "lead-time", name: "Production monitoring", from: "From", price: "$299", unit: "per month per order", points: [
+      { id: "production", name: "Production monitoring", from: "From", price: "$299", unit: "per month per order", points: [
         "Production plans and material availability tracked",
         "Expected completion dates tracked",
         "Responses to issues coordinated",
@@ -93,6 +93,8 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
     ],
     notIncluded: "Not included",
     sampleNote: "* For small orders, samples and coordination are free. You pay only for shipping.",
+    noteTitle: "Technical and regulated products:",
+    note: "quoted individually.",
     paymentTitle: "How payment works",
     payment: [
       { title: "Confirm your order", body: "Once you approve the quote and scope in writing, Vexim sends an invoice with your order reference, the total due and payment details." },
@@ -104,53 +106,52 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
       { q: "Are there additional expenses?", a: "Shipping, laboratory testing and certification are billed separately, as are travel and accommodation outside the agreed scope. Vexim obtains your written approval before incurring additional costs." },
       { q: "Do prices include VAT?", a: "Prices exclude VAT, where applicable. Vexim confirms the tax amount and total due before payment and issues invoices in accordance with applicable regulations." },
       { q: "When are samples free?", a: "Samples are free for small orders. Vexim confirms whether your order qualifies as small before dispatch. For larger sample requests, you receive a separate quote." },
-      { q: "How are technical or regulated products priced?", a: "Technical and regulated products are quoted individually." },
     ],
-    closingTitle: "Get the total fee for your request",
-    closingBody: "Tell Vexim what you need. You receive the scope, schedule and total fee in writing before work begins.",
+    closing: "Tell Vexim what you need and get the total fee in writing.",
   },
   vi: {
     metaTitle: "Bảng giá dịch vụ tìm nguồn hàng tại Việt Nam",
     metaDescription: "Giá khởi điểm bằng USD cho dịch vụ tìm nhà cung cấp, hàng mẫu, kiểm nghiệm, đánh giá nhà máy, kiểm hàng và theo dõi sản xuất tại Việt Nam.", // copy-allow: mô tả SEO
     home: "Trang chủ",
     crumb: "Bảng giá",
-    h1: "Dịch vụ tìm nguồn hàng tại Việt Nam",
+    eyebrow: "Dịch vụ tìm nguồn hàng tại Việt Nam",
+    h1: "Bảng giá",
     intro: "Giá dưới đây là giá khởi điểm bằng USD. Trước khi bắt đầu, Vexim xác nhận bằng văn bản phạm vi công việc, thời gian giao và tổng phí.", // copy-allow: nội dung bảng giá chủ sàn gửi
     cta: "Yêu cầu báo giá",
     whatsapp: "Nhắn WhatsApp",
     servicesTitle: "Chọn từng dịch vụ",
     services: [
-      { id: "sourcing", icon: "sourcing-request", name: "Tìm và xác thực nhà cung cấp", from: "Từ", price: "$480", unit: "mỗi nhóm sản phẩm", points: [
+      { id: "sourcing", name: "Tìm và xác thực nhà cung cấp", from: "Từ", price: "$480", unit: "mỗi nhóm sản phẩm", points: [
         "Tìm và sàng lọc 3 đến 5 nhà cung cấp tại Việt Nam",
         "Xác thực thông tin doanh nghiệp và năng lực cung ứng",
         "Gửi bạn thông tin liên hệ của nhà cung cấp",
         "So sánh sản phẩm, số lượng đặt tối thiểu (MOQ) và báo giá",
       ] },
-      { id: "samples", icon: "samples", name: "Hàng mẫu", from: "", price: "Miễn phí", unit: "với đơn nhỏ, bạn chỉ trả cước gửi", points: [
+      { id: "samples", name: "Hàng mẫu", from: "", price: "Miễn phí", unit: "với đơn nhỏ, bạn chỉ trả cước gửi", points: [
         "Phối hợp với nhà cung cấp chuẩn bị mẫu",
         "Kiểm tra mẫu và gửi ảnh trước khi gửi hàng",
         "Theo dõi giao hàng",
         "Yêu cầu mẫu lớn hơn được báo giá riêng",
       ] },
-      { id: "testing", icon: "document", name: "Hỗ trợ kiểm nghiệm sản phẩm", from: "Từ", price: "$79", unit: "mỗi yêu cầu", points: [
+      { id: "testing", name: "Hỗ trợ kiểm nghiệm sản phẩm", from: "Từ", price: "$79", unit: "mỗi yêu cầu", points: [
         "Hỗ trợ lấy mẫu",
         "Kết nối bạn với phòng kiểm nghiệm",
         "Theo dõi quá trình kiểm nghiệm",
         "Gửi bạn kết quả của phòng kiểm nghiệm",
       ] },
-      { id: "factory", icon: "factory", name: "Kiểm tra và đánh giá nhà máy", from: "Từ", price: "$399", unit: "mỗi nhà máy", points: [
+      { id: "factory", name: "Kiểm tra và đánh giá nhà máy", from: "Từ", price: "$399", unit: "mỗi nhà máy", points: [
         "Kiểm tra hồ sơ doanh nghiệp và cơ sở vật chất tại chỗ",
         "Kiểm tra dây chuyền, năng lực cung ứng và kiểm soát chất lượng",
         "Ảnh chụp và đánh giá rủi ro",
         "Khuyến nghị có nên hợp tác với nhà máy hay không",
       ] },
-      { id: "quality", icon: "inspection", name: "Kiểm tra chất lượng hàng", from: "Từ", price: "$199", unit: "mỗi ngày công kiểm hàng", points: [
+      { id: "quality", name: "Kiểm tra chất lượng hàng", from: "Từ", price: "$199", unit: "mỗi ngày công kiểm hàng", points: [
         "Kiểm tra số lượng, ngoại quan và quy cách",
         "Kiểm tra bao bì và nhãn",
         "Đối chiếu với mẫu đã duyệt và yêu cầu đơn hàng",
         "Ảnh chụp và báo cáo kiểm hàng",
       ] },
-      { id: "production", icon: "lead-time", name: "Theo dõi sản xuất", from: "Từ", price: "$299", unit: "mỗi tháng cho mỗi đơn hàng", points: [
+      { id: "production", name: "Theo dõi sản xuất", from: "Từ", price: "$299", unit: "mỗi tháng cho mỗi đơn hàng", points: [
         "Theo dõi kế hoạch sản xuất và nguyên liệu",
         "Theo dõi ngày hoàn thành dự kiến",
         "Phối hợp xử lý khi có vấn đề",
@@ -180,6 +181,8 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
     ],
     notIncluded: "Không gồm",
     sampleNote: "* Với đơn nhỏ, hàng mẫu và công phối hợp được miễn phí. Bạn chỉ trả cước gửi.",
+    noteTitle: "Sản phẩm kỹ thuật hoặc chịu quy định chuyên ngành:",
+    note: "Vexim báo giá riêng cho từng sản phẩm.",
     paymentTitle: "Cách thanh toán",
     payment: [
       { title: "Xác nhận đơn", body: "Khi bạn đồng ý báo giá và phạm vi công việc bằng văn bản, Vexim gửi hóa đơn có mã đơn, tổng tiền và thông tin thanh toán." }, // copy-allow: điều khoản thanh toán
@@ -191,9 +194,7 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
       { q: "Có chi phí phát sinh không?", a: "Cước gửi, phí phòng kiểm nghiệm và chứng nhận được tính riêng, cũng như chi phí đi lại và lưu trú ngoài phạm vi đã thống nhất. Vexim chỉ chi thêm khi bạn đã đồng ý bằng văn bản." }, // copy-allow: FAQ công khai
       { q: "Giá đã gồm VAT chưa?", a: "Giá chưa gồm VAT, nếu thuộc diện chịu thuế. Vexim báo tiền thuế và tổng tiền trước khi bạn thanh toán, và xuất hóa đơn theo quy định." }, // copy-allow: FAQ công khai
       { q: "Khi nào hàng mẫu được miễn phí?", a: "Hàng mẫu miễn phí với đơn nhỏ. Vexim xác nhận đơn của bạn có thuộc diện này không trước khi gửi mẫu. Yêu cầu mẫu lớn hơn có báo giá riêng." }, // copy-allow: FAQ công khai
-      { q: "Sản phẩm kỹ thuật hoặc có quy định riêng thì sao?", a: "Vexim báo giá riêng cho từng sản phẩm kỹ thuật hoặc sản phẩm chịu quy định chuyên ngành." }, // copy-allow: FAQ công khai
     ],
-    closingTitle: "Nhận tổng phí cho yêu cầu của bạn",
-    closingBody: "Cho Vexim biết bạn cần gì. Bạn nhận phạm vi công việc, thời gian và tổng phí bằng văn bản trước khi bắt đầu.", // copy-allow: trang công khai
+    closing: "Gửi yêu cầu để nhận tổng phí bằng văn bản.",
   },
 };

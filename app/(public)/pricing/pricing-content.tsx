@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Check, Minus } from "lucide-react";
+import { ArrowRight, Check, Minus, Plus } from "lucide-react";
 
-import { VeximIcon } from "@/components/brand/vexim-icons";
 import { Breadcrumbs } from "@/components/ui";
 import { COMPANY } from "@/lib/config";
 import { PRICING_COPY, type PricingLang } from "@/lib/i18n/pricing";
 import { pageTitle } from "@/lib/site";
 
-/** Bảng giá dịch vụ cho người mua, công khai ở /pricing và ?lang=vi. Chữ và giá ở lib/i18n/pricing.ts. */
+/** Bảng giá dịch vụ cho người mua, công khai ở /pricing và ?lang=vi. Chữ và giá ở lib/i18n/pricing.ts.
+ *  Bố cục theo trang mẫu chủ sàn chọn 29/12/2026 (saigonsourcing.com/pricing), màu giữ bảng màu Vexim. */
 const PATH = "/pricing";
 
 export function pricingMetadata(lang: PricingLang): Metadata {
@@ -23,118 +23,115 @@ export function pricingMetadata(lang: PricingLang): Metadata {
   };
 }
 
-const PRIMARY = "inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-brand-700 px-6 text-[15px] font-semibold text-white transition hover:bg-brand-800";
-const SECONDARY = "inline-flex min-h-12 items-center justify-center rounded-lg border border-ink-300 bg-white px-6 text-[15px] font-semibold text-ink-900 transition hover:bg-ink-50";
-const H2 = "text-[26px] font-semibold tracking-tight text-ink-900 sm:text-[32px]";
+const PILL = "inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-brand-700 px-7 text-[15px] font-bold transition";
+const PRIMARY = `${PILL} bg-brand-700 text-white hover:border-brand-800 hover:bg-brand-800`;
+const SECONDARY = `${PILL} bg-white text-brand-700 hover:bg-brand-50`;
+const CARD = "flex flex-col overflow-hidden rounded-2xl border-2 border-brand-700 bg-white shadow-[0_6px_20px_rgba(31,62,116,0.08)]";
+const H2 = "text-center text-[24px] font-bold tracking-tight text-brand-800 sm:text-[28px]";
 
 export function PricingContent({ lang }: { lang: PricingLang }) {
   const t = PRICING_COPY[lang];
   const vi = lang === "vi";
   const quoteHref = vi ? "/rfq?route=vexim&lang=vi" : "/rfq?route=vexim";
   const last = t.packages.length - 1;
-  const actions = (
-    <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
-      <Link href={quoteHref} prefetch={false} className={PRIMARY}>{t.cta}<ArrowRight className="size-4" aria-hidden="true" /></Link>
-      <a href={COMPANY.whatsappUrl} target="_blank" rel="noopener noreferrer" className={SECONDARY}>{t.whatsapp}</a>
-    </div>
-  );
 
   return (
-    <div lang={lang}>
-      <header className="border-b border-ink-200 bg-brand-50/60">
-        <div className="mx-auto max-w-6xl px-5 pb-12 pt-8 sm:px-8 sm:pb-16">
-          <Breadcrumbs items={[{ label: t.home, href: vi ? "/?lang=vi" : "/" }, { label: t.crumb }]} />
-          <div className="mx-auto mt-8 max-w-3xl text-center sm:mt-10">
-            <h1 className="text-balance text-[34px] font-bold leading-tight tracking-tight text-ink-900 sm:text-[48px]">{t.h1}</h1>
-            <p className="mx-auto mb-8 mt-4 max-w-2xl text-[16px] leading-relaxed text-ink-700 sm:text-[17px]">{t.intro}</p>
-            {actions}
-          </div>
-        </div>
+    <div lang={lang} className="mx-auto max-w-6xl px-5 pb-6 pt-8 sm:px-8">
+      <Breadcrumbs items={[{ label: t.home, href: vi ? "/?lang=vi" : "/" }, { label: t.crumb }]} />
+      <header className="mx-auto mt-8 max-w-3xl text-center sm:mt-10">
+        <p className="text-[14px] font-bold text-brand-600">{t.eyebrow}</p>
+        <h1 className="mt-2 text-[36px] font-bold leading-tight tracking-tight text-brand-800 sm:text-[44px]">{t.h1}</h1>
+        <p className="mt-4 text-[16px] leading-7 text-ink-700">{t.intro}</p>
       </header>
 
-      <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        <section aria-labelledby="services" className="pt-14 sm:pt-20">
-          <h2 id="services" className={`${H2} text-center`}>{t.servicesTitle}</h2>
-          <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {t.services.map((service) => (
-              <li key={service.id} className="flex flex-col rounded-2xl border border-ink-200 bg-white p-6">
-                <VeximIcon name={service.icon} className="size-9 text-brand-700" aria-hidden="true" />
-                <h3 className="mt-4 text-[18px] font-semibold text-ink-900">{service.name}</h3>
-                <Price from={service.from} price={service.price} unit={service.unit} />
-                <ul className="mt-5 space-y-2.5 border-t border-ink-100 pt-5 text-[14.5px] leading-6 text-ink-700">
-                  {service.points.map((point) => <li key={point} className="flex gap-2.5">
-                    <Check className="mt-1 size-4 shrink-0 text-brand-600" aria-hidden="true" />{point}
-                  </li>)}
-                </ul>
-              </li>
-            ))}
-          </ul>
-        </section>
+      <section aria-labelledby="services" className="mt-12">
+        <h2 id="services" className={H2}>{t.servicesTitle}</h2>
+        <ul className="mt-7 grid gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-7">
+          {t.services.map((service) => (
+            <li key={service.id} className={CARD}>
+              <CardHead title={service.name} from={service.from} price={service.price} unit={service.unit} />
+              <ul className="px-6 py-4 text-[14.5px] leading-6 text-ink-800">
+                {service.points.map((point) => <li key={point} className="flex gap-2.5 border-b border-ink-100 py-2.5 last:border-b-0">
+                  <Check className="mt-1 size-4 shrink-0 text-brand-600" strokeWidth={2.6} aria-hidden="true" />{point}
+                </li>)}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-        <section aria-labelledby="packages" className="pt-16 sm:pt-24">
-          <h2 id="packages" className={`${H2} text-center`}>{t.packagesTitle}</h2>
-          <p className="mt-3 text-center text-[16px] text-ink-700">{t.packagesIntro}</p>
-          <div className="mt-8 grid items-start gap-5 lg:grid-cols-3">
-            {t.packages.map((pack, i) => (
-              <section key={pack.id} aria-labelledby={`package-${pack.id}`}
-                className={`rounded-2xl bg-white p-6 ${i === last ? "border-2 border-brand-700" : "border border-ink-200"}`}>
-                <div className="flex min-h-7 items-center justify-between gap-3">
-                  <h3 id={`package-${pack.id}`} className="text-[20px] font-semibold text-ink-900">{pack.name}</h3>
-                  {i === last && <span className="rounded-full bg-brand-700 px-3 py-1 text-[12.5px] font-semibold text-white">{t.fullest}</span>}
-                </div>
-                <Price from={t.from} price={pack.price} unit={t.perPackage} />
-                <Link href={quoteHref} prefetch={false} aria-describedby={`package-${pack.id}`} className={`${i === last ? PRIMARY : SECONDARY} mt-5 w-full`}>{t.choose}</Link>
-                <ul aria-label={t.scope} className="mt-6 space-y-3 border-t border-ink-100 pt-5 text-[14.5px] leading-6">
-                  {t.rows.map((row) => {
-                    const value = row.cells[i];
-                    const Icon = value ? Check : Minus;
-                    return <li key={row.label} className={`flex gap-2.5 ${value ? "text-ink-900" : "text-ink-500"}`}>
-                      <Icon className={`mt-1 size-4 shrink-0 ${value ? "text-brand-600" : "text-ink-400"}`} aria-hidden="true" />
-                      <span className="flex-1">{row.label}</span>
-                      <span className={`shrink-0 text-right ${value ? "font-semibold" : ""}`}>{value ?? t.notIncluded}</span>
-                    </li>;
-                  })}
-                </ul>
-              </section>
-            ))}
-          </div>
-          <p className="mt-4 text-[14px] text-ink-600">{t.sampleNote}</p>
-        </section>
+      <section aria-labelledby="packages" className="mt-16">
+        <h2 id="packages" className={H2}>{t.packagesTitle}</h2>
+        <p className="mt-2 text-center text-[16px] text-ink-700">{t.packagesIntro}</p>
+        <div className="mt-7 grid gap-6 lg:grid-cols-3 lg:gap-7">
+          {t.packages.map((pack, i) => (
+            <section key={pack.id} aria-labelledby={`package-${pack.id}`} className={CARD}>
+              <CardHead id={`package-${pack.id}`} title={pack.name} from={t.from} price={pack.price} unit={t.perPackage}
+                badge={i === last ? t.fullest : undefined} dark={i === last} />
+              <ul aria-label={t.scope} className="flex-1 px-6 py-4 text-[14.5px] leading-6">
+                {t.rows.map((row) => {
+                  const value = row.cells[i];
+                  const Icon = value ? Check : Minus;
+                  return <li key={row.label} className={`flex gap-2.5 border-b border-ink-100 py-2.5 last:border-b-0 ${value ? "text-ink-800" : "text-ink-500"}`}>
+                    <Icon className={`mt-1 size-4 shrink-0 ${value ? "text-brand-600" : "text-ink-400"}`} strokeWidth={2.6} aria-hidden="true" />
+                    <span className="flex-1">{row.label}</span>
+                    <span className={`shrink-0 text-right ${value ? "font-semibold" : ""}`}>{value ?? t.notIncluded}</span>
+                  </li>;
+                })}
+              </ul>
+              <div className="px-6 pb-6">
+                <Link href={quoteHref} prefetch={false} aria-describedby={`package-${pack.id}`} className={`${i === last ? PRIMARY : SECONDARY} w-full`}>{t.choose}</Link>
+              </div>
+            </section>
+          ))}
+        </div>
+        <p className="mt-4 text-[14px] leading-6 text-ink-600">{t.sampleNote}</p>
+      </section>
 
-        <section aria-labelledby="payment" className="pt-16 sm:pt-24">
-          <h2 id="payment" className={`${H2} text-center`}>{t.paymentTitle}</h2>
-          <div className="mt-8 grid gap-8 md:grid-cols-3">
-            {t.payment.map((item) => <div key={item.title} className="border-t-2 border-brand-700 pt-5">
-              <h3 className="text-[18px] font-semibold text-ink-900">{item.title}</h3>
-              <p className="mt-2 text-[15px] leading-7 text-ink-700">{item.body}</p>
-            </div>)}
-          </div>
-        </section>
+      <p className="mt-8 rounded-md border-l-4 border-brand-700 bg-brand-50 px-6 py-5 text-[15px] leading-7 text-ink-800">
+        <strong className="text-brand-800">{t.noteTitle}</strong> {t.note}
+      </p>
 
-        <section aria-labelledby="pricing-faq" className="mx-auto max-w-3xl pt-16 sm:pt-24">
-          <h2 id="pricing-faq" className={`${H2} text-center`}>{t.faqTitle}</h2>
-          <dl className="mt-6 divide-y divide-ink-200">
-            {t.faq.map((item) => <div key={item.q} className="py-6">
-              <dt className="text-[17px] font-semibold text-ink-900">{item.q}</dt>
-              <dd className="mt-2 text-[15px] leading-7 text-ink-700">{item.a}</dd>
-            </div>)}
-          </dl>
-        </section>
+      <section aria-labelledby="payment" className="mt-14">
+        <h2 id="payment" className={H2}>{t.paymentTitle}</h2>
+        <div className="mt-7 grid gap-6 md:grid-cols-3">
+          {t.payment.map((item) => <div key={item.title} className="rounded-xl bg-brand-50 p-6">
+            <h3 className="border-l-[3px] border-brand-700 pl-2.5 text-[16px] font-bold text-brand-800">{item.title}</h3>
+            <p className="mt-3 text-[14.5px] leading-6 text-ink-700">{item.body}</p>
+          </div>)}
+        </div>
+      </section>
 
-        <section aria-labelledby="pricing-quote" className="mt-14 rounded-2xl bg-brand-50 px-6 py-12 text-center sm:mt-20 sm:py-16">
-          <h2 id="pricing-quote" className={H2}>{t.closingTitle}</h2>
-          <p className="mx-auto mb-7 mt-3 max-w-xl text-[16px] leading-relaxed text-ink-700">{t.closingBody}</p>
-          {actions}
-        </section>
+      <section aria-labelledby="pricing-faq" className="mx-auto mt-14 max-w-[820px]">
+        <h2 id="pricing-faq" className={H2}>{t.faqTitle}</h2>
+        <div className="mt-6 space-y-3">
+          {t.faq.map((item) => <details key={item.q} className="group rounded-[10px] border-[1.5px] border-ink-300 bg-white open:border-brand-700">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-[16px] font-bold text-brand-800 [&::-webkit-details-marker]:hidden">
+              {item.q}<Plus className="size-5 shrink-0 text-brand-600 group-open:hidden" aria-hidden="true" /><Minus className="hidden size-5 shrink-0 text-brand-600 group-open:block" aria-hidden="true" />
+            </summary>
+            <p className="px-5 pb-5 text-[15px] leading-7 text-ink-700">{item.a}</p>
+          </details>)}
+        </div>
+      </section>
+
+      <div className="mt-12 border-t border-ink-200 pt-8 text-center">
+        <p className="mb-5 text-[16px] text-ink-800">{t.closing}</p>
+        <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
+          <Link href={quoteHref} prefetch={false} className={PRIMARY}>{t.cta}<ArrowRight className="size-4" aria-hidden="true" /></Link>
+          <a href={COMPANY.whatsappUrl} target="_blank" rel="noopener noreferrer" className={SECONDARY}>{t.whatsapp}</a>
+        </div>
       </div>
     </div>
   );
 }
 
-function Price({ from, price, unit }: { from: string; price: string; unit: string }) {
-  return <p className="mt-3 text-ink-600">
-    {from && <span className="text-[15px]">{from} </span>}
-    <span className="text-[34px] font-bold leading-tight tracking-tight text-ink-900">{price}</span>
-    <span className="block text-[14.5px] leading-6">{unit}</span>
-  </p>;
+function CardHead({ id, title, from, price, unit, badge, dark = false }: { id?: string; title: string; from: string; price: string; unit: string; badge?: string; dark?: boolean }) {
+  return <div className={`relative border-b-2 border-brand-700 px-5 pb-5 pt-7 text-center ${dark ? "bg-brand-700 text-white" : "bg-brand-50 text-brand-800"}`}>
+    {badge && <span className="absolute right-3 top-3 rounded-full bg-white px-2.5 py-0.5 text-[12px] font-bold text-brand-800">{badge}</span>}
+    <h3 id={id} className="text-[18px] font-bold">{title}</h3>
+    <p className="mt-2">
+      <span className="block text-[30px] font-bold leading-tight tracking-tight">{from ? `${from} ${price}` : price}</span>
+      <span className="mt-1.5 block text-[14px] font-semibold leading-5">{unit}</span>
+    </p>
+  </div>;
 }
