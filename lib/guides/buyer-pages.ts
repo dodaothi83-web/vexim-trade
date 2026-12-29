@@ -29,7 +29,7 @@ const EN = [
     ["Delivery time", "7 business days after Vexim receives the fee"],
     ["Refund", "Full refund if Vexim cannot deliver the list"],
     ["Payment", "Pay Vexim directly after you agree to the fee. No payment on this website."],
-    ["Not included", "Samples, lab testing, factory audits and goods inspection"],
+    ["Not included", "Price negotiation, samples, lab testing, factory audits and goods inspection"],
   ]),
   paragraph("f3", '<a href="/pricing">See all services and packages</a>'),
   heading("b1", "What you get"),
@@ -56,7 +56,7 @@ const EN = [
     ["Who sees your contact details", "Up to 8 suppliers who open your request", "Only Vexim"],
     ["Good for", "Getting quotes from several suppliers", "Saving time, or special requirements"],
   ]),
-  note("b7", "You agree on price, samples, payment and delivery with the supplier. Vexim does not sign contracts for you."),
+  note("b7", "Vexim can negotiate the price for you as a separate service. You make the final decision on price, samples, payment and delivery, and sign directly with the supplier."),
 ];
 
 const VI = [
@@ -67,7 +67,7 @@ const VI = [
     ["Thời gian", "7 ngày làm việc từ khi Vexim nhận phí"],
     ["Hoàn phí", "Hoàn toàn bộ nếu Vexim không giao được danh sách"],
     ["Thanh toán", "Trả trực tiếp cho Vexim sau khi bạn đồng ý mức phí. Không thanh toán trên website."],
-    ["Chưa gồm", "Hàng mẫu, kiểm nghiệm, kiểm tra nhà máy và kiểm hàng"],
+    ["Chưa gồm", "Đàm phán giá, hàng mẫu, kiểm nghiệm, kiểm tra nhà máy và kiểm hàng"],
   ]),
   paragraph("f3", '<a href="/pricing?lang=vi">Xem tất cả dịch vụ và gói</a>'),
   heading("b1", "Bạn nhận được gì"),
@@ -94,7 +94,7 @@ const VI = [
     ["Ai thấy thông tin liên hệ", "Tối đa 8 nhà cung cấp mở yêu cầu", "Chỉ Vexim"],
     ["Phù hợp khi", "Bạn muốn nhận báo giá từ nhiều nhà cung cấp", "Bạn cần tiết kiệm thời gian hoặc có yêu cầu riêng"],
   ]),
-  note("b7", "Bạn tự thỏa thuận giá, hàng mẫu, thanh toán và giao hàng với nhà cung cấp. Vexim không ký hợp đồng thay bạn."),
+  note("b7", "Vexim có dịch vụ hỗ trợ đàm phán giá, tính phí riêng. Bạn quyết định giá, hàng mẫu, thanh toán, giao hàng và ký hợp đồng trực tiếp với nhà cung cấp."),
 ];
 
 export const MANAGED_GUIDE: Record<BuyerGuideLang, BuyerGuideDraft> = {

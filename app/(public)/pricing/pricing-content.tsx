@@ -47,10 +47,11 @@ export function PricingContent({ lang }: { lang: PricingLang }) {
       <section aria-labelledby="services" className="mt-12">
         <h2 id="services" className={H2}>{t.servicesTitle}</h2>
         <ul className="mt-7 grid gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-7">
+          {/* Thẻ lẻ cuối cùng trải hết hàng. */}
           {t.services.map((service) => (
-            <li key={service.id} className={CARD}>
+            <li key={service.id} className={`${CARD} last:md:col-span-2 last:lg:col-span-3`}>
               <CardHead title={service.name} from={service.from} price={service.price} unit={service.unit} />
-              <ul className="px-6 py-4 text-[14.5px] leading-6 text-ink-800">
+              <ul className={`px-6 py-4 text-[14.5px] leading-6 text-ink-800 ${service.id === "negotiation" ? "md:grid md:grid-cols-2 md:gap-x-10 md:[&>li:nth-last-child(2)]:border-b-0" : ""}`}>
                 {service.points.map((point) => <li key={point} className="flex gap-2.5 border-b border-ink-100 py-2.5 last:border-b-0">
                   <Check className="mt-1 size-4 shrink-0 text-brand-600" strokeWidth={2.6} aria-hidden="true" />{point}
                 </li>)}
@@ -88,9 +89,10 @@ export function PricingContent({ lang }: { lang: PricingLang }) {
         <p className="mt-4 text-[14px] leading-6 text-ink-600">{t.sampleNote}</p>
       </section>
 
-      <p className="mt-8 rounded-md border-l-4 border-brand-700 bg-brand-50 px-6 py-5 text-[15px] leading-7 text-ink-800">
-        <strong className="text-brand-800">{t.noteTitle}</strong> {t.note}
-      </p>
+      <div className="mt-8 space-y-2 rounded-md border-l-4 border-brand-700 bg-brand-50 px-6 py-5 text-[15px] leading-7 text-ink-800">
+        <p><strong className="text-brand-800">{t.travelTitle}</strong> {t.travel}</p>
+        <p><strong className="text-brand-800">{t.noteTitle}</strong> {t.note}</p>
+      </div>
 
       <section aria-labelledby="payment" className="mt-14">
         <h2 id="payment" className={H2}>{t.paymentTitle}</h2>
