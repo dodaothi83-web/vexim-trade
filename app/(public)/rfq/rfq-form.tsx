@@ -526,7 +526,7 @@ export function RfqForm({
                 <p className="text-[11.5px] text-ink-500">{t.form.askingAbout}</p>
                 <p id="rfq-product-context" className="break-words text-[15px] font-bold leading-snug text-ink-900">{contextProduct.name}</p>
                 <p className="mt-0.5 text-[12.5px] leading-relaxed text-ink-600">
-                  {t.form.from} <Link href={contextProduct.supplierHref} className="font-semibold text-brand-700 hover:underline">{contextProduct.supplierName}</Link>
+                  {t.form.from} <Link href={contextProduct.supplierHref} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-700 hover:underline">{contextProduct.supplierName}</Link>
                   {contextProduct.checks.length > 0 && <> · <span className="text-emerald-700">{contextProduct.checks.map((c) => `✓ ${c}`).join(" · ")}</span></>}
                 </p>
               </div>
@@ -553,7 +553,7 @@ export function RfqForm({
                 {contextProduct.certificates.map((certificate) => (
                   <span key={certificate} className="rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-[11.5px] font-semibold text-teal-900">{certificate}</span>
                 ))}
-                <Link href={`${contextProduct.supplierHref}#certificates`} className="ml-1 font-semibold text-brand-700 underline">{t.form.seeCertificates}</Link>
+                <Link href={`${contextProduct.supplierHref}#certificates`} target="_blank" rel="noopener noreferrer" className="ml-1 font-semibold text-brand-700 underline">{t.form.seeCertificates}</Link>
               </p>
             )}
 

@@ -1,7 +1,6 @@
 /**
  * Nội dung trang bảng giá dịch vụ cho người mua (/pricing), tiếng Anh và tiếng Việt.
- * Nguồn: bảng giá chủ sàn gửi 29/12/2026. Đổi giá thì sửa ở đây, ở lib/guides/buyer-pages.ts
- * (trang "Để Vexim tìm nhà cung cấp") và scripts/check-pricing-page.mjs.
+ * Nguồn: bảng giá chủ sàn gửi 29/12/2026. Đổi giá thì sửa ở đây và ở scripts/check-pricing-page.mjs.
  */
 export type PricingLang = "en" | "vi";
 
@@ -38,6 +37,8 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
         "Company details and supply capacity verified",
         "Supplier contacts handed to you",
         "Products, minimum order quantities (MOQs) and quotes compared",
+        "Supplier list delivered within 7 business days after Vexim receives the fee",
+        "Full refund if Vexim cannot deliver the list",
       ] },
       { id: "samples", name: "Product samples", from: "", price: "Free", unit: "for small orders, you pay only for shipping", points: [
         "Sample preparation coordinated with suppliers",
@@ -136,6 +137,8 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
         "Xác thực thông tin doanh nghiệp và năng lực cung ứng",
         "Gửi bạn thông tin liên hệ của nhà cung cấp",
         "So sánh sản phẩm, số lượng đặt tối thiểu (MOQ) và báo giá",
+        "Giao danh sách trong 7 ngày làm việc từ khi Vexim nhận phí",
+        "Hoàn toàn bộ phí nếu Vexim không giao được danh sách",
       ] },
       { id: "samples", name: "Hàng mẫu", from: "", price: "Miễn phí", unit: "với đơn nhỏ, bạn chỉ trả cước gửi", points: [
         "Phối hợp với nhà cung cấp chuẩn bị mẫu",
