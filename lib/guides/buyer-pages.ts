@@ -4,7 +4,7 @@
  * hướng dẫn của nhà cung cấp (nơi đó chỉ đọc GUIDE_TOPICS). Chưa có bài xuất bản thì trang hiện nội
  * dung mặc định ở đây: link từ form RFQ không bao giờ dẫn tới trang trống.
  *
- * Không ghi mức phí ở đây: nhân viên báo phí trực tiếp cho người mua, sàn không thu (chủ sàn chốt 24/12/2026).
+ * Bảng giá đầy đủ ở /pricing (lib/i18n/pricing.ts). Trang này chỉ nhắc giá tìm nhà cung cấp; sàn không thu tiền.
  */
 import type { SupplierGuide } from "@/lib/types";
 
@@ -17,25 +17,27 @@ export type BuyerGuideDraft = Pick<SupplierGuide, "title" | "slug" | "topic" | "
 const heading = (id: string, text: string) => ({ id, type: "heading", data: { text, level: 2, align: "left" } });
 const list = (id: string, style: "ordered" | "unordered", items: string[]) => ({ id, type: "list", data: { style, items } });
 const table = (id: string, content: string[][]) => ({ id, type: "table", data: { rows: content.length, cols: content[0].length, content, hasHeader: true } });
+const paragraph = (id: string, text: string) => ({ id, type: "paragraph", data: { text } });
 const note = (id: string, text: string) => ({ id, type: "callout", data: { tone: "note", text } });
 
-// Mức phí chủ sàn chốt 25/12/2026. Đổi phí thì sửa cả bảng phí, ô lợi ích và bảng so sánh bên dưới.
+// Giá theo bảng giá chủ sàn gửi 29/12/2026. Đổi giá thì sửa cả bảng phí, ô lợi ích, bảng so sánh và /pricing.
 const EN = [
   heading("f1", "Fees"),
   table("f2", [
-    ["Vexim finds suppliers", "From USD 350 per product"],
+    ["Vexim finds suppliers", "From $480 per product category"],
     ["You receive", "A list of 3 to 5 suppliers that fit your request, with prices to compare"],
     ["Delivery time", "7 business days after Vexim receives the fee"],
     ["Refund", "Full refund if Vexim cannot deliver the list"],
     ["Payment", "Pay Vexim directly after you agree to the fee. No payment on this website."],
     ["Not included", "Samples, lab testing, factory audits and goods inspection"],
   ]),
+  paragraph("f3", '<a href="/pricing">See all services and packages</a>'),
   heading("b1", "What you get"),
   list("b2", "unordered", [
     "<strong>Save time</strong> Vexim finds and contacts suitable suppliers for you.",
     "<strong>Suppliers that fit</strong> Vexim checks each supplier against your specification, quantity and destination.",
     "<strong>Your request is not public</strong> Only Vexim sees your contact details.",
-    "<strong>Know the cost first</strong> Fees start from USD 350. Vexim confirms the exact fee before the search starts.",
+    "<strong>Know the cost first</strong> The supplier search starts from $480. Vexim confirms the exact fee before the search starts.",
     "<strong>Easy to follow</strong> See the progress in your account.",
   ]),
   heading("b3", "How it works"),
@@ -48,7 +50,7 @@ const EN = [
   heading("b5", "Which option fits you?"),
   table("b6", [
     ["", "Post publicly", "Vexim finds suppliers"],
-    ["Cost", "Free", "From USD 350"],
+    ["Cost", "Free", "From $480"],
     ["Who finds suppliers", "Suppliers contact you. You check and compare them.", "Vexim finds and checks suppliers for you."],
     ["Your request", "Public, contact details partly hidden", "Not public"],
     ["Who sees your contact details", "Up to 8 suppliers who open your request", "Only Vexim"],
@@ -60,19 +62,20 @@ const EN = [
 const VI = [
   heading("f1", "Biểu phí"),
   table("f2", [
-    ["Vexim tìm nhà cung cấp", "Từ 350 USD cho mỗi sản phẩm"],
+    ["Vexim tìm nhà cung cấp", "Từ $480 mỗi nhóm sản phẩm"],
     ["Bạn nhận được", "Danh sách 3 đến 5 nhà cung cấp phù hợp yêu cầu, kèm giá để so sánh"],
     ["Thời gian", "7 ngày làm việc từ khi Vexim nhận phí"],
     ["Hoàn phí", "Hoàn toàn bộ nếu Vexim không giao được danh sách"],
     ["Thanh toán", "Trả trực tiếp cho Vexim sau khi bạn đồng ý mức phí. Không thanh toán trên website."],
     ["Chưa gồm", "Hàng mẫu, kiểm nghiệm, kiểm tra nhà máy và kiểm hàng"],
   ]),
+  paragraph("f3", '<a href="/pricing?lang=vi">Xem tất cả dịch vụ và gói</a>'),
   heading("b1", "Bạn nhận được gì"),
   list("b2", "unordered", [
     "<strong>Tiết kiệm thời gian</strong> Vexim thay bạn tìm và liên hệ nhà cung cấp phù hợp.",
     "<strong>Đúng nhu cầu</strong> Vexim đối chiếu từng nhà cung cấp với quy cách, số lượng và cảng đích bạn cần.",
     "<strong>Yêu cầu của bạn không đăng công khai</strong> Chỉ Vexim thấy thông tin liên hệ của bạn.",
-    "<strong>Biết chi phí trước</strong> Phí từ 350 USD. Vexim báo mức phí chính xác trước khi bắt đầu tìm.",
+    "<strong>Biết chi phí trước</strong> Phí tìm nhà cung cấp từ $480. Vexim báo mức phí chính xác trước khi bắt đầu tìm.",
     "<strong>Thuận tiện theo dõi</strong> Xem tiến độ trong tài khoản của bạn.",
   ]),
   heading("b3", "Cách thực hiện"),
@@ -85,7 +88,7 @@ const VI = [
   heading("b5", "Nên chọn cách nào?"),
   table("b6", [
     ["", "Đăng công khai", "Vexim tìm nhà cung cấp"],
-    ["Chi phí", "Miễn phí", "Từ 350 USD"],
+    ["Chi phí", "Miễn phí", "Từ $480"],
     ["Ai tìm nhà cung cấp", "Nhà cung cấp liên hệ bạn. Bạn tự kiểm tra và so sánh.", "Vexim tìm và đối chiếu giúp bạn."],
     ["Yêu cầu của bạn", "Công khai, ẩn một phần thông tin liên hệ", "Không công khai"],
     ["Ai thấy thông tin liên hệ", "Tối đa 8 nhà cung cấp mở yêu cầu", "Chỉ Vexim"],
@@ -105,8 +108,8 @@ export function managedGuideHref(lang: BuyerGuideLang): string {
   return lang === "vi" ? `${MANAGED_GUIDE_PATH}?lang=vi` : MANAGED_GUIDE_PATH;
 }
 
-/** Mở thẳng phần biểu phí, nằm đầu nội dung trang. */
-export const managedFeesHref = (lang: BuyerGuideLang): string => `${managedGuideHref(lang)}#fees`;
+/** Trang bảng giá đầy đủ, mở từ form yêu cầu. */
+export const managedFeesHref = (lang: BuyerGuideLang): string => (lang === "vi" ? "/pricing?lang=vi" : "/pricing");
 
 /** Ngôn ngữ của một đường dẫn cố định; null nghĩa là slug thường của bài nhà cung cấp. */
 export function buyerGuideLang(slug: string): BuyerGuideLang | null {

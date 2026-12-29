@@ -11,6 +11,7 @@ const SCOPE = [
   'lib/i18n/for-suppliers.ts',
   'lib/i18n/plans-page.ts',
   'lib/i18n/about.ts',
+  'lib/i18n/pricing.ts',
   'lib/i18n/rfq-form.ts',
   'lib/i18n/supplier-profile.ts',
   'lib/i18n/product-page.ts',
