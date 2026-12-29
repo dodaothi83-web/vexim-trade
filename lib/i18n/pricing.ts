@@ -14,7 +14,7 @@ type Copy = {
   packagesTitle: string; packagesIntro: string; from: string; perPackage: string; choose: string;
   packages: Array<{ id: string; name: string; price: string }>;
   scope: string; rows: Row[]; notIncluded: string; sampleNote: string;
-  noteTitle: string; note: string;
+  noteTitle: string; note: string; travelTitle: string; travel: string;
   paymentTitle: string; payment: Array<{ title: string; body: string }>;
   faqTitle: string; faq: Array<{ q: string; a: string }>;
   closing: string;
@@ -56,12 +56,14 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
         "Production lines, supply capacity and quality control reviewed",
         "Photos and a risk assessment",
         "A recommendation on whether to work with the factory",
+        "Travel included within 100 km of Vexim's office in Hanoi",
       ] },
       { id: "quality", name: "Product quality inspection", from: "From", price: "$199", unit: "per inspector-day", points: [
         "Quantity, appearance and specifications checked",
         "Packaging and labels checked",
         "Compared with the approved sample and your order requirements",
         "Photos and an inspection report",
+        "Travel included within 100 km of Vexim's office in Hanoi",
       ] },
       { id: "production", name: "Production monitoring", from: "From", price: "$299", unit: "per month per order", points: [
         "Production plans and material availability tracked",
@@ -95,11 +97,14 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
       { label: "Production monitoring for one order", cells: [null, null, "1 request"] },
       { label: "Product inspection", cells: [null, null, "1 inspector-day"] },
       { label: "Testing support", cells: [null, null, "1 request"] },
+      { label: "Price negotiation support", cells: [null, null, "Included"] },
     ],
     notIncluded: "Not included",
     sampleNote: "* For small orders, samples and coordination are free. You pay only for shipping.",
     noteTitle: "Technical and regulated products:",
     note: "quoted individually.",
+    travelTitle: "Factory assessment and product inspection, including in packages:",
+    travel: "the price includes travel within 100 km of Vexim's office in Hanoi. For longer distances, Vexim tells you the travel, accommodation and meal costs first and goes only after you agree.",
     paymentTitle: "How payment works",
     payment: [
       { title: "Confirm your order", body: "Once you approve the quote and scope in writing, Vexim sends an invoice with your order reference, the total due and payment details." },
@@ -108,7 +113,7 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
     ],
     faqTitle: "Pricing questions",
     faq: [
-      { q: "Are there additional expenses?", a: "Shipping, laboratory testing and certification are billed separately, as are travel and accommodation outside the agreed scope. Vexim obtains your written approval before incurring additional costs." },
+      { q: "Are there additional expenses?", a: "Shipping, laboratory testing and certification are billed separately. For factory assessment and product inspection more than 100 km from Vexim's office in Hanoi, travel, accommodation and meals are also billed separately at actual cost. Vexim obtains your written approval before incurring additional costs." },
       { q: "Do prices include VAT?", a: "Prices exclude VAT, where applicable. Vexim confirms the tax amount and total due before payment and issues invoices in accordance with applicable regulations." },
       { q: "When are samples free?", a: "Samples are free for small orders. Vexim confirms whether your order qualifies as small before dispatch. For larger sample requests, you receive a separate quote." },
     ],
@@ -149,12 +154,14 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
         "Kiểm tra dây chuyền, năng lực cung ứng và kiểm soát chất lượng",
         "Ảnh chụp và đánh giá rủi ro",
         "Khuyến nghị có nên hợp tác với nhà máy hay không",
+        "Đã gồm đi lại trong 100 km từ văn phòng Vexim tại Hà Nội",
       ] },
       { id: "quality", name: "Kiểm tra chất lượng hàng", from: "Từ", price: "$199", unit: "mỗi ngày công kiểm hàng", points: [
         "Kiểm tra số lượng, ngoại quan và quy cách",
         "Kiểm tra bao bì và nhãn",
         "Đối chiếu với mẫu đã duyệt và yêu cầu đơn hàng",
         "Ảnh chụp và báo cáo kiểm hàng",
+        "Đã gồm đi lại trong 100 km từ văn phòng Vexim tại Hà Nội",
       ] },
       { id: "production", name: "Theo dõi sản xuất", from: "Từ", price: "$299", unit: "mỗi tháng cho mỗi đơn hàng", points: [
         "Theo dõi kế hoạch sản xuất và nguyên liệu",
@@ -188,11 +195,14 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
       { label: "Theo dõi sản xuất cho một đơn hàng", cells: [null, null, "1 yêu cầu"] },
       { label: "Kiểm hàng", cells: [null, null, "1 ngày công"] },
       { label: "Hỗ trợ kiểm nghiệm", cells: [null, null, "1 yêu cầu"] },
+      { label: "Hỗ trợ đàm phán giá", cells: [null, null, "Có"] },
     ],
     notIncluded: "Không gồm",
     sampleNote: "* Với đơn nhỏ, hàng mẫu và công phối hợp được miễn phí. Bạn chỉ trả cước gửi.",
     noteTitle: "Sản phẩm kỹ thuật hoặc chịu quy định chuyên ngành:",
     note: "Vexim báo giá riêng cho từng sản phẩm.",
+    travelTitle: "Kiểm tra nhà máy và kiểm hàng, kể cả trong gói:",
+    travel: "giá đã gồm đi lại trong 100 km từ văn phòng Vexim tại Hà Nội. Nếu xa hơn, Vexim báo trước chi phí đi lại, ăn ở và chỉ thực hiện khi bạn đồng ý.", // copy-allow: quy định chi phí đi lại
     paymentTitle: "Cách thanh toán",
     payment: [
       { title: "Xác nhận đơn", body: "Khi bạn đồng ý báo giá và phạm vi công việc bằng văn bản, Vexim gửi hóa đơn có mã đơn, tổng tiền và thông tin thanh toán." }, // copy-allow: điều khoản thanh toán
@@ -201,7 +211,7 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
     ],
     faqTitle: "Câu hỏi về giá",
     faq: [
-      { q: "Có chi phí phát sinh không?", a: "Cước gửi, phí phòng kiểm nghiệm và chứng nhận được tính riêng, cũng như chi phí đi lại và lưu trú ngoài phạm vi đã thống nhất. Vexim chỉ chi thêm khi bạn đã đồng ý bằng văn bản." }, // copy-allow: FAQ công khai
+      { q: "Có chi phí phát sinh không?", a: "Cước gửi, phí phòng kiểm nghiệm và chứng nhận được tính riêng. Khi kiểm tra nhà máy hoặc kiểm hàng cách văn phòng Vexim tại Hà Nội hơn 100 km, chi phí đi lại, ăn ở cũng tính riêng theo thực tế. Vexim chỉ chi thêm khi bạn đã đồng ý bằng văn bản." }, // copy-allow: FAQ công khai
       { q: "Giá đã gồm VAT chưa?", a: "Giá chưa gồm VAT, nếu thuộc diện chịu thuế. Vexim báo tiền thuế và tổng tiền trước khi bạn thanh toán, và xuất hóa đơn theo quy định." }, // copy-allow: FAQ công khai
       { q: "Khi nào hàng mẫu được miễn phí?", a: "Hàng mẫu miễn phí với đơn nhỏ. Vexim xác nhận đơn của bạn có thuộc diện này không trước khi gửi mẫu. Yêu cầu mẫu lớn hơn có báo giá riêng." }, // copy-allow: FAQ công khai
     ],

@@ -14,8 +14,11 @@ for (const lang of ["en", "vi"]) {
   assert.deepEqual(t.packages.map((p) => p.price), ["$480", "$780", "$1,280"]);
   assert.deepEqual(t.rows.map((r) => r.cells.map(Boolean)), [
     [true, true, true], [true, true, true], [true, true, true],
-    [false, true, true], [false, false, true], [false, false, true], [false, false, true],
+    [false, true, true], [false, false, true], [false, false, true], [false, false, true], [false, false, true],
   ]);
+  // Chủ sàn chốt 29/12/2026: đi lại trong 100 km đã gồm, áp cho kiểm tra nhà máy và kiểm hàng.
+  assert.equal(t.services.filter((s) => s.points.some((p) => p.includes("100 km"))).map((s) => s.id).join(), "factory,quality");
+  assert.ok(t.travel.includes("100 km") && t.faq[0].a.includes("100 km"));
   assert.doesNotMatch(JSON.stringify(t), /[—–]/, "Không dùng gạch dài");
 }
 const shape = (v) => Array.isArray(v) ? v.map(shape) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, shape(x)])) : typeof v;

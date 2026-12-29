@@ -89,9 +89,10 @@ export function PricingContent({ lang }: { lang: PricingLang }) {
         <p className="mt-4 text-[14px] leading-6 text-ink-600">{t.sampleNote}</p>
       </section>
 
-      <p className="mt-8 rounded-md border-l-4 border-brand-700 bg-brand-50 px-6 py-5 text-[15px] leading-7 text-ink-800">
-        <strong className="text-brand-800">{t.noteTitle}</strong> {t.note}
-      </p>
+      <div className="mt-8 space-y-2 rounded-md border-l-4 border-brand-700 bg-brand-50 px-6 py-5 text-[15px] leading-7 text-ink-800">
+        <p><strong className="text-brand-800">{t.travelTitle}</strong> {t.travel}</p>
+        <p><strong className="text-brand-800">{t.noteTitle}</strong> {t.note}</p>
+      </div>
 
       <section aria-labelledby="payment" className="mt-14">
         <h2 id="payment" className={H2}>{t.paymentTitle}</h2>
