@@ -93,7 +93,10 @@ for (const lang of ['en', 'vi']) {
   // Chủ sàn chốt 25/12/2026: từ 350 USD, 3 đến 5 nhà cung cấp có giá, 7 ngày làm việc, hoàn toàn bộ. Hai ngôn ngữ phải khớp nhau.
   for (const term of lang === 'vi' ? ['Từ 350 USD', '3 đến 5 nhà cung cấp', '7 ngày làm việc', 'Hoàn toàn bộ'] : ['From USD 350', '3 to 5 suppliers', '7 business days', 'Full refund'])
     assert.ok(text.includes(term), `${lang} fee table states "${term}"`);
-  assert.deepEqual([...new Set(text.match(/USD \d+|\d+ USD/g))].map((fee) => fee.replace(/\D/g, '')), ['350'], `${lang} page states one fee only`);
+  // Chốt 29/12/2026: gửi hàng mẫu từ 99 USD, kiểm nghiệm từ 79 USD. Không ghi mức phí nào khác.
+  assert.deepEqual([...new Set(text.match(/USD \d+|\d+ USD/g).map((fee) => fee.replace(/\D/g, '')))].sort(), ['350', '79', '99'], `${lang} page states the agreed fees only`);
+  const whatsapp = /whatsappUrl: "([^"]+)"/.exec(read('lib/config.ts'))[1];
+  assert.ok(kept.input.content.includes(whatsapp), `${lang} page links to the current WhatsApp number`);
   assert.ok(payload.buildGuideInput({ ...page, topic: 'san-pham' }).errors.length, 'A supplier guide cannot take a buyer page address');
   assert.ok(payload.buildGuideInput({ ...page, slug: 'khac' }).errors.length, 'A buyer page keeps its fixed address');
 }
