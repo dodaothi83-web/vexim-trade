@@ -67,7 +67,7 @@ export function PricingContent({ lang }: { lang: PricingLang }) {
           {t.packages.map((pack, i) => (
             <section key={pack.id} aria-labelledby={`package-${pack.id}`} className={CARD}>
               <CardHead id={`package-${pack.id}`} title={pack.name} from={t.from} price={pack.price} unit={t.perPackage}
-                badge={i === last ? t.fullest : undefined} dark={i === last} />
+                dark={i === last} />
               <ul aria-label={t.scope} className="flex-1 px-6 py-4 text-[14.5px] leading-6">
                 {t.rows.map((row) => {
                   const value = row.cells[i];
@@ -125,9 +125,8 @@ export function PricingContent({ lang }: { lang: PricingLang }) {
   );
 }
 
-function CardHead({ id, title, from, price, unit, badge, dark = false }: { id?: string; title: string; from: string; price: string; unit: string; badge?: string; dark?: boolean }) {
-  return <div className={`relative border-b-2 border-brand-700 px-5 pb-5 pt-7 text-center ${dark ? "bg-brand-700 text-white" : "bg-brand-50 text-brand-800"}`}>
-    {badge && <span className="absolute right-3 top-3 rounded-full bg-white px-2.5 py-0.5 text-[12px] font-bold text-brand-800">{badge}</span>}
+function CardHead({ id, title, from, price, unit, dark = false }: { id?: string; title: string; from: string; price: string; unit: string; dark?: boolean }) {
+  return <div className={`border-b-2 border-brand-700 px-5 pb-5 pt-7 text-center ${dark ? "bg-brand-700 text-white" : "bg-brand-50 text-brand-800"}`}>
     <h3 id={id} className="text-[18px] font-bold">{title}</h3>
     <p className="mt-2">
       <span className="block text-[30px] font-bold leading-tight tracking-tight">{from ? `${from} ${price}` : price}</span>

@@ -11,7 +11,7 @@ type Copy = {
   metaTitle: string; metaDescription: string; home: string; crumb: string;
   eyebrow: string; h1: string; intro: string; cta: string; whatsapp: string;
   servicesTitle: string; services: Service[];
-  packagesTitle: string; packagesIntro: string; from: string; perPackage: string; fullest: string; choose: string;
+  packagesTitle: string; packagesIntro: string; from: string; perPackage: string; choose: string;
   packages: Array<{ id: string; name: string; price: string }>;
   scope: string; rows: Row[]; notIncluded: string; sampleNote: string;
   noteTitle: string; note: string;
@@ -74,7 +74,6 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
     packagesIntro: "Each package covers one product category.",
     from: "From",
     perPackage: "per product category",
-    fullest: "Widest scope",
     choose: "Request a quote",
     packages: [
       { id: "basic", name: "Basic", price: "$480" },
@@ -162,7 +161,6 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
     packagesIntro: "Mỗi gói áp dụng cho một nhóm sản phẩm.",
     from: "Từ",
     perPackage: "mỗi nhóm sản phẩm",
-    fullest: "Đủ dịch vụ nhất",
     choose: "Yêu cầu báo giá",
     packages: [
       { id: "basic", name: "Basic", price: "$480" },
