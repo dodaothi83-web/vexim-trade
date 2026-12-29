@@ -8,7 +8,7 @@ import { hasPermission } from "@/lib/auth/permissions";
 import { getSession } from "@/lib/auth/session";
 import { normalizeBlocksFromStorage } from "@/lib/blog/blocks-from-storage";
 import { blocksToHTML } from "@/lib/blocks-to-html";
-import { managedGuideHref, type BuyerGuideLang } from "@/lib/guides/buyer-pages";
+import { managedFeesHref, managedGuideHref, type BuyerGuideLang } from "@/lib/guides/buyer-pages";
 import { readBuyerServices, readManagedGuide } from "@/lib/guides/buyer-page-server";
 import { buyerServiceText } from "@/lib/buyer-services";
 import { managedSourcingEnabled } from "@/lib/rfq/managed";
@@ -47,9 +47,14 @@ export default async function ManagedSourcingGuidePage({ searchParams }: Props) 
   const html = blocksToHTML(normalizeBlocksFromStorage(guide.content), lang);
   const requestHref = vi ? "/rfq?route=vexim&lang=vi" : "/rfq?route=vexim";
   const cta = (
+    <div className="flex flex-wrap gap-3">
     <Link href={requestHref} prefetch={false} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-800">
       {vi ? "Gửi yêu cầu" : "Send a request"}<ArrowRight className="h-4 w-4" aria-hidden="true" />
     </Link>
+    <Link href={managedFeesHref(lang)} prefetch={false} className="inline-flex items-center rounded-lg border border-brand-700 bg-white px-5 py-3 text-sm font-semibold text-brand-700 transition hover:bg-brand-50">
+      {vi ? "Xem bảng giá" : "View pricing"}
+    </Link>
+    </div>
   );
 
   return (
@@ -68,7 +73,7 @@ export default async function ManagedSourcingGuidePage({ searchParams }: Props) 
         <div className="mt-6">{cta}</div>
       </header>
       {/* Danh sách dấu chấm hiện thành ô lợi ích; phần in đậm đầu mỗi dòng là tên lợi ích. */}
-      <div id="fees" className="mt-10 scroll-mt-32 text-ink-700 [&_a]:font-semibold [&_a]:text-brand-700 [&_a]:underline [&_h2]:!mb-4 [&_h2]:!mt-10 [&_h2]:!text-2xl [&_h2]:!text-ink-900 [&_h2:first-child]:!mt-0 [&_h3]:!text-xl [&_table]:text-[14px]
+      <div className="mt-10 text-ink-700 [&_a]:font-semibold [&_a]:text-brand-700 [&_a]:underline [&_h2]:!mb-4 [&_h2]:!mt-10 [&_h2]:!text-2xl [&_h2]:!text-ink-900 [&_h2:first-child]:!mt-0 [&_h3]:!text-xl [&_table]:text-[14px]
         [&_ul]:!my-0 [&_ul]:grid [&_ul]:!list-none [&_ul]:gap-3 [&_ul]:!space-y-0 sm:[&_ul]:grid-cols-2 lg:[&_ul]:grid-cols-3
         [&_ul>li]:!mb-0 [&_ul>li]:rounded-xl [&_ul>li]:border [&_ul>li]:border-ink-200 [&_ul>li]:bg-white [&_ul>li]:p-5 [&_ul>li]:text-[14px] [&_ul>li]:leading-relaxed
         [&_ul>li>strong:first-child]:mb-1 [&_ul>li>strong:first-child]:block [&_ul>li>strong:first-child]:text-[16px] [&_ul>li>strong:first-child]:text-ink-900"
