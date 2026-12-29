@@ -13,7 +13,7 @@ import { PublicPortalLink, PublicSignInLink, portalLabel } from "@/components/pu
 import { usePublicSession } from "@/lib/buyer/public-session-context";
 import { withBuyerLang } from "@/lib/buyer/account-lang";
 
-const NAV_LINK = "shrink-0 rounded-full px-3 py-1.5 transition-colors hover:bg-ink-50 hover:text-ink-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 lg:px-3.5 lg:py-2";
+const NAV_LINK = "shrink-0 rounded-full px-2 py-1.5 transition-colors hover:bg-ink-50 hover:text-ink-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 lg:px-3.5 lg:py-2";
 const NAV_ACTIVE = "bg-brand-50 text-brand-800 hover:bg-brand-50 hover:text-brand-800";
 
 /** Logo bấm về trang chủ — dùng chung cho hàng 1 của header (cả trạng thái tải lẫn trạng thái thường). */
@@ -45,6 +45,7 @@ function primaryNavItems(pathname: string, isVi: boolean, buyer: boolean) {
   return [
     { href: isVi ? "/?lang=vi#categories" : "/#categories", label: isVi ? "Danh mục" : "Categories", active: pathname.startsWith("/products") },
     { href: isVi ? "/how-it-works?lang=vi" : "/how-it-works", label: isVi ? "Cách hoạt động" : "How it works", active: pathname.startsWith("/how-it-works") },
+    { href: isVi ? "/pricing?lang=vi" : "/pricing", label: isVi ? "Bảng giá" : "Pricing", active: pathname.startsWith("/pricing") },
     { href: "/how-we-verify", label: isVi ? "Quy trình xác thực" : "How we verify", active: pathname.startsWith("/how-we-verify") || pathname.startsWith("/verify") },
     { href: isVi ? "/buying-requests?lang=vi" : "/buying-requests", label: isVi ? "Yêu cầu mua hàng" : "Buying requests", active: pathname.startsWith("/buying-requests") },
     ...(buyer ? [] : [{ href: "/for-suppliers", label: isVi ? "Dành cho nhà cung cấp" : "For suppliers", active: pathname.startsWith("/for-suppliers") }]),
@@ -60,7 +61,7 @@ function PrimaryNav({ pathname, isVi, buyer = false }: { pathname: string; isVi:
       className="hidden items-center gap-0.5 whitespace-nowrap text-[12.5px] font-medium text-ink-700 md:flex lg:gap-1 lg:text-[14px]">
       {items.map((item) => (
         <Link key={item.href} href={item.href} aria-current={item.active ? "page" : undefined}
-          className={`${NAV_LINK} ${item.active ? NAV_ACTIVE : ""}`}>
+          className={`${NAV_LINK} ${item.active ? NAV_ACTIVE : ""} ${item.href.startsWith("/about") ? "max-lg:hidden" : ""}`}>{/* Máy tính bảng không đủ chỗ; mục này vẫn có ở chân trang. */}
           {item.label}
         </Link>
       ))}

@@ -11,6 +11,7 @@ const publicPages = new Set([
   "/how-it-works",
   "/how-we-verify",
   "/buying-requests",
+  "/pricing",
   "/rfq",
 ]);
 

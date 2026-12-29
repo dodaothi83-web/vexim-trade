@@ -152,6 +152,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       alternates: { languages: { en: `${SITE_URL}/buying-requests`, vi: `${SITE_URL}/buying-requests?lang=vi` } },
     },
     {
+      url: `${SITE_URL}/pricing`,
+      lastModified: new Date(),
+      changeFrequency: "monthly",
+      priority: 0.7,
+      alternates: { languages: { en: `${SITE_URL}/pricing`, vi: `${SITE_URL}/pricing?lang=vi` } },
+    },
+    {
       url: `${SITE_URL}/about`,
       lastModified: new Date(),
       changeFrequency: "monthly",
