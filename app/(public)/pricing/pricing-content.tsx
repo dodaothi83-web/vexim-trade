@@ -33,6 +33,8 @@ export function PricingContent({ lang }: { lang: PricingLang }) {
   const t = PRICING_COPY[lang];
   const vi = lang === "vi";
   const quoteHref = vi ? "/rfq?route=vexim&lang=vi" : "/rfq?route=vexim";
+  const postHref = vi ? "/rfq?lang=vi" : "/rfq";
+  const rulesHref = `${vi ? "/quy-che-hoat-dong" : "/platform-rules"}#rules-conflicts`;
   const last = t.packages.length - 1;
 
   return (
@@ -44,7 +46,25 @@ export function PricingContent({ lang }: { lang: PricingLang }) {
         <p className="mt-4 text-[16px] leading-7 text-ink-700">{t.intro}</p>
       </header>
 
-      <section aria-labelledby="services" className="mt-12">
+      <section aria-labelledby="ways" className="mt-12">
+        <h2 id="ways" className={H2}>{t.waysTitle}</h2>
+        <div className="mt-7 grid gap-6 md:grid-cols-2 lg:gap-7">
+          {t.ways.map((way) => (
+            <section key={way.id} aria-labelledby={`way-${way.id}`} className={CARD}>
+              <CardHead id={`way-${way.id}`} title={way.name} from="" price={way.price} />
+              <ul className="flex-1 px-6 py-4 text-[14.5px] leading-6 text-ink-800">
+                {way.points.map((point) => <CheckItem key={point}>{point}</CheckItem>)}
+              </ul>
+              <div className="px-6 pb-6">
+                <Link href={way.id === "vexim" ? quoteHref : postHref} prefetch={false} aria-describedby={`way-${way.id}`}
+                  className={`${way.id === "vexim" ? PRIMARY : SECONDARY} w-full`}>{way.cta}</Link>
+              </div>
+            </section>
+          ))}
+        </div>
+      </section>
+
+      <section aria-labelledby="services" className="mt-16">
         <h2 id="services" className={H2}>{t.servicesTitle}</h2>
         <ul className="mt-7 grid gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-7">
           {/* Thẻ lẻ cuối cùng trải hết hàng. */}
@@ -52,9 +72,7 @@ export function PricingContent({ lang }: { lang: PricingLang }) {
             <li key={service.id} className={`${CARD} last:md:col-span-2 last:lg:col-span-3`}>
               <CardHead title={service.name} from={service.from} price={service.price} unit={service.unit} />
               <ul className={`px-6 py-4 text-[14.5px] leading-6 text-ink-800 ${service.id === "negotiation" ? "md:grid md:grid-cols-2 md:gap-x-10 md:[&>li:nth-last-child(2)]:border-b-0" : ""}`}>
-                {service.points.map((point) => <li key={point} className="flex gap-2.5 border-b border-ink-100 py-2.5 last:border-b-0">
-                  <Check className="mt-1 size-4 shrink-0 text-brand-600" strokeWidth={2.6} aria-hidden="true" />{point}
-                </li>)}
+                {service.points.map((point) => <CheckItem key={point}>{point}</CheckItem>)}
               </ul>
             </li>
           ))}
@@ -94,9 +112,30 @@ export function PricingContent({ lang }: { lang: PricingLang }) {
         <p><strong className="text-brand-800">{t.noteTitle}</strong> {t.note}</p>
       </div>
 
+      <section aria-labelledby="selection" className="mt-14">
+        <h2 id="selection" className={H2}>{t.selectionTitle}</h2>
+        <div className="mx-auto mt-6 max-w-[820px] rounded-2xl border-2 border-brand-700 bg-white px-6 py-4">
+          <ul className="text-[15.5px] leading-7 text-ink-800">
+            {t.selection.map((point) => <CheckItem key={point}>{point}</CheckItem>)}
+          </ul>
+          <Link href={rulesHref} prefetch={false} className="mb-2 mt-2 inline-block text-[14.5px] font-semibold text-brand-700 underline underline-offset-2 hover:text-brand-800">{t.selectionLink}</Link>
+        </div>
+      </section>
+
+      <section aria-labelledby="steps" className="mt-14">
+        <h2 id="steps" className={H2}>{t.stepsTitle}</h2>
+        <ol className="mt-7 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {t.steps.map((step, i) => <li key={step.title}>
+            <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-full bg-brand-700 text-[16px] font-bold text-white">{i + 1}</span>
+            <h3 className="mt-3 text-[16px] font-bold text-brand-800">{step.title}</h3>
+            <p className="mt-1.5 text-[14.5px] leading-6 text-ink-700">{step.body}</p>
+          </li>)}
+        </ol>
+      </section>
+
       <section aria-labelledby="payment" className="mt-14">
         <h2 id="payment" className={H2}>{t.paymentTitle}</h2>
-        <div className="mt-7 grid gap-6 md:grid-cols-3">
+        <div className="mt-7 grid gap-6 md:grid-cols-2">
           {t.payment.map((item) => <div key={item.title} className="rounded-xl bg-brand-50 p-6">
             <h3 className="border-l-[3px] border-brand-700 pl-2.5 text-[16px] font-bold text-brand-800">{item.title}</h3>
             <p className="mt-3 text-[14.5px] leading-6 text-ink-700">{item.body}</p>
@@ -127,12 +166,18 @@ export function PricingContent({ lang }: { lang: PricingLang }) {
   );
 }
 
-function CardHead({ id, title, from, price, unit, dark = false }: { id?: string; title: string; from: string; price: string; unit: string; dark?: boolean }) {
+function CheckItem({ children }: { children: string }) {
+  return <li className="flex gap-2.5 border-b border-ink-100 py-2.5 last:border-b-0">
+    <Check className="mt-1 size-4 shrink-0 text-brand-600" strokeWidth={2.6} aria-hidden="true" />{children}
+  </li>;
+}
+
+function CardHead({ id, title, from, price, unit, dark = false }: { id?: string; title: string; from: string; price: string; unit?: string; dark?: boolean }) {
   return <div className={`border-b-2 border-brand-700 px-5 pb-5 pt-7 text-center ${dark ? "bg-brand-700 text-white" : "bg-brand-50 text-brand-800"}`}>
     <h3 id={id} className="text-[18px] font-bold">{title}</h3>
     <p className="mt-2">
       <span className="block text-[30px] font-bold leading-tight tracking-tight">{from ? `${from} ${price}` : price}</span>
-      <span className="mt-1.5 block text-[14px] font-semibold leading-5">{unit}</span>
+      {unit && <span className="mt-1.5 block text-[14px] font-semibold leading-5">{unit}</span>}
     </p>
   </div>;
 }
