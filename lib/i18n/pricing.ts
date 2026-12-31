@@ -51,12 +51,12 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
     ],
     servicesTitle: "Choose a single service",
     services: [
-      { id: "sourcing", name: "Supplier selection", from: "From", price: "$480", unit: "per product category", points: [
+      { id: "sourcing", name: "Supplier search and selection", from: "From", price: "$480", unit: "per product category", points: [
         "Suppliers searched on and beyond Vexim Trade",
         "Documents and capacity checked against your specification and market",
         "3 to 5 suppliers compared on the same specification, quantity and delivery terms",
         "The supplier that fits best on paper, with reasons and risks",
-        "Delivered within 7 business days after Vexim receives the fee",
+        "Supplier list delivered within 7 business days after Vexim receives the fee",
         // CHỜ CHỦ SÀN XÁC NHẬN chính sách hoàn phí mới. Câu cũ: "Full refund if Vexim cannot deliver the list".
         "Fewer than 3 suppliers meet the criteria: 7 more business days of searching or a full refund, your choice",
       ] },
@@ -195,12 +195,12 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
     ],
     servicesTitle: "Chọn từng dịch vụ",
     services: [
-      { id: "sourcing", name: "Chọn đúng nhà cung cấp", from: "Từ", price: "$480", unit: "mỗi nhóm sản phẩm", points: [
+      { id: "sourcing", name: "Tìm và chọn nhà cung cấp", from: "Từ", price: "$480", unit: "mỗi nhóm sản phẩm", points: [
         "Tìm cả nhà cung cấp chưa có trên Vexim Trade",
         "Kiểm tra giấy tờ và năng lực theo đúng quy cách, thị trường của bạn",
         "So sánh 3 đến 5 nhà cung cấp theo cùng quy cách, số lượng và điều kiện giao",
         "Nêu nhà cung cấp hợp nhất xét trên hồ sơ, kèm lý do và rủi ro",
-        "Giao trong 7 ngày làm việc từ khi Vexim nhận phí",
+        "Giao danh sách trong 7 ngày làm việc từ khi Vexim nhận phí",
         // CHỜ CHỦ SÀN XÁC NHẬN chính sách hoàn phí mới. Câu cũ: "Hoàn toàn bộ phí nếu Vexim không giao được danh sách".
         "Ít hơn 3 nhà cung cấp đạt tiêu chí: bạn chọn tìm thêm 7 ngày làm việc hoặc nhận lại toàn bộ phí",
       ] },
