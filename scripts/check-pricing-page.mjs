@@ -22,10 +22,14 @@ for (const lang of ["en", "vi"]) {
   ]);
   // Chủ sàn chốt 29/12/2026: đi lại trong 100 km đã gồm, áp cho kiểm tra nhà máy và kiểm hàng.
   assert.equal(t.services.filter((s) => s.points.some((p) => p.includes("100 km"))).map((s) => s.id).join(), "factory,quality");
-  assert.ok(t.travel.includes("100 km") && t.faq[0].a.includes("100 km"));
+  assert.ok(t.travel.includes("100 km") && t.faq.some((f) => f.a.includes("100 km")));
   // Cam kết của dịch vụ tìm nhà cung cấp, chủ sàn chốt 25/12 và giữ lại 29/12/2026.
-  for (const term of lang === "vi" ? ["3 đến 5 nhà cung cấp", "7 ngày làm việc", "Hoàn toàn bộ"] : ["3 to 5 suppliers", "7 business days", "Full refund"])
+  for (const term of lang === "vi" ? ["3 đến 5 nhà cung cấp", "Giao danh sách trong 7 ngày làm việc", "nhận lại toàn bộ phí"] : ["3 to 5 suppliers", "within 7 business days", "full refund"])
     assert.ok(t.services[0].points.some((p) => p.includes(term)), `${lang}: thiếu "${term}"`);
+  // Giá ở phần so sánh hai cách phải khớp giá dịch vụ tìm nhà cung cấp.
+  assert.ok(t.ways[1].price.includes(t.services[0].price), `${lang}: giá hai chỗ lệch nhau`);
+  assert.equal(t.selection.length, 4);
+  assert.equal(t.steps.length, 4);
   assert.doesNotMatch(JSON.stringify(t), /[—–]/, "Không dùng gạch dài");
 }
 const shape = (v) => Array.isArray(v) ? v.map(shape) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, shape(x)])) : typeof v;
@@ -35,4 +39,10 @@ for (const file of ["app/sitemap.ts", "components/public-header-controls.tsx", "
   assert.match(read(file), /\/pricing/, `${file} dẫn tới bảng giá`);
 // Bảng giá mở trang mới từ form, để người mua không mất nội dung đang nhập.
 assert.match(read("app/(public)/rfq/rfq-form.tsx"), /<Link href=\{managedFeesHref\(lang\)\}[^>]*target="_blank"/);
+// Quy chế có mục mà bảng giá dẫn tới, và nêu các gói nhà cung cấp đang bán.
+const { PLATFORM_RULES_COPY: rules } = await import("../lib/legal/platform-rules-copy.ts");
+for (const lang of ["en", "vi"]) {
+  assert.ok(rules[lang].sections.some((s) => s.id === "rules-conflicts"), `${lang}: Quy chế thiếu mục xung đột lợi ích`);
+  assert.match(JSON.stringify(rules[lang].sections.find((s) => s.id === "rules-fees-and-reports")), /Basic.*Premium.*Pro/);
+}
 console.log("✅ /pricing: hai ngôn ngữ, giá và phạm vi gói đúng bảng giá đã chốt.");
