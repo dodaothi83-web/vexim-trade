@@ -10,7 +10,11 @@ const { PRICING_COPY: copy } = await import("../lib/i18n/pricing.ts");
 assert.equal(langPageRenderTarget("/pricing", new URLSearchParams("lang=vi")), "/pricing/render/vi");
 for (const lang of ["en", "vi"]) {
   const t = copy[lang];
-  assert.deepEqual(t.services.map((s) => s.price), ["$480", lang === "vi" ? "Miễn phí" : "Free", "$79", "$399", "$199", "$299", "$299"]);
+  assert.deepEqual(Object.fromEntries(t.services.map((s) => [s.id, s.price])), {
+    sourcing: "$480", samples: lang === "vi" ? "Miễn phí" : "Free", factory: "$399", visit: "$199",
+    negotiation: "$299", testing: "$79", production: "$299", quality: "$199",
+  });
+  assert.deepEqual(t.groups.flatMap((s) => s.ids), t.services.map((s) => s.id), "Mỗi dịch vụ nằm trong đúng một bước");
   assert.deepEqual(t.packages.map((p) => p.price), ["$480", "$780", "$1,480"]);
   assert.deepEqual(t.rows.map((r) => r.cells.map(Boolean)), [
     [true, true, true], [true, true, true], [true, true, true],

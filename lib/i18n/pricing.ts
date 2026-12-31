@@ -10,6 +10,8 @@ type Copy = {
   metaTitle: string; metaDescription: string; home: string; crumb: string;
   eyebrow: string; h1: string; intro: string; cta: string; whatsapp: string;
   servicesTitle: string; services: Service[];
+  /** Bốn bước theo hành trình người mua, chủ sàn duyệt hướng này 31/12/2026. */
+  groups: Array<{ title: string; ids: string[] }>;
   packagesTitle: string; packagesIntro: string; from: string; perPackage: string; choose: string;
   packages: Array<{ id: string; name: string; price: string }>;
   scope: string; rows: Row[]; notIncluded: string; sampleNote: string;
@@ -22,7 +24,7 @@ type Copy = {
 export const PRICING_COPY: Record<PricingLang, Copy> = {
   en: {
     metaTitle: "Vietnam sourcing services and fees",
-    metaDescription: "Starting fees in USD for supplier sourcing, samples, testing, factory assessment, quality inspection and production monitoring in Vietnam.",
+    metaDescription: "Starting fees in USD for supplier sourcing, samples, testing, factory visits, price negotiation, quality inspection and production monitoring in Vietnam.",
     home: "Home",
     crumb: "Pricing",
     eyebrow: "Sourcing services in Vietnam",
@@ -32,12 +34,12 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
     whatsapp: "Message on WhatsApp",
     servicesTitle: "Choose a single service",
     services: [
-      { id: "sourcing", name: "Supplier sourcing and verification", from: "From", price: "$480", unit: "per product category", points: [
-        "3 to 5 suppliers in Vietnam, identified and screened",
-        "Company details and supply capacity verified",
-        "Supplier contacts handed to you",
-        "Products, minimum order quantities (MOQs) and quotes compared",
-        "Supplier list delivered within 7 business days after Vexim receives the fee",
+      { id: "sourcing", name: "Supplier selection", from: "From", price: "$480", unit: "per product category", points: [
+        "Suppliers searched on and beyond Vexim Trade",
+        "Each supplier asked whether they can meet your specification",
+        "3 to 5 suppliers compared on the same specification, quantity and delivery terms",
+        "A recommendation on which supplier to choose, with reasons and risks",
+        "Delivered within 7 business days after Vexim receives the fee",
         "Full refund if Vexim cannot deliver the list",
       ] },
       { id: "samples", name: "Product samples", from: "", price: "Free", unit: "for small orders, you pay only for shipping", points: [
@@ -46,18 +48,37 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
         "Delivery tracked",
         "Larger sample requests quoted separately",
       ] },
-      { id: "testing", name: "Product testing support", from: "From", price: "$79", unit: "per request", points: [
-        "Help with sampling",
-        "Connection with a laboratory",
-        "Testing monitored",
-        "The laboratory's results delivered to you",
-      ] },
       { id: "factory", name: "Factory inspection and assessment", from: "From", price: "$399", unit: "per factory", points: [
         "Company records and facilities reviewed on site",
         "Production lines, supply capacity and quality control reviewed",
         "Photos and a risk assessment",
         "A recommendation on whether to work with the factory",
         "Travel included within 100 km of Vexim's office in Hanoi",
+      ] },
+      { id: "visit", name: "Factory visits with you", from: "From", price: "$199", unit: "per day", points: [
+        "Visit schedule planned and factories booked for you",
+        "A Vexim team member goes with you and interprets",
+        "Several factories in one day if they are close together",
+        "Photos and notes sent to you after the visit",
+        "Transport, meals and accommodation billed separately, confirmed with you first",
+      ] },
+      { id: "negotiation", name: "Price negotiation support", from: "From", price: "$299", unit: "per product category", points: [
+        "Vexim negotiates prices with suppliers for you",
+        "Minimum order quantity, payment and delivery terms discussed",
+        "Updated quotes sent to you to compare",
+        "You make the final decision and sign with the supplier",
+      ] },
+      { id: "testing", name: "Product testing support", from: "From", price: "$79", unit: "per request", points: [
+        "Help with sampling",
+        "Connection with a laboratory",
+        "Testing monitored",
+        "The laboratory's results delivered to you",
+      ] },
+      { id: "production", name: "Production monitoring", from: "From", price: "$299", unit: "per month per order", points: [
+        "Production plans and material availability tracked",
+        "Expected completion dates tracked",
+        "Responses to issues coordinated",
+        "Regular progress updates",
       ] },
       { id: "quality", name: "Product quality inspection", from: "From", price: "$199", unit: "per inspector-day", points: [
         "Quantity, appearance and specifications checked",
@@ -66,18 +87,12 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
         "Photos and an inspection report",
         "Travel included within 100 km of Vexim's office in Hanoi",
       ] },
-      { id: "production", name: "Production monitoring", from: "From", price: "$299", unit: "per month per order", points: [
-        "Production plans and material availability tracked",
-        "Expected completion dates tracked",
-        "Responses to issues coordinated",
-        "Regular progress updates",
-      ] },
-      { id: "negotiation", name: "Price negotiation support", from: "From", price: "$299", unit: "per product category", points: [
-        "Vexim negotiates prices with suppliers for you",
-        "Minimum order quantity, payment and delivery terms discussed",
-        "Updated quotes sent to you to compare",
-        "You make the final decision and sign with the supplier",
-      ] },
+    ],
+    groups: [
+      { title: "1. Choose the right supplier", ids: ["sourcing", "samples"] },
+      { title: "2. See the factory", ids: ["factory", "visit"] },
+      { title: "3. Negotiate the price", ids: ["negotiation"] },
+      { title: "4. Control the quality", ids: ["testing", "production", "quality"] },
     ],
     packagesTitle: "Or choose a package",
     packagesIntro: "Each package covers one product category.",
@@ -91,8 +106,8 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
     ],
     scope: "Scope of work",
     rows: [
-      { label: "Identify and verify 3 to 5 suppliers", cells: ["Included", "Included", "Included"] },
-      { label: "Compare quotes and share supplier contacts", cells: ["Included", "Included", "Included"] },
+      { label: "3 to 5 suppliers that fit your request", cells: ["Included", "Included", "Included"] },
+      { label: "Quotes compared, with a recommendation", cells: ["Included", "Included", "Included"] },
       { label: "Samples for small orders", cells: ["Free*", "Free*", "Free*"] },
       { label: "Factory assessment", cells: [null, "1 factory", "1 factory"] },
       { label: "Production monitoring for one order", cells: [null, null, "1 request"] },
@@ -114,7 +129,7 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
     ],
     faqTitle: "Pricing questions",
     faq: [
-      { q: "Are there additional expenses?", a: "Shipping, laboratory testing and certification are billed separately. For factory assessment and product inspection more than 100 km from Vexim's office in Hanoi, travel, accommodation and meals are also billed separately at actual cost. Vexim obtains your written approval before incurring additional costs." },
+      { q: "Are there additional expenses?", a: "Shipping, laboratory testing and certification are billed separately. When Vexim visits factories with you, transport, meals and accommodation are also separate. For factory assessment and product inspection more than 100 km from Vexim's office in Hanoi, travel, accommodation and meals are also billed separately at actual cost. Vexim obtains your written approval before incurring additional costs." },
       { q: "Do prices include VAT?", a: "Prices exclude VAT, where applicable. Vexim confirms the tax amount and total due before payment and issues invoices in accordance with applicable regulations." },
       { q: "When are samples free?", a: "Samples are free for small orders. Vexim confirms whether your order qualifies as small before dispatch. For larger sample requests, you receive a separate quote." },
     ],
@@ -122,7 +137,7 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
   },
   vi: {
     metaTitle: "Bảng giá dịch vụ tìm nguồn hàng tại Việt Nam",
-    metaDescription: "Giá khởi điểm bằng USD cho dịch vụ tìm nhà cung cấp, hàng mẫu, kiểm nghiệm, đánh giá nhà máy, kiểm hàng và theo dõi sản xuất tại Việt Nam.", // copy-allow: mô tả SEO
+    metaDescription: "Giá khởi điểm bằng USD cho dịch vụ tìm nhà cung cấp, hàng mẫu, kiểm nghiệm, thăm nhà máy, đàm phán giá, kiểm hàng và theo dõi sản xuất tại Việt Nam.", // copy-allow: mô tả SEO
     home: "Trang chủ",
     crumb: "Bảng giá",
     eyebrow: "Dịch vụ tìm nguồn hàng tại Việt Nam",
@@ -132,12 +147,12 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
     whatsapp: "Nhắn WhatsApp",
     servicesTitle: "Chọn từng dịch vụ",
     services: [
-      { id: "sourcing", name: "Tìm và xác thực nhà cung cấp", from: "Từ", price: "$480", unit: "mỗi nhóm sản phẩm", points: [
-        "Tìm và sàng lọc 3 đến 5 nhà cung cấp tại Việt Nam",
-        "Xác thực thông tin doanh nghiệp và năng lực cung ứng",
-        "Gửi bạn thông tin liên hệ của nhà cung cấp",
-        "So sánh sản phẩm, số lượng đặt tối thiểu (MOQ) và báo giá",
-        "Giao danh sách trong 7 ngày làm việc từ khi Vexim nhận phí",
+      { id: "sourcing", name: "Chọn đúng nhà cung cấp", from: "Từ", price: "$480", unit: "mỗi nhóm sản phẩm", points: [
+        "Tìm cả nhà cung cấp chưa có trên Vexim Trade",
+        "Hỏi từng nơi xem có làm được đúng quy cách của bạn không",
+        "So sánh 3 đến 5 nhà cung cấp theo cùng quy cách, số lượng và điều kiện giao",
+        "Khuyến nghị nên chọn nhà cung cấp nào, kèm lý do và rủi ro",
+        "Giao trong 7 ngày làm việc từ khi Vexim nhận phí",
         "Hoàn toàn bộ phí nếu Vexim không giao được danh sách",
       ] },
       { id: "samples", name: "Hàng mẫu", from: "", price: "Miễn phí", unit: "với đơn nhỏ, bạn chỉ trả cước gửi", points: [
@@ -146,18 +161,37 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
         "Theo dõi giao hàng",
         "Yêu cầu mẫu lớn hơn được báo giá riêng",
       ] },
-      { id: "testing", name: "Hỗ trợ kiểm nghiệm sản phẩm", from: "Từ", price: "$79", unit: "mỗi yêu cầu", points: [
-        "Hỗ trợ lấy mẫu",
-        "Kết nối bạn với phòng kiểm nghiệm",
-        "Theo dõi quá trình kiểm nghiệm",
-        "Gửi bạn kết quả của phòng kiểm nghiệm",
-      ] },
       { id: "factory", name: "Kiểm tra và đánh giá nhà máy", from: "Từ", price: "$399", unit: "mỗi nhà máy", points: [
         "Kiểm tra hồ sơ doanh nghiệp và cơ sở vật chất tại chỗ",
         "Kiểm tra dây chuyền, năng lực cung ứng và kiểm soát chất lượng",
         "Ảnh chụp và đánh giá rủi ro",
         "Khuyến nghị có nên hợp tác với nhà máy hay không",
         "Đã gồm đi lại trong 100 km từ văn phòng Vexim tại Hà Nội",
+      ] },
+      { id: "visit", name: "Đi thăm nhà máy cùng bạn", from: "Từ", price: "$199", unit: "mỗi ngày", points: [
+        "Lên lịch và hẹn trước với nhà máy",
+        "Nhân viên Vexim đi cùng và phiên dịch",
+        "Thăm nhiều nhà máy trong một ngày nếu ở gần nhau",
+        "Gửi bạn ảnh và ghi chép sau chuyến đi",
+        "Tiền xe, ăn ở tính riêng và báo bạn trước",
+      ] },
+      { id: "negotiation", name: "Hỗ trợ đàm phán giá", from: "Từ", price: "$299", unit: "mỗi nhóm sản phẩm", points: [
+        "Vexim đàm phán giá với nhà cung cấp giúp bạn",
+        "Trao đổi số lượng tối thiểu, thanh toán và giao hàng",
+        "Gửi bạn báo giá mới để so sánh",
+        "Bạn quyết định và ký trực tiếp với nhà cung cấp",
+      ] },
+      { id: "testing", name: "Hỗ trợ kiểm nghiệm sản phẩm", from: "Từ", price: "$79", unit: "mỗi yêu cầu", points: [
+        "Hỗ trợ lấy mẫu",
+        "Kết nối bạn với phòng kiểm nghiệm",
+        "Theo dõi quá trình kiểm nghiệm",
+        "Gửi bạn kết quả của phòng kiểm nghiệm",
+      ] },
+      { id: "production", name: "Theo dõi sản xuất", from: "Từ", price: "$299", unit: "mỗi tháng cho mỗi đơn hàng", points: [
+        "Theo dõi kế hoạch sản xuất và nguyên liệu",
+        "Theo dõi ngày hoàn thành dự kiến",
+        "Phối hợp xử lý khi có vấn đề",
+        "Cập nhật tiến độ định kỳ",
       ] },
       { id: "quality", name: "Kiểm tra chất lượng hàng", from: "Từ", price: "$199", unit: "mỗi ngày công kiểm hàng", points: [
         "Kiểm tra số lượng, ngoại quan và quy cách",
@@ -166,18 +200,12 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
         "Ảnh chụp và báo cáo kiểm hàng",
         "Đã gồm đi lại trong 100 km từ văn phòng Vexim tại Hà Nội",
       ] },
-      { id: "production", name: "Theo dõi sản xuất", from: "Từ", price: "$299", unit: "mỗi tháng cho mỗi đơn hàng", points: [
-        "Theo dõi kế hoạch sản xuất và nguyên liệu",
-        "Theo dõi ngày hoàn thành dự kiến",
-        "Phối hợp xử lý khi có vấn đề",
-        "Cập nhật tiến độ định kỳ",
-      ] },
-      { id: "negotiation", name: "Hỗ trợ đàm phán giá", from: "Từ", price: "$299", unit: "mỗi nhóm sản phẩm", points: [
-        "Vexim đàm phán giá với nhà cung cấp giúp bạn",
-        "Trao đổi số lượng tối thiểu, thanh toán và giao hàng",
-        "Gửi bạn báo giá mới để so sánh",
-        "Bạn quyết định và ký trực tiếp với nhà cung cấp",
-      ] },
+    ],
+    groups: [
+      { title: "1. Chọn đúng nhà cung cấp", ids: ["sourcing", "samples"] },
+      { title: "2. Xem tận nơi nhà máy", ids: ["factory", "visit"] },
+      { title: "3. Đàm phán giá", ids: ["negotiation"] },
+      { title: "4. Kiểm soát chất lượng", ids: ["testing", "production", "quality"] },
     ],
     packagesTitle: "Hoặc chọn gói dịch vụ",
     packagesIntro: "Mỗi gói áp dụng cho một nhóm sản phẩm.",
@@ -191,8 +219,8 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
     ],
     scope: "Phạm vi công việc",
     rows: [
-      { label: "Tìm và xác thực 3 đến 5 nhà cung cấp", cells: ["Có", "Có", "Có"] },
-      { label: "So sánh báo giá, gửi liên hệ nhà cung cấp", cells: ["Có", "Có", "Có"] },
+      { label: "3 đến 5 nhà cung cấp phù hợp yêu cầu", cells: ["Có", "Có", "Có"] },
+      { label: "So sánh báo giá và khuyến nghị nên chọn ai", cells: ["Có", "Có", "Có"] },
       { label: "Hàng mẫu cho đơn nhỏ", cells: ["Miễn phí*", "Miễn phí*", "Miễn phí*"] },
       { label: "Đánh giá nhà máy", cells: [null, "1 nhà máy", "1 nhà máy"] },
       { label: "Theo dõi sản xuất cho một đơn hàng", cells: [null, null, "1 yêu cầu"] },
@@ -214,7 +242,7 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
     ],
     faqTitle: "Câu hỏi về giá",
     faq: [
-      { q: "Có chi phí phát sinh không?", a: "Cước gửi, phí phòng kiểm nghiệm và chứng nhận được tính riêng. Khi kiểm tra nhà máy hoặc kiểm hàng cách văn phòng Vexim tại Hà Nội hơn 100 km, chi phí đi lại, ăn ở cũng tính riêng theo thực tế. Vexim chỉ chi thêm khi bạn đã đồng ý bằng văn bản." }, // copy-allow: FAQ công khai
+      { q: "Có chi phí phát sinh không?", a: "Cước gửi, phí phòng kiểm nghiệm và chứng nhận được tính riêng. Khi Vexim đi thăm nhà máy cùng bạn, tiền xe và ăn ở cũng tính riêng. Khi kiểm tra nhà máy hoặc kiểm hàng cách văn phòng Vexim tại Hà Nội hơn 100 km, chi phí đi lại, ăn ở cũng tính riêng theo thực tế. Vexim chỉ chi thêm khi bạn đã đồng ý bằng văn bản." }, // copy-allow: FAQ công khai
       { q: "Giá đã gồm VAT chưa?", a: "Giá chưa gồm VAT, nếu thuộc diện chịu thuế. Vexim báo tiền thuế và tổng tiền trước khi bạn thanh toán, và xuất hóa đơn theo quy định." }, // copy-allow: FAQ công khai
       { q: "Khi nào hàng mẫu được miễn phí?", a: "Hàng mẫu miễn phí với đơn nhỏ. Vexim xác nhận đơn của bạn có thuộc diện này không trước khi gửi mẫu. Yêu cầu mẫu lớn hơn có báo giá riêng." }, // copy-allow: FAQ công khai
     ],
