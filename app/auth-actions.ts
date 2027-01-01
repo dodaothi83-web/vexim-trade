@@ -11,6 +11,7 @@ import {
   createSupabaseUser,
   describeAppUsersError,
   isMissingUsersTable,
+  resetSupabaseAccountPassword,
 } from "@/lib/auth/authenticate";
 import { endSession, getSession, guard, startSession } from "@/lib/auth/session";
 import { hashPassword, passwordProblem, verifyPassword } from "@/lib/auth/password";
@@ -187,14 +188,14 @@ export async function createUserAction(input: {
   if (existing) return { ok: false, message: `Email ${clean} đã có tài khoản.` };
 
   const details: string[] = [];
-  let supabaseId: string | null = null;
+  let supabaseReady = false;
   if (input.alsoSupabase !== false) {
-    supabaseId = await createSupabaseUser(clean, input.password);
-    if (!supabaseId) {
-      details.push(
-        "Chưa tạo được tài khoản bên Supabase Auth (không kết nối được, hoặc Supabase chưa có user này). " +
-          "Tài khoản nội bộ đã tạo xong và dùng được ngay.",
-      );
+    // Email có thể đã có bên Supabase (ví dụ từng đăng nhập Google với vai trò người mua) mà
+    // chưa có mật khẩu. Khi đó đặt mật khẩu cho tài khoản sẵn có thay vì chỉ tạo mới, vì đăng
+    // nhập luôn hỏi Supabase trước và không dùng mật khẩu nội bộ khi Supabase từ chối.
+    supabaseReady = await resetSupabaseAccountPassword(clean, input.password);
+    if (!supabaseReady) {
+      details.push("Tài khoản này chưa đăng nhập được. Bấm Đặt lại mật khẩu để thử lại.");
     }
   }
 
@@ -203,7 +204,7 @@ export async function createUserAction(input: {
       email: clean,
       name: (input.name ?? "").trim() || null,
       role: input.role,
-      auth_provider: supabaseId ? "supabase" : "local",
+      auth_provider: supabaseReady ? "supabase" : "local",
       password_hash: await hashPassword(input.password),
       is_active: true,
     });
