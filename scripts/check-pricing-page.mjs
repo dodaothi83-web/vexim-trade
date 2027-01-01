@@ -1,7 +1,7 @@
 // node --experimental-strip-types --no-warnings scripts/check-pricing-page.mjs
 // Trang bảng giá /pricing: hai ngôn ngữ khớp nhau và đúng bảng giá chủ sàn gửi 29/12/2026.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 const { langPageRenderTarget } = await import("../lib/public/lang-page-route.ts");
@@ -49,6 +49,9 @@ for (const file of ["app/sitemap.ts", "components/public-header-controls.tsx", "
   assert.match(read(file), /\/pricing/, `${file} dẫn tới bảng giá`);
 // Bảng giá mở trang mới từ form, để người mua không mất nội dung đang nhập.
 assert.match(read("app/(public)/rfq/rfq-form.tsx"), /<Link href=\{managedFeesHref\(lang\)\}[^>]*target="_blank"/);
+// Nút xem báo cáo mẫu mở đúng tệp có trong public.
+const sample = read("app/(public)/pricing/pricing-content.tsx").match(/SAMPLE_REPORT = "([^"]+)"/)?.[1];
+assert.ok(sample && existsSync(new URL(`../public${sample}`, import.meta.url)), "Thiếu tệp báo cáo mẫu");
 // Quy chế có mục mà bảng giá dẫn tới, và nêu các gói nhà cung cấp đang bán.
 const { PLATFORM_RULES_COPY: rules } = await import("../lib/legal/platform-rules-copy.ts");
 for (const lang of ["en", "vi"]) {
