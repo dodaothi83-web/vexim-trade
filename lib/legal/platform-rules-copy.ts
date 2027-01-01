@@ -5,6 +5,7 @@ export interface PlatformRulesSection {
   title: string;
   paragraphs?: string[];
   bullets?: string[];
+  links?: Array<{ label: string; href: string }>;
 }
 
 export interface PlatformRulesCopy {
@@ -28,7 +29,7 @@ export const PLATFORM_RULES_COPY: Record<PlatformRulesLocale, PlatformRulesCopy>
   vi: {
     eyebrow: "Vexim Trade · Quy định nền tảng",
     title: "Quy chế hoạt động",
-    updated: "Cập nhật ngày 24 tháng 12 năm 2026 · Phiên bản 3",
+    updated: "Cập nhật ngày 1 tháng 1 năm 2027 · Phiên bản 4",
     intro: "Quy chế này giải thích cách Vexim Trade kết nối doanh nghiệp mua hàng với nhà cung cấp, cách thông tin được kiểm tra và những điều mỗi bên cần lưu ý khi sử dụng nền tảng.",
     sections: [
       {
@@ -97,8 +98,29 @@ export const PLATFORM_RULES_COPY: Record<PlatformRulesLocale, PlatformRulesCopy>
         id: "rules-fees-and-reports",
         title: "8. Phí, nội dung vi phạm và phản ánh",
         paragraphs: [
-          "Hiện tại, Vexim không thu phí tạo tài khoản nhà cung cấp hoặc gửi yêu cầu báo giá. Vexim không thu hoa hồng hay phí tính theo giao dịch giữa nhà cung cấp và doanh nghiệp mua hàng. Dịch vụ Vexim tìm nhà cung cấp có phí. Vexim báo phí để người mua đồng ý trước khi bắt đầu, và không thu phí này qua nền tảng. Nếu có dịch vụ tính phí khác trong tương lai, Vexim sẽ công bố rõ mức phí và thời điểm áp dụng trước khi thu.",
+          "Hiện tại, Vexim không thu phí tạo tài khoản nhà cung cấp hoặc gửi yêu cầu báo giá. Vexim không thu hoa hồng hay phí tính theo giao dịch giữa nhà cung cấp và doanh nghiệp mua hàng.",
+          "Nhà cung cấp dùng gói Basic miễn phí hoặc mua gói Premium, Pro. Giá và quyền lợi từng gói có ở trang So sánh các gói. Gói trả phí không làm thay đổi kết quả xác thực hoặc thứ tự trong kết quả tìm kiếm.",
+          "Gói trả phí có ảnh hưởng đến thư tuần gửi người mua. Nhà cung cấp gói Pro luân phiên xuất hiện ở mục nổi bật, có nhãn Sponsored (tài trợ). Ở mục sản phẩm mới, sản phẩm của gói Pro được xếp trước, tiếp theo là Premium rồi Basic.",
+          "Người mua có thể thuê Vexim tìm nhà cung cấp, kiểm tra nhà máy, kiểm hàng và làm các dịch vụ có phí khác. Giá khởi điểm có ở trang Bảng giá. Vexim báo phí để người mua đồng ý trước khi bắt đầu, và không thu phí này qua nền tảng.",
+          "Nếu có dịch vụ tính phí khác trong tương lai, Vexim sẽ công bố rõ mức phí và thời điểm áp dụng trước khi thu.",
           "Vexim có thể yêu cầu sửa, tạm ẩn hoặc gỡ thông tin sai lệch, hết hiệu lực hoặc vi phạm quy định; đồng thời có thể hạn chế tài khoản khi cần thiết. Người dùng có thể gửi phản ánh hoặc khiếu nại qua trang Khiếu nại và báo cáo vi phạm hoặc email contact@veximglobal.com.",
+        ],
+        links: [
+          { label: "So sánh các gói", href: "/for-suppliers/plans?lang=vi" },
+          { label: "Bảng giá", href: "/pricing?lang=vi" },
+        ],
+      },
+      {
+        id: "rules-conflicts",
+        title: "9. Xử lý xung đột lợi ích",
+        paragraphs: [
+          "Vexim Trade do VEXIM GLOBAL CO., LTD vận hành. Công ty này cũng có dịch vụ tư vấn cho nhà cung cấp, ví dụ làm hồ sơ FDA. Vì vậy, nhà cung cấp Vexim giới thiệu cho người mua có thể đang là khách hàng của Vexim. Khi tìm nhà cung cấp cho người mua, Vexim áp dụng các nguyên tắc sau:",
+        ],
+        bullets: [
+          "Vexim chọn nhà cung cấp theo tiêu chí đã thống nhất với người mua. Nhà cung cấp không thể trả tiền để vào danh sách.",
+          "Nếu nhà cung cấp đang dùng gói trả phí hoặc dịch vụ tư vấn của Vexim, danh sách gửi người mua sẽ ghi rõ.",
+          "Trước khi đàm phán với nhà cung cấp đang là khách hàng của Vexim, Vexim báo cho người mua và chỉ đàm phán khi người mua đồng ý bằng văn bản.",
+          "Nếu không tìm đủ nhà cung cấp đạt tiêu chí, Vexim nêu lý do và không thêm nhà cung cấp chưa đạt cho đủ số lượng. Cách hoàn phí có ở trang Bảng giá.",
         ],
       },
     ],
@@ -119,7 +141,7 @@ export const PLATFORM_RULES_COPY: Record<PlatformRulesLocale, PlatformRulesCopy>
   en: {
     eyebrow: "Vexim Trade · Platform rules",
     title: "Platform Operating Rules",
-    updated: "Updated December 24, 2026 · Version 3",
+    updated: "Updated January 1, 2027 · Version 4",
     intro: "These rules explain how Vexim Trade connects business buyers with suppliers, how information is reviewed, and what each side should know when using the platform.",
     sections: [
       {
@@ -188,8 +210,29 @@ export const PLATFORM_RULES_COPY: Record<PlatformRulesLocale, PlatformRulesCopy>
         id: "rules-fees-and-reports",
         title: "8. Fees, unsuitable content and reports",
         paragraphs: [
-          "Vexim currently does not charge to create a supplier account or submit a quote request. Vexim does not take commission or charge any fee based on transactions between suppliers and buyers. Vexim charges a fee to find suppliers for a buyer. Vexim tells the buyer the fee and starts only after the buyer agrees. This fee is not paid through the platform. If other paid services are introduced, Vexim will publish the fees and start date before charging.",
+          "Vexim currently does not charge to create a supplier account or submit a quote request. Vexim does not take commission or charge any fee based on transactions between suppliers and buyers.",
+          "Suppliers can use the free Basic plan or buy the Premium or Pro plan. The Compare plans page lists the price and benefits of each plan. A paid plan does not change verification results or the order of search results.",
+          "Paid plans do affect the weekly email to buyers. Pro suppliers take turns in the featured section, which is labelled Sponsored. In the new products section, products from Pro suppliers come first, followed by Premium and then Basic.",
+          "Buyers can hire Vexim to find suppliers, assess factories, inspect goods and provide other paid services. Starting prices are on the Pricing page. Vexim tells the buyer the fee and starts only after the buyer agrees. This fee is not paid through the platform.",
+          "If other paid services are introduced, Vexim will publish the fees and start date before charging.",
           "Vexim may ask users to correct, temporarily hide or remove inaccurate, outdated or rule-breaking information, and may restrict an account when necessary. Users can send a report or complaint through the Complaints and Violation Reports page or email contact@veximglobal.com.",
+        ],
+        links: [
+          { label: "Compare plans", href: "/for-suppliers/plans" },
+          { label: "Pricing", href: "/pricing" },
+        ],
+      },
+      {
+        id: "rules-conflicts",
+        title: "9. Conflicts of interest",
+        paragraphs: [
+          "Vexim Trade is operated by VEXIM GLOBAL CO., LTD. The company also provides consulting services to suppliers, such as preparing FDA files. A supplier that Vexim introduces to a buyer may therefore be a Vexim client. When finding suppliers for a buyer, Vexim follows these principles:",
+        ],
+        bullets: [
+          "Vexim selects suppliers against the criteria agreed with the buyer. Suppliers cannot pay to be on the list.",
+          "If a supplier uses a paid plan or a consulting service from Vexim, the list sent to the buyer says so.",
+          "Before negotiating with a supplier that is a Vexim client, Vexim tells the buyer and negotiates only if the buyer agrees in writing.",
+          "If too few suppliers meet the criteria, Vexim explains why and does not add suppliers that fall short to make up the number. The refund terms are on the Pricing page.",
         ],
       },
     ],

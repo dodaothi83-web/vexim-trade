@@ -32,6 +32,13 @@ export function PlatformRulesDocument({ locale }: { locale: PlatformRulesLocale 
                 {section.bullets.map((bullet) => <li key={bullet}>{bullet}</li>)}
               </ul>
             )}
+            {section.links && (
+              <p className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                {section.links.map((link) => (
+                  <Link key={link.href} href={link.href} className="font-semibold text-brand-700 underline underline-offset-2 hover:text-brand-800">{link.label}</Link>
+                ))}
+              </p>
+            )}
           </section>
         ))}
       </div>
