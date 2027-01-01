@@ -259,7 +259,7 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
         "Nêu nhà cung cấp hợp nhất xét trên hồ sơ, kèm lý do và rủi ro",
         "Giao danh sách trong 7 đến 10 ngày làm việc từ khi Vexim nhận phí",
         // Chủ sàn chốt 01/01/2027: dưới 2 nơi thì hoàn toàn bộ phí; đúng 2 nơi thì tìm thêm 7 ngày làm việc, không hoàn phí.
-        "Hoàn toàn bộ phí nếu không tìm được 2 nhà cung cấp đạt tiêu chí",
+        "Hoàn toàn bộ phí nếu không tìm được ít nhất 2 nhà cung cấp đạt tiêu chí",
         "Chỉ có 2 nhà cung cấp đạt tiêu chí: tìm thêm 7 ngày làm việc miễn phí, không hoàn phí",
       ] },
       { id: "assess", name: "Tìm nhà cung cấp và kiểm tra nhà máy", who: "Bạn muốn nhà máy được kiểm tra trước khi đặt hàng", price: "$780", unit: "mỗi nhóm sản phẩm", save: "Tiết kiệm $99 so với mua lẻ", cta: "Yêu cầu báo giá", points: [
@@ -380,7 +380,7 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
     faq: [
       { q: "Dịch vụ trả phí khác gì xác thực miễn phí?", a: "Xác thực miễn phí cho biết nhà cung cấp là ai: doanh nghiệp đã đăng ký và, ở một số nơi, lịch sử xuất khẩu, nhà máy, chứng nhận. Dịch vụ trả phí cho biết họ có làm được đơn hàng của bạn không. Bạn không trả thêm cho kết quả đã có trên Vexim Trade." }, // copy-allow: FAQ công khai
       // Chủ sàn chốt 01/01/2027.
-      { q: "Nếu có ít hơn 3 nhà cung cấp đạt tiêu chí thì sao?", a: "Vexim báo bạn lý do. Nếu không tìm được 2 nơi, Vexim hoàn toàn bộ phí. Nếu chỉ có 2 nơi, Vexim tìm thêm 7 ngày làm việc miễn phí và không hoàn phí. Vexim không thêm nhà cung cấp chưa đạt tiêu chí cho đủ 3." }, // copy-allow: FAQ công khai
+      { q: "Nếu có ít hơn 3 nhà cung cấp đạt tiêu chí thì sao?", a: "Vexim báo bạn lý do. Nếu không tìm được ít nhất 2 nơi, Vexim hoàn toàn bộ phí. Nếu chỉ có 2 nơi, Vexim tìm thêm 7 ngày làm việc miễn phí và không hoàn phí. Vexim không thêm nhà cung cấp chưa đạt tiêu chí cho đủ 3." }, // copy-allow: FAQ công khai
       { q: "Có chi phí phát sinh không?", a: "Cước gửi, phí phòng kiểm nghiệm và chứng nhận được tính riêng. Khi Vexim đi thăm nhà máy cùng bạn, tiền xe và ăn ở cũng tính riêng. Khi kiểm tra nhà máy hoặc kiểm hàng cách văn phòng Vexim tại Hà Nội hơn 100 km, chi phí đi lại, ăn ở cũng tính riêng theo thực tế. Vexim chỉ chi thêm khi bạn đã đồng ý bằng văn bản." }, // copy-allow: FAQ công khai
       { q: "Giá đã gồm VAT chưa?", a: "Giá chưa gồm VAT, nếu thuộc diện chịu thuế. Vexim báo tiền thuế và tổng tiền trước khi bạn thanh toán, và xuất hóa đơn theo quy định." }, // copy-allow: FAQ công khai
       { q: "Khi nào hàng mẫu được miễn phí?", a: "Hàng mẫu miễn phí với đơn nhỏ. Vexim xác nhận đơn của bạn có thuộc diện này không trước khi gửi mẫu. Yêu cầu mẫu lớn hơn có báo giá riêng." }, // copy-allow: FAQ công khai
