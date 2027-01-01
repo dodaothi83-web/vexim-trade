@@ -22,7 +22,7 @@ export default function PlatformOperatorPage() {
   return <article lang="vi" className="rounded-2xl border border-ink-200 bg-white px-5 py-8 shadow-sm sm:px-10 sm:py-10">
     <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-700">Vexim Trade · Thông tin công khai</p>
     <h1 className="mt-3 text-3xl font-black tracking-tight text-ink-900 sm:text-4xl">Thông tin chủ quản nền tảng</h1>
-    <p className="mt-3 text-sm text-ink-500">Cập nhật ngày 31 tháng 12 năm 2026</p>
+    <p className="mt-3 text-sm text-ink-500">Cập nhật ngày 1 tháng 1 năm 2027</p>
     <p className="mt-6 text-sm leading-7 text-ink-700">Vexim Trade là nền tảng giới thiệu nhà cung cấp Việt Nam và tiếp nhận yêu cầu báo giá của doanh nghiệp mua hàng. Tổ chức quản lý và vận hành nền tảng là:</p>
 
     <dl className="mt-4">
