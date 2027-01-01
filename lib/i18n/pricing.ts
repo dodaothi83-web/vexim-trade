@@ -70,7 +70,7 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
         "Their ability to meet your specification and delivery date is checked",
         "Quotes and terms compared",
         "The supplier that fits best on paper, with reasons and risks",
-        // CHỜ CHỦ SÀN XÁC NHẬN thời hạn.
+        // Chủ sàn xác nhận thời hạn 01/01/2027.
         "Report within 3 to 5 business days",
       ] },
       { id: "find", name: "Find suppliers for me", who: "You have not found the right supplier", price: "$480", unit: "per product category", save: "", cta: "Request a quote", points: [
@@ -79,8 +79,9 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
         "Compared on the same specification, quantity and delivery terms",
         "The supplier that fits best on paper, with reasons and risks",
         "Supplier list delivered within 7 to 10 business days after Vexim receives the fee",
-        // Chủ sàn chốt 01/01/2027: ít hơn 3 nơi thì không hoàn phí. CHỜ XÁC NHẬN phần tìm thêm 7 ngày làm việc.
-        "Fewer than 3 suppliers meet the criteria: Vexim searches for 7 more business days, with no refund",
+        // Chủ sàn chốt 01/01/2027: dưới 2 nơi thì hoàn toàn bộ phí; đúng 2 nơi thì tìm thêm 7 ngày làm việc, không hoàn phí.
+        "Full refund if fewer than 2 suppliers meet the criteria",
+        "Only 2 suppliers meet the criteria: 7 more business days of searching for free, with no refund",
       ] },
       { id: "assess", name: "Find suppliers and check the factory", who: "You want the factory checked before you order", price: "$780", unit: "per product category", save: "Save $99 compared with single services", cta: "Request a quote", points: [
         "Everything in Find suppliers for me",
@@ -199,8 +200,8 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
     faqTitle: "Pricing questions",
     faq: [
       { q: "How is this different from the free verification?", a: "Free verification shows who the supplier is: the registered business and, for some suppliers, export history, factory and certificates. The paid work answers whether that supplier can fulfil your order. You do not pay again for results already shown on Vexim Trade." },
-      // CHỜ CHỦ SÀN XÁC NHẬN: tìm thêm 7 ngày làm việc; hoàn phí khi không giao được nhà cung cấp nào (cam kết đang có trên website).
-      { q: "What if fewer than 3 suppliers meet my criteria?", a: "Vexim tells you why and searches for 7 more business days. The fee is not refunded. You get a full refund only if Vexim cannot deliver any supplier. Vexim does not add suppliers that miss your criteria just to reach 3." },
+      // Chủ sàn chốt 01/01/2027.
+      { q: "What if fewer than 3 suppliers meet my criteria?", a: "Vexim tells you why. If fewer than 2 suppliers meet them, you get a full refund. If 2 do, Vexim searches for 7 more business days for free and the fee is not refunded. Vexim does not add suppliers that miss your criteria just to reach 3." },
       { q: "Are there additional expenses?", a: "Shipping, laboratory testing and certification are billed separately. When Vexim visits factories with you, transport, meals and accommodation are also separate. For factory assessment and product inspection more than 100 km from Vexim's office in Hanoi, travel, accommodation and meals are also billed separately at actual cost. Vexim obtains your written approval before incurring additional costs." },
       { q: "Do prices include VAT?", a: "Prices exclude VAT, where applicable. Vexim confirms the tax amount and total due before payment and issues invoices in accordance with applicable regulations." },
       { q: "When are samples free?", a: "Samples are free for small orders. Vexim confirms whether your order qualifies as small before dispatch. For larger sample requests, you receive a separate quote." },
@@ -248,7 +249,7 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
         "Kiểm tra khả năng làm đúng quy cách và lịch giao của bạn",
         "So sánh báo giá và điều khoản",
         "Nêu nhà cung cấp hợp nhất xét trên hồ sơ, kèm lý do và rủi ro",
-        // CHỜ CHỦ SÀN XÁC NHẬN thời hạn.
+        // Chủ sàn xác nhận thời hạn 01/01/2027.
         "Gửi báo cáo trong 3 đến 5 ngày làm việc",
       ] },
       { id: "find", name: "Tìm nhà cung cấp cho tôi", who: "Bạn chưa tìm được nhà cung cấp phù hợp", price: "$480", unit: "mỗi nhóm sản phẩm", save: "", cta: "Yêu cầu báo giá", points: [
@@ -257,8 +258,9 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
         "So sánh theo cùng quy cách, số lượng và điều kiện giao",
         "Nêu nhà cung cấp hợp nhất xét trên hồ sơ, kèm lý do và rủi ro",
         "Giao danh sách trong 7 đến 10 ngày làm việc từ khi Vexim nhận phí",
-        // Chủ sàn chốt 01/01/2027: ít hơn 3 nơi thì không hoàn phí. CHỜ XÁC NHẬN phần tìm thêm 7 ngày làm việc.
-        "Ít hơn 3 nhà cung cấp đạt tiêu chí: Vexim tìm thêm 7 ngày làm việc, không hoàn phí",
+        // Chủ sàn chốt 01/01/2027: dưới 2 nơi thì hoàn toàn bộ phí; đúng 2 nơi thì tìm thêm 7 ngày làm việc, không hoàn phí.
+        "Hoàn toàn bộ phí nếu không tìm được 2 nhà cung cấp đạt tiêu chí",
+        "Chỉ có 2 nhà cung cấp đạt tiêu chí: tìm thêm 7 ngày làm việc miễn phí, không hoàn phí",
       ] },
       { id: "assess", name: "Tìm nhà cung cấp và kiểm tra nhà máy", who: "Bạn muốn nhà máy được kiểm tra trước khi đặt hàng", price: "$780", unit: "mỗi nhóm sản phẩm", save: "Tiết kiệm $99 so với mua lẻ", cta: "Yêu cầu báo giá", points: [
         "Mọi việc trong gói Tìm nhà cung cấp cho tôi",
@@ -377,8 +379,8 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
     faqTitle: "Câu hỏi về giá",
     faq: [
       { q: "Dịch vụ trả phí khác gì xác thực miễn phí?", a: "Xác thực miễn phí cho biết nhà cung cấp là ai: doanh nghiệp đã đăng ký và, ở một số nơi, lịch sử xuất khẩu, nhà máy, chứng nhận. Dịch vụ trả phí cho biết họ có làm được đơn hàng của bạn không. Bạn không trả thêm cho kết quả đã có trên Vexim Trade." }, // copy-allow: FAQ công khai
-      // CHỜ CHỦ SÀN XÁC NHẬN: tìm thêm 7 ngày làm việc; hoàn phí khi không giao được nhà cung cấp nào (cam kết đang có trên website).
-      { q: "Nếu có ít hơn 3 nhà cung cấp đạt tiêu chí thì sao?", a: "Vexim báo bạn lý do và tìm thêm 7 ngày làm việc. Phí không được hoàn lại. Vexim chỉ hoàn toàn bộ phí khi không giao được nhà cung cấp nào. Vexim không thêm nhà cung cấp chưa đạt tiêu chí cho đủ 3." }, // copy-allow: FAQ công khai
+      // Chủ sàn chốt 01/01/2027.
+      { q: "Nếu có ít hơn 3 nhà cung cấp đạt tiêu chí thì sao?", a: "Vexim báo bạn lý do. Nếu không tìm được 2 nơi, Vexim hoàn toàn bộ phí. Nếu chỉ có 2 nơi, Vexim tìm thêm 7 ngày làm việc miễn phí và không hoàn phí. Vexim không thêm nhà cung cấp chưa đạt tiêu chí cho đủ 3." }, // copy-allow: FAQ công khai
       { q: "Có chi phí phát sinh không?", a: "Cước gửi, phí phòng kiểm nghiệm và chứng nhận được tính riêng. Khi Vexim đi thăm nhà máy cùng bạn, tiền xe và ăn ở cũng tính riêng. Khi kiểm tra nhà máy hoặc kiểm hàng cách văn phòng Vexim tại Hà Nội hơn 100 km, chi phí đi lại, ăn ở cũng tính riêng theo thực tế. Vexim chỉ chi thêm khi bạn đã đồng ý bằng văn bản." }, // copy-allow: FAQ công khai
       { q: "Giá đã gồm VAT chưa?", a: "Giá chưa gồm VAT, nếu thuộc diện chịu thuế. Vexim báo tiền thuế và tổng tiền trước khi bạn thanh toán, và xuất hóa đơn theo quy định." }, // copy-allow: FAQ công khai
       { q: "Khi nào hàng mẫu được miễn phí?", a: "Hàng mẫu miễn phí với đơn nhỏ. Vexim xác nhận đơn của bạn có thuộc diện này không trước khi gửi mẫu. Yêu cầu mẫu lớn hơn có báo giá riêng." }, // copy-allow: FAQ công khai
