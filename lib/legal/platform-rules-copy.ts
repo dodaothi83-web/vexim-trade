@@ -29,7 +29,7 @@ export const PLATFORM_RULES_COPY: Record<PlatformRulesLocale, PlatformRulesCopy>
   vi: {
     eyebrow: "Vexim Trade · Quy định nền tảng",
     title: "Quy chế hoạt động",
-    updated: "Cập nhật ngày 31 tháng 12 năm 2026 · Phiên bản 4",
+    updated: "Cập nhật ngày 1 tháng 1 năm 2027 · Phiên bản 4",
     intro: "Quy chế này giải thích cách Vexim Trade kết nối doanh nghiệp mua hàng với nhà cung cấp, cách thông tin được kiểm tra và những điều mỗi bên cần lưu ý khi sử dụng nền tảng.",
     sections: [
       {
@@ -141,7 +141,7 @@ export const PLATFORM_RULES_COPY: Record<PlatformRulesLocale, PlatformRulesCopy>
   en: {
     eyebrow: "Vexim Trade · Platform rules",
     title: "Platform Operating Rules",
-    updated: "Updated December 31, 2026 · Version 4",
+    updated: "Updated January 1, 2027 · Version 4",
     intro: "These rules explain how Vexim Trade connects business buyers with suppliers, how information is reviewed, and what each side should know when using the platform.",
     sections: [
       {
