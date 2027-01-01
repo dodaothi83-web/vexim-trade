@@ -119,8 +119,6 @@ export const PLATFORM_RULES_COPY: Record<PlatformRulesLocale, PlatformRulesCopy>
         bullets: [
           "Vexim chọn nhà cung cấp theo tiêu chí đã thống nhất với người mua. Nhà cung cấp không thể trả tiền để vào danh sách.",
           "Nếu nhà cung cấp đang dùng gói trả phí hoặc dịch vụ tư vấn của Vexim, danh sách gửi người mua sẽ ghi rõ.",
-          "Người đánh giá nhà cung cấp không phải là người đang phụ trách tư vấn cho nhà cung cấp đó.",
-          "Vexim không tự đánh giá hồ sơ do Vexim làm cho nhà cung cấp. Phần đánh giá này do một bên độc lập thực hiện.",
           "Trước khi đàm phán với nhà cung cấp đang là khách hàng của Vexim, Vexim báo cho người mua và chỉ đàm phán khi người mua đồng ý bằng văn bản.",
           "Nếu không tìm đủ nhà cung cấp đạt tiêu chí, Vexim nêu lý do và không thêm nhà cung cấp chưa đạt cho đủ số lượng. Cách hoàn phí có ở trang Bảng giá.",
         ],
@@ -233,8 +231,6 @@ export const PLATFORM_RULES_COPY: Record<PlatformRulesLocale, PlatformRulesCopy>
         bullets: [
           "Vexim selects suppliers against the criteria agreed with the buyer. Suppliers cannot pay to be on the list.",
           "If a supplier uses a paid plan or a consulting service from Vexim, the list sent to the buyer says so.",
-          "The person who assesses a supplier is not the person who handles consulting work for that supplier.",
-          "Vexim does not assess files it prepared for a supplier. An independent party does that assessment.",
           "Before negotiating with a supplier that is a Vexim client, Vexim tells the buyer and negotiates only if the buyer agrees in writing.",
           "If too few suppliers meet the criteria, Vexim explains why and does not add suppliers that fall short to make up the number. The refund terms are on the Pricing page.",
         ],

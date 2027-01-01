@@ -20,7 +20,7 @@ for (const lang of ["en", "vi"]) {
   assert.equal(t.services.filter((s) => s.points.some((p) => p.includes("100 km"))).map((s) => s.id).join(), "factory,quality");
   assert.ok(t.travel.includes("100 km") && t.faq.some((f) => f.a.includes("100 km")));
   // Cam kết của dịch vụ tìm nhà cung cấp, chủ sàn chốt 25/12/2026, sửa thời hạn và điều kiện hoàn phí 01/01/2027.
-  for (const term of lang === "vi" ? ["3 đến 5 nhà cung cấp", "trong 7 đến 10 ngày làm việc", "Hoàn toàn bộ phí nếu Vexim không giao được danh sách", "không hoàn phí"] : ["3 to 5 suppliers", "within 7 to 10 business days", "Full refund if Vexim cannot deliver the list", "no refund"])
+  for (const term of lang === "vi" ? ["3 đến 5 nhà cung cấp", "trong 7 đến 10 ngày làm việc", "Hoàn toàn bộ phí nếu Vexim không tìm được ít nhất 2 nhà cung cấp", "tìm thêm 7 ngày làm việc miễn phí"] : ["3 to 5 suppliers", "within 7 to 10 business days", "Full refund if Vexim cannot find at least 2 suppliers", "7 more business days at no extra cost"])
     assert.ok(t.services[0].points.some((p) => p.includes(term)), `${lang}: thiếu "${term}"`);
   // Giá ở phần so sánh hai cách phải khớp giá dịch vụ tìm nhà cung cấp.
   assert.ok(t.ways[1].price.includes(t.services[0].price), `${lang}: giá hai chỗ lệch nhau`);
