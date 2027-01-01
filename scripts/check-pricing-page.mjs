@@ -20,7 +20,7 @@ for (const lang of ["en", "vi"]) {
   assert.deepEqual(t.packages.map((p) => [p.id, p.price]), [["choose", "$299"], ["find", "$480"], ["assess", "$780"], ["order", "$1,480"]]);
   assert.deepEqual(t.rows.map((r) => r.cells.map(Boolean)), [
     [true, true, true, true], [false, true, true, true], [true, true, true, true], [true, true, true, true],
-    [true, true, true, true], [true, true, true, true], [false, false, true, true],
+    [true, true, true, true], [false, false, true, true],
     [false, false, false, true], [false, false, false, true], [false, false, false, true], [false, false, false, true],
   ]);
   // Mức tiết kiệm ghi trên gói phải đúng với giá mua lẻ.
@@ -36,7 +36,7 @@ for (const lang of ["en", "vi"]) {
   assert.equal(t.services.filter((s) => s.points.some((p) => p.includes("100 km"))).map((s) => s.id).join(), "factory,quality");
   assert.ok(t.travel.includes("100 km") && t.faq.some((f) => f.a.includes("100 km")));
   // Cam kết của dịch vụ tìm nhà cung cấp, chủ sàn chốt 25/12 và giữ lại 29/12/2026.
-  for (const term of lang === "vi" ? ["3 đến 5 nhà cung cấp", "Giao danh sách trong 7 ngày làm việc", "nhận lại toàn bộ phí"] : ["3 to 5 suppliers", "within 7 business days", "full refund"])
+  for (const term of lang === "vi" ? ["3 đến 5 nhà cung cấp", "Giao danh sách trong 7 đến 10 ngày làm việc", "không hoàn phí"] : ["3 to 5 suppliers", "within 7 to 10 business days", "no refund"])
     assert.ok(packs.find.points.some((p) => p.includes(term)), `${lang}: thiếu "${term}"`);
   assert.equal(t.selection.length, 4);
   assert.equal(t.steps.length, 4);

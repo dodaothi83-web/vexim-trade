@@ -78,9 +78,9 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
         "3 to 5 suppliers that meet your criteria",
         "Compared on the same specification, quantity and delivery terms",
         "The supplier that fits best on paper, with reasons and risks",
-        "Supplier list delivered within 7 business days after Vexim receives the fee",
-        // CHỜ CHỦ SÀN XÁC NHẬN chính sách hoàn phí mới. Câu cũ: "Full refund if Vexim cannot deliver the list".
-        "Fewer than 3 suppliers meet the criteria: 7 more business days of searching or a full refund, your choice",
+        "Supplier list delivered within 7 to 10 business days after Vexim receives the fee",
+        // Chủ sàn chốt 01/01/2027: ít hơn 3 nơi thì không hoàn phí. CHỜ XÁC NHẬN phần tìm thêm 7 ngày làm việc.
+        "Fewer than 3 suppliers meet the criteria: Vexim searches for 7 more business days, with no refund",
       ] },
       { id: "assess", name: "Find suppliers and check the factory", who: "You want the factory checked before you order", price: "$780", unit: "per product category", save: "Save $99 compared with single services", cta: "Request a quote", points: [
         "Everything in Find suppliers for me",
@@ -103,7 +103,6 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
       { label: "Search beyond Vexim Trade", cells: [null, "Included", "Included", "Included"] },
       { label: "Ability to fulfil your order checked", cells: ["Included", "Included", "Included", "Included"] },
       { label: "Quotes compared, best fit named", cells: ["Included", "Included", "Included", "Included"] },
-      { label: "Food for the US: FDA and FSVP documents listed as on file or missing", cells: ["Included", "Included", "Included", "Included"] },
       { label: "Samples for small orders", cells: ["Free*", "Free*", "Free*", "Free*"] },
       { label: "On-site factory assessment", cells: [null, null, "1 factory", "1 factory"] },
       { label: "Price negotiation", cells: [null, null, null, "Included"] },
@@ -179,7 +178,7 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
     selectionTitle: "How does Vexim choose suppliers?",
     selection: [
       "Vexim selects suppliers against the criteria agreed with you.",
-      // CHỜ CHỦ SÀN XÁC NHẬN: không nhận phí giới thiệu nào, kể cả ngoài sàn.
+      // Chủ sàn xác nhận 01/01/2027: không nhận hoa hồng, kể cả từ nhà cung cấp ngoài sàn.
       "Vexim takes no commission from suppliers.",
       "Suppliers cannot pay to be on your list.",
       "If a supplier uses a paid Vexim service, your report says so.",
@@ -200,8 +199,8 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
     faqTitle: "Pricing questions",
     faq: [
       { q: "How is this different from the free verification?", a: "Free verification shows who the supplier is: the registered business and, for some suppliers, export history, factory and certificates. The paid work answers whether that supplier can fulfil your order. You do not pay again for results already shown on Vexim Trade." },
-      // CHỜ CHỦ SÀN XÁC NHẬN chính sách hoàn phí mới. Mục này chưa có ở bản cũ.
-      { q: "What if fewer than 3 suppliers meet my criteria?", a: "Vexim tells you why. You then choose: Vexim searches for 7 more business days, or you get a full refund. Vexim does not add suppliers that miss your criteria just to reach 3." },
+      // CHỜ CHỦ SÀN XÁC NHẬN: tìm thêm 7 ngày làm việc; hoàn phí khi không giao được nhà cung cấp nào (cam kết đang có trên website).
+      { q: "What if fewer than 3 suppliers meet my criteria?", a: "Vexim tells you why and searches for 7 more business days. The fee is not refunded. You get a full refund only if Vexim cannot deliver any supplier. Vexim does not add suppliers that miss your criteria just to reach 3." },
       { q: "Are there additional expenses?", a: "Shipping, laboratory testing and certification are billed separately. When Vexim visits factories with you, transport, meals and accommodation are also separate. For factory assessment and product inspection more than 100 km from Vexim's office in Hanoi, travel, accommodation and meals are also billed separately at actual cost. Vexim obtains your written approval before incurring additional costs." },
       { q: "Do prices include VAT?", a: "Prices exclude VAT, where applicable. Vexim confirms the tax amount and total due before payment and issues invoices in accordance with applicable regulations." },
       { q: "When are samples free?", a: "Samples are free for small orders. Vexim confirms whether your order qualifies as small before dispatch. For larger sample requests, you receive a separate quote." },
@@ -257,9 +256,9 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
         "Chọn 3 đến 5 nhà cung cấp đạt tiêu chí của bạn",
         "So sánh theo cùng quy cách, số lượng và điều kiện giao",
         "Nêu nhà cung cấp hợp nhất xét trên hồ sơ, kèm lý do và rủi ro",
-        "Giao danh sách trong 7 ngày làm việc từ khi Vexim nhận phí",
-        // CHỜ CHỦ SÀN XÁC NHẬN chính sách hoàn phí mới. Câu cũ: "Hoàn toàn bộ phí nếu Vexim không giao được danh sách".
-        "Ít hơn 3 nhà cung cấp đạt tiêu chí: bạn chọn tìm thêm 7 ngày làm việc hoặc nhận lại toàn bộ phí",
+        "Giao danh sách trong 7 đến 10 ngày làm việc từ khi Vexim nhận phí",
+        // Chủ sàn chốt 01/01/2027: ít hơn 3 nơi thì không hoàn phí. CHỜ XÁC NHẬN phần tìm thêm 7 ngày làm việc.
+        "Ít hơn 3 nhà cung cấp đạt tiêu chí: Vexim tìm thêm 7 ngày làm việc, không hoàn phí",
       ] },
       { id: "assess", name: "Tìm nhà cung cấp và kiểm tra nhà máy", who: "Bạn muốn nhà máy được kiểm tra trước khi đặt hàng", price: "$780", unit: "mỗi nhóm sản phẩm", save: "Tiết kiệm $99 so với mua lẻ", cta: "Yêu cầu báo giá", points: [
         "Mọi việc trong gói Tìm nhà cung cấp cho tôi",
@@ -282,7 +281,6 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
       { label: "Tìm ngoài Vexim Trade", cells: [null, "Có", "Có", "Có"] },
       { label: "Kiểm tra khả năng làm đơn hàng của bạn", cells: ["Có", "Có", "Có", "Có"] },
       { label: "So sánh báo giá, nêu nơi hợp nhất", cells: ["Có", "Có", "Có", "Có"] },
-      { label: "Thực phẩm vào Mỹ: ghi rõ giấy tờ FDA, FSVP đã có hay còn thiếu", cells: ["Có", "Có", "Có", "Có"] },
       { label: "Hàng mẫu cho đơn nhỏ", cells: ["Miễn phí*", "Miễn phí*", "Miễn phí*", "Miễn phí*"] },
       { label: "Đánh giá nhà máy tại chỗ", cells: [null, null, "1 nhà máy", "1 nhà máy"] },
       { label: "Đàm phán giá", cells: [null, null, null, "Có"] },
@@ -358,7 +356,7 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
     selectionTitle: "Vexim chọn nhà cung cấp thế nào?",
     selection: [
       "Vexim chọn theo tiêu chí đã thống nhất với bạn.",
-      // CHỜ CHỦ SÀN XÁC NHẬN: không nhận phí giới thiệu nào, kể cả ngoài sàn.
+      // Chủ sàn xác nhận 01/01/2027: không nhận hoa hồng, kể cả từ nhà cung cấp ngoài sàn.
       "Vexim không nhận hoa hồng từ nhà cung cấp.",
       "Nhà cung cấp không thể trả tiền để vào danh sách của bạn.",
       "Nếu nhà cung cấp đang dùng dịch vụ trả phí của Vexim, báo cáo sẽ ghi rõ.",
@@ -379,8 +377,8 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
     faqTitle: "Câu hỏi về giá",
     faq: [
       { q: "Dịch vụ trả phí khác gì xác thực miễn phí?", a: "Xác thực miễn phí cho biết nhà cung cấp là ai: doanh nghiệp đã đăng ký và, ở một số nơi, lịch sử xuất khẩu, nhà máy, chứng nhận. Dịch vụ trả phí cho biết họ có làm được đơn hàng của bạn không. Bạn không trả thêm cho kết quả đã có trên Vexim Trade." }, // copy-allow: FAQ công khai
-      // CHỜ CHỦ SÀN XÁC NHẬN chính sách hoàn phí mới. Mục này chưa có ở bản cũ.
-      { q: "Nếu có ít hơn 3 nhà cung cấp đạt tiêu chí thì sao?", a: "Vexim báo bạn lý do. Bạn chọn để Vexim tìm thêm 7 ngày làm việc hoặc nhận lại toàn bộ phí. Vexim không thêm nhà cung cấp chưa đạt tiêu chí cho đủ 3." }, // copy-allow: FAQ công khai
+      // CHỜ CHỦ SÀN XÁC NHẬN: tìm thêm 7 ngày làm việc; hoàn phí khi không giao được nhà cung cấp nào (cam kết đang có trên website).
+      { q: "Nếu có ít hơn 3 nhà cung cấp đạt tiêu chí thì sao?", a: "Vexim báo bạn lý do và tìm thêm 7 ngày làm việc. Phí không được hoàn lại. Vexim chỉ hoàn toàn bộ phí khi không giao được nhà cung cấp nào. Vexim không thêm nhà cung cấp chưa đạt tiêu chí cho đủ 3." }, // copy-allow: FAQ công khai
       { q: "Có chi phí phát sinh không?", a: "Cước gửi, phí phòng kiểm nghiệm và chứng nhận được tính riêng. Khi Vexim đi thăm nhà máy cùng bạn, tiền xe và ăn ở cũng tính riêng. Khi kiểm tra nhà máy hoặc kiểm hàng cách văn phòng Vexim tại Hà Nội hơn 100 km, chi phí đi lại, ăn ở cũng tính riêng theo thực tế. Vexim chỉ chi thêm khi bạn đã đồng ý bằng văn bản." }, // copy-allow: FAQ công khai
       { q: "Giá đã gồm VAT chưa?", a: "Giá chưa gồm VAT, nếu thuộc diện chịu thuế. Vexim báo tiền thuế và tổng tiền trước khi bạn thanh toán, và xuất hóa đơn theo quy định." }, // copy-allow: FAQ công khai
       { q: "Khi nào hàng mẫu được miễn phí?", a: "Hàng mẫu miễn phí với đơn nhỏ. Vexim xác nhận đơn của bạn có thuộc diện này không trước khi gửi mẫu. Yêu cầu mẫu lớn hơn có báo giá riêng." }, // copy-allow: FAQ công khai
