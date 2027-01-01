@@ -43,7 +43,7 @@ export async function GET(): Promise<Response> {
     `- [Home](${SITE_URL}/): Search Vietnamese food & agricultural product categories, key product sub-groups and market insights (bilingual English/Vietnamese, default English).`,
     `- [How it works](${SITE_URL}/how-it-works): Buyer guide to searching products, comparing up to 3 listings, reading verification badges, requesting a quote from a chosen supplier, or sending open requirements when looking for matching factories.`,
     `- [How we verify](${SITE_URL}/how-we-verify): The three separate checks Vexim carries out behind supplier verification badges: business documents & certificate recognition, factory review by live video call or on-site visit, and export delivery history review. These are Vexim's own reviews, not third-party audits.`,
-    `- [Pricing](${SITE_URL}/pricing): Starting fees in USD for buyer services in Vietnam: supplier sourcing, samples, testing support, factory assessment, quality inspection, production monitoring and packages.`,
+    `- [Pricing](${SITE_URL}/pricing): Starting fees in USD for buyer services in Vietnam: choosing between suppliers, supplier sourcing, samples, testing support, factory assessment, factory visits, price negotiation, quality inspection, production monitoring and packages.`,
     `- [For suppliers](${SITE_URL}/for-suppliers): How Vietnamese food manufacturers join Vexim Trade, list products free and verify their profiles.`,
     `- [News](${SITE_URL}/blog): Buying guides and Vietnam market updates for importers.`,
     `- [Sitemap](${SITE_URL}/sitemap.xml): Every public URL Vexim currently advertises to crawlers.`,
