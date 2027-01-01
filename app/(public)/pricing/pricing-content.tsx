@@ -10,6 +10,8 @@ import { pageTitle } from "@/lib/site";
 /** Bảng giá dịch vụ cho người mua, công khai ở /pricing và ?lang=vi. Chữ và giá ở lib/i18n/pricing.ts.
  *  Bố cục theo trang mẫu chủ sàn chọn 29/12/2026 (saigonsourcing.com/pricing), màu giữ bảng màu Vexim. */
 const PATH = "/pricing";
+/** Bản minh họa hạt điều W320, chủ sàn duyệt đăng 01/01/2027. */
+const SAMPLE_REPORT = "/sample-sourcing-report-cashew-w320.pdf";
 
 export function pricingMetadata(lang: PricingLang): Metadata {
   const t = PRICING_COPY[lang];
@@ -100,6 +102,7 @@ export function PricingContent({ lang }: { lang: PricingLang }) {
                 {pack.id === "choose"
                   ? <a href={chat(pack.name)} target="_blank" rel="noopener noreferrer" aria-describedby={`package-${pack.id}`} className={`${SECONDARY} w-full`}>{pack.cta}</a>
                   : <Link href={quoteHref} prefetch={false} aria-describedby={`package-${pack.id}`} className={`${i === last ? PRIMARY : SECONDARY} w-full`}>{pack.cta}</Link>}
+                {pack.id === "find" && <a href={SAMPLE_REPORT} target="_blank" rel="noopener" className="mt-2 flex min-h-11 items-center justify-center text-center text-[15px] font-bold text-brand-700 underline underline-offset-2 hover:text-brand-800">{t.reportSample}</a>}
               </div>
             </section>
           ))}

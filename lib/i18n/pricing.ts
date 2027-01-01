@@ -18,7 +18,7 @@ type Copy = {
   groups: Array<{ title: string; ids: string[] }>;
   packagesTitle: string; packagesIntro: string; from: string;
   packages: Package[];
-  compareTitle: string; scope: string; rows: Row[]; notIncluded: string; sampleNote: string;
+  compareTitle: string; scope: string; rows: Row[]; notIncluded: string; sampleNote: string; reportSample: string;
   upgradeTitle: string; upgrade: string; monthlyTitle: string; monthly: string; monthlyCta: string;
   noteTitle: string; note: string; travelTitle: string; travel: string;
   selectionTitle: string; selection: string[]; selectionLink: string;
@@ -113,6 +113,7 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
     ],
     notIncluded: "Not included",
     sampleNote: "* For small orders, samples and coordination are free. You pay only for shipping.",
+    reportSample: "View sample report (PDF)",
     upgradeTitle: "Start small and upgrade later",
     upgrade: "If you upgrade within 30 days for the same order, Vexim deducts the work that can be reused. You see the amount before you agree.",
     monthlyTitle: "Do you buy from Vietnam regularly?",
@@ -292,6 +293,7 @@ export const PRICING_COPY: Record<PricingLang, Copy> = {
     ],
     notIncluded: "Không gồm",
     sampleNote: "* Với đơn nhỏ, hàng mẫu và công phối hợp được miễn phí. Bạn chỉ trả cước gửi.",
+    reportSample: "Xem báo cáo mẫu (PDF, tiếng Anh)",
     upgradeTitle: "Bắt đầu nhỏ, nâng cấp sau",
     upgrade: "Nếu bạn nâng cấp trong 30 ngày cho cùng đơn hàng, Vexim trừ phần việc dùng lại được. Bạn biết số tiền trước khi đồng ý.", // copy-allow: chính sách nâng cấp
     monthlyTitle: "Bạn mua hàng Việt Nam thường xuyên?",
