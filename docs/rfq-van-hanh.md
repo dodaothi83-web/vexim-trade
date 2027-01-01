@@ -32,7 +32,7 @@ Khi không có người trực WhatsApp, đặt `VEXIM_MANAGED_SOURCING=false` r
   Đang tìm, Đã giao danh sách. Người mua thấy giai đoạn trong tài khoản, không thấy bước nhận tiền và ghi chú nội bộ.
 - RFQ chỉ để Vexim biết người mua cần tìm nguồn. Nhân viên liên hệ qua WhatsApp; sàn không thu tiền.
 - Giá đầy đủ ở trang `/pricing` (`lib/i18n/pricing.ts`), theo bảng giá chủ sàn gửi 29/12/2026.
-- Giá và cam kết chỉ ghi ở `/pricing`, trang lợi ích không ghi số tiền. Tìm nhà cung cấp từ $480: 3 đến 5 nhà cung cấp có giá, 7 ngày làm việc từ khi
+- Giá và cam kết chỉ ghi ở `/pricing`, trang lợi ích không ghi số tiền. Tìm nhà cung cấp từ $480: 3 đến 5 nhà cung cấp có giá, 7 đến 10 ngày làm việc từ khi
   nhận phí, hoàn toàn bộ nếu không giao được danh sách. Dịch vụ thêm và giá nhập ở CRM, mục **Dịch vụ cho người mua**.
 - Tư vấn, thu phí, tìm NCC và gửi danh sách làm ngoài hệ thống. Trước khi giao, tự loại các NCC
   người mua đã gặp qua RFQ trực tiếp hoặc bảng công khai.
